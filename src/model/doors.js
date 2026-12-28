@@ -1,4 +1,4 @@
-import { smokedPane } from './glazing.js'
+import { smokedPane, rearSideTint } from './glazing.js'
 import { at, mix, samples } from './parts'
 import { addAwdBadge } from './lettering.js'
 import { addMirror } from './mirrors'
@@ -505,7 +505,7 @@ export function addDoorGlass(k, s, { side, aPillar, roofY, nose, upper }) {
       const xs = samples(46, (t) => mix(joint[i], joint[i + 1], t))
       const upperEdge = (x) => Math.max(belt(x) + 0.006, at(x, top))
       const flanks = front ? [-0.762, 0.149] : [0.314, 1.02]
-      const glass = smokedPane(front ? 0.77 : 0.88)
+      const glass = smokedPane(front ? 0.77 : rearSideTint)
       const topAt = (x, d) => p(x, upperEdge(x), d)
       const baseAt = (x, d) => p(x, belt(x) + 0.006, d)
       const glassLo = (x) => belt(x) + 0.026
@@ -602,7 +602,9 @@ export function addDoorGlass(k, s, { side, aPillar, roofY, nose, upper }) {
   ])
   const lowerEdge = quarter.slice(7).reverse()
   const sections = quarter.map(([x]) => x).sort((a, b) => a - b)
-  panel(m.gloss, 0.006, sections.map((x) => [
+  // Span the entire C-pillar opening with one pane up to the perimeter
+  // gasket. An opaque backing would block the cabin even at grazing angles.
+  panel(smokedPane(rearSideTint, 'quarter-glass'), 0.008, sections.map((x) => [
     x, x < lowerEdge[0][0] ? belt(x) + 0.003 : at(x, lowerEdge), at(x, topEdge),
   ]))
   line(
@@ -618,15 +620,5 @@ export function addDoorGlass(k, s, { side, aPillar, roofY, nose, upper }) {
     }),
     0.008,
   )
-  panel(smokedPane(1, 'quarter-glass'), 0.011, [
-    [1.122, 1.55, 1.562],
-    [1.164, 1.264, 1.554],
-    [1.216, 1.267, 1.533],
-    [1.32, 1.274, 1.479],
-    [1.421, 1.279, 1.412],
-    [1.467, 1.293, 1.383],
-    [1.5, 1.316, 1.357],
-    [1.509, 1.333, 1.342],
-  ])
   return panel
 }

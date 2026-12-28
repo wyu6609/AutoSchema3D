@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
-import { createViewer } from './viewer.js'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createControls } from './interaction.js'
 import { home } from './catalog.js'
 import { graphicsSettings } from './renderQuality.js'
@@ -8,6 +7,7 @@ import { graphicsSettings } from './renderQuality.js'
 // Narration is the master clock for both playback and frame-accurate seeks.
 export function useStudio(car, film, lang, track, labels) {
   const canvas=useRef(), audio=useRef(), markers=useRef()
+  const [progress,setProgress]=useState(3)
   const [loading,setLoading]=useState(true), [error,setError]=useState('')
   const [mode,setMode]=useState('all'), [spin,setSpin]=useState(false)
   const [selected,setSelected]=useState(null), [amount,setAmount]=useState(0)
@@ -104,27 +104,38 @@ export function useStudio(car, film, lang, track, labels) {
     c.addEventListener('webglcontextrestored',()=>location.reload())
     return ()=>{observer.disconnect();cancelAnimationFrame(s.raf);clearTimeout(s.timer)}
   },[])
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     let cancelled=false
+    const warm=s.viewer?.ready(car.id)
+    const report=fraction=>{
+      if(!cancelled)setProgress(Math.min(99,Math.round(8+fraction*92)))
+    }
     s.ready=false
     s.film=film
     s.duration=car.duration
     s.time=0
     setTime(0)
     setPlaying(false)
-    setLoading(true)
+    setLoading(!warm)
+    setProgress(warm?100:3)
     setError('')
     system('all')
     s.queue=s.queue.then(async()=>{
       if(cancelled)return
-      await new Promise(requestAnimationFrame)
-      s.viewer??=createViewer(canvas.current,graphicsSettings().preset)
-      await s.viewer.load(car.id,film)
+      if(!s.viewer){
+        const {createViewer}=await import('./viewer.js')
+        if(cancelled)return
+        setProgress(7)
+        s.viewer=createViewer(canvas.current,graphicsSettings().preset)
+      }
+      await s.viewer.load(car.id,report)
       if(cancelled)return
       s.ready=true
       s.markers=markers.current
       s.viewer.draw(s)
+      setProgress(100)
       setLoading(false)
+      s.viewer.preload()
     }).catch(e=>{if(!cancelled)fail(e)})
     return ()=>{cancelled=true;s.ready=false;audio.current?.pause()}
   },[car,film])
@@ -150,6 +161,6 @@ export function useStudio(car, film, lang, track, labels) {
     onSeeked:paint,
     onError:()=>{if(audio.current?.hasAttribute('src'))setAudioError(true)}
   }
-  return {canvas,audioProps,markers,loading,error,mode,spin,selected,amount,time,playing,audioError,
+  return {canvas,audioProps,markers,loading,progress,error,mode,spin,selected,amount,time,playing,audioError,
     select,rotate,system,spread,toggle,seek,play,zoom:factor=>s.controls.zoom(factor),reset:()=>s.controls.reset()}
 }

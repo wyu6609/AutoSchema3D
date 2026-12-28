@@ -48,7 +48,11 @@ canvas{cursor:grab;touch-action:none;display:block}
 canvas:active{cursor:grabbing}
 .loader,.error{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
 .loader img{width:min(80vw,70vh);height:72%;object-fit:contain}
-progress{width:130px;height:4px;border:0;accent-color:var(--red)}
+.loadMeter{display:flex;gap:14px;align-items:center;width:min(65%,320px);font-variant-numeric:tabular-nums;font-weight:650}
+.loadMeter div{flex:1;height:6px;background:var(--line);overflow:hidden;border-radius:8px}
+.loadMeter i{display:block;height:100%;border-radius:8px;background:var(--red);transition:width .16s ease-out}
+.loadMeter span{width:42px;text-align:right}
+@media(prefers-reduced-motion:reduce){.loadMeter i{transition:none}}
 .orbit{position:absolute;top:49%;right:var(--pad);transform:translateY(-50%);display:flex;flex-direction:column;border-radius:26px;padding:3px;gap:3px}
 .bar,.start{position:absolute;bottom:clamp(18px,3.2vh,50px);left:50%;translate:-50% 0}
 .bar{border:1px solid var(--line);display:flex;align-items:center;gap:20px;border-radius:32px;padding:8px 21px 8px 8px;max-width:calc(100% - 30px)}

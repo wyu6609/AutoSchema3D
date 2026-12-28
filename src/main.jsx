@@ -8,6 +8,7 @@ import {cars} from './catalog.js'
 import {soundtrack,languages,langCode} from './languages.js'
 import {read,persist} from './storage.js'
 import {presets,graphicsSettings,saveGraphics} from './renderQuality.js'
+import {registerCache,primeCache} from './registerCache.js'
 import {useStudio} from './useStudio.js'
 import './app.css'
 
@@ -147,7 +148,12 @@ function App(){
         <div ref={v.markers} className="markers" hidden={v.loading||!film||!labels||car.id!=='rav4'} aria-hidden="true">
           {[0,1,2].map(i=><div key={i} hidden><i/><span/></div>)}
         </div>
-        {v.loading&&<div className="loader" role="status" aria-label="Preparing model"><img src={image(car.id)} alt=""/><progress/></div>}
+        {v.loading&&<div className="loader">
+          <img src={image(car.id)} alt=""/>
+          <div className="loadMeter" role="progressbar" aria-label={'Loading '+car.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={v.progress}>
+            <div><i style={{width:v.progress+'%'}}/></div><span>{v.progress}%</span>
+          </div>
+        </div>}
         {v.error&&<div className="error" role="alert">{v.error}<button className="primary" onClick={()=>location.reload()}>Reload</button></div>}
       </div>
       {!v.loading&&!v.error&&<div className="orbit">
@@ -179,7 +185,7 @@ function App(){
     </Sheet>}
     {sheet==='language'&&<Sheet title="Narration and captions" close={close}>
       {Object.entries(languages).map(([code,name],i)=><button className="option" key={code} onClick={()=>{
-        chooseLang(code);persist('language',code);close()
+        chooseLang(code);persist('language',code);primeCache(code);close()
       }}><span lang={langCode[code]}>{name}</span><small>{['','Mandarin','Cantonese','Hindi','Bengali'][i]}</small>{lang===code&&<Check/>}</button>)}
     </Sheet>}
     {sheet==='chapters'&&<Sheet title="Chapters" close={close}>
@@ -190,4 +196,5 @@ function App(){
     {sheet==='settings'&&<Settings close={close}/>}
   </main>
 }
+registerCache()
 createRoot(document.getElementById('root')).render(<App/>)

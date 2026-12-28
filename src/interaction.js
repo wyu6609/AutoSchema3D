@@ -1,5 +1,6 @@
-import {MathUtils} from 'three'
 import {home} from './catalog.js'
+
+const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
 
 export function createControls(canvas, state, paint, select, cancelSpin) {
   const touches=new Map()
@@ -9,12 +10,12 @@ export function createControls(canvas, state, paint, select, cancelSpin) {
     return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
   }
   function zoom(factor) {
-    state.orbit.zoom=MathUtils.clamp(state.orbit.zoom*factor,.45,5)
+    state.orbit.zoom=clamp(state.orbit.zoom*factor,.45,5)
     paint()
   }
   function rotate(dx,dy) {
     state.orbit.yaw -= dx * .34
-    state.orbit.pitch=MathUtils.clamp(state.orbit.pitch+dy*.26,-76,78)
+    state.orbit.pitch=clamp(state.orbit.pitch+dy*.26,-76,78)
     paint()
   }
   function reset() {

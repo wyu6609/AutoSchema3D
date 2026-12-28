@@ -1,7 +1,7 @@
 import { DoubleSide, MeshStandardMaterial } from 'three'
 
-// The fixed quarter light has a black backing. All other panes share the
-// same coating but transmit different amounts of light from the interior.
+// Rear door and fixed quarter panes share the same privacy glass.
+export const rearSideTint = .88
 export function smokedPane(tint, name = 'side-glass') {
   const pane = new MeshStandardMaterial({
     name,

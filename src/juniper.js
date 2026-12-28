@@ -127,18 +127,22 @@ function sensorGuides(root, parts) {
   }
 }
 
-export async function loadCar({scene,camera,shadow,build}) {
+export async function loadCar({scene,camera,shadow,environment,build,progress=()=>{}}) {
+  progress(.12)
   const [data,bytes]=await Promise.all([
     read('assemblies.json').then(r=>r.json()),
     read('geometry.dat').then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),
   ])
+  progress(.54)
   const unpack=decode(data,bytes)
+  progress(.62)
   const root=new T.Group(), parts=new Map()
   const materials=Object.fromEntries(Object.keys(finishes).map(k=>[k,material(k)]))
   // Explicitly bind the env map so Three uses the roof's own intensity
   // instead of the brighter studio setting used for the white bodywork.
-  materials.panorama.envMap=scene.environment
+  materials.panorama.envMap=environment
   function* assemble() {
+    let next=0
     for(const s of data.sections) {
       const {position,normal,index}=unpack(s)
       const g=new T.BufferGeometry()
@@ -157,6 +161,7 @@ export async function loadCar({scene,camera,shadow,build}) {
       const mesh=new T.Mesh(g,materials[finish])
       mesh.userData={key:s.key,finish}
       part.node.add(mesh)
+      if(++next%32===0)progress(.62+.32*next/data.sections.length)
       yield
     }
   }

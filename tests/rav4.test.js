@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {Vector3} from 'three'
 import {createChassis} from '../src/animation/chassis.js'
 import {chapters, duration, parseCaptions, shotAt} from '../src/animation/timeline.js'
-import {smokedPane} from '../src/model/glazing.js'
+import {smokedPane,rearSideTint} from '../src/model/glazing.js'
 import {renderProfile, resolution} from '../src/renderQuality.js'
 import {glassSampling} from '../src/animation/glassCar.js'
 
@@ -31,8 +31,9 @@ test('RAV4 chapter boundaries, camera cuts and captions stay on the original aud
   }
 })
 
-test('Original Pearl retains individual window tints, reflections and the opaque rear quarter', () => {
-  for (const [name,tint] of [['windshield',.725],['side-glass',.88],['quarter-glass',1],['rear-glass',.91],['smoked-moonroof',.81]]) {
+test('Original Pearl retains individual window tints and uses real glass for the rear quarter', () => {
+  assert.equal(rearSideTint,.88)
+  for (const [name,tint] of [['windshield',.725],['side-glass',.88],['quarter-glass',rearSideTint],['rear-glass',.91],['smoked-moonroof',.81]]) {
     const glass = smokedPane(tint,name)
     assert.equal(glass.opacity,tint)
     assert.equal(glass.transparent,tint<1)

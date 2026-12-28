@@ -132,7 +132,7 @@ export function* buildTour(studio) {
     scene.add(glass.backdrop)
     yield [88, 'Lighting the studio']
     cache.check()
-    render(0, { yaw: 0, pitch: 0, zoom: 1 }, 0)
+    if (!studio.deferFirstFrame) render(0, { yaw: 0, pitch: 0, zoom: 1 }, 0)
     if (!studio.prepared) yield [96, 'Preparing playback']
     cache.check()
     complete = true
