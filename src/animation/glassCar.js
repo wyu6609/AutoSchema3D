@@ -5,6 +5,7 @@ import { wheelSections } from '../model/mechanics.js'
 const replaced = new Set(['suspension', 'strut', 'chassis', 'sparePan', 'brakes'])
 const integrated = new Set(['ev', 'awd', 'regen', 'chassis'])
 const rad = Math.PI / 180
+const overviewPeriod = 110 // seconds per revolution
 
 // Leave the center of each panel clear. Stronger grazing angles pick out
 // the hood, roof, wheel arches and the edges of the mechanical assemblies.
@@ -111,7 +112,7 @@ export function createGlassCar(renderer, shell, power, chassis, profile = {}) {
   backdrop.name = 'Glass vehicle'
   backdrop.frustumCulled = false
   backdrop.renderOrder = -2
-  let previous
+  let previous, previousView
 
   // Snapshot the installed transforms once, including when resuming cached
   // rigs left on an exploded shot. The garage still owns its mesh buffers.
@@ -150,12 +151,13 @@ export function createGlassCar(renderer, shell, power, chassis, profile = {}) {
     }
   }
 
-  function draw(view, layout, main, orbit, w, h) {
+  function draw(view, layout, main, orbit, w, h, seconds) {
     // At manual zoom, reserve the locator's depth so an enlarged part
     // can't cover it. At normal zoom let the studio grid continue below.
     backdrop.material.depthWrite = !!layout && orbit.zoom > 1
-    // Reuse a stationary locator across animation frames. A system-wide
-    // shot shares the exact projection of the animated foreground instead.
+    // Drive the overview from film time so cuts, seeks and exports all
+    // follow the same orbit. Low only redraws this extra pass at 15 fps.
+    const time = profile.tier === 'Low' ? Math.floor(seconds * 15) / 15 : seconds
     const width = layout?.x || w
     const height = layout?.y || (layout && h < 350 ? Math.max(1, h - 42) : h)
     const limit = renderer.capabilities?.maxTextureSize ?? 4096
@@ -163,22 +165,24 @@ export function createGlassCar(renderer, shell, power, chassis, profile = {}) {
       Math.sqrt((profile.pixels ?? 2000000) / (width * height)))
     const tw = Math.max(1, Math.floor(width * scale))
     const th = Math.max(1, Math.floor(height * scale))
-    const key = layout && [view, w, h, tw, th, orbit.yaw, orbit.pitch].join('/')
+    const key = layout && [view, w, h, tw, th, time, orbit.yaw, orbit.pitch].join('/')
     if (key && key === previous) return
-    for (const { rig, group, parts, brake } of assemblies) {
-      const active = (rig.root.visible && group.visible && group.parent.visible) || (brake && view === 'disc')
-      for (const part of parts) {
-        part.visible = !active || !!layout
-        part.material = active ? selected : systems
-        part.renderOrder = active ? 1 : 0
+    if (view !== previousView) {
+      for (const { rig, group, parts, brake } of assemblies) {
+        const active = (rig.root.visible && group.visible && group.parent.visible) || (brake && view === 'disc')
+        for (const part of parts) {
+          part.visible = !active || !!layout
+          part.material = active ? selected : systems
+          part.renderOrder = active ? 1 : 0
+        }
       }
+      previousView = view
     }
     // Short landscape players place the shot title below the car.
     coverage.set(width / w, height / h)
     if (layout) {
       camera.aspect = width / height
-      const rear = view === 'rearDrive' || view === 'rear'
-      const yaw = ((rear ? 124 : 56) + orbit.yaw) * rad
+      const yaw = (90 - 360 * time / overviewPeriod + orbit.yaw) * rad
       const pitch = T.MathUtils.clamp(24 + orbit.pitch, -80, 80) * rad
       shell.frame(camera, yaw, pitch, 1.02, { mode: 'all', amount: 0 })
     }

@@ -105,7 +105,11 @@ export function createViewer(canvas,quality) {
       const w=canvas.clientWidth,h=canvas.clientHeight
       if(!w||!h||!active)return
       const car=active.car
-      if(film && car.renderFilm)return car.renderFilm(time,orbit,dt,state.markers,state.labels)
+      if(film && car.renderFilm){
+        car.renderFilm(time,orbit,dt,state.markers,state.labels)
+        active.presented=true
+        return
+      }
       const exploding=!!state.transition && active.id==='juniper'
       const ratio=size(w,h,dt,false,!!(dt||spin||exploding),true,exploding)
       if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio)) {

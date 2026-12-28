@@ -1,4 +1,4 @@
-// The build prepends {version, shell, files}. All names are relative to the
+// The build prepends the release and route manifests. All names are relative to the
 // registration scope, including on a case-sensitive GitHub Pages project.
 const scope = self.registration.scope
 const prefix = 'autoschema3d-static:' + scope + ':'
@@ -106,7 +106,20 @@ async function cacheAudioRange(cache, file, live) {
   try { await task } finally { fills.delete(file) }
 }
 
-async function navigate(request) {
+// One cached entry supports all vehicle links. Keep the installed chunk
+// URLs intact, rebasing only the project root and replacing the vehicle hint.
+// Absolute scope also handles a missing final slash while offline.
+async function cachedPage(directory) {
+  const entry = await caches.match(scope + 'index.html', {cacheName})
+  if (!entry || !directory) return entry
+  let html = (await entry.text()).replace('<base href="./">', '<base href="' + scope + '">')
+  if (directory.startsWith('juniper/') && build.preload.rav4) {
+    html = html.replace(build.preload.rav4, build.preload.juniper || '')
+  }
+  return new Response(html, {headers:{'Content-Type':'text/html; charset=utf-8'}})
+}
+
+async function navigate(request, directory) {
   // Always look for a new deployment on navigation. Never overwrite the old
   // offline HTML with one whose matching chunks haven't installed yet.
   const controller = new AbortController()
@@ -114,9 +127,9 @@ async function navigate(request) {
   try {
     const response = await fetch(request, {cache:'no-cache', signal:controller.signal})
     if (response.ok) return response
-    return await caches.match(scope + 'index.html', {cacheName}) || response
+    return await cachedPage(directory) || response
   } catch {
-    return await caches.match(scope + 'index.html', {cacheName}) || Response.error()
+    return await cachedPage(directory) || Response.error()
   } finally {
     clearTimeout(timer)
   }
@@ -164,8 +177,10 @@ self.addEventListener('fetch', event => {
   const {request} = event
   if (request.method !== 'GET' || !request.url.startsWith(scope)) return
   const file = request.url.slice(scope.length).split('?')[0]
-  if (request.mode === 'navigate' && (file === '' || file === 'index.html')) {
-    event.respondWith(navigate(request))
+  if (request.mode === 'navigate') {
+    const path = file.replace(/(^|\/)index\.html$/, '$1')
+    const directory = path && !path.endsWith('/') ? path + '/' : path
+    if (!directory || build.routes.includes(directory)) event.respondWith(navigate(request, directory))
   } else if (allowed.has(file) && request.url === scope + file) {
     event.respondWith(serve(event,file).catch(() => fetch(request)))
   }

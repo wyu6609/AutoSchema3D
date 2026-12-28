@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client'
 import {Box, ChevronDown, ChevronLeft, ChevronRight, Layers, Play, Pause, Settings2,
   Check, RotateCcw, Plus, Minus, CarFront, Maximize, Minimize, X, Volume2, VolumeX,
   Captions, Tags, SkipBack, SkipForward, Languages, ListVideo, Rotate3D,
-  Combine} from 'lucide-react'
+  Combine, Download, Share2} from 'lucide-react'
+import {parseRoute, routePath} from './routes.js'
 import {cars} from './catalog.js'
 import {soundtrack,languages,langCode} from './languages.js'
 import {read,persist} from './storage.js'
@@ -11,6 +12,17 @@ import {presets,graphicsSettings,saveGraphics} from './renderQuality.js'
 import {registerCache,primeCache} from './registerCache.js'
 import {useStudio} from './useStudio.js'
 import './app.css'
+
+// Keep all relative assets (including audio) rooted at the app across pushState.
+const root=new URL('.',document.baseURI)
+document.querySelector('base').href=root.href
+const shareRoot=import.meta.env.DEV ? 'https://wyu6609.github.io/AutoSchema3D/' : root
+function readView(){
+  const route=parseRoute(location.pathname,root.pathname)
+  const saved=read('language','en')
+  return {car:cars[route?.id??'rav4'],film:!!route?.film,
+    lang:route?.lang??(Object.hasOwn(languages,saved)?saved:'en')}
+}
 
 const stamp=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const image=(id,name='all')=>'./thumbs/'+id+'-'+name+'.webp'
@@ -34,6 +46,33 @@ function Sheet({title,close,children}){
       {children}
     </div>
   </dialog>
+}
+
+function Share({car,lang}){
+  const [result,setResult]=useState(null)
+  const film=!!lang
+  const label=film?'Share animation':'Share exploded view'
+  const url=new URL(routePath(car.id,film,lang),shareRoot).href
+  useEffect(()=>{
+    if(result!=='copied')return
+    const timer=setTimeout(()=>setResult(null),2000)
+    return ()=>clearTimeout(timer)
+  },[result])
+  async function share(){
+    if(navigator.share){
+      try{return await navigator.share({title:document.title,url})}
+      catch(error){if(error.name==='AbortError')return}
+    }
+    try{await navigator.clipboard.writeText(url);setResult('copied')}
+    catch{setResult('manual')}
+  }
+  return <>
+    <Icon label={label} icon={result==='copied'?Check:Share2} onClick={share}/>
+    {result==='copied'&&<span className="copyNote" role="status">Link copied</span>}
+    {result==='manual'&&<Sheet title={label} close={()=>setResult(null)}>
+      <input className="shareUrl" aria-label="Share link" readOnly autoFocus value={url} onFocus={e=>e.target.select()}/>
+    </Sheet>}
+  </>
 }
 
 function Settings({close}) {
@@ -148,7 +187,11 @@ function Player({car,v,track,lang,open,labels,setLabels}){
         <small><ListVideo size={16}/> {String(index+1).padStart(2,'0')} / {track.chapters.length} <ChevronDown size={14}/></small>
         <strong lang={langCode[lang]}>{track.title(v.time)}</strong>
       </button>
-      <button className="badge" onClick={()=>open('language')}><Languages/>{languages[lang]}<ChevronDown size={15}/></button>
+      <div className="filmActions">
+        <Share key={car.id+lang} car={car} lang={lang}/>
+        <a className="icon" download href={'https://github.com/wyu6609/AutoSchema3D/releases/download/films-v1/AutoSchema3D-'+car.id+'-'+lang+'.mp4'}
+          aria-label={'Download MP4, '+languages[lang]} title={'Download MP4 · '+languages[lang]}><Download size={20} strokeWidth={1.85}/></a>
+      </div>
     </div>
     <ChapterTrack key={car.id} chapters={track.chapters} duration={car.duration} index={index}
       time={v.time} seek={v.seek} lang={lang}/>
@@ -184,14 +227,35 @@ function Loading({progress,status,switching}){
 }
 
 function App(){
-  const [car,setCar]=useState(cars.rav4), [film,setFilm]=useState(false)
-  const [lang,chooseLang]=useState(()=>{const code=read('language','en');return Object.hasOwn(languages,code)?code:'en'})
+  const [view,setView]=useState(readView)
+  const {car,film,lang}=view
   const [sheet,open]=useState(null), [focus,setFocus]=useState(false), [labels,setLabels]=useState(true)
   const track=useMemo(()=>soundtrack(car.id,lang),[car,lang])
   const v=useStudio(car,film,lang,track,labels)
   useLayoutEffect(()=>{
     if(!v.loading&&!v.error)registerCache()
   },[v.loading,v.error])
+  useEffect(()=>{
+    const restore=()=>{open(null);setView(readView())}
+    window.addEventListener('popstate',restore)
+    return ()=>window.removeEventListener('popstate',restore)
+  },[])
+  useLayoutEffect(()=>{
+    // Normalize the home page and short links without adding a Back step.
+    const path=new URL(routePath(car.id,film,lang),root).pathname
+    if(location.pathname!==path)history.replaceState(null,'',path+location.search+location.hash)
+    document.title=car.name+' · '+(film?'Animation · '+languages[lang]:'Exploded view')+' | AutoSchema3D'
+  },[car,film,lang])
+  useEffect(()=>primeCache(lang),[lang])
+  function navigate(change){
+    const next={...view,...change}
+    if(next.car!==car || next.film!==film || (film && next.lang!==lang)){
+      const url=new URL(routePath(next.car.id,next.film,next.lang),root)
+      url.search=location.search
+      history.pushState(null,'',url)
+    }
+    setView(next)
+  }
   const close=()=>open(null)
   useEffect(()=>{
     const escape=e=>{if(e.key==='Escape'&&!sheet){setFocus(false);v.select(null)}}
@@ -205,8 +269,8 @@ function App(){
     <header>
       <div className="brand"><CarFront size={26}/><span>AutoSchema<b>3D</b></span></div>
       <nav aria-label="View">
-        <button disabled={v.loading} aria-pressed={!film} onClick={()=>setFilm(false)}><Box size={18}/>Exploded view</button>
-        <button disabled={v.loading} aria-pressed={film} onClick={()=>{if(!film){v.startFilm();setFilm(true)}}}><Play size={16} fill="currentColor"/>Animation</button>
+        <button disabled={v.loading} aria-pressed={!film} onClick={()=>navigate({film:false})}><Box size={18}/>Exploded view</button>
+        <button disabled={v.loading} aria-pressed={film} onClick={()=>{if(!film){v.startFilm();navigate({film:true})}}}><Play size={16} fill="currentColor"/>Animation</button>
       </nav>
       <div className="tools">
         <button className="language" onClick={()=>open('language')} aria-label={'Narration language, '+languages[lang]}><Languages size={20}/><span>{languages[lang]}</span><ChevronDown size={14}/></button>
@@ -219,7 +283,10 @@ function App(){
           <h1><button onClick={()=>open('cars')} aria-haspopup="dialog">{car.name}<ChevronDown/></button></h1>
           <div className="spec">{car.spec}</div>
         </div>
-        <Icon label={focus?'Exit expanded view':'Expand view'} icon={focus?Minimize:Maximize} onClick={()=>setFocus(!focus)}/>
+        <div className="viewTools">
+          {!film&&<Share key={car.id} car={car}/>}
+          <Icon label={focus?'Exit expanded view':'Expand view'} icon={focus?Minimize:Maximize} onClick={()=>setFocus(!focus)}/>
+        </div>
       </div>
       <div className="viewport" aria-busy={v.loading}>
         <canvas style={{visibility:v.loading||v.error?'hidden':'visible'}} ref={v.canvas} tabIndex={0} role="img" aria-label={car.name+' 3D model. Drag or use arrows to orbit, pinch or use plus and minus to zoom.'}/>
@@ -252,13 +319,13 @@ function App(){
     {film?<Player {...{car,v,track,lang,open,labels,setLabels}}/>:<Components key={car.id} {...{car,v}}/>}
     <audio {...v.audioProps}/>
     {sheet==='cars'&&<Sheet title="Select vehicle" close={close}>
-      {values.map(c=><button key={c.id} className="option vehicle" onClick={()=>{setCar(c);close()}}>
+      {values.map(c=><button key={c.id} className="option vehicle" onClick={()=>{navigate({car:c});close()}}>
         <img alt="" src={image(c.id)}/><span>{c.name}<small>{c.spec}</small></span>{car===c&&<Check/>}
       </button>)}
     </Sheet>}
     {sheet==='language'&&<Sheet title="Narration and captions" close={close}>
       {Object.entries(languages).map(([code,name],i)=><button className="option" key={code} onClick={()=>{
-        chooseLang(code);persist('language',code);primeCache(code);close()
+        persist('language',code);navigate({lang:code});close()
       }}><span lang={langCode[code]}>{name}</span><small>{['','Mandarin','Cantonese','Hindi','Bengali'][i]}</small>{lang===code&&<Check/>}</button>)}
     </Sheet>}
     {sheet==='chapters'&&<Sheet title="Chapters" close={close}>

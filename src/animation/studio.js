@@ -213,7 +213,7 @@ export function* buildTour(studio) {
           floor.position.set(0, -.004, 0)
         }
       }
-      glass.draw(view, layout, camera, orbit, w, h)
+      glass.draw(view, layout, camera, orbit, w, h, seconds)
     }
     renderer.render(scene, camera)
     if (markers && !markers.hidden) {

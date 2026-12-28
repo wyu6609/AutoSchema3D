@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Group, Mesh, PerspectiveCamera} from 'three'
+import {Group, Mesh, PerspectiveCamera, Vector3} from 'three'
 import {buildTour} from '../src/animation/studio.js'
 import {shotAt} from '../src/animation/timeline.js'
 import {prepareMotion} from '../src/animation/prepareMotion.js'
@@ -15,23 +15,28 @@ const wheels=makeWheels()
 const orbit={yaw:0,pitch:0,zoom:1}
 const visibleNames=root=>root.children.filter(m=>m.visible).map(m=>m.name)
 
-function setup(t,prepareMotion) {
+function setup(t,prepareMotion,tier) {
   const model=makeExploded([],wheels,null,null,null,[],{prepared})
   const group=new Group()
   group.add(model.root)
   let target
   const renderer={
     domElement:{width:800,height:480,clientWidth:800,clientHeight:480},
+    glassFrames:0,
+    setDrawingBufferSize(w,h,dpr) {
+      this.domElement.width=Math.floor(w*dpr)
+      this.domElement.height=Math.floor(h*dpr)
+    },
     getRenderTarget:()=>target,
     setRenderTarget:value=>{target=value},
     renderLists:{dispose(){}},
     render(scene,camera) {
       scene.updateMatrixWorld()
-      if (target) this.glass=scene
+      if (target) {this.glass=scene;this.glassCamera=camera;this.glassFrames++}
       else {this.scene=scene;this.camera=camera}
     },
   }
-  const profile=renderProfile({mobile:true,dpr:2,memory:3})
+  const profile=renderProfile({mobile:true,dpr:2,memory:3},tier)
   const tour=finishBuild(buildTour({profile,renderer,model,shadow:new Mesh(),prepareMotion}))
   t.after(()=>{tour.dispose();model.dispose()})
   return {group,model,tour,renderer}
@@ -88,6 +93,49 @@ test('direct seek cancels outstanding preparation and draws a complete glass loc
   tour.render(0,orbit,0)
   assert.equal(model.root.visible,true)
   assert.equal(renderer.scene.getObjectByName('Glass vehicle').visible,false)
+})
+
+test('the portrait X-ray turns on film time and preserves drag, pause and direct seeks', t=>{
+  const {tour,renderer}=setup(t)
+  Object.assign(renderer.domElement,{clientWidth:390,clientHeight:844})
+  const yaw=camera=>{
+    const v=camera.getWorldDirection(new Vector3())
+    return Math.atan2(-v.z,v.x)*180/Math.PI
+  }
+  tour.render(98,orbit,0)
+  const start=renderer.glassCamera.position.clone()
+  const first=yaw(renderer.glassCamera)
+  assert.notEqual(renderer.glassCamera,renderer.camera)
+  assert.ok(Math.abs(yaw(renderer.camera)-shotAt(98).yaw)<1e-6)
+  tour.render(98,orbit,.02)
+  tour.render(98.01,orbit,.01)
+  assert.equal(renderer.glassFrames,1)
+  assert.ok(Math.abs(yaw(renderer.camera)-shotAt(98.01).yaw)<1e-6)
+  tour.render(98.01,{...orbit,yaw:13},0)
+  assert.ok(Math.abs(yaw(renderer.glassCamera)-first-13)<1e-6)
+  tour.render(99,orbit,0)
+  const turn=first-yaw(renderer.glassCamera)
+  assert.ok(turn>2 && turn<5)
+  tour.render(98,orbit,0)
+  assert.ok(renderer.glassCamera.position.distanceTo(start)<1e-6)
+})
+
+test('the landscape X-ray turns smoothly across cuts and full-screen systems share the main camera', t=>{
+  const {tour,renderer}=setup(t,undefined,'High')
+  tour.render(86.49,orbit,0)
+  const before=renderer.glassCamera.quaternion.clone()
+  const selected=()=>renderer.glass.children.filter(m=>m.renderOrder===1)
+  const front=selected()
+  tour.render(86.5,orbit,0)
+  const turn=before.angleTo(renderer.glassCamera.quaternion)
+  assert.ok(turn>0 && turn<.001)
+  assert.ok(front.length && selected().length && front.some(m=>m.renderOrder!==1))
+  tour.render(86.51,orbit,0)
+  assert.equal(renderer.glassFrames,3)
+  for (const time of [45,61,78,132]) {
+    tour.render(time,orbit,0)
+    assert.equal(renderer.glassCamera,renderer.camera)
+  }
 })
 
 test('switching vehicles during the opening shot cancels film-only work', t=>{

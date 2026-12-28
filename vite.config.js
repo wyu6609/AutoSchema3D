@@ -1,39 +1,82 @@
 import {defineConfig} from 'vite'
 import react from '@vitejs/plugin-react'
 import {createHash} from 'node:crypto'
-import {readFileSync, readdirSync, writeFileSync} from 'node:fs'
+import {mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
+import {parseRoute, routeDirectories} from './src/routes.js'
 
-// Include copied public files as well as Vite's hashed chunks. An audio-only
-// or geometry-only deployment must also trigger a new worker installation.
+// Serve the same entry at clean URLs in development. Let Vite handle its
+// normal module transforms, HMR and query parameters.
+function devRoutes() {
+  return {
+    name: 'autoschema3d-dev-routes',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const path = req.url.split('?')[0]
+        if (parseRoute(path)) req.url = '/index.html' + req.url.slice(path.length)
+        next()
+      })
+    },
+    transformIndexHtml() {
+      return [{tag:'base', attrs:{href:'/'}, injectTo:'head-prepend'}]
+    },
+  }
+}
+
+// Write a small HTML entry per Pages directory. Every entry uses the same
+// chunks, but starts fetching only the renderer and its selected vehicle.
+export function routeDocument(template, directory, preload) {
+  const base = '../'.repeat(directory.split('/').length - 1) || './'
+  const route = parseRoute('/' + directory)
+  const id = route?.id ?? 'rav4'
+  if (route) {
+    // Link previews request static HTML without running React.
+    const vehicle = id === 'juniper' ? 'Tesla Model Y Juniper' : 'Toyota RAV4 Hybrid'
+    const names = {en:'English',cmn:'Mandarin',zh:'Cantonese',hi:'Hindi','bn-BD':'Bengali'}
+    const mode = route.film ? 'Animation' : 'Exploded view'
+    const title = [vehicle, mode, names[route.lang]].filter(Boolean).join(' · ') + ' | AutoSchema3D'
+    template = template.replace('<title>AutoSchema3D</title>', '<title>' + title + '</title>')
+  }
+  const tags = ['<base href="' + base + '">', preload.viewer, preload[id]]
+  return template.replace('<head>', '<head>\n  ' + tags.filter(Boolean).join('\n  '))
+}
+
 function offlineAssets() {
   return {
     name: 'autoschema3d-offline-assets',
     apply: 'build',
-    // Start the default car and renderer alongside React, without
-    // speculatively loading the optional second car or its export.
-    transformIndexHtml: {
-      order: 'post',
-      handler(_, {bundle}) {
-        return Object.values(bundle ?? {}).filter(chunk => chunk.type === 'chunk' &&
-          ['viewer','rav4'].includes(chunk.name)).map(chunk => ({
-          tag: 'link', attrs: {rel:'modulepreload', crossorigin:'', href:'./'+chunk.fileName},
-        }))
-      },
-    },
     writeBundle({dir}, bundle) {
+      const preload = {}
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type === 'chunk' && ['viewer','rav4','juniper'].includes(chunk.name)) {
+          preload[chunk.name] = '<link rel="modulepreload" crossorigin href="./' + chunk.fileName + '">'
+        }
+      }
+      const template = readFileSync(join(dir, 'index.html'), 'utf8')
+      for (const directory of ['', ...routeDirectories]) {
+        const folder = join(dir, directory)
+        mkdirSync(folder, {recursive:true})
+        writeFileSync(join(folder, 'index.html'), routeDocument(template, directory, preload))
+      }
+
+      // Include copied public files and route metadata so changes to model
+      // assets, audio or the list of links also install a new worker.
       const worker = readFileSync(new URL('./tools/cache-worker.js', import.meta.url), 'utf8')
       const shell = Object.keys(bundle).filter(path => /\.(html|js|css)$/.test(path))
         .concat('fonts/dm-sans.woff2', 'mark.svg').sort()
       const files = ['thumbs','juniper','media'].flatMap(folder =>
-        readdirSync(join(dir, folder)).map(name => folder + '/' + name)).sort()
-      const hash = createHash('sha256').update(worker)
+        readdirSync(join(dir, folder), {withFileTypes:true})
+          .filter(entry => entry.isFile() && entry.name !== 'index.html')
+          .map(entry => folder + '/' + entry.name)).sort()
+      const metadata = {shell, files, routes:routeDirectories, preload}
+      const hash = createHash('sha256').update(worker).update(JSON.stringify(metadata))
       for (const path of [...shell, ...files]) hash.update(path).update(readFileSync(join(dir,path)))
       const version = hash.digest('hex').slice(0,20)
-      const header = 'const build = ' + JSON.stringify({version, shell, files}) + '\n'
+      const header = 'const build = ' + JSON.stringify({version, ...metadata}) + '\n'
       writeFileSync(join(dir,'sw.js'), header + worker)
     },
   }
 }
 
-export default defineConfig({ base: './', plugins: [react(),offlineAssets()] })
+export default defineConfig({ base: './', plugins: [react(),devRoutes(),offlineAssets()] })

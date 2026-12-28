@@ -32,7 +32,8 @@ export async function registerCache() {
       if (window.requestIdleCallback) window.requestIdleCallback(prime, {timeout:1200})
       else setTimeout(prime, 100)
     }
-    await sw.register('./sw.js', {scope:'./', updateViaCache:'none'})
+    const root = new URL('.', document.baseURI)
+    await sw.register(new URL('sw.js',root), {scope:root.href, updateViaCache:'none'})
     service = sw
     sw.addEventListener('controllerchange', controlled)
     controlled()

@@ -6,9 +6,34 @@ Inspect the stock 2022 Toyota RAV4 Hybrid SE AWD or the 2026 Tesla Model Y Junip
 
 **Animation** opens the vehicle's narrated film. Choose English, Mandarin, Cantonese, Hindi or Bengali. The audio clock drives the models, chapter jumps and captions. The Mandarin and Cantonese RAV4 tracks share Simplified Chinese text.
 
+## Sharing and downloads
+
+Use Share beside the vehicle name for the exploded view or beside the chapter title for a film. The film link includes the language selected in the header. Shared films open at the beginning, ready to play. The RAV4 X-ray overview turns with the narration and pauses when the film pauses.
+
+| Vehicle | Exploded view | English animation |
+| --- | --- | --- |
+| Toyota RAV4 Hybrid | [Explore](https://wyu6609.github.io/AutoSchema3D/rav4/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/rav4/animation/en/) |
+| Tesla Model Y Juniper | [Explore](https://wyu6609.github.io/AutoSchema3D/juniper/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/juniper/animation/en/) |
+
+The final animation path segment uses the project's existing audio keys. English uses `en`, Mandarin `cmn`, Cantonese `zh`, Hindi `hi` and Bengali `bn-BD`. The short animation link without a language uses the visitor's saved preference.
+
+The download icon saves the complete film with its selected narration, chapters and optional subtitles. The [MP4 files](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-v1) use the scripted cameras and omit the browser controls and interactive markers. Downloads require a connection and never run during viewer startup.
+
 ## Local development
 
 Use Node 22 or 24 with npm. Run `npm ci`, then `npm run dev`. Run `npm test` and `npm run build` before pushing. The Pages workflow publishes only the contents of `dist` from main. All assets resolve relative to the deployment path.
+
+## Rebuilding the downloadable films
+
+The export tools run separately from the Pages build. Use Playwright with a WebGL 2 and H.264 WebCodecs capable Chromium browser plus FFmpeg. The optional environment variables `PLAYWRIGHT_PATH`, `CHROME_PATH` and `FFMPEG` select local installations. Run from the project directory.
+
+```sh
+node tools/render-film.mjs ../AutoSchemaFilms rav4
+node tools/render-film.mjs ../AutoSchemaFilms juniper
+node tools/mux-films.mjs ../AutoSchemaFilms
+```
+
+The first two commands render a 24 fps master and export each vehicle's timeline data. The last command pairs the video with each narration and subtitle track. Publish the ten `AutoSchema3D-*.mp4` files as release assets and update the release tag in the player when publishing new versions.
 
 ## Loading and repeat visits
 

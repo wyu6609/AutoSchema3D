@@ -2,11 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
+import {routeDirectories} from '../src/routes.js'
 
 const source = readFileSync(new URL('../tools/cache-worker.js', import.meta.url),'utf8')
 const scope = 'https://example.org/AutoSchema3D/'
 const prefix = 'autoschema3d-static:' + scope + ':'
 const build = {
+  routes:routeDirectories, preload:{rav4:'rav4.js',juniper:'juniper.js'},
   version:'v2', shell:['index.html','assets/app.js'],
   files:['juniper/geometry.dat','thumbs/rav4-all.webp',
     'media/rav4-en.mp3','media/juniper-en.mp3','media/rav4-hi.mp3','media/juniper-hi.mp3'],
@@ -69,6 +71,27 @@ test('installation publishes the new shell, deletes only matching old caches and
     assert.equal(await html.text(),scope+'index.html')
   }
   assert.equal(await (await get('juniper/geometry.dat')).text(),scope+'juniper/geometry.dat')
+})
+
+test('offline deep links reuse the installed release and resolve assets from the project root', async () => {
+  const {dispatch,files,self,requests} = worker()
+  await dispatch('install')
+  assert.deepEqual(requests,build.shell)
+  files.set(scope+'index.html',new Response('<head><base href="./"><link href="./rav4.js"></head>'))
+  self.offline = true
+  const navigate = path => dispatch('fetch',{request:{mode:'navigate',method:'GET',url:scope+path}})
+  for (const directory of build.routes) {
+    for (const path of [directory,directory+'index.html?debug=1',directory.slice(0,-1)]) {
+      const response = await navigate(path)
+      assert.match(response.headers.get('content-type'),/text\/html/)
+      const html = await response.text()
+      assert.ok(html.includes('<base href="'+scope+'">'))
+      assert.equal(html.includes('rav4.js'),directory.startsWith('rav4/'))
+      assert.equal(html.includes('juniper.js'),directory.startsWith('juniper/'))
+    }
+  }
+  assert.equal(await navigate('rav4/animation/xx/'),undefined)
+  assert.equal(await navigate('unknown/'),undefined)
 })
 
 test('a failed shell download leaves the previous worker intact', async () => {
