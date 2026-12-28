@@ -1,13 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createControls } from './interaction.js'
 import { home } from './catalog.js'
-import { graphicsSettings } from './renderQuality.js'
+import { deviceProfile, graphicsSettings } from './renderQuality.js'
+import { prepareRav4 } from './prepareRav4.js'
 
 // The renderer owns the frame clock. Idle inspections submit no frames.
 // Narration is the master clock for both playback and frame-accurate seeks.
 export function useStudio(car, film, lang, track, labels) {
   const canvas=useRef(), audio=useRef(), markers=useRef()
   const [progress,setProgress]=useState(3)
+  const [status,setStatus]=useState('Starting viewer')
   const [loading,setLoading]=useState(true), [error,setError]=useState('')
   const [mode,setMode]=useState('all'), [spin,setSpin]=useState(false)
   const [selected,setSelected]=useState(null), [amount,setAmount]=useState(0)
@@ -46,6 +48,16 @@ export function useStudio(car, film, lang, track, labels) {
     setTime(t)
     paint()
   }
+  // Use the initiating tap to unlock narration in mobile browsers. Switching
+  // the view later must not reset the src or interrupt this play request.
+  function startFilm() {
+    const a=audio.current
+    if(!s.ready || s.film || !a)return
+    if(a.getAttribute('src')!==track.source)a.src=track.source
+    if(a.currentTime)a.currentTime=0
+    s.time=0
+    play()
+  }
   function play() {
     const a=audio.current
     if(!a.paused)return a.pause()
@@ -55,7 +67,11 @@ export function useStudio(car, film, lang, track, labels) {
       a.currentTime=s.time
       setAudioError(false)
     }
-    a.play().catch(e=>{if(e.name!=='AbortError')setAudioError(true)})
+    a.play().catch(e=>{
+      if(e.name==='AbortError')return
+      setPlaying(false)
+      if(e.name!=='NotAllowedError')setAudioError(true)
+    })
   }
   function paint(){
     if(s.ready && !s.raf)s.raf=requestAnimationFrame(frame)
@@ -108,37 +124,53 @@ export function useStudio(car, film, lang, track, labels) {
   useLayoutEffect(()=>{
     let cancelled=false
     const warm=s.viewer?.ready(car.id)
-    const report=fraction=>{
-      if(!cancelled)setProgress(Math.min(99,Math.round(8+fraction*92)))
+    const report=(fraction,stage)=>{
+      if(cancelled || warm)return
+      setProgress(Math.min(99,Math.round(8+fraction*92)))
+      if(stage)setStatus(stage)
     }
     s.ready=false
-    s.film=film
     s.duration=car.duration
-    s.time=0
-    setTime(0)
-    setPlaying(false)
     setLoading(!warm)
     setProgress(warm?100:3)
+    setStatus(s.viewer ? 'Loading '+car.name : 'Starting viewer')
     setError('')
-    system('all')
     s.queue=s.queue.then(async()=>{
       if(cancelled)return
+      let prepared
       if(!s.viewer){
+        // Start mechanical assembly alongside the renderer download and
+        // environment setup instead of waiting for the model import.
+        const {preset}=graphicsSettings()
+        if(car.id==='rav4') prepared=prepareRav4(undefined,deviceProfile(preset))
         const {createViewer}=await import('./viewer.js')
         if(cancelled)return
         setProgress(7)
-        s.viewer=createViewer(canvas.current,graphicsSettings().preset)
+        setStatus('Setting up 3D graphics')
+        s.viewer=createViewer(canvas.current,preset)
       }
-      await s.viewer.load(car.id,report)
+      await s.viewer.load(car.id,report,prepared)
       if(cancelled)return
       s.ready=true
       s.markers=markers.current
       s.viewer.draw(s)
       setProgress(100)
       setLoading(false)
-      s.viewer.preload()
     }).catch(e=>{if(!cancelled)fail(e)})
     return ()=>{cancelled=true;s.ready=false;audio.current?.pause()}
+  },[car])
+  // A mode change only switches the camera and controller of the resident car.
+  // It never re-enters the vehicle loader or remounts the audio element.
+  useLayoutEffect(()=>{
+    const a=audio.current
+    s.film=film
+    s.time=0
+    s.last=0
+    s.report=0
+    setTime(0)
+    if(!film){a.pause();a.muted=false}
+    setPlaying(!a.paused)
+    system('all')
   },[car,film])
   useEffect(()=>{
     const a=audio.current
@@ -147,21 +179,22 @@ export function useStudio(car, film, lang, track, labels) {
     s.labels=track.labels
     select(null)
     setAudioError(false)
-    if(!film){a.muted=false;a.removeAttribute('src');a.load();return}
-    a.src=track.source
-    a.currentTime=s.time
-    if(resume)a.play().catch(e=>{if(e.name!=='AbortError')setAudioError(true)})
+    if(a.getAttribute('src')!==track.source) {
+      a.src=track.source
+      if(s.time)a.currentTime=s.time
+      if(resume && film)play()
+    }
     paint()
-  },[film,track,lang])
+  },[track,lang])
   useEffect(paint,[labels])
   const audioProps={
-    ref:audio,preload:'metadata',
+    ref:audio,preload:'none',
     onPlay:()=>{setPlaying(true);paint()},
     onPause:()=>{setPlaying(false);setTime(s.time);paint()},
     onEnded:()=>{s.time=s.duration;setTime(s.duration);paint()},
     onSeeked:paint,
     onError:()=>{if(audio.current?.hasAttribute('src'))setAudioError(true)}
   }
-  return {canvas,audioProps,markers,loading,progress,error,mode,spin,selected,amount,time,playing,audioError,
-    select,rotate,system,spread,toggle,seek,play,zoom:factor=>s.controls.zoom(factor),reset:()=>s.controls.reset()}
+  return {canvas,audioProps,markers,loading,progress,status,error,mode,spin,selected,amount,time,playing,audioError,
+    select,rotate,system,spread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),reset:()=>s.controls.reset()}
 }

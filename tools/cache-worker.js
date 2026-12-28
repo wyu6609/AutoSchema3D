@@ -15,7 +15,8 @@ async function collect(cache, file, policy = 'no-cache') {
   const task = (async () => {
     if (await cache.match(url)) return
     const response = await fetch(url, {cache:policy, mode:'same-origin', priority:'low'})
-    if (response.status !== 200 || response.redirected) throw Error('Asset unavailable: ' + file)
+    if (response.status !== 200 || response.redirected || response.headers.has('Content-Range'))
+      throw Error('Asset unavailable: ' + file)
     await cache.put(url, response)
   })()
   fills.set(file, task)
@@ -42,20 +43,16 @@ let generation = 0
 async function prime({lang, small, saveData}) {
   const batch = ++generation
   const cache = await caches.open(cacheName)
-  // The viewer owns the Juniper preload. Recover early first-visit downloads
-  // from HTTP cache only, without starting a second geometry transfer.
+  // Only warm compressed files on capable devices. Creating a second
+  // scene and its GPU resources is deferred until a vehicle is selected.
   const fresh = firstInstall
-  if (firstInstall) {
-    firstInstall = false
-    for (const file of build.files.filter(name => name.startsWith('juniper/'))) {
-      await collect(cache, file, 'only-if-cached').catch(() => {})
-    }
-  }
+  firstInstall = false
+  const geometry = build.files.filter(name => name.startsWith('juniper/'))
   const thumbs = build.files.filter(name => name.startsWith('thumbs/'))
   const tracks = ['rav4','juniper'].map(id => 'media/' + id + '-' + lang + '.mp3')
   const queue = small || saveData
     ? thumbs.filter(name => name.startsWith('thumbs/rav4-'))
-    : [...tracks.filter(name => allowed.has(name)), ...thumbs]
+    : [...tracks.filter(name => allowed.has(name)), ...geometry, ...thumbs]
   // One low-priority fetch at a time. Stop the old queue on language change.
   for (const file of queue) {
     if (batch !== generation) return
@@ -87,11 +84,33 @@ async function audioRange(response, range) {
   return new Response(body.slice(start,end+1), {status:206, headers})
 }
 
+// Browsers often ask for bytes=0- and receive the entire MP3 as a 206.
+// Cache Storage requires a 200. Verify the cloned body in the background
+// so a truncated stream cannot become the source of later offline seeks.
+async function cacheAudioRange(cache, file, live) {
+  if (fills.has(file)) return
+  const span = /^bytes 0-(\d+)\/(\d+)$/i.exec(live.headers.get('Content-Range'))
+  const length = Number(span?.[2])
+  if (!span || !Number.isSafeInteger(length) || Number(span[1]) !== length-1 || live.redirected)
+    return collect(cache, file, 'default')
+  const task = (async () => {
+    const body = await live.clone().blob()
+    if (body.size !== length) return
+    const headers = new Headers(live.headers)
+    headers.delete('Content-Range')
+    headers.delete('Content-Encoding')
+    headers.set('Content-Length', String(length))
+    await cache.put(scope+file, new Response(body, {status:200,headers}))
+  })()
+  fills.set(file, task)
+  try { await task } finally { fills.delete(file) }
+}
+
 async function navigate(request) {
   // Always look for a new deployment on navigation. Never overwrite the old
   // offline HTML with one whose matching chunks haven't installed yet.
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 3500)
+  const timer = setTimeout(() => controller.abort(), 900)
   try {
     const response = await fetch(request, {cache:'no-cache', signal:controller.signal})
     if (response.ok) return response
@@ -112,13 +131,28 @@ async function serve(event, file) {
     if (!response) {
       if (request.headers.get('Save-Data') === 'on' || self.navigator.connection?.saveData)
         return fetch(request)
-      await collect(cache, file)
-      response = await cache.match(url)
+      // Playback must not queue behind a whole-file background download.
+      // Stream ranges immediately. A partial response is never persisted.
+      const live = await fetch(request)
+      if (live.status === 206) {
+        event.waitUntil(cacheAudioRange(cache, file, live).catch(() => {}))
+        return live
+      }
+      if (live.status !== 200 || live.redirected || live.headers.has('Content-Range')) return live
+      event.waitUntil(cache.put(url, live.clone()).catch(() => {}))
+      if (!request.headers.has('Range')) return live
+      response = live
     }
     if (!response) return fetch(request)
     return audioRange(response, request.headers.get('Range'))
   }
   if (response) return response
+  // Join an in-flight background transfer if selection happens mid-download.
+  if (fills.has(file)) {
+    await fills.get(file).catch(() => {})
+    const filled = await cache.match(url)
+    if (filled) return filled
+  }
   // Stream live progress to the viewer while a separate branch persists.
   response = await fetch(request, {cache:'no-cache'})
   if (response.status === 200 && !response.redirected)

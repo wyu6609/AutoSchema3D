@@ -8,6 +8,27 @@
   <link rel="icon" href="./mark.svg" type="image/svg+xml">
   <link rel="preload" href="./fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
   <title>AutoSchema3D</title>
+  <style>
+    /* Shared by the bootstrap screen and React so the bar stays in place. */
+    .loader{position:fixed;inset:0;display:grid;place-items:center;background:#fff}
+    .loadPanel{position:relative;width:min(280px,76vw)}
+    .loadInfo{position:absolute;top:16px;width:100%;display:flex;justify-content:space-between;gap:8px;font:500 13px/1.35 system-ui,sans-serif;color:#565a63}
+    .loadInfo b{font-weight:650;color:#17191c;font-variant-numeric:tabular-nums}
+    .loadMeter{display:block;appearance:none;width:100%;height:6px;border:0;border-radius:6px;overflow:hidden;background:#e6e7ea;accent-color:#e40920}
+    .loadMeter::-webkit-progress-bar{background:#e6e7ea}
+    .loadMeter::-webkit-progress-value{background:#e40920;border-radius:6px}
+    .loadMeter::-moz-progress-bar{background:#e40920;border-radius:6px}
+  </style>
 </head>
-<body style="margin:0"><div id="root"><div aria-label="Loading AutoSchema3D" style="display:grid;place-items:center;height:100dvh"><progress value="1" max="100" style="accent-color:#e40920;width:200px;height:6px"></progress></div></div><script type="module" src="/src/main.jsx"></script></body>
+<body>
+  <div id="root">
+    <div class="loader">
+      <div class="loadPanel">
+        <progress class="loadMeter" aria-label="Loading AutoSchema3D" value="1" max="100"></progress>
+        <div class="loadInfo"><span role="status">Starting viewer</span><b>1%</b></div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
 </html>

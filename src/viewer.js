@@ -1,7 +1,6 @@
 import * as T from 'three'
 import {deviceProfile, resolution} from './renderQuality.js'
 import {studioMap, groundShadow, studioGrid} from './lights.js'
-import {cacheReady} from './registerCache.js'
 
 const tick=()=>new Promise(requestAnimationFrame)
 async function build(steps, stepProgress) {
@@ -46,20 +45,20 @@ export function createViewer(canvas,quality) {
   const size=resolution(profile,true)
   const slots=new Map()
   const constrained=profile.tier==='Low'||profile.recommended==='Low'
-  let active,preloading=false
+  let active
 
-  function acquire(id,report) {
-    // Foreground and background callers always join the same in-flight job.
+  function acquire(id,report,prepared) {
+    // A vehicle is assembled only when selected. Reuse it on later visits.
     const found=slots.get(id)
     if(found) {
-      if(report) {found.report=report; report(found.fraction)}
+      if(report) {if(!found.car)found.report=report; report(found.fraction)}
       return found.done
     }
     const job={id,fraction:0,report}
     slots.set(id,job)
-    function progress(value) {
+    function progress(value,stage) {
       job.fraction=Math.max(job.fraction,value)
-      job.report?.(job.fraction)
+      job.report?.(job.fraction,stage)
     }
     const group=new T.Group()
     group.visible=false
@@ -68,15 +67,9 @@ export function createViewer(canvas,quality) {
     job.done=(async()=>{
       try {
         const mod=await (id==='rav4'?import('./rav4.js'):import('./juniper.js'))
-        progress(.06)
-        job.car=await mod.loadCar({renderer,profile,shadow,grid,environment:map.texture,scene:group,camera,build,progress})
-        // Background and foreground requests share shader compilation and
-        // preparation. Keep the progress meter until the first GPU draw.
-        if(id==='juniper' && renderer.compileAsync) {
-          progress(.95)
-          await renderer.compileAsync(group,camera,scene)
-        }
-        progress(.97)
+        progress(.06,'Preparing components')
+        job.car=await mod.loadCar({renderer,profile,shadow,grid,environment:map.texture,scene:group,camera,build,progress,prepared})
+        progress(.97,'Rendering vehicle')
         job.report=null
         return job
       }catch(e) {
@@ -88,25 +81,10 @@ export function createViewer(canvas,quality) {
     return job.done
   }
 
-  function preload() {
-    if(preloading || constrained || navigator.connection?.saveData ||
-      ['slow-2g','2g','3g'].includes(navigator.connection?.effectiveType))return
-    preloading=true
-    // Keep the first paint independent of the second vehicle's network latency.
-    const start=async()=>{
-      await cacheReady()
-      if(slots.has('juniper'))return
-      await acquire('juniper')
-    }
-    const warm=()=>start().catch(()=>{preloading=false})
-    if(window.requestIdleCallback)window.requestIdleCallback(warm,{timeout:1200})
-    else setTimeout(warm,100)
-  }
-
   return {
-    profile,preload,
+    profile,
     ready(vehicle){return !!slots.get(vehicle)?.presented},
-    async load(vehicle,report) {
+    async load(vehicle,report,prepared) {
       if(active && active!==slots.get(vehicle)) {
         active.group.visible=false
         if(constrained) {
@@ -118,7 +96,7 @@ export function createViewer(canvas,quality) {
           active=null
         }
       }
-      active=await acquire(vehicle,report)
+      active=await acquire(vehicle,report,prepared)
       active.group.visible=true
       if(!active.presented)await tick()
     },

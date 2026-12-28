@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { assembleExploded } from '../model/exploded.js'
+import { finishBuild } from '../viewerLoading.js'
 import { resolution } from '../renderQuality.js'
 import { createRigCache } from './rigCache.js'
 import { shotAt } from './timeline.js'
@@ -59,12 +59,18 @@ function frame(camera, bounds, yaw, pitch, zoom) {
   camera.updateProjectionMatrix()
 }
 
-// The shell borrows garage buffers and reflects the current vehicle build.
-// Only the two independent animation rigs survive between cached visits.
+// The explorer owns the shared shell. The film owns its lighting, locator
+// and moving assemblies, and takes the shell only when it needs to draw.
 export function* buildTour(studio) {
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera()
-  const { renderer, environment, profile, carParts, wheels, fitment, shadow } = studio
+  const { renderer, environment, profile, model, shadow } = studio
+  const shell = {
+    root: model.root,
+    frame(camera, a, e, zoom, pose) {
+      model.frame(camera, a, e, zoom, { ...pose, film: true })
+    },
+  }
   const cache = studio.rigCache ?? createRigCache()
   const canvas = renderer.domElement
   const size = resolution(profile)
@@ -92,12 +98,13 @@ export function* buildTour(studio) {
   contact.material = shadow.material.clone()
   contact.position.set(0, 0, 0)
   scene.add(contact)
-  let power, chassis, shell, glass, labels, complete = false, disposed = false
+  let power, chassis, glass, labels, pending, ready, complete = false, disposed = false
   function dispose() {
     if (disposed) return
     disposed = true
+    pending?.abort()
+    ready = null
     glass?.dispose()
-    shell?.dispose()
     cache.release(scene)
     if (!studio.rigCache) cache.dispose()
     contact.material.dispose()
@@ -105,35 +112,18 @@ export function* buildTour(studio) {
     scene.clear()
     renderer.renderLists.dispose()
   }
-  try {
-    cache.check()
-    yield [22, 'Separating body panels']
-    const assembly = assembleExploded(carParts, wheels, fitment, null, null, [], {
-      animated: true, prepared: studio.prepared, bodyCache: studio.bodyCache,
-    })
-    // Forward cancellation to the garage generator, including borrowed buffers.
-    try {
-      let step = assembly.next()
-      while (!step.done) {
-        if (step.value === 'hybrid') yield [25, 'Connecting cooling and fuel lines']
-        if (step.value === 'chassis') yield [28, 'Assembling subframes']
-        if (step.value === 'grouping') yield [31, 'Fitting the body']
-        if (step.value === 'equipment') yield [34, 'Mounting wheels']
-        step = assembly.next()
-      }
-      shell = step.value
-    } finally {
-      assembly.return()
-    }
-    ;({ power, chassis } = yield* cache.acquire(scene))
-    scene.add(shell.root, power.root, chassis.root)
+  function* attachMotion(prepared) {
+    ;({ power, chassis } = yield* cache.acquire(scene, prepared))
+    scene.add(power.root, chassis.root)
     labels = createLabels(scene)
+    shell.root.visible = true
     glass = createGlassCar(renderer, shell, power, chassis, profile)
     scene.add(glass.backdrop)
-    yield [88, 'Lighting the studio']
+  }
+  try {
     cache.check()
-    if (!studio.deferFirstFrame) render(0, { yaw: 0, pitch: 0, zoom: 1 }, 0)
-    if (!studio.prepared) yield [96, 'Preparing playback']
+    if (!studio.prepareMotion) yield* attachMotion()
+    yield [88, 'Lighting the studio']
     cache.check()
     complete = true
     return { render, dispose }
@@ -147,6 +137,25 @@ export function* buildTour(studio) {
     const { view } = cue
     const w = canvas.clientWidth, h = canvas.clientHeight
     if (!w || !h) return
+    if (shell.root.parent !== scene) scene.add(shell.root)
+    const car = view === 'car'
+    // The opening shot uses only the shell for its first 4.1 seconds.
+    // On Low, use that time to prepare motion off-thread. A direct seek
+    // cancels unfinished work and uses the local builders at the requested
+    // timestamp, with no second clock and no partially assembled frame.
+    if (!glass) {
+      if (ready || !car || spread > .01) {
+        pending?.abort()
+        finishBuild(attachMotion(ready?.motion))
+        ready = null
+      } else if (!pending) {
+        pending = new AbortController()
+        const { signal } = pending
+        studio.prepareMotion(signal).then(value => {
+          if (!signal.aborted) ready = value
+        })
+      }
+    }
     const ratio = size(w, h, dt, false, false, studio.adaptive)
     if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio)) {
       renderer.setDrawingBufferSize(w, h, ratio)
@@ -156,15 +165,16 @@ export function* buildTour(studio) {
     camera.aspect = layout ? layout.width / layout.height : w / h
     const a = (yaw + orbit.yaw) * rad
     const e = T.MathUtils.clamp(pitch + orbit.pitch, -84, 84) * rad
-    const car = view === 'car'
     if (floor) {
       floor.material.uniforms.pixelRatio.value = ratio
       floor.material.uniforms.strength.value = car ? 1.85 : .55
     }
-    glass.backdrop.visible = !car
     shell.root.visible = contact.visible = car
-    power.root.visible = !chassisViews.has(view) || view === 'rear'
-    chassis.root.visible = chassisViews.has(view)
+    if (glass) {
+      glass.backdrop.visible = !car
+      power.root.visible = car ? spread > .01 : !chassisViews.has(view) || view === 'rear'
+      chassis.root.visible = chassisViews.has(view)
+    }
     if (car) {
       shell.frame(camera, a, e, orbit.zoom, { mode: 'all', amount: spread })
       if (floor) {
@@ -172,8 +182,7 @@ export function* buildTour(studio) {
         floor.position.set(0, -.004 - 1.85 * spread, 0)
       }
       contact.material.opacity = 1 - .87 * spread
-      power.root.visible = spread > .01
-      if (power.root.visible) power.update('all', seconds)
+      if (power?.root.visible) power.update('all', seconds)
     } else {
       const rig = chassisViews.has(view) ? chassis : power
       const name = view === 'rearDrive' ? 'rear' : view
@@ -207,6 +216,9 @@ export function* buildTour(studio) {
       glass.draw(view, layout, camera, orbit, w, h)
     }
     renderer.render(scene, camera)
-    if (markers && !markers.hidden) labels(markers, view, camera, w, h, translations, layout)
+    if (markers && !markers.hidden) {
+      if (labels) labels(markers, view, camera, w, h, translations, layout)
+      else for (const tag of markers.children) tag.hidden = true
+    }
   }
 }

@@ -189,7 +189,8 @@ export function* mechanicalBatches(output, paintTint, guard, animated, prepared)
     common ??= missing.common
     internals ??= missing.internals
   }
-  for (const batch of internals ? common.concat(internals) : common) {
+  const batches = internals ? common.concat(internals) : common
+  for (const [i, batch] of batches.entries()) {
     const { section, metalness, roughness, painted } = batch
     const material = new T.MeshStandardMaterial({ metalness, roughness, vertexColors: true, side: T.DoubleSide })
     if (painted && paintTint) material.color = paintTint
@@ -199,6 +200,8 @@ export function* mechanicalBatches(output, paintTint, guard, animated, prepared)
       offset: piece.offset.slice(),
       bounds: new T.Box3(new T.Vector3().fromArray(bounds), new T.Vector3().fromArray(bounds, 3)),
     }))
-    output(section, geometryFor(batch), material, pieces)
+    // The film substitutes moving meshes only for these exact batches.
+    // Other parts of the battery and inverter share the same section names.
+    output(section, geometryFor(batch), material, pieces, i >= common.length)
   }
 }

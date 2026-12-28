@@ -46,10 +46,10 @@ function transact(db, key, record) {
   }).catch(() => null)
 }
 
-self.onmessage = async ({data:{light}}) => {
-  // On constrained devices skip both IDB's temporary clone and the unused
-  // tour buffers. The existing rig cache can construct them on first play.
-  const db = !light && import.meta.env.PROD ? await openCache() : null
+self.onmessage = async ({data:{light, motionOnly, cache}}) => {
+  // Low caches only mechanical batches. At 2 GB and below, transfer the
+  // arrays directly to the renderer without a second copy in IndexedDB.
+  const db = cache && import.meta.env.PROD ? await openCache() : null
   const writes = []
   async function stage(kind, build) {
     try {
@@ -65,8 +65,8 @@ self.onmessage = async ({data:{light}}) => {
       self.postMessage({kind, source:'local', bytes:0})
     }
   }
-  await stage('mechanics', prepareMechanics)
-  if (!light) await stage('motion', prepareMotion)
+  if (!motionOnly) await stage('mechanics', prepareMechanics)
+  if (motionOnly || !light) await stage('motion', prepareMotion)
   await Promise.all(writes)
   db?.close()
   self.close()

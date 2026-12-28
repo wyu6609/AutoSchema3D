@@ -28,8 +28,10 @@ function transferStage(kind, value) {
   return payload
 }
 
-test('both inspection and tour reuse mechanical buffers with independent poses', () => {
+test('mechanics fit the 32 MiB single-record budget and support both assembly modes', () => {
   const source = transferStage('mechanics', prepareMechanics())
+  const {bytes} = inventory(source)
+  assert.ok(bytes > 0 && bytes < 32 * 1024 * 1024, 'Mechanical payload is ' + bytes + ' bytes')
   const draws = animated => {
     const batches = []
     const attach = (section, geometry, material, pieces) => {
@@ -98,4 +100,24 @@ test('blocked or interrupted workers fall back without dropping completed stages
   const low = await prepareRav4(undefined,{tier:'Low'})
   assert.deepEqual(low,{mechanics,motion:undefined})
   assert.equal(terminated,1)
+
+  const messages = []
+  globalThis.Worker = class {
+    postMessage(options) {
+      messages.push(options)
+      if(!options.motionOnly) this.onmessage({data:{kind:'mechanics',value:mechanics}})
+    }
+    terminate() { terminated++ }
+  }
+  for (const memory of [1,2,3,4]) {
+    navigator.deviceMemory=memory
+    assert.equal((await prepareRav4(undefined,{tier:'Low'})).mechanics,mechanics)
+    assert.deepEqual(messages.at(-1),{light:true,cache:memory>2,motionOnly:false})
+  }
+  const controller=new AbortController()
+  const film=prepareRav4(undefined,{tier:'Low',motionOnly:true,signal:controller.signal})
+  assert.deepEqual(messages.at(-1),{light:true,cache:false,motionOnly:true})
+  controller.abort()
+  assert.deepEqual(await film,{mechanics:undefined,motion:undefined})
+  assert.equal(terminated,2)
 })

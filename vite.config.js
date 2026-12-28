@@ -10,6 +10,17 @@ function offlineAssets() {
   return {
     name: 'autoschema3d-offline-assets',
     apply: 'build',
+    // Start the default car and renderer alongside React, without
+    // speculatively loading the optional second car or its export.
+    transformIndexHtml: {
+      order: 'post',
+      handler(_, {bundle}) {
+        return Object.values(bundle ?? {}).filter(chunk => chunk.type === 'chunk' &&
+          ['viewer','rav4'].includes(chunk.name)).map(chunk => ({
+          tag: 'link', attrs: {rel:'modulepreload', crossorigin:'', href:'./'+chunk.fileName},
+        }))
+      },
+    },
     writeBundle({dir}, bundle) {
       const worker = readFileSync(new URL('./tools/cache-worker.js', import.meta.url), 'utf8')
       const shell = Object.keys(bundle).filter(path => /\.(html|js|css)$/.test(path))

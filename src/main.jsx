@@ -1,4 +1,4 @@
-import React,{useState,useEffect,useMemo,useRef} from 'react'
+import React,{useState,useEffect,useLayoutEffect,useMemo,useRef} from 'react'
 import { createRoot } from 'react-dom/client'
 import {Box, ChevronDown, ChevronLeft, ChevronRight, Layers, Play, Pause, Settings2,
   Check, RotateCcw, Plus, Minus, CarFront, Maximize, Minimize, X, Volume2, VolumeX,
@@ -49,6 +49,14 @@ function Settings({close}) {
 
 function Components({car,v}){
   const rail=useRef()
+  const [imagesReady,showImages]=useState(false)
+  useEffect(()=>{
+    if(v.loading||v.error)return
+    // A vehicle change commits once before useStudio measures the new car.
+    // Wait until that layout pass settles before assigning thumbnail URLs.
+    const frame=requestAnimationFrame(()=>showImages(true))
+    return ()=>cancelAnimationFrame(frame)
+  },[v.loading,v.error])
   const [ends,setEnds]=useState([true,false])
   function update(){
     const n=rail.current
@@ -68,9 +76,63 @@ function Components({car,v}){
     <div className="rail" ref={rail} onScroll={update}>{car.systems.map(([name,title])=>
       <button className="component" key={name} disabled={v.loading} aria-pressed={name===v.mode}
         onClick={e=>{v.system(name);e.currentTarget.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}}>
-        <img src={image(car.id,name)} alt="" draggable="false"/><span>{title}</span>
+        <img src={imagesReady&&!v.loading?image(car.id,name):undefined} alt="" draggable="false"/><span>{title}</span>
       </button>)}</div>
   </section>
+}
+
+function ChapterTrack({chapters,duration,index,time,seek,lang}){
+  const [hover,setHover]=useState(null)
+  const [keyboard,setKeyboard]=useState(false)
+  const hideTimer=useRef()
+  useEffect(()=>()=>clearTimeout(hideTimer.current),[])
+
+  // Measure the visible rail, not the native slider's extra half-thumb at each end.
+  function preview(e){
+    clearTimeout(hideTimer.current)
+    setKeyboard(false)
+    const {left,width}=e.currentTarget.parentElement.getBoundingClientRect()
+    const at=Math.max(0,Math.min(1,(e.clientX-left)/width))*duration
+    setHover(chapters.findLastIndex(([start])=>start<=at))
+  }
+  function release(e){
+    if(e.pointerType!=='mouse')hideTimer.current=setTimeout(()=>setHover(null),900)
+  }
+  function keyDown(e){
+    setHover(null)
+    setKeyboard(e.key!=='Escape')
+    if(e.key==='PageUp'||e.key==='PageDown'){
+      e.preventDefault()
+      const next=Math.max(0,Math.min(chapters.length-1,index+(e.key==='PageUp'?1:-1)))
+      seek(chapters[next][0])
+    }
+  }
+
+  const highlighted=keyboard?index:hover
+  const hint=chapters[highlighted]
+  const end=i=>chapters[i+1]?.[0]??duration
+  return <div className="chapterTrack">
+    <div className="segments" aria-hidden="true">
+      {chapters.map(([start],i)=>{
+        const length=end(i)-start
+        const fill=Math.max(0,Math.min(1,(time-start)/length))
+        return <span key={start} className={i===highlighted?'preview':''}
+          style={{width:length/duration*100+'%'}}><i style={{width:fill*100+'%'}}/></span>
+      })}
+    </div>
+    <input className="timeline" type="range" aria-label="Animation timeline"
+      aria-valuetext={stamp(time)+' / '+stamp(duration)+', '+(index+1)+' / '+chapters.length+', '+chapters[index][1]}
+      lang={langCode[lang]} step=".01" min="0" max={duration} value={time}
+      onChange={e=>seek(+e.target.value)} onPointerDown={preview} onPointerMove={preview}
+      onPointerUp={release} onPointerCancel={()=>setHover(null)}
+      onPointerLeave={e=>{if(e.pointerType==='mouse'&&!e.buttons)setHover(null)}}
+      onFocus={e=>setKeyboard(e.target.matches(':focus-visible'))} onKeyDown={keyDown}
+      onBlur={()=>{setKeyboard(false);setHover(null)}}/>
+    {hint&&<div className="chapterHint" aria-hidden="true" lang={langCode[lang]}
+      style={{'--position':(hint[0]+end(highlighted))/2/duration*100+'%'}}>
+      <b>{stamp(hint[0])}</b><span>{hint[1]}</span>
+    </div>}
+  </div>
 }
 
 function Player({car,v,track,lang,open,labels,setLabels}){
@@ -87,9 +149,8 @@ function Player({car,v,track,lang,open,labels,setLabels}){
       </button>
       <button className="badge" onClick={()=>open('language')}><Languages/>{languages[lang]}<ChevronDown size={15}/></button>
     </div>
-    <input className="timeline" type="range" aria-label="Animation timeline" value={v.time}
-      step=".01" min="0" max={car.duration} style={{'--progress':v.time/car.duration*100+'%'}}
-      onChange={e=>v.seek(+e.target.value)}/>
+    <ChapterTrack key={car.id} chapters={track.chapters} duration={car.duration} index={index}
+      time={v.time} seek={v.seek} lang={lang}/>
     <div className="row transport">
       <div className="buttons">
         <Icon label="Previous chapter" icon={SkipBack} onClick={()=>chapter(v.time-track.chapters[index][0]>3?index:index-1)}/>
@@ -116,6 +177,9 @@ function App(){
   const [sheet,open]=useState(null), [focus,setFocus]=useState(false), [labels,setLabels]=useState(true)
   const track=useMemo(()=>soundtrack(car.id,lang),[car,lang])
   const v=useStudio(car,film,lang,track,labels)
+  useLayoutEffect(()=>{
+    if(!v.loading&&!v.error)registerCache()
+  },[v.loading,v.error])
   const close=()=>open(null)
   useEffect(()=>{
     const escape=e=>{if(e.key==='Escape'&&!sheet){setFocus(false);v.select(null)}}
@@ -123,12 +187,14 @@ function App(){
     return ()=>window.removeEventListener('keydown',escape)
   },[sheet])
   const percentage=Math.round(v.amount*100)
-  return <main className={[film?'film':'',focus?'focus':''].join(' ')}>
+  const busy=v.loading&&!v.error
+  return <>
+  <main inert={busy} aria-busy={busy} className={[film?'film':'',focus?'focus':''].join(' ')}>
     <header>
       <div className="brand"><CarFront size={26}/><span>AutoSchema<b>3D</b></span></div>
       <nav aria-label="View">
         <button aria-pressed={!film} onClick={()=>setFilm(false)}><Box size={18}/>Exploded view</button>
-        <button aria-pressed={film} onClick={()=>setFilm(true)}><Play size={16} fill="currentColor"/>Animation</button>
+        <button aria-pressed={film} onClick={()=>{if(!film){v.startFilm();setFilm(true)}}}><Play size={16} fill="currentColor"/>Animation</button>
       </nav>
       <div className="tools">
         <button className="language" onClick={()=>open('language')} aria-label={'Narration language, '+languages[lang]}><Languages size={20}/><span>{languages[lang]}</span><ChevronDown size={14}/></button>
@@ -148,12 +214,6 @@ function App(){
         <div ref={v.markers} className="markers" hidden={v.loading||!film||!labels||car.id!=='rav4'} aria-hidden="true">
           {[0,1,2].map(i=><div key={i} hidden><i/><span/></div>)}
         </div>
-        {v.loading&&<div className="loader">
-          <img src={image(car.id)} alt=""/>
-          <div className="loadMeter" role="progressbar" aria-label={'Loading '+car.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={v.progress}>
-            <div><i style={{width:v.progress+'%'}}/></div><span>{v.progress}%</span>
-          </div>
-        </div>}
         {v.error&&<div className="error" role="alert">{v.error}<button className="primary" onClick={()=>location.reload()}>Reload</button></div>}
       </div>
       {!v.loading&&!v.error&&<div className="orbit">
@@ -195,6 +255,13 @@ function App(){
     </Sheet>}
     {sheet==='settings'&&<Settings close={close}/>}
   </main>
+  {busy&&<div className="loader">
+    <div className="loadPanel">
+      <progress className="loadMeter" aria-label={'Loading '+car.name} aria-describedby="loadStage"
+        value={v.progress} max={100} aria-valuenow={v.progress} aria-valuemin={0} aria-valuemax={100}/>
+      <div className="loadInfo"><span id="loadStage" role="status">{v.status}</span><b>{v.progress}%</b></div>
+    </div>
+  </div>}
+  </>
 }
-registerCache()
 createRoot(document.getElementById('root')).render(<App/>)

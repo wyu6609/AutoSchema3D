@@ -11,7 +11,7 @@ export function createRigCache(motion) {
     if (disposed) throw new Error('Animation rig cache was disposed')
   }
 
-  function* acquire(scene) {
+  function* acquire(scene, prepared = motion) {
     check()
     if (owner) throw new Error('Animation rigs are already in use')
     owner = scene
@@ -19,13 +19,13 @@ export function createRigCache(motion) {
     if (!power) {
       yield [45, 'Connecting pistons and gears']
       check()
-      power = createPowertrain(motion?.power)
-      if (motion) motion.power = null
+      power = createPowertrain(prepared?.power)
+      if (prepared) prepared.power = null
     }
     if (!chassis) {
       yield [68, 'Fitting suspension, steering and brakes']
       check()
-      chassis = createChassis(motion?.chassis)
+      chassis = createChassis(prepared?.chassis)
       motion = null
     }
     return { power, chassis }

@@ -14,7 +14,7 @@ const build = {
 
 // Exercise the generated worker's public events with real Request/Response
 // streams. The in-memory stores include other Pages projects on this origin.
-function worker() {
+function worker(serveAudio) {
   const handlers = {}, files = new Map(), requests = []
   const keys = new Set([prefix+'old',prefix+'v2','autoschema3d-static:https://example.org/other/:v1','unrelated'])
   const cache = {
@@ -36,6 +36,7 @@ function worker() {
     if (options?.cache === 'only-if-cached') throw Error('HTTP cache miss')
     requests.push(url.slice(scope.length))
     if (self.offline) throw Error('Offline')
+    if (serveAudio && url.endsWith('.mp3')) return serveAudio(input)
     return url.endsWith('.mp3')
       ? new Response('0123456789',{headers:{'Content-Type':'audio/mpeg'}})
       : new Response(url)
@@ -50,7 +51,7 @@ function worker() {
     return response
   }
   const get = (file, headers) => dispatch('fetch',{request:new Request(new URL(file,scope),{headers})})
-  return {requests,keys,files,self,dispatch,get}
+  return {requests,keys,files,self,dispatch,get,handlers}
 }
 
 test('installation publishes the new shell, deletes only matching old caches and supports offline navigation', async () => {
@@ -78,7 +79,7 @@ test('a failed shell download leaves the previous worker intact', async () => {
   assert.ok(!self.installComplete)
 })
 
-test('data saver and small devices skip speculative audio and the viewer owns the geometry transfer', async () => {
+test('small devices skip speculative audio and geometry while capable devices warm files once', async () => {
   const {dispatch,requests} = worker()
   const warm = options => dispatch('message',{data:{type:'prime',lang:'hi',...options}})
   await warm({saveData:true})
@@ -87,7 +88,7 @@ test('data saver and small devices skip speculative audio and the viewer owns th
   assert.deepEqual(requests,['thumbs/rav4-all.webp'])
   await warm()
   await warm()
-  assert.deepEqual(requests,['thumbs/rav4-all.webp','media/rav4-hi.mp3','media/juniper-hi.mp3'])
+  assert.deepEqual(requests,['thumbs/rav4-all.webp','media/rav4-hi.mp3','media/juniper-hi.mp3','juniper/geometry.dat'])
 })
 
 test('one complete cached MP3 supports initial metadata, arbitrary seeks and suffix ranges offline', async () => {
@@ -110,4 +111,63 @@ test('one complete cached MP3 supports initial metadata, arbitrary seeks and suf
   assert.equal(outside.headers.get('Content-Range'),'bytes */10')
   assert.equal(await (await get(file)).text(),'0123456789')
   assert.deepEqual(requests,[file])
+})
+
+test('a complete 206 streams immediately and supplies offline seeks with one download', async () => {
+  const file='media/rav4-en.mp3'
+  let finish
+  const stream=new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('012'))
+      finish=()=>{
+        controller.enqueue(new TextEncoder().encode('3456789'))
+        controller.close()
+      }
+    },
+  })
+  const {handlers,requests,files,get,self}=worker(()=>new Response(stream,{
+    status:206,headers:{'Content-Type':'audio/mpeg','Content-Range':'bytes 0-9/10'},
+  }))
+  const jobs=[]
+  let reply
+  handlers.fetch({
+    request:new Request(scope+file,{headers:{Range:'bytes=0-'}}),
+    waitUntil(job){jobs.push(job)},respondWith(value){reply=value},
+  })
+  const live=await reply
+  assert.equal(live.status,206)
+  assert.equal(live.headers.get('Content-Range'),'bytes 0-9/10')
+  const reader=live.body.getReader()
+  assert.equal(new TextDecoder().decode((await reader.read()).value),'012')
+  assert.equal(files.size,0)
+  finish()
+  assert.equal(new TextDecoder().decode((await reader.read()).value),'3456789')
+  await Promise.all(jobs)
+  const cached=files.get(scope+file)
+  assert.equal(cached.status,200)
+  assert.ok(!cached.headers.has('Content-Range'))
+  assert.equal(cached.headers.get('Content-Length'),'10')
+  assert.equal(cached.headers.get('Content-Type'),'audio/mpeg')
+  self.offline=true
+  assert.equal(await (await get(file,{Range:'bytes=4-7'})).text(),'4567')
+  assert.deepEqual(requests,[file])
+})
+
+test('partial 206 responses only seed the cache through a separate complete 200', async () => {
+  const file='media/rav4-en.mp3'
+  const {get,files,requests}=worker(input=>typeof input==='string'
+    ? new Response('0123456789')
+    : new Response('012',{status:206,headers:{'Content-Range':'bytes 0-2/10'}}))
+  assert.equal(await (await get(file,{Range:'bytes=0-2'})).text(),'012')
+  assert.equal(await files.get(scope+file).text(),'0123456789')
+  assert.deepEqual(requests,[file,file])
+})
+
+test('truncated or malformed audio responses are never stored as the full track', async () => {
+  const file='media/rav4-en.mp3'
+  for(const span of ['bytes 0-9/10','bytes 7-9/10','bytes 0-2/*','bytes 0-2/10']) {
+    const {get,files}=worker(()=>new Response('123',{status:206,headers:{'Content-Range':span}}))
+    assert.equal(await (await get(file,{Range:'bytes=0-'})).text(),'123')
+    assert.equal(files.size,0,span)
+  }
 })

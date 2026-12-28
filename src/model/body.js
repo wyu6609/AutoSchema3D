@@ -271,16 +271,19 @@ export function* assemblePearl({ deferEngine = false } = {}) {
   addWheelLiners(kit)
   yield 'cabin'
   const roofEdge = build('roof', () => addCabin(kit, optics))
+  yield 'nose'
   build('nose', () => addNose(kit))
   build('nose', () => addPlate(kit, 'front'))
   // Continue the flank rows through the first three shoulder rows, ending
   // underneath the wraparound lamp. The rear stamping meets this same edge.
   const quarterRows = levels.filter((y) => y >= 0.522)
   for (let i = 1; i <= 3; i++) quarterRows.push(mix(levels.at(-1), belt(2.152), i / 10))
+  yield 'tail'
   build('tail', () => addRear(kit, optics, quarterRows))
   yield 'trim'
   build('trim', () => addInterior(kit, roofEdge))
   const updateDashboard = build('dash', () => addDashboard(kit))
+  yield 'seats'
   build('seats', () => addSeats(kit))
   yield 'surfaces'
   return { body: batchParts(kit.body), updateDashboard, ensureEngine }

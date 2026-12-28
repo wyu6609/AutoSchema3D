@@ -515,14 +515,15 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     batches.push(mesh)
     rangeCount += pieces.length
     root.add(mesh)
+    return mesh
   }
   let selected, built = false
   try {
     // Keep the subframes, suspension, cooling, fuel and exhaust in the
     // cutaway. Only the animated powertrain has its own moving replacement.
-    yield* mechanicalBatches((section, geometry, material, pieces) => {
+    yield* mechanicalBatches((section, geometry, material, pieces, internal) => {
       ownedMaterials.add(material)
-      output(section, geometry, material, pieces)
+      output(section, geometry, material, pieces).userData.internal = internal
     }, paintTint, trail?.guard, animated, prepared)
     yield 'panels'
     // Some accessories travel with a hinged body panel. Collect them once
@@ -731,7 +732,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
   // Six world-aligned extrema per visible range. Keep double precision to
   // match the original Box3 framing, even for portrait trailer views.
   let posed = new Float64Array(0), used = 0
-  function filter(mode, bike, box, tent) {
+  function filter(mode, bike, box, tent, film) {
     const wheel = mode === 'frontWheel' || mode === 'rearWheel'
     const brake = mode === 'frontBrake' || mode === 'rearBrake'
     const front = mode.startsWith('front')
@@ -739,6 +740,10 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     assembled.makeEmpty()
     for (const mesh of batches) {
       const { name } = mesh
+      if (film && mesh.userData.internal) {
+        mesh.visible = false
+        continue
+      }
       const first = mesh.userData.ranges[0]
       if (wheel || brake) {
         mesh.visible = (name === 'brakes' || (wheel && wheelSections.has(name))) &&
@@ -809,15 +814,15 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     lastAspect = camera.aspect
     lastUp.copy(camera.up)
   }
-  function frame(camera, a, e, zoom, { mode, amount, part }, bike, roof, kind = 'box') {
+  function frame(camera, a, e, zoom, { mode, amount, part, film }, bike, roof, kind = 'box') {
     const box = roof && kind === 'box'
     const tent = roof && kind === 'tent'
-    const equipmentMask = (bike ? 1 : 0) | (box ? 2 : 0) | (tent ? 4 : 0)
+    const equipmentMask = (bike ? 1 : 0) | (box ? 2 : 0) | (tent ? 4 : 0) | (film ? 8 : 0)
     const changed = mode !== previousMode || previousEquipment !== equipmentMask ||
       previousCount !== batches.length
     if (!part || mode !== previousMode) selection = null
     if (changed) {
-      filter(mode, bike, box, tent)
+      filter(mode, bike, box, tent, film)
       if (selection && !selection.object.visible) selection = null
       previousMode = mode
       previousEquipment = equipmentMask

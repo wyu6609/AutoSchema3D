@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {fitGlass,fitSeal,matchGlassEdges} from './juniperGlass.js'
 import {decode, shot, includesPart} from './flux.js'
 import {disposeTree} from './model/renderResources.js'
 import partText from './juniper-parts.json' with {type:'json'}
@@ -19,20 +20,23 @@ function partLabel({key,name,description},language) {
 }
 
 // The Flux export groups the panoramic panel, rear window and lamp covers
-// under one name. The hatch and panoramic glass share a continuous finish.
+// under one name. Exclude optics and the windshield from the privacy tint.
 export function surface({key,id,finish}) {
+  if (finish==='black' && ['screenFront','screenRear','sunroof'].includes(key))return 'frit'
   if (finish === 'roof') {
-    return key === 'sunroof' || key === 'screenRear' ? 'panorama' : 'lens'
+    if(key==='screenRear') return 'smoke'
+    return key === 'sunroof' ? 'panorama' : 'lens'
   }
   if (id === 'sensors' && finish === 'glass') return 'lens'
+  if (finish === 'glass' && id === 'body' && key !== 'screenFront') return 'smoke'
   return finish
 }
 
 const finishes = {
-  panorama:[0x07090c,.25,.115],
+  panorama:[0x07090c,.25,.115], smoke:[0x0b1016,.22,.10],
   paint:[0xedeeef,.34,.24], black:[0x17191c,.34,.28], satin:[0x41454d,.52,.36],
   rubber:[0x191a1c,.03,.74], cast:[0x676d75,.52,.48], steel:[0xabb3b8,.72,.28],
-  chrome:[0xd5d9e0,.78,.16], glass:[0xf8fcff,.14,.085], fabric:[0x353839,.04,.88],
+  chrome:[0xd5d9e0,.78,.16], glass:[0x48555e,.16,.085], fabric:[0x353839,.04,.88],
   blue:[0x1663b6,.3,.23], amber:[0xee821e,.2,.17], lens:[0x384554,.12,.06],
   led:[0xe7fbff,.25,.18,0xc0ecff], white:[0xe6e6e4,.12,.44], red:[0xb81714,.18,.26],
   tail:[0xbd0f14,.22,.2,0xa40308], leather:[0x25282c,.04,.55],
@@ -41,11 +45,11 @@ const finishes = {
 
 export function material(name) {
   const [color,metalness,roughness,emissive=0]=finishes[name]
-  if (name === 'panorama') {
+  if (name === 'panorama' || name === 'smoke') {
     const pane = new T.MeshPhysicalMaterial({
-      name: 'Gloss black roof and hatch glass', color, roughness, metalness,
+      name: name==='smoke' ? 'Smoked glass (30% visible)' : 'Gloss black roof', color, roughness, metalness,
       clearcoat: .92, clearcoatRoughness: .065, envMapIntensity: .16,
-      transparent: true, opacity: .94, depthWrite: false, side: T.DoubleSide,
+      transparent: true, opacity: name==='smoke' ? .70 : .94, depthWrite: false, side: T.DoubleSide,
     })
     pane.forceSinglePass = true
     return pane
@@ -134,7 +138,7 @@ function planBatches(sections, materials) {
   const byFinish=new Map()
   return sections.map(section=>{
     const finish=surface(section)
-    if(materials[finish].transparent) return null
+    if(finish==='frit' || materials[finish].transparent) return null
     let batch=byFinish.get(finish)
     if(!batch || batch.vertices+section.length>65535) {
       batch={vertices:0,indices:0,count:0}
@@ -171,30 +175,64 @@ function addSection(root, batch, part, geometry, mat, finish) {
 }
 
 export async function loadCar({scene,camera,shadow,environment,build,progress=()=>{}}) {
-  progress(.12)
+  progress(.12,'Loading Model Y components')
   const [data,bytes]=await Promise.all([
     read('assemblies.json').then(r=>r.json()),
-    read('geometry.dat').then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),
+    read('geometry.dat').then(r=>{
+      const total=Number(r.headers.get('Content-Length'))
+      let stream=r.body
+      if(total>0 && typeof TransformStream!=='undefined') {
+        let received=0, last=0
+        stream=stream.pipeThrough(new TransformStream({
+          transform(chunk,controller) {
+            received+=chunk.byteLength
+            const percent=Math.min(38,Math.floor(38*received/total))
+            if(percent>last) {
+              progress(.12+percent/100,'Loading Model Y components')
+              last=percent
+            }
+            controller.enqueue(chunk)
+          }
+        }))
+      }
+      return new Response(stream.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+    }),
   ])
-  progress(.54)
+  progress(.54,'Decoding 3D geometry')
   const root=new T.Group(), parts=new Map()
   const materials=Object.fromEntries(Object.keys(finishes).map(k=>[k,material(k)]))
   // Explicitly bind the env map so Three uses the roof's own intensity
   // instead of the brighter studio setting used for the white bodywork.
-  materials.panorama.envMap=environment
+  materials.panorama.envMap=materials.smoke.envMap=environment
+  materials.panorama.envMapIntensity=.30
   for(const mat of Object.values(materials)) {
     if(mat.transparent) continue
     mat.userData.base=mat.color.clone()
     mat.color.setHex(0xffffff)
   }
+  // Painted returns follow the hood, rails and hatch when separated.
+  // Black edge bands stay attached to their own glass.
+  materials.surround=material('paint')
+  materials.frit=new T.MeshStandardMaterial({color:0x080a0e,metalness:.18,roughness:.18,
+    envMap:environment,envMapIntensity:.16,side:T.DoubleSide})
+  const trim=[]
   // The decoder holds the entire decompressed export. Its lifetime must
   // end with this iterator instead of being captured by the draw closure.
   function* assemble(unpack) {
-    progress(.62)
+    progress(.62,'Assembling Model Y')
     const batches=planBatches(data.sections,materials)
+    const glazing={}
     let next=0
     for(const s of data.sections) {
-      const {position,normal,index}=unpack(s)
+      const raw=unpack(s)
+      const finish=surface(s)
+      let fitted
+      if(finish==='frit') fitted=fitSeal(s.key,raw,glazing[s.key])
+      else if(s.key==='screenFront' || s.finish==='roof' && finish!=='lens') {
+        fitted=glazing[s.key]=fitGlass(s.key,raw)
+      }
+      const {position,normal}=fitted||raw
+      const index=fitted ? fitted.regions.find(r=>r.region==='pane').index : raw.index
       const g=new T.BufferGeometry()
       g.setAttribute('position',new T.BufferAttribute(position,3))
       g.setAttribute('normal',new T.BufferAttribute(normal,3,true))
@@ -207,13 +245,29 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
         root.add(part.node)
       }
       part.bounds.union(g.boundingBox)
-      const finish=surface(s)
       addSection(root,batches[next],part,g,materials[finish],finish)
+      if(fitted) for(const r of fitted.regions) {
+        if(r.region==='pane')continue
+        const border=new T.BufferGeometry()
+        border.setAttribute('position',g.attributes.position)
+        border.setAttribute('normal',g.attributes.normal)
+        border.setIndex(new T.BufferAttribute(r.index,1))
+        const band=r.region==='frit'
+        trim.push([band?s.key:r.region,border,band?'frit':'surround'])
+      }
       if(++next%32===0)progress(.62+.32*next/data.sections.length)
       yield
     }
+    matchGlassEdges(glazing.screenFront,glazing.sunroof)
+    matchGlassEdges(glazing.sunroof,glazing.screenRear)
   }
   await build(assemble(decode(data,bytes)))
+  const extremum=new T.Vector3()
+  for(const [key,geometry,finish] of trim) {
+    const part=parts.get(key)
+    for(const i of geometry.index.array)part.bounds.expandByPoint(extremum.fromBufferAttribute(geometry.attributes.position,i))
+    addSection(root,null,part,geometry,materials[finish],finish)
+  }
   for(const p of parts.values()) {
     p.center=p.bounds.getCenter(new T.Vector3())
     for(const m of p.node.children) m.position.copy(p.center).negate()

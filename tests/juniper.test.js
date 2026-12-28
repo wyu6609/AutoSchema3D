@@ -5,21 +5,58 @@ import {gunzipSync} from 'node:zlib'
 import {decode, includesPart, shot} from '../src/flux.js'
 import {surface,material} from '../src/juniper.js'
 
+import {fitGlass, fitSeal, matchGlassEdges} from '../src/juniperGlass.js'
+
 const read = path => readFileSync(new URL('../' + path, import.meta.url))
 const data = JSON.parse(read('public/juniper/assemblies.json'))
 
-test('Juniper roof and rear window share gloss black glass without darkening lamps or side glass', () => {
+test('Juniper keeps its dark roof and clear windshield, with smoke tint on the side and rear glazing', () => {
   const panels = data.sections.filter(s => surface(s)==='panorama')
-  assert.deepEqual(panels.map(s=>s.key),['sunroof','screenRear'])
+  assert.deepEqual(panels.map(s=>s.key),['sunroof'])
   const roof = material(surface(panels[0]))
   assert.ok(roof.transparent && roof.opacity >= .9 && roof.opacity < 1)
   assert.ok(roof.clearcoat >= .8 && roof.clearcoatRoughness < .1)
   assert.ok(Math.max(...roof.color.toArray()) < .01)
-  assert.equal(surface({key:'screenRear',finish:'black'}),'black')
+  assert.equal(surface({key:'screenRear',finish:'black'}),'frit')
   assert.equal(surface({key:'rearBar',finish:'roof'}),'lens')
   assert.equal(surface({key:'headlightL',finish:'roof'}),'lens')
-  assert.equal(surface({key:'frontDoorL',finish:'glass'}),'glass')
+  const smoked=data.sections.filter(s=>surface(s)==='smoke')
+  assert.deepEqual(smoked.map(s=>s.key),['frontDoorL','rearDoorL','windowL','frontDoorR','rearDoorR','windowR','screenRear'])
+  assert.deepEqual(data.sections.filter(s=>surface(s)==='glass').map(s=>s.key),['screenFront'])
+  const window=material('smoke')
+  assert.ok(window.transparent && window.forceSinglePass && !window.depthWrite)
+  assert.equal(window.opacity,.70)
+  assert.ok(window.clearcoat>.9 && window.roughness<=.1)
+  window.dispose()
   roof.dispose()
+})
+
+test('Juniper glazing meets at both seams and retains the curved windshield and tapered hatch', () => {
+  const raw = gunzipSync(read('public/juniper/geometry.dat'))
+  const unpack = decode(data, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength))
+  const [front,roof,hatch] = ['screenFront','sunroof','screenRear'].map(key => {
+    const pane = unpack(data.sections.find(s=>s.key===key && ['glass','roof'].includes(s.finish)))
+    const trim = unpack(data.sections.find(s=>s.key===key && s.finish==='black'))
+    const fitted = fitGlass(key,pane)
+    const seal = fitSeal(key,trim,fitted)
+    for (const [mesh,source] of [[fitted,pane],[seal,trim]]) {
+      assert.equal(mesh.regions.reduce((n,r)=>n+r.index.length,0),source.index.length)
+      assert.ok(mesh.regions.every(r=>r.index.length && r.index.every(i=>i<source.position.length/3)))
+      assert.ok(mesh.position.every(Number.isFinite))
+    }
+    return fitted
+  })
+  const offset = (i,j) => (i*97+j)*3
+  for (const [a,b] of [[front,roof],[roof,hatch]]) {
+    matchGlassEdges(a,b)
+    for (let i=0;i<97;i++) for (const channel of ['position','normal']) {
+      const left=offset(i,96), right=offset(i,0)
+      assert.deepEqual(a[channel].slice(left,left+3),b[channel].slice(right,right+3))
+    }
+  }
+  assert.ok(front.position[offset(93,4)] > front.position[offset(48,4)] + .07)
+  assert.ok(hatch.position[offset(93,92)+2] < hatch.position[offset(93,0)+2])
+  assert.ok(hatch.position[offset(93,92)] < hatch.position[offset(48,92)] - .1)
 })
 
 test('delta decoding preserves signed wrap, millimetre scale and section-local winding', () => {
