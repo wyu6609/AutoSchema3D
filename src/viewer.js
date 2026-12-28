@@ -70,7 +70,7 @@ export function createViewer(canvas, quality) {
       shadow.visible = mode === 'all' && amount < .18
       shadow.material.opacity = Math.max(0,1-amount/.18)
       car.draw(state,orbit)
-      grid.visible=mode==='all' && !film && orbit.pitch>0
+      grid.visible=!state.thumbnail && mode==='all' && !film && orbit.pitch>0
       grid.position.y=-.008-1.85*amount
       grid.material.uniforms.pixelRatio.value=ratio
       grid.material.uniforms.strength.value=1.2

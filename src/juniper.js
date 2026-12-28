@@ -18,7 +18,19 @@ function partLabel({key,name,description},language) {
   return row && i ? {key,name:row[i],description:row[i+1]} : {key,name,description}
 }
 
+// The Flux export groups the panoramic panel, rear window and lamp covers
+// under one name. Give only the panoramic panel the dark, polished finish.
+export function surface({key,id,finish}) {
+  if (finish === 'roof') {
+    if (key === 'sunroof') return 'panorama'
+    return key === 'screenRear' ? 'glass' : 'lens'
+  }
+  if (id === 'sensors' && finish === 'glass') return 'lens'
+  return finish
+}
+
 const finishes = {
+  panorama:[0x07090c,.25,.115],
   paint:[0xedeeef,.34,.24], black:[0x17191c,.34,.28], satin:[0x41454d,.52,.36],
   rubber:[0x191a1c,.03,.74], cast:[0x676d75,.52,.48], steel:[0xabb3b8,.72,.28],
   chrome:[0xd5d9e0,.78,.16], glass:[0xf8fcff,.14,.085], fabric:[0x353839,.04,.88],
@@ -28,8 +40,17 @@ const finishes = {
   screen:[0x132638,.23,.14], copper:[0xbc622c,.56,.31], orange:[0xf27215,.12,.5]
 }
 
-function material(name) {
+export function material(name) {
   const [color,metalness,roughness,emissive=0]=finishes[name]
+  if (name === 'panorama') {
+    const pane = new T.MeshPhysicalMaterial({
+      name: 'Gloss black panoramic glass', color, roughness, metalness,
+      clearcoat: .92, clearcoatRoughness: .065, envMapIntensity: .16,
+      transparent: true, opacity: .94, depthWrite: false, side: T.DoubleSide,
+    })
+    pane.forceSinglePass = true
+    return pane
+  }
   const transparent=name==='glass' || name==='lens'
   const m=new T.MeshStandardMaterial({color,metalness,roughness,emissive,
     side:T.DoubleSide, transparent, opacity:name==='glass' ? .16 : name==='lens' ? .31 : 1,
@@ -114,6 +135,9 @@ export async function loadCar({scene,camera,shadow,build}) {
   const unpack=decode(data,bytes)
   const root=new T.Group(), parts=new Map()
   const materials=Object.fromEntries(Object.keys(finishes).map(k=>[k,material(k)]))
+  // Explicitly bind the env map so Three uses the roof's own intensity
+  // instead of the brighter studio setting used for the white bodywork.
+  materials.panorama.envMap=scene.environment
   function* assemble() {
     for(const s of data.sections) {
       const {position,normal,index}=unpack(s)
@@ -129,11 +153,7 @@ export async function loadCar({scene,camera,shadow,build}) {
         root.add(part.node)
       }
       part.bounds.union(g.boundingBox)
-      let finish=s.finish
-      // Flux stores the lamp covers and roof glazing under one finish.
-      // Keep lamp optics translucent so the LED assemblies show through.
-      if(finish==='roof') finish=['screenRear','sunroof'].includes(s.key) ? 'glass' : 'lens'
-      if(s.id==='sensors' && finish==='glass') finish='lens'
+      const finish=surface(s)
       const mesh=new T.Mesh(g,materials[finish])
       mesh.userData={key:s.key,finish}
       part.node.add(mesh)

@@ -600,6 +600,11 @@ export function addDoorGlass(k, s, { side, aPillar, roofY, nose, upper }) {
     [joint[2] + 0.004, 0.061], [1.164, 0.057], [1.216, 0.047],
     [1.26, 0.031], [1.29, 0.016], [1.302, 0.006],
   ])
+  const lowerEdge = quarter.slice(7).reverse()
+  const sections = quarter.map(([x]) => x).sort((a, b) => a - b)
+  panel(m.gloss, 0.006, sections.map((x) => [
+    x, x < lowerEdge[0][0] ? belt(x) + 0.003 : at(x, lowerEdge), at(x, topEdge),
+  ]))
   line(
     m.black,
     quarter.map(([x, y]) => p(x, y, 0.009)),

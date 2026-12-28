@@ -31,12 +31,14 @@ test('RAV4 chapter boundaries, camera cuts and captions stay on the original aud
   }
 })
 
-test('the RAV4 factory ignores the former per-panel tint values, including opaque quarter glass', () => {
+test('Original Pearl retains individual window tints, reflections and the opaque rear quarter', () => {
   for (const [name,tint] of [['windshield',.725],['side-glass',.88],['quarter-glass',1],['rear-glass',.91],['smoked-moonroof',.81]]) {
     const glass = smokedPane(tint,name)
-    assert.ok(glass.transparent && !glass.depthWrite)
-    assert.ok(glass.opacity > 0 && glass.opacity < .2)
-    assert.ok(Math.min(...glass.color.toArray()) > .9)
+    assert.equal(glass.opacity,tint)
+    assert.equal(glass.transparent,tint<1)
+    assert.equal(glass.depthWrite,tint===1)
+    assert.equal(glass.color.getHex(),0x0a101a)
+    assert.equal(glass.userData.studio.value,1)
     glass.dispose()
   }
 })
