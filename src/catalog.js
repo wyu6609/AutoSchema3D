@@ -1,0 +1,42 @@
+import { chapters, duration, parseCaptions } from './animation/timeline.js'
+import subtitles from './animation/en.srt?raw'
+import film from './juniper-tour.json'
+
+export const cars = {
+  rav4: {
+    id: 'rav4', name: 'Toyota RAV4', spec: '2022  ·  Hybrid SE AWD',
+    chapters, duration, captions: parseCaptions(subtitles),
+    systems: [
+      ['all','Full vehicle'], ['engine','Engine'], ['hybrid','Hybrid system'],
+      ['transaxle','Transaxle'], ['battery','Battery'], ['suspension','Suspension'],
+      ['frontBrake','Front brake'], ['frame','Chassis'], ['frontWheel','Wheel'],
+      ['inverter','Inverter'], ['rear','Rear drive'], ['exhaust','Exhaust'],
+      ['cooling','Cooling'], ['lampLeft','Headlight'], ['frontLeft','Driver door'],
+    ],
+  },
+  juniper: {
+    id: 'juniper', name: 'Tesla Model Y', spec: '2026  ·  Juniper Premium AWD',
+    chapters: film.map(([name], i) => [18 * i, name]),
+    duration: film.length * 18,
+    captions: film.flatMap((lines,i) => {
+      const cuts = [0,5.8,11.7,18]
+      return lines.slice(1).map((text,j) => ({start:i*18+cuts[j], end:i*18+cuts[j+1], text}))
+    }),
+    systems: [
+      ['all','Full vehicle'], ['cut','Powertrain'], ['pack','Battery'],
+      ['front','Front drive'], ['rear','Rear drive'], ['suspension','Suspension'],
+      ['charging','Charging'], ['thermal','Thermal system'], ['sensors','Cameras'],
+      ['cabin','Interior'], ['structure','Chassis'], ['wheels','Wheels'],
+    ],
+  }
+}
+
+export function home(mode, film = false) {
+  if (film) return {yaw: 0, pitch: 0, zoom: 1}
+  const [yaw,pitch] = ({
+    all: [49, 12], frontBrake:[58,17], frontWheel:[58,17], lampLeft:[42,14],
+    frontLeft:[68,15], frame:[47,31], battery:[38,24], pack:[38,24],
+    charging:[133,30], rear:[135,22], cut:[45,26], cabin:[55,25],
+  })[mode] || [44,20]
+  return {yaw, pitch, zoom:1}
+}

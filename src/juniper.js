@@ -1,0 +1,245 @@
+import * as T from 'three'
+import {decode, shot, includesPart} from './flux.js'
+import {disposeTree} from './model/renderResources.js'
+import partText from './juniper-parts.json' with {type:'json'}
+
+// The original PartText catalog pairs the name and description of each
+// part, in FluxLanguages.h order. "zh" is the Cantonese asset stem.
+const textByKey = new Map(partText.map(row => [row[0],row]))
+const columns = {
+  zh:1, yue:1, 'yue-Hant':1, 'zh-Hant':1,
+  hi:3, 'hi-IN':3, bn:5, 'bn-BD':5,
+  cmn:7, 'cmn-Hans':7, 'zh-Hans':7,
+}
+
+function partLabel({key,name,description},language) {
+  const row = textByKey.get(key)
+  const i = columns[language]
+  return row && i ? {key,name:row[i],description:row[i+1]} : {key,name,description}
+}
+
+const finishes = {
+  paint:[0xedeeef,.34,.24], black:[0x17191c,.34,.28], satin:[0x41454d,.52,.36],
+  rubber:[0x191a1c,.03,.74], cast:[0x676d75,.52,.48], steel:[0xabb3b8,.72,.28],
+  chrome:[0xd5d9e0,.78,.16], glass:[0xf8fcff,.14,.085], fabric:[0x353839,.04,.88],
+  blue:[0x1663b6,.3,.23], amber:[0xee821e,.2,.17], lens:[0x384554,.12,.06],
+  led:[0xe7fbff,.25,.18,0xc0ecff], white:[0xe6e6e4,.12,.44], red:[0xb81714,.18,.26],
+  tail:[0xbd0f14,.22,.2,0xa40308], leather:[0x25282c,.04,.55],
+  screen:[0x132638,.23,.14], copper:[0xbc622c,.56,.31], orange:[0xf27215,.12,.5]
+}
+
+function material(name) {
+  const [color,metalness,roughness,emissive=0]=finishes[name]
+  const transparent=name==='glass' || name==='lens'
+  const m=new T.MeshStandardMaterial({color,metalness,roughness,emissive,
+    side:T.DoubleSide, transparent, opacity:name==='glass' ? .16 : name==='lens' ? .31 : 1,
+    depthWrite:!transparent})
+  m.forceSinglePass=true
+  return m
+}
+
+async function read(url) {
+  const res=await fetch('./juniper/'+url)
+  if(!res.ok) throw Error('Unable to load '+url)
+  return res
+}
+
+// Flux/HUD.cpp gives the small camera modules a vehicle outline. Coordinates
+// here use the exported mesh axes in metres. Signal lines follow the actual
+// camera and computer pivots as the components separate.
+function sensorGuides(root, parts) {
+  const guides=new T.Group()
+  root.add(guides)
+  const edges=[]
+  function line(points) {
+    for(let i=1;i<points.length;i++) edges.push(points[i-1],points[i])
+  }
+  for(const side of [-1,1]) {
+    const point=([x,y,z])=>new T.Vector3(-x,z,side*y).multiplyScalar(.01)
+    line([[230,0,79],[218,82,82],[144,95,101],[79,94,106],[0,94,109],
+      [-91,94,115],[-145,95,119],[-212,93,120],[-239,80,117],[-244,0,117]].map(point))
+    line([[230,0,81],[184,74,88],[105,80,103],[37,73,138],[0,71,149],
+      [-45,70,157],[-106,75,152],[-160,82,138],[-216,85,121],[-244,0,117]].map(point))
+    for(const axle of [-144.5,144.5]) {
+      line(Array.from({length:41},(_,i)=>{
+        const t=i*Math.PI/20
+        return point([axle+35.6*Math.cos(t),81.8,35.6*(1+Math.sin(t))])
+      }))
+    }
+  }
+  const outline=new T.LineSegments(new T.BufferGeometry().setFromPoints(edges),
+    new T.LineBasicMaterial({color:0x8194b3,transparent:true,opacity:.7,depthWrite:false}))
+  guides.add(outline)
+  const computer=parts.get('aiComputer')
+  const cameras=[...parts.values()].filter(p=>p.optic)
+  const links=new T.BufferGeometry()
+  const position=new T.BufferAttribute(new Float32Array(cameras.length*6),3)
+  links.setAttribute('position',position)
+  const signals=new T.LineSegments(links,
+    new T.LineBasicMaterial({color:0x377fff,transparent:true,opacity:.75,depthWrite:false}))
+  signals.frustumCulled=false
+  guides.add(signals)
+  const pin=new T.SphereGeometry(.048,16,10)
+  const road=new T.MeshBasicMaterial({color:0x3277fa,transparent:true,opacity:.65,depthWrite:false})
+  const cabin=new T.MeshBasicMaterial({color:0x0aa076,transparent:true,opacity:.65,depthWrite:false})
+  for(const p of cameras) {
+    const marker=new T.Mesh(pin,p.key==='cabinCam' ? cabin : road)
+    marker.userData.key=p.key
+    p.node.add(marker)
+    p.marker=marker
+  }
+  return (mode,amount,filmTime,selected)=>{
+    guides.visible=mode==='sensors'
+    outline.visible=amount<.01
+    for(const [i,p] of cameras.entries()) {
+      const active=selected?.key && parts.get(selected.key)?.optic ? selected.key===p.key :
+        filmTime===null || (filmTime>=155.7)===(p.key==='cabinCam')
+      p.marker.visible=guides.visible
+      p.marker.scale.setScalar(active ? 1 : .65)
+      if(!guides.visible) continue
+      const end=computer.node.position
+      const start=active ? p.node.position : end
+      position.setXYZ(2*i,start.x,start.y,start.z)
+      position.setXYZ(2*i+1,end.x,end.y,end.z)
+    }
+    if(guides.visible) position.needsUpdate=true
+  }
+}
+
+export async function loadCar({scene,camera,shadow,build}) {
+  const [data,bytes]=await Promise.all([
+    read('assemblies.json').then(r=>r.json()),
+    read('geometry.dat').then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),
+  ])
+  const unpack=decode(data,bytes)
+  const root=new T.Group(), parts=new Map()
+  const materials=Object.fromEntries(Object.keys(finishes).map(k=>[k,material(k)]))
+  function* assemble() {
+    for(const s of data.sections) {
+      const {position,normal,index}=unpack(s)
+      const g=new T.BufferGeometry()
+      g.setAttribute('position',new T.BufferAttribute(position,3))
+      g.setAttribute('normal',new T.BufferAttribute(normal,3,true))
+      g.setIndex(new T.BufferAttribute(index,1))
+      g.computeBoundingBox()
+      let part=parts.get(s.key)
+      if(!part) {
+        part={...s,node:new T.Group(),bounds:new T.Box3(),offset:new T.Vector3(...s.offset).multiplyScalar(.001)}
+        parts.set(s.key,part)
+        root.add(part.node)
+      }
+      part.bounds.union(g.boundingBox)
+      let finish=s.finish
+      // Flux stores the lamp covers and roof glazing under one finish.
+      // Keep lamp optics translucent so the LED assemblies show through.
+      if(finish==='roof') finish=['screenRear','sunroof'].includes(s.key) ? 'glass' : 'lens'
+      if(s.id==='sensors' && finish==='glass') finish='lens'
+      const mesh=new T.Mesh(g,materials[finish])
+      mesh.userData={key:s.key,finish}
+      part.node.add(mesh)
+      yield
+    }
+  }
+  await build(assemble())
+  for(const p of parts.values()) {
+    p.center=p.bounds.getCenter(new T.Vector3())
+    for(const m of p.node.children) m.position.copy(p.center).negate()
+  }
+  const updateGuides=sensorGuides(root,parts)
+  const paths=[]
+  const dotGeometry=new T.SphereGeometry(.021,10,8)
+  const energy=new T.MeshBasicMaterial({color:0xff9636})
+  const coolant=new T.MeshBasicMaterial({color:0x1bcbff})
+  for(const [name,points] of Object.entries({...data.paths,...data.thermalPaths})) {
+    const mode=name==='charge'?'charging':name in data.paths?'cut':'thermal'
+    const curve=new T.CatmullRomCurve3(points.map(v=>new T.Vector3(...v).multiplyScalar(.001)))
+    const bead=new T.Mesh(dotGeometry,mode==='thermal'?coolant:energy)
+    root.add(bead)
+    paths.push({mode,curve,bead})
+  }
+  scene.add(root)
+  const select=new T.MeshStandardMaterial({color:0xe40920,metalness:.28,roughness:.29})
+  const ray=new T.Raycaster()
+  const visible=[]
+  const out=new T.Vector3(), right=new T.Vector3(), up=new T.Vector3(), point=new T.Vector3()
+  const box=new T.Box3(), center=new T.Vector3(), delta=new T.Vector3()
+  const rad=Math.PI/180
+  function draw(state,orbit) {
+    const {film,time,selected}=state
+    const pose=film?shot(time):state
+    const {mode,amount,angle=0,reversing}=pose
+    const yaw=(orbit.yaw+(pose.yaw||0))*rad
+    const pitch=T.MathUtils.clamp(orbit.pitch+(pose.pitch||0),-82,82)*rad
+    const spread=T.MathUtils.smoothstep(amount,0,1)
+    shadow.visible=mode==='all'&&amount<.18
+    shadow.material.opacity=Math.max(0,1-amount/.18)
+    energy.color.setHex(reversing?0x0ecb89:0xff9636)
+    for(const p of paths) {
+      p.bead.visible=film&&p.mode===mode&&amount===0&&(mode!=='cut'||time<144)
+      if(p.bead.visible) {
+        // Keep each pulse at the same point when power reverses at 131.8 s.
+        const phase=(time%18)*.66
+        const t=reversing ? (phase-2*5.8*.66+10)%1 : phase%1
+        p.curve.getPointAt(reversing?1-t:t,p.bead.position)
+      }
+    }
+    box.makeEmpty()
+    visible.length=0
+    for(const p of parts.values()) {
+      p.node.visible=includesPart(p,mode,amount,film ? time : null)
+      if(!p.node.visible)continue
+      delta.copy(p.offset).multiplyScalar(spread)
+      p.node.position.copy(p.center).add(delta)
+      p.node.rotation.z=angle*({rotor:9,gear:-3,wheel:1}[p.motion]||0)
+      for(const m of p.node.children) {
+        if(m!==p.marker) m.material=p.key===selected?.key?select:materials[m.userData.finish]
+      }
+      visible.push(p)
+      box.expandByPoint(point.copy(p.bounds.min).add(delta))
+      box.expandByPoint(point.copy(p.bounds.max).add(delta))
+    }
+    updateGuides(mode,amount,film ? time : null,selected)
+    const trace=mode==='sensors' && amount<.01
+    if(trace) {
+      box.expandByPoint(point.set(-2.34,0,-.96))
+      box.expandByPoint(point.set(2.46,1.62,.96))
+    }
+    box.getCenter(center)
+    out.set(-Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch),Math.sin(yaw)*Math.cos(pitch))
+    right.crossVectors(camera.up,out).normalize()
+    up.crossVectors(out,right)
+    let radius=.12
+    for(const p of visible) {
+      const {min,max}=trace ? box : p.bounds
+      if(trace) delta.copy(center).negate()
+      else delta.copy(p.node.position).sub(p.center).sub(center)
+      for(let i=0;i<8;i++) {
+        point.set(i&1?min.x:max.x,i&2?min.y:max.y,i&4?min.z:max.z).add(delta)
+        const edge=Math.max(Math.abs(point.dot(up)),Math.abs(point.dot(right))/camera.aspect)
+        radius=Math.max(radius,point.dot(out)+edge/(.91*Math.tan(9*rad)))
+      }
+      if(trace) break
+    }
+    camera.position.copy(center).addScaledVector(out,radius)
+    camera.lookAt(center)
+    camera.zoom=orbit.zoom
+    camera.near=.005*radius
+    camera.far=4*radius
+    camera.updateProjectionMatrix()
+  }
+  return {
+    draw,
+    pick(x,y,language='en') {
+      ray.setFromCamera({x,y},camera)
+      const hit=ray.intersectObjects(visible.map(p=>p.node),true).find(h=>h.object.visible)
+      if(!hit)return null
+      return partLabel(parts.get(hit.object.userData.key),language)
+    },
+    dispose() {
+      scene.remove(root)
+      disposeTree(root)
+      for(const m of Object.values(materials)) m.dispose()
+      select.dispose()
+    }
+  }
+}

@@ -1,0 +1,21 @@
+const keys = {
+  language: 'autoschema3d-language-v1',
+  graphics: 'autoschema3d-graphics-v1',
+}
+
+export function read(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem(keys[key])) ?? fallback
+  } catch {
+    return fallback
+  }
+}
+
+export function persist(key, value) {
+  try {
+    localStorage.setItem(keys[key], JSON.stringify(value))
+    return true
+  } catch {
+    return false
+  }
+}
