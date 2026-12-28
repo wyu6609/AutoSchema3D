@@ -1,3 +1,4 @@
+import tour from './ford/tour.json'
 import { cars } from './catalog.js'
 import { parseCaptions, shotAt } from './animation/timeline.js'
 import { translations } from './animation/translations.js'
@@ -22,6 +23,15 @@ export function soundtrack(id, lang) {
       return copy?.shots[index][0] ?? cue.title
     }
     return {source,captions,chapters,title,labels:copy?.labels}
+  }
+  if(id==='f150') {
+    const lines=tour[lang]??tour.en
+    const chapters=lines.map(([name],i)=>[i*10,name])
+    const captions=lines.flatMap((row,i)=>row.slice(1).map((text,j)=>{
+      const start=10*i+5*j
+      return {text,start,end:start+5}
+    }))
+    return {source,chapters,captions,title:time=>chapters[Math.min(chapters.length-1,Math.floor(time/10))][1]}
   }
   const script=scripts['./juniper-tour-'+lang+'.json']
   const chapters=car.chapters.map(([time,name],i)=>[time,script?.[i][0]??name])

@@ -8,9 +8,9 @@ import {execFileSync} from 'node:child_process'
 
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
 const [, ,directory,id]=process.argv
-if(!directory || !['rav4','juniper'].includes(id))throw Error('Usage: node tools/render-film.mjs DIR rav4|juniper')
+if(!directory || !['rav4','juniper','f150'].includes(id))throw Error('Usage: node tools/render-film.mjs DIR rav4|juniper|f150')
 const fps=24
-const [width,height]=id==='rav4'?[1080,1350]:[1440,1080]
+const [width,height]=id!=='juniper'?[1080,1350]:[1440,1080]
 const file=resolve(directory,id)
 await mkdir(directory,{recursive:true})
 const server=await createServer({configFile:false,server:{host:'127.0.0.1',port:0,hmr:false,watch:null},optimizeDeps:{include:['three']}})

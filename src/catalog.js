@@ -14,6 +14,16 @@ export const cars = {
       ['cooling','Cooling'], ['lampLeft','Headlight'], ['frontLeft','Driver door'],
     ],
   },
+  f150: {
+    id:'f150', name:'Ford F-150', spec:'2026  ·  Raptor R  ·  5.2L V8',
+    duration:90,
+    systems:[
+      ['all','Full vehicle'], ['engine','V8 engine'], ['blower','Supercharger'],
+      ['gearbox','Transmission'], ['drive','Drivetrain'], ['frame','Chassis'],
+      ['suspension','Suspension'], ['brakes','Brakes'], ['wheels','Wheels'],
+      ['cooling','Cooling & intake'], ['exhaust','Exhaust'], ['cab','Interior'], ['body','Body'],
+    ],
+  },
   juniper: {
     id: 'juniper', name: 'Tesla Model Y', spec: '2026  ·  Juniper Premium AWD',
     chapters: film.map(([name], i) => [18 * i, name]),

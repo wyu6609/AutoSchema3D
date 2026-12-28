@@ -1,0 +1,84 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync,existsSync} from 'node:fs'
+import {Group,Scene,PerspectiveCamera} from 'three'
+import {loadCar} from '../src/f150.js'
+import {renderProfile} from '../src/renderQuality.js'
+
+test('Ford X-ray reveals moving parts and restores finishes, framing and selection',async t=>{
+  const parent=new Scene(),scene=new Group(),camera=new PerspectiveCamera(18,1.6)
+  parent.add(scene)
+  const passes=[]
+  const renderer={
+    domElement:{clientWidth:400,clientHeight:600},autoClear:true,
+    setDrawingBufferSize(){},clear(){},
+    setViewport(...rect){this.rect=rect},
+    render(world,cam){
+      assert.equal(world,parent)
+      assert.ok(cam.position.toArray().every(Number.isFinite))
+      passes.push({rect:this.rect,visible:scene.children.filter(n=>n.visible).map(n=>n.name)})
+    }
+  }
+  const previous=globalThis.requestAnimationFrame
+  globalThis.requestAnimationFrame=fn=>queueMicrotask(fn)
+  t.after(()=>{if(previous)globalThis.requestAnimationFrame=previous
+    else delete globalThis.requestAnimationFrame})
+  const profile=renderProfile({dpr:1,cores:4,memory:4},'Low')
+  const car=await loadCar({renderer,profile,scene,camera,grid:{},shadow:{},progress(){}})
+  const group=name=>scene.children.find(p=>p.name===name)
+  const block=group('Aluminum deep-skirt V8 block')
+  const piston=group('Cylinder 1 forged piston')
+  const roof=group('Twin-panel panoramic roof')
+  let caseMesh
+  block.traverse(m=>{if(m.isMesh)caseMesh=m})
+  const original=caseMesh.material
+  const orbit={yaw:44,pitch:20,zoom:1}
+  const state={mode:'engine',amount:0,xray:true,engineTime:0}
+  const draw=()=>{
+    car.draw(state,orbit)
+    camera.updateMatrixWorld()
+    scene.updateMatrixWorld(true)
+  }
+  draw()
+  assert.equal(roof.visible,false)
+  assert.ok(piston.visible && caseMesh.material.transparent)
+  const slider=piston.children[0].children[0]
+  const pos=slider.position.clone()
+  state.engineTime=.5
+  draw()
+  assert.ok(Math.abs(slider.position.distanceTo(pos)-93)<1e-6)
+  state.xray=false
+  draw()
+  assert.equal(caseMesh.material,original)
+  assert.ok(car.pick(0,0)?.name)
+  state.amount=1
+  draw()
+  assert.ok(piston.position.length()>0)
+  const film={yaw:0,pitch:0,zoom:1}
+  for(let time=0;time<=90;time+=5){
+    car.renderFilm(time,film,0)
+    assert.ok(renderer.autoClear)
+    assert.deepEqual(renderer.rect,[0,0,400,600])
+    assert.ok(passes.at(-2).visible.includes(roof.name))
+    assert.ok(passes.at(-1).visible.length)
+  }
+  assert.ok(passes[5].visible.includes(piston.name))
+  assert.ok(!passes[5].visible.includes(roof.name))
+  state.mode='all'
+  state.amount=0
+  draw()
+  assert.ok(roof.visible)
+  assert.equal(piston.position.length(),0)
+  assert.equal(caseMesh.material,original)
+  car.dispose()
+  assert.equal(scene.children.length,0)
+})
+
+test('all five Raptor R films have nine chapters, captions and local audio',()=>{
+  const lines=JSON.parse(readFileSync(new URL('../src/ford/tour.json',import.meta.url)))
+  for(const lang of ['en','cmn','zh','hi','bn-BD']){
+    assert.equal(lines[lang].length,9)
+    assert.ok(lines[lang].every(row=>row.length===3&&row.every(s=>s.trim().length)))
+    assert.ok(existsSync(new URL('../public/media/f150-'+lang+'.mp3',import.meta.url)))
+  }
+})

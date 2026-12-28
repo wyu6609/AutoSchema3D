@@ -40,7 +40,7 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
 })()))
 
 let generation = 0
-async function prime({lang, small, saveData}) {
+async function prime({lang, small, saveData, id='rav4'}) {
   const batch = ++generation
   const cache = await caches.open(cacheName)
   // Only warm compressed files on capable devices. Creating a second
@@ -49,10 +49,10 @@ async function prime({lang, small, saveData}) {
   firstInstall = false
   const geometry = build.files.filter(name => name.startsWith('juniper/'))
   const thumbs = build.files.filter(name => name.startsWith('thumbs/'))
-  const tracks = ['rav4','juniper'].map(id => 'media/' + id + '-' + lang + '.mp3')
+  const tracks = ['media/' + id + '-' + lang + '.mp3']
   const queue = small || saveData
-    ? thumbs.filter(name => name.startsWith('thumbs/rav4-'))
-    : [...tracks.filter(name => allowed.has(name)), ...geometry, ...thumbs]
+    ? thumbs.filter(name => name.startsWith('thumbs/'+id+'-'))
+    : [...tracks.filter(name => allowed.has(name)), ...(id==='juniper'?geometry:[]), ...thumbs.filter(name=>name.startsWith('thumbs/'+id+'-'))]
   // One low-priority fetch at a time. Stop the old queue on language change.
   for (const file of queue) {
     if (batch !== generation) return
@@ -113,8 +113,9 @@ async function cachedPage(directory) {
   const entry = await caches.match(scope + 'index.html', {cacheName})
   if (!entry || !directory) return entry
   let html = (await entry.text()).replace('<base href="./">', '<base href="' + scope + '">')
-  if (directory.startsWith('juniper/') && build.preload.rav4) {
-    html = html.replace(build.preload.rav4, build.preload.juniper || '')
+  const id = directory.split('/')[0]
+  if (id !== 'rav4' && build.preload.rav4) {
+    html = html.replace(build.preload.rav4, build.preload[id] || '')
   }
   return new Response(html, {headers:{'Content-Type':'text/html; charset=utf-8'}})
 }

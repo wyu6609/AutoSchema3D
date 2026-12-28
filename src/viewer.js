@@ -66,7 +66,7 @@ export function createViewer(canvas,quality) {
     job.group=group
     job.done=(async()=>{
       try {
-        const mod=await (id==='rav4'?import('./rav4.js'):import('./juniper.js'))
+        const mod=await (id==='rav4'?import('./rav4.js'):id==='f150'?import('./f150.js'):import('./juniper.js'))
         progress(.06,'Preparing components')
         job.car=await mod.loadCar({renderer,profile,shadow,grid,environment:map.texture,scene:group,camera,build,progress,prepared})
         progress(.97,'Rendering vehicle')
@@ -110,16 +110,17 @@ export function createViewer(canvas,quality) {
         active.presented=true
         return
       }
-      const exploding=!!state.transition && active.id==='juniper'
+      const exploding=!!state.transition && active.id!=='rav4'
       const ratio=size(w,h,dt,false,!!(dt||spin||exploding),true,exploding)
       if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio)) {
         renderer.setDrawingBufferSize(w,h,ratio)
       }
       camera.aspect=w/h
+      shadow.scale.set(active.id==='f150'?1.27:1,active.id==='f150'?1.17:1,1)
       shadow.visible=mode==='all' && amount<.18
       shadow.material.opacity=Math.max(0,1-amount/.18)
       car.draw(state,orbit)
-      grid.visible=!state.thumbnail && mode==='all' && !film && orbit.pitch>0
+      grid.visible=!state.xray && !state.thumbnail && mode==='all' && !film && orbit.pitch>0
       grid.position.y=-.008-1.85*amount
       grid.material.uniforms.pixelRatio.value=ratio
       grid.material.uniforms.strength.value=1.2

@@ -3,8 +3,8 @@ import { createRoot } from 'react-dom/client'
 import {Box, ChevronDown, ChevronLeft, ChevronRight, Layers, Play, Pause, Settings2,
   Check, RotateCcw, Plus, Minus, CarFront, Maximize, Minimize, X, Volume2, VolumeX,
   Captions, Tags, SkipBack, SkipForward, Languages, ListVideo, Rotate3D,
-  Combine, Download, Share2} from 'lucide-react'
-import {parseRoute, routePath} from './routes.js'
+  Combine, Download, Share2, ScanLine} from 'lucide-react'
+import {engineLink, parseRoute, routePath} from './routes.js'
 import {cars} from './catalog.js'
 import {soundtrack,languages,langCode} from './languages.js'
 import {read,persist} from './storage.js'
@@ -21,6 +21,7 @@ function readView(){
   const route=parseRoute(location.pathname,root.pathname)
   const saved=read('language','en')
   return {car:cars[route?.id??'rav4'],film:!!route?.film,
+    v8:engineLink(route?.id,route?.film,location.search),
     lang:route?.lang??(Object.hasOwn(languages,saved)?saved:'en')}
 }
 
@@ -48,11 +49,11 @@ function Sheet({title,close,children}){
   </dialog>
 }
 
-function Share({car,lang}){
+function Share({car,lang,v8=false}){
   const [result,setResult]=useState(null)
   const film=!!lang
   const label=film?'Share animation':'Share exploded view'
-  const url=new URL(routePath(car.id,film,lang),shareRoot).href
+  const url=new URL(routePath(car.id,film,lang)+(v8?'?part=v8':''),shareRoot).href
   useEffect(()=>{
     if(result!=='copied')return
     const timer=setTimeout(()=>setResult(null),2000)
@@ -86,7 +87,7 @@ function Settings({close}) {
   </Sheet>
 }
 
-function Components({car,v}){
+function Components({car,v,choosePart}){
   const rail=useRef()
   const [imagesReady,showImages]=useState(false)
   // Give the model a head start before fetching the hidden rail.
@@ -115,7 +116,7 @@ function Components({car,v}){
     </div></div>
     <div className="rail" ref={rail} onScroll={update}>{car.systems.map(([name,title])=>
       <button className="component" key={name} disabled={v.loading} aria-pressed={name===v.mode}
-        onClick={e=>{v.system(name);e.currentTarget.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}}>
+        onClick={e=>{choosePart(name);e.currentTarget.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}}>
         <img fetchPriority="low" src={imagesReady?image(car.id,name):undefined} alt="" draggable="false"/><span>{title}</span>
       </button>)}</div>
   </section>
@@ -231,7 +232,16 @@ function App(){
   const {car,film,lang}=view
   const [sheet,open]=useState(null), [focus,setFocus]=useState(false), [labels,setLabels]=useState(true)
   const track=useMemo(()=>soundtrack(car.id,lang),[car,lang])
-  const v=useStudio(car,film,lang,track,labels)
+  const v=useStudio(car,film,lang,track,labels,view.v8)
+  function choosePart(name) {
+    if(car.id==='f150'){
+      const url=new URL(location.href)
+      if(name==='engine')url.searchParams.set('part','v8')
+      else url.searchParams.delete('part')
+      history.replaceState(null,'',url)
+    }
+    v.system(name)
+  }
   useLayoutEffect(()=>{
     if(!v.loading&&!v.error)registerCache()
   },[v.loading,v.error])
@@ -246,12 +256,14 @@ function App(){
     if(location.pathname!==path)history.replaceState(null,'',path+location.search+location.hash)
     document.title=car.name+' · '+(film?'Animation · '+languages[lang]:'Exploded view')+' | AutoSchema3D'
   },[car,film,lang])
-  useEffect(()=>primeCache(lang),[lang])
+  useEffect(()=>primeCache(lang,car.id),[lang,car.id])
   function navigate(change){
     const next={...view,...change}
     if(next.car!==car || next.film!==film || (film && next.lang!==lang)){
       const url=new URL(routePath(next.car.id,next.film,next.lang),root)
       url.search=location.search
+      if(car.id==='f150')url.searchParams.delete('part')
+      next.v8=false
       history.pushState(null,'',url)
     }
     setView(next)
@@ -284,7 +296,7 @@ function App(){
           <div className="spec">{car.spec}</div>
         </div>
         <div className="viewTools">
-          {!film&&<Share key={car.id} car={car}/>}
+          {!film&&<Share key={car.id+v.mode} car={car} v8={car.id==='f150'&&v.mode==='engine'}/>}
           <Icon label={focus?'Exit expanded view':'Expand view'} icon={focus?Minimize:Maximize} onClick={()=>setFocus(!focus)}/>
         </div>
       </div>
@@ -296,6 +308,10 @@ function App(){
         {v.error&&<div className="error" role="alert">{v.error}<button className="primary" onClick={()=>location.reload()}>Reload</button></div>}
       </div>
       {!v.loading&&!v.error&&<div className="orbit">
+        {!film&&car.id==='f150'&&['all','engine','blower','frame','gearbox','drive'].includes(v.mode)&&
+          <button type="button" className={'icon xray'+(v.xray?' active':'')} aria-label="X-ray" title="X-ray" aria-pressed={v.xray} onClick={()=>v.cutaway(!v.xray)}>
+            <ScanLine size={18}/>X-ray
+          </button>}
         <Icon icon={Plus} label="Zoom in" onClick={()=>v.zoom(1.2)}/>
         <Icon icon={Minus} label="Zoom out" onClick={()=>v.zoom(1/1.2)}/>
         {!film&&<Icon icon={Rotate3D} label="Auto rotate" active={v.spin} aria-pressed={v.spin} onClick={()=>v.rotate(!v.spin)}/>}
@@ -316,7 +332,7 @@ function App(){
       {film&&!v.playing&&!v.loading&&!v.error&&v.time===0&&<button className="start primary" onClick={v.play}><Play size={18} fill="currentColor"/>Play animation</button>}
       {v.switching&&<Loading {...v}/>}
     </section>
-    {film?<Player {...{car,v,track,lang,open,labels,setLabels}}/>:<Components key={car.id} {...{car,v}}/>}
+    {film?<Player {...{car,v,track,lang,open,labels,setLabels}}/>:<Components key={car.id} car={car} v={v} choosePart={choosePart}/>}
     <audio {...v.audioProps}/>
     {sheet==='cars'&&<Sheet title="Select vehicle" close={close}>
       {values.map(c=><button key={c.id} className="option vehicle" onClick={()=>{navigate({car:c});close()}}>

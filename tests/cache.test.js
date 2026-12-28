@@ -8,9 +8,9 @@ const source = readFileSync(new URL('../tools/cache-worker.js', import.meta.url)
 const scope = 'https://example.org/AutoSchema3D/'
 const prefix = 'autoschema3d-static:' + scope + ':'
 const build = {
-  routes:routeDirectories, preload:{rav4:'rav4.js',juniper:'juniper.js'},
+  routes:routeDirectories, preload:{rav4:'rav4.js',juniper:'juniper.js',f150:'f150.js'},
   version:'v2', shell:['index.html','assets/app.js'],
-  files:['juniper/geometry.dat','thumbs/rav4-all.webp',
+  files:['media/f150-hi.mp3','thumbs/f150-all.webp','juniper/geometry.dat','thumbs/rav4-all.webp',
     'media/rav4-en.mp3','media/juniper-en.mp3','media/rav4-hi.mp3','media/juniper-hi.mp3'],
 }
 
@@ -87,6 +87,7 @@ test('offline deep links reuse the installed release and resolve assets from the
       const html = await response.text()
       assert.ok(html.includes('<base href="'+scope+'">'))
       assert.equal(html.includes('rav4.js'),directory.startsWith('rav4/'))
+      assert.equal(html.includes('f150.js'),directory.startsWith('f150/'))
       assert.equal(html.includes('juniper.js'),directory.startsWith('juniper/'))
     }
   }
@@ -111,7 +112,11 @@ test('small devices skip speculative audio and geometry while capable devices wa
   assert.deepEqual(requests,['thumbs/rav4-all.webp'])
   await warm()
   await warm()
+  assert.deepEqual(requests,['thumbs/rav4-all.webp','media/rav4-hi.mp3'])
+  await warm({id:'juniper'})
   assert.deepEqual(requests,['thumbs/rav4-all.webp','media/rav4-hi.mp3','media/juniper-hi.mp3','juniper/geometry.dat'])
+  await warm({id:'f150'})
+  assert.deepEqual(requests.slice(-2),['media/f150-hi.mp3','thumbs/f150-all.webp'])
 })
 
 test('one complete cached MP3 supports initial metadata, arbitrary seeks and suffix ranges offline', async () => {

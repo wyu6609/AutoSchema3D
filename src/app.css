@@ -32,6 +32,7 @@ nav button[aria-pressed=true],.quality button[aria-pressed=true]{background:var(
 a.icon{display:inline-flex;align-items:center;justify-content:center;color:inherit;cursor:pointer}
 a.icon:focus-visible{outline:3px solid #e6162c80;outline-offset:2px}
 .tools .icon,.arrows .icon,.sheet .icon{background:var(--fill)}
+.orbit .xray{font-size:10px;font-weight:700;flex-direction:column;gap:1px;line-height:1.1}
 .icon.active,.icon:hover:not(:disabled),.component:hover:not(:disabled),.option:hover{color:var(--red);background:var(--tint)}
 .icon:disabled{opacity:.36}
 .stage{flex:1;min-height:0;position:relative;overflow:hidden;border-bottom:1px solid var(--line);background:radial-gradient(ellipse 76% 78% at 50% 36%,var(--hero) 37%,var(--rim))}

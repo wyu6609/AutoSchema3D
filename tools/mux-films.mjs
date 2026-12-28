@@ -1,13 +1,13 @@
-// node tools/mux-films.mjs <directory of silent H.264 masters and JSON tracks> [rav4|juniper]
+// node tools/mux-films.mjs <directory of silent H.264 masters and JSON tracks> [rav4|juniper|f150]
 import {execFileSync} from 'node:child_process'
 import {mkdtempSync, readFileSync, renameSync, rmSync, rmdirSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
 const [directory, vehicle, ...extra] = process.argv.slice(2)
-const cars = ['rav4', 'juniper']
+const cars = ['rav4', 'juniper', 'f150']
 if (!directory || (vehicle && !cars.includes(vehicle)) || extra.length) {
-  throw Error('Usage: node tools/mux-films.mjs <dir> [rav4|juniper]')
+  throw Error('Usage: node tools/mux-films.mjs <dir> [rav4|juniper|f150]')
 }
 const root = resolve(directory)
 const media = fileURLToPath(new URL('../public/media/', import.meta.url))

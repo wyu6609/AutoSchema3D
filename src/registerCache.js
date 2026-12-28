@@ -3,11 +3,12 @@ import {deviceProfile, graphicsSettings} from './renderQuality.js'
 
 let ready
 let service
-let language
+let language, vehicle
 
 // Only post to this project. Other GitHub Pages projects share its origin.
-export function primeCache(lang = read('language','en')) {
+export function primeCache(lang = read('language','en'), id='rav4') {
   language = lang
+  vehicle = id
   const worker = service?.controller
   if (worker?.scriptURL !== new URL('./sw.js', document.baseURI).href) return
   const connection = navigator.connection
@@ -15,7 +16,7 @@ export function primeCache(lang = read('language','en')) {
   const profile = deviceProfile(graphicsSettings().preset)
   const small = profile.tier === 'Low' || profile.recommended === 'Low'
   try {
-    worker.postMessage({type:'prime', lang, small, saveData:!!saveData})
+    worker.postMessage({type:'prime', lang, id, small, saveData:!!saveData})
   } catch {
     // A replacing worker will receive the queue on controllerchange.
   }
@@ -28,7 +29,7 @@ export async function registerCache() {
     const sw = navigator.serviceWorker
     const controlled = () => {
       if (sw.controller?.scriptURL !== new URL('./sw.js', document.baseURI).href) return
-      const prime = () => primeCache(language)
+      const prime = () => primeCache(language,vehicle)
       if (window.requestIdleCallback) window.requestIdleCallback(prime, {timeout:1200})
       else setTimeout(prime, 100)
     }

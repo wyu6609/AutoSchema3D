@@ -2,7 +2,9 @@
 
 [Open the 3D explorer](https://wyu6609.github.io/AutoSchema3D/)
 
-Inspect the stock 2022 Toyota RAV4 Hybrid SE AWD or the 2026 Tesla Model Y Juniper Premium AWD. Select a system, drag to orbit, use the wheel or pinch to zoom and move the separation slider to spread the parts. Tap a part for identification. Use the arrow keys, +/- and Home when the canvas has focus.
+Inspect the 2022 Toyota RAV4 Hybrid SE AWD, 2026 Tesla Model Y Juniper Premium AWD or 2026 Ford F-150 Raptor R. Select a system, drag to orbit, use the wheel or pinch to zoom and move the separation slider to spread the parts. Tap a part for identification. Use the arrow keys, +/- and Home when the canvas has focus.
+
+Open the [animated V8 cutaway](https://wyu6609.github.io/AutoSchema3D/f150/exploded/?part=v8) or select **V8 engine** on the Raptor R. Use **X-ray** to switch between the external castings and the moving parts. Select **Full vehicle** and turn on **X-ray** to trace the driveline under the cab. See the [engine and chassis schematic](docs/f150.md) for component relationships, sources and modeling assumptions.
 
 **Animation** opens the vehicle's narrated film. Choose English, Mandarin, Cantonese, Hindi or Bengali. The audio clock drives the models, chapter jumps and captions. The Mandarin and Cantonese RAV4 tracks share Simplified Chinese text.
 
@@ -13,6 +15,7 @@ Use Share beside the vehicle name for the exploded view or beside the chapter ti
 | Vehicle | Exploded view | English animation |
 | --- | --- | --- |
 | Toyota RAV4 Hybrid | [Explore](https://wyu6609.github.io/AutoSchema3D/rav4/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/rav4/animation/en/) |
+| Ford F-150 Raptor R | [Explore](https://wyu6609.github.io/AutoSchema3D/f150/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/f150/animation/en/) |
 | Tesla Model Y Juniper | [Explore](https://wyu6609.github.io/AutoSchema3D/juniper/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/juniper/animation/en/) |
 
 The final animation path segment uses the project's existing audio keys. English uses `en`, Mandarin `cmn`, Cantonese `zh`, Hindi `hi` and Bengali `bn-BD`. The short animation link without a language uses the visitor's saved preference.
@@ -30,16 +33,17 @@ The export tools run separately from the Pages build. Use Playwright with a WebG
 ```sh
 node tools/render-film.mjs ../AutoSchemaFilms rav4
 node tools/render-film.mjs ../AutoSchemaFilms juniper
+node tools/render-film.mjs ../AutoSchemaFilms f150
 node tools/mux-films.mjs ../AutoSchemaFilms
 ```
 
-The first two commands render a 24 fps master and export each vehicle's timeline data. The last command pairs the video with each narration and subtitle track. Publish the ten `AutoSchema3D-*.mp4` files as release assets and update the release tag in the player when publishing new versions.
+The first three commands render a 24 fps master and export each vehicle's timeline data. The last command pairs the video with each narration and subtitle track. Publish the fifteen `AutoSchema3D-*.mp4` files as release assets and update the release tag in the player when publishing new versions.
 
 ## Loading and repeat visits
 
-The loading bar shows the current assembly step and estimated completion. The viewer builds only the selected car. The Animation tab starts playback directly using the existing model. On Low, the RAV4 prepares its moving assemblies during the opening shot. Drag the segmented timeline to seek or use Page Up and Page Down to change chapters. Low-memory devices release the inactive vehicle. Faster connections can cache compressed Juniper files after first paint without constructing a second 3D scene.
+The loading bar shows the current assembly step and estimated completion. The viewer builds only the selected car. The Animation tab starts playback directly using the existing model. On Low, the RAV4 prepares its moving assemblies during the opening shot. Drag the segmented timeline to seek or use Page Up and Page Down to change chapters. Low-memory devices release the inactive vehicle. On faster connections the viewer can cache compressed Juniper files when the Model Y is selected.
 
-The production build registers a service worker scoped to this app. It caches the app shell, thumbnails and vehicle assets. On suitable connections it also warms the two tracks in the selected language. Cached tracks support byte-range seeking. A separate worker stores reusable RAV4 geometry in IndexedDB, keyed to its versioned bundle. Low-memory devices avoid large storage copies. If storage is blocked or cleared, the viewer builds from source. A fresh tab still needs to create the WebGL context and upload GPU buffers.
+The production build registers a service worker scoped to this app. It caches the app shell, thumbnails and vehicle assets. On suitable connections it also warms the selected vehicle's track in the current language. Cached tracks support byte-range seeking. A separate worker stores reusable RAV4 geometry in IndexedDB, keyed to its versioned bundle. Low-memory devices avoid large storage copies. If storage is blocked or cleared, the viewer builds from source. A fresh tab still needs to create the WebGL context and upload GPU buffers.
 
 ## Vehicle sources
 

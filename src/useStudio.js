@@ -6,20 +6,27 @@ import { prepareRav4 } from './prepareRav4.js'
 
 // The renderer owns the frame clock. Idle inspections submit no frames.
 // Narration is the master clock for both playback and frame-accurate seeks.
-export function useStudio(car, film, lang, track, labels) {
+export function useStudio(car, film, lang, track, labels, directEngine=false) {
   const canvas=useRef(), audio=useRef(), markers=useRef()
   const [progress,setProgress]=useState(3)
   const [status,setStatus]=useState('Starting viewer')
   const [loading,setLoading]=useState('startup'), [error,setError]=useState('')
   const [mode,setMode]=useState('all'), [spin,setSpin]=useState(false)
   const [selected,setSelected]=useState(null), [amount,setAmount]=useState(0)
+  const [xray,setXray]=useState(false)
   const [time,setTime]=useState(0), [playing,setPlaying]=useState(false)
   const [audioError,setAudioError]=useState(false)
   const ref=useRef({ready:false,mode:'all',amount:0,orbit:home('all'),time:0,queue:Promise.resolve()})
   const s=ref.current
   function select(part){s.selected=part;setSelected(part);paint()}
   function rotate(enable){s.spin=enable;setSpin(enable);paint()}
+  function cutaway(enabled){
+    s.xray=enabled
+    setXray(enabled)
+    select(null)
+  }
   function system(name){
+    cutaway(car.id==='f150' && (name==='engine' || name==='blower'))
     s.mode=name
     s.orbit=home(name,s.film)
     setMode(name)
@@ -82,6 +89,8 @@ export function useStudio(car, film, lang, track, labels) {
     const gap=(now-s.last)/1000
     const dt=gap>0 && gap<.4?gap:0
     s.last=now
+    const live=s.xray&&!s.film&&!s.reducedMotion.matches
+    if(live)s.engineTime=(s.engineTime||0)+dt
     if(s.spin) s.orbit.yaw+=dt*16
     if(s.transition) {
       const {start,from,to}=s.transition
@@ -98,7 +107,7 @@ export function useStudio(car, film, lang, track, labels) {
     }
     s.markers=markers.current
     try {s.viewer.draw(s,dt)} catch(e){fail(e);return}
-    if(s.spin||s.transition||running)paint()
+    if(s.spin||s.transition||running||live)paint()
     else if(dt) {
       // Recover full idle resolution after an orbit or drag.
       clearTimeout(s.timer)
@@ -116,10 +125,12 @@ export function useStudio(car, film, lang, track, labels) {
     const c=canvas.current
     const observer=new ResizeObserver(paint)
     observer.observe(c)
+    s.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+    s.reducedMotion.addEventListener('change',paint)
     s.controls=createControls(c,s,paint,select,()=>rotate(false))
     c.addEventListener('webglcontextlost',e=>{e.preventDefault();fail(Error('Graphics context lost'))})
     c.addEventListener('webglcontextrestored',()=>location.reload())
-    return ()=>{observer.disconnect();cancelAnimationFrame(s.raf);clearTimeout(s.timer)}
+    return ()=>{s.reducedMotion.removeEventListener('change',paint);observer.disconnect();cancelAnimationFrame(s.raf);clearTimeout(s.timer)}
   },[])
   useLayoutEffect(()=>{
     let cancelled=false
@@ -170,8 +181,8 @@ export function useStudio(car, film, lang, track, labels) {
     setTime(0)
     if(!film){a.pause();a.muted=false}
     setPlaying(!a.paused)
-    system('all')
-  },[car,film])
+    system(directEngine?'engine':'all')
+  },[car,film,directEngine])
   useEffect(()=>{
     const a=audio.current
     const resume=!a.paused
@@ -196,5 +207,5 @@ export function useStudio(car, film, lang, track, labels) {
     onError:()=>{if(audio.current?.hasAttribute('src'))setAudioError(true)}
   }
   return {canvas,audioProps,markers,loading:!!loading,switching:loading==='switch',progress,status,error,mode,spin,selected,amount,time,playing,audioError,
-    select,rotate,system,spread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),reset:()=>s.controls.reset()}
+    xray,cutaway,select,rotate,system,spread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),reset:()=>s.controls.reset()}
 }
