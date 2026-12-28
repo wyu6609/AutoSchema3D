@@ -50,13 +50,14 @@ function Settings({close}) {
 function Components({car,v}){
   const rail=useRef()
   const [imagesReady,showImages]=useState(false)
+  // Give the model a head start before fetching the hidden rail.
+  const canLoadThumbs=!v.error && (!v.loading || (v.switching && v.progress>=60))
   useEffect(()=>{
-    if(v.loading||v.error)return
-    // A vehicle change commits once before useStudio measures the new car.
-    // Wait until that layout pass settles before assigning thumbnail URLs.
+    if(!canLoadThumbs)return
+    // Wait for the vehicle change's layout pass before assigning image URLs.
     const frame=requestAnimationFrame(()=>showImages(true))
     return ()=>cancelAnimationFrame(frame)
-  },[v.loading,v.error])
+  },[canLoadThumbs])
   const [ends,setEnds]=useState([true,false])
   function update(){
     const n=rail.current
@@ -76,7 +77,7 @@ function Components({car,v}){
     <div className="rail" ref={rail} onScroll={update}>{car.systems.map(([name,title])=>
       <button className="component" key={name} disabled={v.loading} aria-pressed={name===v.mode}
         onClick={e=>{v.system(name);e.currentTarget.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}}>
-        <img src={imagesReady&&!v.loading?image(car.id,name):undefined} alt="" draggable="false"/><span>{title}</span>
+        <img fetchPriority="low" src={imagesReady?image(car.id,name):undefined} alt="" draggable="false"/><span>{title}</span>
       </button>)}</div>
   </section>
 }
@@ -171,6 +172,17 @@ function Player({car,v,track,lang,open,labels,setLabels}){
   </section>
 }
 
+function Loading({progress,status,switching}){
+  return <div className="loader">
+    <div className="loadPanel">
+      {switching&&<strong>Loading vehicle</strong>}
+      <progress className="loadMeter" aria-label={switching?'Loading vehicle':'Loading AutoSchema3D'} aria-describedby="loadStage"
+        value={progress} max={100} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}/>
+      <div className="loadInfo"><span id="loadStage" role="status">{status}</span><b>{progress}%</b></div>
+    </div>
+  </div>
+}
+
 function App(){
   const [car,setCar]=useState(cars.rav4), [film,setFilm]=useState(false)
   const [lang,chooseLang]=useState(()=>{const code=read('language','en');return Object.hasOwn(languages,code)?code:'en'})
@@ -187,14 +199,14 @@ function App(){
     return ()=>window.removeEventListener('keydown',escape)
   },[sheet])
   const percentage=Math.round(v.amount*100)
-  const busy=v.loading&&!v.error
+  const startup=v.loading&&!v.switching
   return <>
-  <main inert={busy} aria-busy={busy} className={[film?'film':'',focus?'focus':''].join(' ')}>
+  <main inert={startup} aria-busy={startup} className={[film?'film':'',focus?'focus':'',v.switching?'switching':''].join(' ')}>
     <header>
       <div className="brand"><CarFront size={26}/><span>AutoSchema<b>3D</b></span></div>
       <nav aria-label="View">
-        <button aria-pressed={!film} onClick={()=>setFilm(false)}><Box size={18}/>Exploded view</button>
-        <button aria-pressed={film} onClick={()=>{if(!film){v.startFilm();setFilm(true)}}}><Play size={16} fill="currentColor"/>Animation</button>
+        <button disabled={v.loading} aria-pressed={!film} onClick={()=>setFilm(false)}><Box size={18}/>Exploded view</button>
+        <button disabled={v.loading} aria-pressed={film} onClick={()=>{if(!film){v.startFilm();setFilm(true)}}}><Play size={16} fill="currentColor"/>Animation</button>
       </nav>
       <div className="tools">
         <button className="language" onClick={()=>open('language')} aria-label={'Narration language, '+languages[lang]}><Languages size={20}/><span>{languages[lang]}</span><ChevronDown size={14}/></button>
@@ -235,6 +247,7 @@ function App(){
         <output>{percentage}%</output>
       </div>}
       {film&&!v.playing&&!v.loading&&!v.error&&v.time===0&&<button className="start primary" onClick={v.play}><Play size={18} fill="currentColor"/>Play animation</button>}
+      {v.switching&&<Loading {...v}/>}
     </section>
     {film?<Player {...{car,v,track,lang,open,labels,setLabels}}/>:<Components key={car.id} {...{car,v}}/>}
     <audio {...v.audioProps}/>
@@ -255,13 +268,7 @@ function App(){
     </Sheet>}
     {sheet==='settings'&&<Settings close={close}/>}
   </main>
-  {busy&&<div className="loader">
-    <div className="loadPanel">
-      <progress className="loadMeter" aria-label={'Loading '+car.name} aria-describedby="loadStage"
-        value={v.progress} max={100} aria-valuenow={v.progress} aria-valuemin={0} aria-valuemax={100}/>
-      <div className="loadInfo"><span id="loadStage" role="status">{v.status}</span><b>{v.progress}%</b></div>
-    </div>
-  </div>}
+  {startup&&<Loading {...v}/>}
   </>
 }
 createRoot(document.getElementById('root')).render(<App/>)

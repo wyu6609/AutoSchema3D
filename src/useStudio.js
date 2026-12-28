@@ -10,7 +10,7 @@ export function useStudio(car, film, lang, track, labels) {
   const canvas=useRef(), audio=useRef(), markers=useRef()
   const [progress,setProgress]=useState(3)
   const [status,setStatus]=useState('Starting viewer')
-  const [loading,setLoading]=useState(true), [error,setError]=useState('')
+  const [loading,setLoading]=useState('startup'), [error,setError]=useState('')
   const [mode,setMode]=useState('all'), [spin,setSpin]=useState(false)
   const [selected,setSelected]=useState(null), [amount,setAmount]=useState(0)
   const [time,setTime]=useState(0), [playing,setPlaying]=useState(false)
@@ -131,9 +131,9 @@ export function useStudio(car, film, lang, track, labels) {
     }
     s.ready=false
     s.duration=car.duration
-    setLoading(!warm)
+    setLoading(warm ? false : s.viewer ? 'switch' : 'startup')
     setProgress(warm?100:3)
-    setStatus(s.viewer ? 'Loading '+car.name : 'Starting viewer')
+    setStatus(s.viewer ? 'Preparing components' : 'Starting viewer')
     setError('')
     s.queue=s.queue.then(async()=>{
       if(cancelled)return
@@ -195,6 +195,6 @@ export function useStudio(car, film, lang, track, labels) {
     onSeeked:paint,
     onError:()=>{if(audio.current?.hasAttribute('src'))setAudioError(true)}
   }
-  return {canvas,audioProps,markers,loading,progress,status,error,mode,spin,selected,amount,time,playing,audioError,
+  return {canvas,audioProps,markers,loading:!!loading,switching:loading==='switch',progress,status,error,mode,spin,selected,amount,time,playing,audioError,
     select,rotate,system,spread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),reset:()=>s.controls.reset()}
 }

@@ -175,7 +175,7 @@ function addSection(root, batch, part, geometry, mat, finish) {
 }
 
 export async function loadCar({scene,camera,shadow,environment,build,progress=()=>{}}) {
-  progress(.12,'Loading Model Y components')
+  progress(.12,'Reading component data')
   const [data,bytes]=await Promise.all([
     read('assemblies.json').then(r=>r.json()),
     read('geometry.dat').then(r=>{
@@ -188,7 +188,7 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
             received+=chunk.byteLength
             const percent=Math.min(38,Math.floor(38*received/total))
             if(percent>last) {
-              progress(.12+percent/100,'Loading Model Y components')
+              progress(.12+percent/100,'Reading component data')
               last=percent
             }
             controller.enqueue(chunk)
@@ -219,7 +219,7 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
   // The decoder holds the entire decompressed export. Its lifetime must
   // end with this iterator instead of being captured by the draw closure.
   function* assemble(unpack) {
-    progress(.62,'Assembling Model Y')
+    progress(.62,'Assembling vehicle')
     const batches=planBatches(data.sections,materials)
     const glazing={}
     let next=0
