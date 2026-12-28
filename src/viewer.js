@@ -55,7 +55,7 @@ export function createViewer(canvas,quality) {
       if(report) {found.report=report; report(found.fraction)}
       return found.done
     }
-    const job={fraction:0,report}
+    const job={id,fraction:0,report}
     slots.set(id,job)
     function progress(value) {
       job.fraction=Math.max(job.fraction,value)
@@ -70,6 +70,12 @@ export function createViewer(canvas,quality) {
         const mod=await (id==='rav4'?import('./rav4.js'):import('./juniper.js'))
         progress(.06)
         job.car=await mod.loadCar({renderer,profile,shadow,grid,environment:map.texture,scene:group,camera,build,progress})
+        // Background and foreground requests share shader compilation and
+        // preparation. Keep the progress meter until the first GPU draw.
+        if(id==='juniper' && renderer.compileAsync) {
+          progress(.95)
+          await renderer.compileAsync(group,camera,scene)
+        }
         progress(.97)
         job.report=null
         return job
@@ -90,12 +96,7 @@ export function createViewer(canvas,quality) {
     const start=async()=>{
       await cacheReady()
       if(slots.has('juniper'))return
-      const job=await acquire('juniper')
-      // Compile the other vehicle's surface variants while the user explores
-      // the first car. No second GL context or extra visible frame is needed.
-      if(job!==active && renderer.compileAsync) {
-        await renderer.compileAsync(job.group,camera,scene)
-      }
+      await acquire('juniper')
     }
     const warm=()=>start().catch(()=>{preloading=false})
     if(window.requestIdleCallback)window.requestIdleCallback(warm,{timeout:1200})
@@ -104,7 +105,7 @@ export function createViewer(canvas,quality) {
 
   return {
     profile,preload,
-    ready(vehicle){return !!slots.get(vehicle)?.car},
+    ready(vehicle){return !!slots.get(vehicle)?.presented},
     async load(vehicle,report) {
       if(active && active!==slots.get(vehicle)) {
         active.group.visible=false
@@ -119,6 +120,7 @@ export function createViewer(canvas,quality) {
       }
       active=await acquire(vehicle,report)
       active.group.visible=true
+      if(!active.presented)await tick()
     },
     draw(state,dt=0) {
       const {film,time,orbit,amount,mode,spin}=state
@@ -126,7 +128,8 @@ export function createViewer(canvas,quality) {
       if(!w||!h||!active)return
       const car=active.car
       if(film && car.renderFilm)return car.renderFilm(time,orbit,dt,state.markers,state.labels)
-      const ratio=size(w,h,dt,false,!!(dt||spin))
+      const exploding=!!state.transition && active.id==='juniper'
+      const ratio=size(w,h,dt,false,!!(dt||spin||exploding),true,exploding)
       if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio)) {
         renderer.setDrawingBufferSize(w,h,ratio)
       }
@@ -139,6 +142,7 @@ export function createViewer(canvas,quality) {
       grid.material.uniforms.pixelRatio.value=ratio
       grid.material.uniforms.strength.value=1.2
       renderer.render(scene,camera)
+      active.presented=true
     },
     pick(x,y,language){return active.car.pick(x,y,language)},
   }

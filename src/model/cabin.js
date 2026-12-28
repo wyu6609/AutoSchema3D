@@ -1,7 +1,7 @@
 import { MathUtils } from 'three'
 import { smokedPane } from './glazing.js'
 import { addWipers } from './wipers.js'
-import { addSpoiler, roofCut } from './spoiler.js'
+import { addLiftgateRoof, roofCut } from './liftgateRoof.js'
 import { addDoorGlass } from './doors'
 import { roofWithOpening } from './moonroof'
 import { at, mix, samples } from './parts.js'
@@ -204,7 +204,7 @@ export function addCabin(kit, optics) {
   }
 
   kit.assembly('roofSkin', () => addAntenna(kit, roof))
-  addSpoiler(kit, optics)
+  addLiftgateRoof(kit, optics)
   return {
     side: (s) => roofEdge.map((x) => side(x, shoulderY(x), s)),
     header: (front, u) => roof(front ? nose : end, u),

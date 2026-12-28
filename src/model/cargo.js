@@ -282,7 +282,7 @@ export function addCargo(kit, skin) {
   )
 }
 
-// The inner liftgate shell moves with the glass, spoiler and latch.
+// The inner liftgate shell moves with the glass, roof cap and latch.
 export function addLiner(kit, skin) {
   const { m, box, grid, strip, line, rear, oval } = kit
   const trim = shade(m, 0x303339)

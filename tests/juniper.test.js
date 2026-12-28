@@ -8,14 +8,15 @@ import {surface,material} from '../src/juniper.js'
 const read = path => readFileSync(new URL('../' + path, import.meta.url))
 const data = JSON.parse(read('public/juniper/assemblies.json'))
 
-test('only Juniper’s panoramic panel uses gloss black solar glass', () => {
+test('Juniper roof and rear window share gloss black glass without darkening lamps or side glass', () => {
   const panels = data.sections.filter(s => surface(s)==='panorama')
-  assert.deepEqual(panels.map(s=>s.key),['sunroof'])
+  assert.deepEqual(panels.map(s=>s.key),['sunroof','screenRear'])
   const roof = material(surface(panels[0]))
   assert.ok(roof.transparent && roof.opacity >= .9 && roof.opacity < 1)
   assert.ok(roof.clearcoat >= .8 && roof.clearcoatRoughness < .1)
   assert.ok(Math.max(...roof.color.toArray()) < .01)
-  assert.equal(surface({key:'screenRear',finish:'roof'}),'glass')
+  assert.equal(surface({key:'screenRear',finish:'black'}),'black')
+  assert.equal(surface({key:'rearBar',finish:'roof'}),'lens')
   assert.equal(surface({key:'headlightL',finish:'roof'}),'lens')
   assert.equal(surface({key:'frontDoorL',finish:'glass'}),'glass')
   roof.dispose()

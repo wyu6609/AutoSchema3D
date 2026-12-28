@@ -67,10 +67,10 @@ export function deviceProfile(preset, maxTextureSize) {
 // Keep separate histories. A crowded highway should not reduce the resolution
 // of a parked inspection. Never feed the idle timer or a tab resume into this.
 export function resolution(profile, park = false) {
-  let slow = 0, fast = 0, tenths = 10
+  let slow = 0, fast = 0, tenths = 10, slowMotionFrames = 0
   const highPhone = park && profile.mobile && profile.tier === 'High' && profile.ceiling > 1.5
   const sharp = profile.tier === 'High' && profile.ceiling > 1.5
-  function size(width, height, elapsed, driving = false, orbit = false, adaptive = true) {
+  function size(width, height, elapsed, driving = false, orbit = false, adaptive = true, exploding = false) {
     const area = Math.max(1, width * height)
     const budget = driving ? Math.min(1900000, profile.pixels) : profile.pixels
     const ceiling = driving ? Math.min(profile.ceiling, 1.5) : profile.ceiling
@@ -80,8 +80,16 @@ export function resolution(profile, park = false) {
     if (!adaptive) return max
     // An input burst can be shorter than a sustained performance sample.
     // Use the motion budget even on the first frame or after a pause.
-    const limit = orbit && !highPhone ? Math.min(max, profile.orbitDpr,
+    let limit = orbit && !highPhone ? Math.min(max, profile.orbitDpr,
       Math.sqrt(profile.orbitPixels / area)) : max
+    // A one-second explosion may finish before the sustained governor
+    // responds. Keep full detail on fast phones and step down once per
+    // transition when the GPU misses two consecutive 30 fps frames.
+    if (!exploding) slowMotionFrames = 0
+    else if (highPhone) {
+      if (slowMotionFrames < 2) slowMotionFrames = elapsed > .034 ? slowMotionFrames + 1 : 0
+      if (slowMotionFrames >= 2) limit = Math.min(limit, 2, Math.sqrt(1800000 / area))
+    }
     if (elapsed > 0) {
       slow = elapsed > 0.038 ? slow + 1 : Math.max(0, slow - 2)
       fast = elapsed < (sharp ? 0.034 : 0.022) ? fast + 1 : 0

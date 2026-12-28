@@ -19,11 +19,10 @@ function partLabel({key,name,description},language) {
 }
 
 // The Flux export groups the panoramic panel, rear window and lamp covers
-// under one name. Give only the panoramic panel the dark, polished finish.
+// under one name. The hatch and panoramic glass share a continuous finish.
 export function surface({key,id,finish}) {
   if (finish === 'roof') {
-    if (key === 'sunroof') return 'panorama'
-    return key === 'screenRear' ? 'glass' : 'lens'
+    return key === 'sunroof' || key === 'screenRear' ? 'panorama' : 'lens'
   }
   if (id === 'sensors' && finish === 'glass') return 'lens'
   return finish
@@ -44,7 +43,7 @@ export function material(name) {
   const [color,metalness,roughness,emissive=0]=finishes[name]
   if (name === 'panorama') {
     const pane = new T.MeshPhysicalMaterial({
-      name: 'Gloss black panoramic glass', color, roughness, metalness,
+      name: 'Gloss black roof and hatch glass', color, roughness, metalness,
       clearcoat: .92, clearcoatRoughness: .065, envMapIntensity: .16,
       transparent: true, opacity: .94, depthWrite: false, side: T.DoubleSide,
     })
@@ -127,6 +126,50 @@ function sensorGuides(root, parts) {
   }
 }
 
+// Collect opaque sections by finish before decoding. Keeping each batch
+// below 65,536 vertices preserves the export's 16-bit index footprint.
+// A hidden shell section lives in an already-uploaded buffer, so revealing
+// it during Explode only changes which instances are drawn.
+function planBatches(sections, materials) {
+  const byFinish=new Map()
+  return sections.map(section=>{
+    const finish=surface(section)
+    if(materials[finish].transparent) return null
+    let batch=byFinish.get(finish)
+    if(!batch || batch.vertices+section.length>65535) {
+      batch={vertices:0,indices:0,count:0}
+      byFinish.set(finish,batch)
+    }
+    batch.vertices+=section.length
+    batch.indices+=section.count
+    batch.count++
+    return batch
+  })
+}
+
+function addSection(root, batch, part, geometry, mat, finish) {
+  if(!batch) {
+    // Keep transparent surfaces separate for back-to-front sorting.
+    const mesh=new T.Mesh(geometry,mat)
+    mesh.userData={key:part.key,finish}
+    part.node.add(mesh)
+    return
+  }
+  if(!batch.mesh) {
+    const mesh=new T.BatchedMesh(batch.count,batch.vertices,batch.indices,mat)
+    mesh.sortObjects=false
+    mesh.frustumCulled=false
+    mesh.userData.keys=[]
+    batch.mesh=mesh
+    root.add(mesh)
+  }
+  const mesh=batch.mesh
+  const instance=mesh.addInstance(mesh.addGeometry(geometry))
+  mesh.userData.keys[instance]=part.key
+  mesh.setColorAt(instance,mat.userData.base)
+  part.instances.push({mesh,instance})
+}
+
 export async function loadCar({scene,camera,shadow,environment,build,progress=()=>{}}) {
   progress(.12)
   const [data,bytes]=await Promise.all([
@@ -134,14 +177,21 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
     read('geometry.dat').then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),
   ])
   progress(.54)
-  const unpack=decode(data,bytes)
-  progress(.62)
   const root=new T.Group(), parts=new Map()
   const materials=Object.fromEntries(Object.keys(finishes).map(k=>[k,material(k)]))
   // Explicitly bind the env map so Three uses the roof's own intensity
   // instead of the brighter studio setting used for the white bodywork.
   materials.panorama.envMap=environment
-  function* assemble() {
+  for(const mat of Object.values(materials)) {
+    if(mat.transparent) continue
+    mat.userData.base=mat.color.clone()
+    mat.color.setHex(0xffffff)
+  }
+  // The decoder holds the entire decompressed export. Its lifetime must
+  // end with this iterator instead of being captured by the draw closure.
+  function* assemble(unpack) {
+    progress(.62)
+    const batches=planBatches(data.sections,materials)
     let next=0
     for(const s of data.sections) {
       const {position,normal,index}=unpack(s)
@@ -152,20 +202,18 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
       g.computeBoundingBox()
       let part=parts.get(s.key)
       if(!part) {
-        part={...s,node:new T.Group(),bounds:new T.Box3(),offset:new T.Vector3(...s.offset).multiplyScalar(.001)}
+        part={...s,node:new T.Group(),instances:[],bounds:new T.Box3(),offset:new T.Vector3(...s.offset).multiplyScalar(.001)}
         parts.set(s.key,part)
         root.add(part.node)
       }
       part.bounds.union(g.boundingBox)
       const finish=surface(s)
-      const mesh=new T.Mesh(g,materials[finish])
-      mesh.userData={key:s.key,finish}
-      part.node.add(mesh)
+      addSection(root,batches[next],part,g,materials[finish],finish)
       if(++next%32===0)progress(.62+.32*next/data.sections.length)
       yield
     }
   }
-  await build(assemble())
+  await build(assemble(decode(data,bytes)))
   for(const p of parts.values()) {
     p.center=p.bounds.getCenter(new T.Vector3())
     for(const m of p.node.children) m.position.copy(p.center).negate()
@@ -185,17 +233,21 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
   scene.add(root)
   const select=new T.MeshStandardMaterial({color:0xe40920,metalness:.28,roughness:.29})
   const ray=new T.Raycaster()
+  const transform=new T.Matrix4()
+  let lastSelection
   const visible=[]
   const out=new T.Vector3(), right=new T.Vector3(), up=new T.Vector3(), point=new T.Vector3()
   const box=new T.Box3(), center=new T.Vector3(), delta=new T.Vector3()
   const rad=Math.PI/180
   function draw(state,orbit) {
-    const {film,time,selected}=state
+    const {film=false,time,selected}=state
     const pose=film?shot(time):state
     const {mode,amount,angle=0,reversing}=pose
     const yaw=(orbit.yaw+(pose.yaw||0))*rad
     const pitch=T.MathUtils.clamp(orbit.pitch+(pose.pitch||0),-82,82)*rad
-    const spread=T.MathUtils.smoothstep(amount,0,1)
+    // The inspector already eases its 970 ms transition. Keep the film's
+    // original motion curve, and follow the slider directly in the inspector.
+    const spread=film ? T.MathUtils.smoothstep(amount,0,1) : amount
     shadow.visible=mode==='all'&&amount<.18
     shadow.material.opacity=Math.max(0,1-amount/.18)
     energy.color.setHex(reversing?0x0ecb89:0xff9636)
@@ -212,17 +264,33 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
     visible.length=0
     for(const p of parts.values()) {
       p.node.visible=includesPart(p,mode,amount,film ? time : null)
-      if(!p.node.visible)continue
+      const highlighted=p.key===selected?.key
+      if(lastSelection!==selected?.key && (highlighted || p.key===lastSelection)) {
+        for(const {mesh,instance} of p.instances) {
+          mesh.setColorAt(instance,highlighted ? select.color : mesh.material.userData.base)
+        }
+      }
+      if(!p.node.visible) {
+        for(const {mesh,instance} of p.instances) mesh.setVisibleAt(instance,false)
+        continue
+      }
       delta.copy(p.offset).multiplyScalar(spread)
       p.node.position.copy(p.center).add(delta)
       p.node.rotation.z=angle*({rotor:9,gear:-3,wheel:1}[p.motion]||0)
+      p.node.updateMatrix()
+      transform.makeTranslation(-p.center.x,-p.center.y,-p.center.z).premultiply(p.node.matrix)
+      for(const {mesh,instance} of p.instances) {
+        mesh.setVisibleAt(instance,true)
+        mesh.setMatrixAt(instance,transform)
+      }
       for(const m of p.node.children) {
-        if(m!==p.marker) m.material=p.key===selected?.key?select:materials[m.userData.finish]
+        if(m!==p.marker) m.material=highlighted?select:materials[m.userData.finish]
       }
       visible.push(p)
       box.expandByPoint(point.copy(p.bounds.min).add(delta))
       box.expandByPoint(point.copy(p.bounds.max).add(delta))
     }
+    lastSelection=selected?.key
     updateGuides(mode,amount,film ? time : null,selected)
     const trace=mode==='sensors' && amount<.01
     if(trace) {
@@ -256,9 +324,14 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
     draw,
     pick(x,y,language='en') {
       ray.setFromCamera({x,y},camera)
-      const hit=ray.intersectObjects(visible.map(p=>p.node),true).find(h=>h.object.visible)
+      // Raycaster traverses hidden groups too. Include only visible loose
+      // panes/markers and the batches, whose raycast respects instance visibility.
+      const targets=root.children.filter(m=>m.isBatchedMesh)
+      for(const part of visible) for(const m of part.node.children) if(m.visible) targets.push(m)
+      const hit=ray.intersectObjects(targets,false)[0]
       if(!hit)return null
-      return partLabel(parts.get(hit.object.userData.key),language)
+      const {key,keys}=hit.object.userData
+      return partLabel(parts.get(keys ? keys[hit.batchId] : key),language)
     },
     dispose() {
       scene.remove(root)

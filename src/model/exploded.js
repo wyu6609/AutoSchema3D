@@ -460,7 +460,6 @@ function* buildPanels(sources, output, trail) {
 
 function* copyBody(parts, equipment, output, trail, cache, trimSources) {
   const sources = bodySources(parts, equipment, trimSources)
-  // A stock car with the optional spoiler hidden also has a fitment.
   // Only Sport changes panel motions. Accessory meshes stay out of cache.
   if (!cache || trail?.sport || trail?.inspectionRoots?.length || equipment.size) {
     cache?.clear()

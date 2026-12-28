@@ -71,7 +71,8 @@ export function useStudio(car, film, lang, track, labels) {
       const {start,from,to}=s.transition
       const k=Math.min(1,Math.max(0,(now-start)/970))
       s.amount=from+(to-from)*k*k*(3-2*k)
-      setAmount(s.amount)
+      // Only the displayed percentage needs a React render.
+      setAmount(Math.round(s.amount*100)/100)
       if(k===1)s.transition=null
     }
     const running=s.film && !audio.current.paused

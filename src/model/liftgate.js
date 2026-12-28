@@ -32,7 +32,6 @@ const items = {
   gateGlassSeal: ['Lower glass moulding', [1.34, 1.67, 0]],
   gateWiper: ['Rear wiper arm and blade', [1.69, 1.85, 0]],
   gateRoofCap: ['Liftgate roof cap', [1.27, 2.06, 0]],
-  gateSpoiler: ['Roof spoiler', [1.38, 2.35, 0]],
   gateStopLamp: ['High-mounted stop lamp', [1.62, 2.07, 0]],
   gateBrow: ['Liftgate outside garnish', [1.6, 1.55, 0]],
   gateEmblem: ['Rear emblem', [1.86, 1.55, 0]],
