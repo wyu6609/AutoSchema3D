@@ -1,3 +1,4 @@
+import {ids} from '../src/cars/models.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -8,7 +9,7 @@ const source = readFileSync(new URL('../tools/cache-worker.js', import.meta.url)
 const scope = 'https://example.org/AutoSchema3D/'
 const prefix = 'autoschema3d-static:' + scope + ':'
 const build = {
-  routes:routeDirectories, preload:{rav4:'rav4.js',juniper:'juniper.js',f150:'f150.js'},
+  routes:routeDirectories, preload:Object.fromEntries(ids.map(id=>[id,id+'.js'])),
   version:'v2', shell:['index.html','assets/app.js'],
   files:['media/f150-hi.mp3','thumbs/f150-all.webp','juniper/geometry.dat','thumbs/rav4-all.webp',
     'media/rav4-en.mp3','media/juniper-en.mp3','media/rav4-hi.mp3','media/juniper-hi.mp3'],
@@ -86,9 +87,7 @@ test('offline deep links reuse the installed release and resolve assets from the
       assert.match(response.headers.get('content-type'),/text\/html/)
       const html = await response.text()
       assert.ok(html.includes('<base href="'+scope+'">'))
-      assert.equal(html.includes('rav4.js'),directory.startsWith('rav4/'))
-      assert.equal(html.includes('f150.js'),directory.startsWith('f150/'))
-      assert.equal(html.includes('juniper.js'),directory.startsWith('juniper/'))
+      for(const id of ids)assert.equal(html.includes(id+'.js'),directory.startsWith(id+'/'))
     }
   }
   assert.equal(await navigate('rav4/animation/xx/'),undefined)

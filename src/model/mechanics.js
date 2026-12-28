@@ -87,12 +87,16 @@ function geometryFor({ xyz, normals, rgb, index, deltas, center, radius }) {
 
 // Pack the newly modeled mechanical internals in a few indexed draws.
 // Each range retains its source name for hit testing, including small fixings.
+// Separate covers at build time so inspection can reveal internals without
+// copying large vertex buffers when the visitor toggles the X-ray.
+export const casing = /^(Cylinder block|Cylinder head$|Block (side|end)|Transaxle end cover|Pack lid|Lid (skirt|end)|Pressed cover|Pack data|Gear case|Case flange|Cover rib|Oil pump cover|Electrical hazard decal|High voltage symbol)/i
+
 function* buildBatches(guard, includeCommon, includeInternals) {
   const common = [], internals = includeInternals ? [] : null
   const buckets = new Map()
   const tint = new T.Color()
   function queue(target, section, name, g, color, move, metalness = 0.45, roughness = 0.4, painted = false) {
-    const key = [section, metalness, roughness, painted, target === internals].join('/')
+    const key = [section, metalness, roughness, painted, target === internals, casing.test(name)].join('/')
     if (!buckets.has(key)) buckets.set(key, { target, section, metalness, roughness, painted, items: [] })
     // These untextured parts are generated solely for inspection. Keep
     // sharp edges by comparing normals as well as positions, within one

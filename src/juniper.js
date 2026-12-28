@@ -134,15 +134,21 @@ function sensorGuides(root, parts) {
 // below 65,536 vertices preserves the export's 16-bit index footprint.
 // A hidden shell section lives in an already-uploaded buffer, so revealing
 // it during Explode only changes which instances are drawn.
+// A batch draws with a single material. Separate the outer envelope from
+// the high-voltage path even when both use the same original finish.
+function powerPart(p) {
+  return ['front','rear','pack','charging'].includes(p.id) && includesPart(p,p.id,0)
+}
 function planBatches(sections, materials) {
   const byFinish=new Map()
   return sections.map(section=>{
     const finish=surface(section)
     if(finish==='frit' || materials[finish].transparent) return null
-    let batch=byFinish.get(finish)
+    const key=finish+'/'+powerPart(section)
+    let batch=byFinish.get(key)
     if(!batch || batch.vertices+section.length>65535) {
       batch={vertices:0,indices:0,count:0}
-      byFinish.set(finish,batch)
+      byFinish.set(key,batch)
     }
     batch.vertices+=section.length
     batch.indices+=section.count
@@ -164,6 +170,8 @@ function addSection(root, batch, part, geometry, mat, finish) {
     mesh.sortObjects=false
     mesh.frustumCulled=false
     mesh.userData.keys=[]
+    mesh.userData.finish=mat
+    mesh.userData.power=powerPart(part)
     batch.mesh=mesh
     root.add(mesh)
   }
@@ -288,13 +296,21 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
   const select=new T.MeshStandardMaterial({color:0xe40920,metalness:.28,roughness:.29})
   const ray=new T.Raycaster()
   const transform=new T.Matrix4()
-  let lastSelection
+  const veil=new T.MeshPhongMaterial({color:0x728ca9,opacity:.05,transparent:true,
+    depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
+  const batches=root.children.filter(m=>m.isBatchedMesh)
+  let lastSelection, lastXray=false
   const visible=[]
   const out=new T.Vector3(), right=new T.Vector3(), up=new T.Vector3(), point=new T.Vector3()
   const box=new T.Box3(), center=new T.Vector3(), delta=new T.Vector3()
   const rad=Math.PI/180
   function draw(state,orbit) {
     const {film=false,time,selected}=state
+    const xray=!film && !!state.xray
+    if(lastXray!==xray) {
+      lastXray=xray
+      for(const m of batches)m.material=xray&&!m.userData.power?veil:m.userData.finish
+    }
     const pose=film?shot(time):state
     const {mode,amount,angle=0,reversing}=pose
     const yaw=(orbit.yaw+(pose.yaw||0))*rad
@@ -302,14 +318,15 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
     // The inspector already eases its 970 ms transition. Keep the film's
     // original motion curve, and follow the slider directly in the inspector.
     const spread=film ? T.MathUtils.smoothstep(amount,0,1) : amount
-    shadow.visible=mode==='all'&&amount<.18
+    shadow.visible=!xray&&mode==='all'&&amount<.18
     shadow.material.opacity=Math.max(0,1-amount/.18)
     energy.color.setHex(reversing?0x0ecb89:0xff9636)
     for(const p of paths) {
-      p.bead.visible=film&&p.mode===mode&&amount===0&&(mode!=='cut'||time<144)
+      p.bead.visible=amount===0 && (film ? p.mode===mode&&(mode!=='cut'||time<144)
+        : xray && p.mode==='cut' && (mode==='all'||mode==='cut'))
       if(p.bead.visible) {
         // Keep each pulse at the same point when power reverses at 131.8 s.
-        const phase=(time%18)*.66
+        const phase=((film?time:state.engineTime||0)%18)*.66
         const t=reversing ? (phase-2*5.8*.66+10)%1 : phase%1
         p.curve.getPointAt(reversing?1-t:t,p.bead.position)
       }
@@ -321,7 +338,7 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
       const highlighted=p.key===selected?.key
       if(lastSelection!==selected?.key && (highlighted || p.key===lastSelection)) {
         for(const {mesh,instance} of p.instances) {
-          mesh.setColorAt(instance,highlighted ? select.color : mesh.material.userData.base)
+          mesh.setColorAt(instance,highlighted ? select.color : mesh.userData.finish.userData.base)
         }
       }
       if(!p.node.visible) {
@@ -338,7 +355,7 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
         mesh.setMatrixAt(instance,transform)
       }
       for(const m of p.node.children) {
-        if(m!==p.marker) m.material=highlighted?select:materials[m.userData.finish]
+        if(m!==p.marker) m.material=highlighted?select:xray&&!powerPart(p)?veil:materials[m.userData.finish]
       }
       visible.push(p)
       box.expandByPoint(point.copy(p.bounds.min).add(delta))
@@ -380,8 +397,8 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
       ray.setFromCamera({x,y},camera)
       // Raycaster traverses hidden groups too. Include only visible loose
       // panes/markers and the batches, whose raycast respects instance visibility.
-      const targets=root.children.filter(m=>m.isBatchedMesh)
-      for(const part of visible) for(const m of part.node.children) if(m.visible) targets.push(m)
+      const targets=batches.filter(m=>m.material!==veil)
+      for(const part of visible) for(const m of part.node.children) if(m.visible && m.material!==veil) targets.push(m)
       const hit=ray.intersectObjects(targets,false)[0]
       if(!hit)return null
       const {key,keys}=hit.object.userData
@@ -391,6 +408,7 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
       scene.remove(root)
       disposeTree(root)
       for(const m of Object.values(materials)) m.dispose()
+      veil.dispose()
       select.dispose()
     }
   }

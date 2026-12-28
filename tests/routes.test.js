@@ -1,3 +1,4 @@
+import {ids,models} from '../src/cars/models.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {engineLink, parseRoute, routeDirectories, routePath} from '../src/routes.js'
@@ -7,9 +8,9 @@ const languages = ['en','cmn','zh','hi','bn-BD']
 const project = '/AutoSchema3D/'
 
 test('vehicle and narrated links round-trip at the domain root and inside Pages', () => {
-  assert.equal(routeDirectories.length, 24)
-  assert.equal(new Set(routeDirectories).size, 24)
-  for (const id of ['rav4','juniper','f150']) {
+  assert.equal(routeDirectories.length, ids.length * 8)
+  assert.equal(new Set(routeDirectories).size, ids.length * 8)
+  for (const id of ids) {
     assert.equal(routePath(id,false,'hi'),id+'/exploded/')
     assert.equal(routePath(id,true),id+'/animation/')
     for (const base of ['/',project]) {
@@ -29,7 +30,8 @@ test('vehicle and narrated links round-trip at the domain root and inside Pages'
   assert.deepEqual(parseRoute('/AutoSchema3D/rav4/', '/AutoSchema3D'),{id:'rav4',film:false,lang:null})
 })
 
-test('a V8 component link only affects the Ford explorer', () => {
+test('component links use the selected powertrain', () => {
+  for(const [id,{part}] of Object.entries(models))assert.ok(engineLink(id,false,'?part='+part))
   assert.equal(engineLink('f150',false,'?debug=1&part=v8'),true)
   assert.equal(engineLink('f150',true,'?part=v8'),false)
   assert.equal(engineLink('rav4',false,'?part=v8'),false)
@@ -50,17 +52,13 @@ test('the landing page and malformed or unrelated URLs are not vehicle routes', 
 
 test('every static entry resolves assets at the project root and preloads only its vehicle', () => {
   const html = '<html><head><script src="./assets/index.js"></script></head></html>'
-  const preload = {rav4:'rav4.js',f150:'f150.js',juniper:'juniper.js',viewer:'viewer.js'}
+  const preload = Object.fromEntries([...ids,'viewer'].map(id=>[id,id+'.js']))
   for (const directory of ['',...routeDirectories]) {
     const page = routeDocument(html,directory,preload)
     const base = page.match(/<base href="([^"]+)">/)[1]
     assert.ok(page.indexOf('<base') < page.indexOf('<script'))
     assert.ok(page.includes('viewer.js'))
-    const juniper = directory.startsWith('juniper/')
-    assert.equal(page.includes('juniper.js'),juniper)
-    const f150 = directory.startsWith('f150/')
-    assert.equal(page.includes('f150.js'),f150)
-    assert.equal(page.includes('rav4.js'),!juniper && !f150)
+    for(const id of ids)assert.equal(page.includes(id+'.js'),(directory||'rav4/').startsWith(id+'/'))
     for (const path of [project,'/']) {
       const root = new URL(path,'https://example.org')
       const entry = new URL(directory,root)

@@ -1,3 +1,4 @@
+import {ids,modelName} from './src/cars/models.js'
 import {defineConfig} from 'vite'
 import react from '@vitejs/plugin-react'
 import {createHash} from 'node:crypto'
@@ -32,7 +33,7 @@ export function routeDocument(template, directory, preload) {
   const id = route?.id ?? 'rav4'
   if (route) {
     // Link previews request static HTML without running React.
-    const vehicle = id === 'f150' ? 'Ford F-150 Raptor R' : id === 'juniper' ? 'Tesla Model Y Juniper' : 'Toyota RAV4 Hybrid'
+    const vehicle = modelName(id)
     const names = {en:'English',cmn:'Mandarin',zh:'Cantonese',hi:'Hindi','bn-BD':'Bengali'}
     const mode = route.film ? 'Animation' : 'Exploded view'
     const title = [vehicle, mode, names[route.lang]].filter(Boolean).join(' · ') + ' | AutoSchema3D'
@@ -49,7 +50,7 @@ function offlineAssets() {
     writeBundle({dir}, bundle) {
       const preload = {}
       for (const chunk of Object.values(bundle)) {
-        if (chunk.type === 'chunk' && ['viewer','rav4','juniper','f150'].includes(chunk.name)) {
+        if (chunk.type === 'chunk' && ['viewer',...ids].includes(chunk.name)) {
           preload[chunk.name] = '<link rel="modulepreload" crossorigin href="./' + chunk.fileName + '">'
         }
       }
@@ -64,7 +65,7 @@ function offlineAssets() {
       // assets, audio or the list of links also install a new worker.
       const worker = readFileSync(new URL('./tools/cache-worker.js', import.meta.url), 'utf8')
       const shell = Object.keys(bundle).filter(path => /\.(html|js|css)$/.test(path))
-        .concat('fonts/dm-sans.woff2', 'mark.svg').sort()
+        .concat('fonts/dm-sans.woff2', 'mark.svg','favicon.ico','apple-touch-icon.png').sort()
       const files = ['thumbs','juniper','media'].flatMap(folder =>
         readdirSync(join(dir, folder), {withFileTypes:true})
           .filter(entry => entry.isFile() && entry.name !== 'index.html')

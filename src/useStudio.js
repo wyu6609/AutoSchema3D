@@ -1,3 +1,4 @@
+import {models} from './cars/models.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createControls } from './interaction.js'
 import { home } from './catalog.js'
@@ -25,8 +26,15 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
     setXray(enabled)
     select(null)
   }
+  function toggleXray(){
+    // Jump out of isolated trim or suspension views to reveal the whole system.
+    const cutawayModes=['all','engine','hybrid','gearbox','blower','boost','drive','frame',
+      'battery','transaxle','inverter','rear','front','pack','cut','charging']
+    if(!s.xray&&!cutawayModes.includes(s.mode))system('all')
+    cutaway(!s.xray)
+  }
   function system(name){
-    cutaway(car.id==='f150' && (name==='engine' || name==='blower'))
+    cutaway(!!models[car.id] && ['engine','blower','boost','hybrid'].includes(name))
     s.mode=name
     s.orbit=home(name,s.film)
     setMode(name)
@@ -89,7 +97,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
     const gap=(now-s.last)/1000
     const dt=gap>0 && gap<.4?gap:0
     s.last=now
-    const live=s.xray&&!s.film&&!s.reducedMotion.matches
+    const live=s.xray&&s.carId!=='rav4'&&!s.film&&!s.reducedMotion.matches
     if(live)s.engineTime=(s.engineTime||0)+dt
     if(s.spin) s.orbit.yaw+=dt*16
     if(s.transition) {
@@ -181,6 +189,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
     setTime(0)
     if(!film){a.pause();a.muted=false}
     setPlaying(!a.paused)
+    s.carId=car.id
     system(directEngine?'engine':'all')
   },[car,film,directEngine])
   useEffect(()=>{
@@ -207,5 +216,5 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
     onError:()=>{if(audio.current?.hasAttribute('src'))setAudioError(true)}
   }
   return {canvas,audioProps,markers,loading:!!loading,switching:loading==='switch',progress,status,error,mode,spin,selected,amount,time,playing,audioError,
-    xray,cutaway,select,rotate,system,spread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),reset:()=>s.controls.reset()}
+    xray,toggleXray,select,rotate,system,spread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),reset:()=>s.controls.reset()}
 }

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { mergeAttributes } from 'three/addons/utils/BufferGeometryUtils.js'
-import { mechanicalBatches, prepareMotionBounds, wheelSections } from './mechanics.js'
+import { casing, mechanicalBatches, prepareMotionBounds, wheelSections } from './mechanics.js'
 import { bodySources, cachedBody } from './bodyCache.js'
 import { finishBuild } from '../viewerLoading.js'
 import { brakeMotion } from '../pearlWheels.js'
@@ -485,7 +485,10 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     extras = new Set()
   let rangeCount = 0
   root.name = 'Exploded view'
-  const ownedMaterials = new Set()
+  const veil = new T.MeshPhongMaterial({color:0x7791b0,transparent:true,opacity:.045,
+    depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
+  const power = new Set(['engine',...systems.hybrid])
+  const ownedMaterials = new Set([veil])
   const point = vec(),
     direction = vec()
   function output(section, g, mat, pieces, transform, rigidBody = false) {
@@ -503,6 +506,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     const mesh = new T.Mesh(g, mat)
     if (transform) mesh.applyMatrix4(transform)
     mesh.name = section
+    mesh.userData.finish = mat
     mesh.userData.origin = mesh.position.clone()
     mesh.userData.travel = vec()
     mesh.userData.rigid = rigid
@@ -653,7 +657,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
           pickBounds.min.fromArray(posed, cursor)
           pickBounds.max.fromArray(posed, cursor + 3)
           cursor += 6
-          if (localRay.intersectsBox(pickBounds.expandByScalar(1e-5))) {
+          if (mesh.material !== veil && localRay.intersectsBox(pickBounds.expandByScalar(1e-5))) {
             g.setDrawRange(p.indexStart, p.until - p.indexStart)
             mesh.raycast(ray, hits)
             for (const hit of hits) {
@@ -732,7 +736,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
   // Six world-aligned extrema per visible range. Keep double precision to
   // match the original Box3 framing, even for portrait trailer views.
   let posed = new Float64Array(0), used = 0
-  function filter(mode, bike, box, tent, film) {
+  function filter(mode, bike, box, tent, film, xray) {
     const wheel = mode === 'frontWheel' || mode === 'rearWheel'
     const brake = mode === 'frontBrake' || mode === 'rearBrake'
     const front = mode.startsWith('front')
@@ -745,6 +749,9 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
         continue
       }
       const first = mesh.userData.ranges[0]
+      const hiddenCase = casing.test(first.name) || (name === 'engine' && !mesh.userData.internal)
+      mesh.material = xray && (hiddenCase || ((mode === 'all'||mode === 'engine') && !power.has(name)))
+        ? veil : mesh.userData.finish
       if (wheel || brake) {
         mesh.visible = (name === 'brakes' || (wheel && wheelSections.has(name))) &&
           first.bounds.min.z > 0 && (first.bounds.min.x < 0) === front
@@ -814,15 +821,15 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     lastAspect = camera.aspect
     lastUp.copy(camera.up)
   }
-  function frame(camera, a, e, zoom, { mode, amount, part, film }, bike, roof, kind = 'box') {
+  function frame(camera, a, e, zoom, { mode, amount, part, film, xray }, bike, roof, kind = 'box') {
     const box = roof && kind === 'box'
     const tent = roof && kind === 'tent'
-    const equipmentMask = (bike ? 1 : 0) | (box ? 2 : 0) | (tent ? 4 : 0) | (film ? 8 : 0)
+    const equipmentMask = (bike ? 1 : 0) | (box ? 2 : 0) | (tent ? 4 : 0) | (film ? 8 : 0) | (xray ? 16 : 0)
     const changed = mode !== previousMode || previousEquipment !== equipmentMask ||
       previousCount !== batches.length
     if (!part || mode !== previousMode) selection = null
     if (changed) {
-      filter(mode, bike, box, tent, film)
+      filter(mode, bike, box, tent, film, xray)
       if (selection && !selection.object.visible) selection = null
       previousMode = mode
       previousEquipment = equipmentMask

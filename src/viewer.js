@@ -2,6 +2,10 @@ import * as T from 'three'
 import {deviceProfile, resolution} from './renderQuality.js'
 import {studioMap, groundShadow, studioGrid} from './lights.js'
 
+const loaders={
+  rav4:()=>import('./rav4.js'), juniper:()=>import('./juniper.js'), f150:()=>import('./f150.js'),
+  crv:()=>import('./crv.js'),
+}
 const tick=()=>new Promise(requestAnimationFrame)
 async function build(steps, stepProgress) {
   let last=performance.now()
@@ -66,8 +70,9 @@ export function createViewer(canvas,quality) {
     job.group=group
     job.done=(async()=>{
       try {
-        const mod=await (id==='rav4'?import('./rav4.js'):id==='f150'?import('./f150.js'):import('./juniper.js'))
+        const mod=await loaders[id]()
         progress(.06,'Preparing components')
+        shadow.scale.set(1,1,1)
         job.car=await mod.loadCar({renderer,profile,shadow,grid,environment:map.texture,scene:group,camera,build,progress,prepared})
         progress(.97,'Rendering vehicle')
         job.report=null

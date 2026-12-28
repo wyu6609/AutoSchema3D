@@ -1,4 +1,4 @@
-import tour from './ford/tour.json'
+import ford from './ford/tour.json'
 import { cars } from './catalog.js'
 import { parseCaptions, shotAt } from './animation/timeline.js'
 import { translations } from './animation/translations.js'
@@ -8,6 +8,7 @@ export const languages = {
 }
 export const langCode = {en:'en',cmn:'zh-Hans',zh:'yue',hi:'hi','bn-BD':'bn-BD'}
 const subs = import.meta.glob('./animation/*.srt',{query:'?raw',import:'default',eager:true})
+const tours = import.meta.glob('./cars/*-tour.json',{import:'default',eager:true})
 const scripts = import.meta.glob('./juniper-tour-*.json',{import:'default',eager:true})
 
 export function soundtrack(id, lang) {
@@ -24,7 +25,8 @@ export function soundtrack(id, lang) {
     }
     return {source,captions,chapters,title,labels:copy?.labels}
   }
-  if(id==='f150') {
+  const tour=id==='f150'?ford:tours['./cars/'+id+'-tour.json']
+  if(tour) {
     const lines=tour[lang]??tour.en
     const chapters=lines.map(([name],i)=>[i*10,name])
     const captions=lines.flatMap((row,i)=>row.slice(1).map((text,j)=>{

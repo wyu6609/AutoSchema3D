@@ -1,4 +1,4 @@
-const cars = ['rav4', 'juniper', 'f150']
+import {ids as cars,models} from './cars/models.js'
 const languages = ['en', 'cmn', 'zh', 'hi', 'bn-BD']
 
 // Return a project-relative directory. The current document may itself be
@@ -12,7 +12,7 @@ export function routePath(id, film, lang = null) {
 }
 
 export function engineLink(id,film,params) {
-  return id==='f150' && !film && new URLSearchParams(params).get('part')==='v8'
+  return !!models[id]?.part && !film && new URLSearchParams(params).get('part')===models[id].part
 }
 
 export const routeDirectories = cars.flatMap(id => [

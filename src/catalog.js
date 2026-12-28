@@ -1,3 +1,4 @@
+import {models} from './cars/models.js'
 import { chapters, duration, parseCaptions } from './animation/timeline.js'
 import subtitles from './animation/en.srt?raw'
 import film from './juniper-tour.json'
@@ -24,6 +25,13 @@ export const cars = {
       ['cooling','Cooling & intake'], ['exhaust','Exhaust'], ['cab','Interior'], ['body','Body'],
     ],
   },
+  ...Object.fromEntries(Object.entries(models).filter(([,m])=>m.systems).map(([id,m])=>[id,{
+    ...m,id,duration:90,systems:[
+      ['all','Full vehicle'],...m.systems,['frame','Chassis'],['suspension','Suspension'],
+      ['brakes','Brakes'],['wheels','Wheels'],['cooling','Cooling'],['exhaust','Exhaust'],
+      ['cab','Interior'],['body','Body'],
+    ],
+  }])),
   juniper: {
     id: 'juniper', name: 'Tesla Model Y', spec: '2026  ·  Juniper Premium AWD',
     chapters: film.map(([name], i) => [18 * i, name]),

@@ -1,3 +1,4 @@
+import {ids as cars} from '../src/cars/models.js'
 // Render a clean film master once per vehicle, never on the visitor's phone.
 // Run from the project root with Playwright Chromium, H.264 WebCodecs and ffmpeg.
 import {createServer} from 'vite'
@@ -8,7 +9,7 @@ import {execFileSync} from 'node:child_process'
 
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
 const [, ,directory,id]=process.argv
-if(!directory || !['rav4','juniper','f150'].includes(id))throw Error('Usage: node tools/render-film.mjs DIR rav4|juniper|f150')
+if(!directory || !cars.includes(id))throw Error('Usage: node tools/render-film.mjs DIR vehicle-id')
 const fps=24
 const [width,height]=id!=='juniper'?[1080,1350]:[1440,1080]
 const file=resolve(directory,id)

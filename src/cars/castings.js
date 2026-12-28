@@ -1,0 +1,86 @@
+import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+
+const tau=2*Math.PI, X=[1,0,0], Y=[0,1,0], Z=[0,0,1]
+const vec=p=>new T.Vector3(...p)
+const axis=(a,b)=>vec(b).sub(vec(a)).normalize().toArray()
+const rot=(a,t)=>new T.Quaternion().setFromAxisAngle(vec(a),t)
+const aim=(a,b)=>new T.Quaternion().setFromUnitVectors(vec(a),vec(b))
+const add=(p,n,d)=>p.map((c,i)=>c+n[i]*d)
+const lerp=(a,b,f)=>vec(a).lerp(vec(b),f).toArray()
+const radial=(r,a,z=0)=>[r*Math.cos(a),r*Math.sin(a),z]
+const circle=(n,fn)=>{for(let i=0;i<n;i++)fn(tau*i/n,i)}
+
+// Bake each rigid assembly into one draw call. Keep the pivot local to
+// its mesh, so explosion and time seeking remain independent.
+class Casting {
+  parts=[]
+  put(geometry,color,position,rotation) {
+    if(rotation)geometry.applyQuaternion(rotation)
+    if(position)geometry.translate(...position)
+    geometry.deleteAttribute('uv')
+    const n=geometry.attributes.position.count
+    if(!geometry.index)geometry.setIndex(Array.from({length:n},(_,i)=>i))
+    const tint=new T.Color(color), rgb=new Float32Array(n*3)
+    for(let i=0;i<n;i++)tint.toArray(rgb,i*3)
+    geometry.setAttribute('color',new T.BufferAttribute(rgb,3))
+    this.parts.push(geometry)
+  }
+  box(c,p,whd,r=0,q) {
+    this.put(r?new RoundedBoxGeometry(...whd,1,r):new T.BoxGeometry(...whd),c,p,q)
+  }
+  bar(c,a,b,w,h) {
+    this.box(c,lerp(a,b,.5),[w,vec(a).distanceTo(vec(b)),h],0,aim(Y,axis(a,b)))
+  }
+  rod(c,a,b,r,end=r,n=10) {
+    this.put(new T.CylinderGeometry(end,r,vec(b).distanceTo(vec(a)),n),c,lerp(a,b,.5),aim(Y,axis(a,b)))
+  }
+  disk(c,p,v,r,w,n=12) {
+    this.rod(c,add(p,v,-w/2),add(p,v,w/2),r,r,n)
+  }
+  path(c,points,r,n=points.length*3,sides=7) {
+    this.put(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(vec)),n,r,sides),c)
+  }
+  lathe(c,p,dir,points,n=40) {
+    this.put(new T.LatheGeometry(points.map(pt=>new T.Vector2(...pt)),n),c,p,aim(Y,dir))
+  }
+  bake(parent,material,pivot=[0,0,0]) {
+    const geometry=mergeGeometries(this.parts)
+    geometry.translate(...pivot.map(v=>-v))
+    const mesh=new T.Mesh(geometry,material)
+    mesh.position.fromArray(pivot)
+    parent.add(mesh)
+    this.parts.length=0
+    return mesh
+  }
+}
+
+export { Casting, tau, X, Y, Z, vec, axis, rot, add, lerp, radial, circle }
+
+export function castingKit(part) {
+  const material=new T.MeshStandardMaterial({vertexColors:true,metalness:.54,roughness:.435})
+  const pending=[], moving=[]
+  function rotate(node,dir,speed) {
+    const rest=node.quaternion.clone(), spinAxis=vec(dir)
+    moving.push(t=>node.quaternion.setFromAxisAngle(spinAxis,t*speed).multiply(rest))
+  }
+  function item(name,system,offset,{housing=false,pivot,dir,speed=1}={}) {
+    const root=part(name,system,offset)
+    if(housing)root.userData.housing=true
+    const casting=new Casting()
+    pending.push(()=>{
+      const node=casting.bake(root,housing?material.clone():material,pivot)
+      if(dir)rotate(node,dir,speed)
+    })
+    return casting
+  }
+  function finish() {
+    for(const bake of pending)bake()
+    pending.length=0
+  }
+  function spin(angle) {
+    for (const pose of moving) pose(angle)
+  }
+  return {item,rotate,finish,spin}
+}

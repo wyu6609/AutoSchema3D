@@ -1,3 +1,4 @@
+import {models} from './cars/models.js'
 import React,{useState,useEffect,useLayoutEffect,useMemo,useRef} from 'react'
 import { createRoot } from 'react-dom/client'
 import {Box, ChevronDown, ChevronLeft, ChevronRight, Layers, Play, Pause, Settings2,
@@ -21,7 +22,7 @@ function readView(){
   const route=parseRoute(location.pathname,root.pathname)
   const saved=read('language','en')
   return {car:cars[route?.id??'rav4'],film:!!route?.film,
-    v8:engineLink(route?.id,route?.film,location.search),
+    directEngine:engineLink(route?.id,route?.film,location.search),
     lang:route?.lang??(Object.hasOwn(languages,saved)?saved:'en')}
 }
 
@@ -49,11 +50,11 @@ function Sheet({title,close,children}){
   </dialog>
 }
 
-function Share({car,lang,v8=false}){
+function Share({car,lang,directEngine=false}){
   const [result,setResult]=useState(null)
   const film=!!lang
   const label=film?'Share animation':'Share exploded view'
-  const url=new URL(routePath(car.id,film,lang)+(v8?'?part=v8':''),shareRoot).href
+  const url=new URL(routePath(car.id,film,lang)+(directEngine?'?part='+models[car.id].part:''),shareRoot).href
   useEffect(()=>{
     if(result!=='copied')return
     const timer=setTimeout(()=>setResult(null),2000)
@@ -232,11 +233,11 @@ function App(){
   const {car,film,lang}=view
   const [sheet,open]=useState(null), [focus,setFocus]=useState(false), [labels,setLabels]=useState(true)
   const track=useMemo(()=>soundtrack(car.id,lang),[car,lang])
-  const v=useStudio(car,film,lang,track,labels,view.v8)
+  const v=useStudio(car,film,lang,track,labels,view.directEngine)
   function choosePart(name) {
-    if(car.id==='f150'){
+    if(models[car.id]){
       const url=new URL(location.href)
-      if(name==='engine')url.searchParams.set('part','v8')
+      if(name==='engine')url.searchParams.set('part',models[car.id].part)
       else url.searchParams.delete('part')
       history.replaceState(null,'',url)
     }
@@ -262,8 +263,8 @@ function App(){
     if(next.car!==car || next.film!==film || (film && next.lang!==lang)){
       const url=new URL(routePath(next.car.id,next.film,next.lang),root)
       url.search=location.search
-      if(car.id==='f150')url.searchParams.delete('part')
-      next.v8=false
+      if(models[car.id])url.searchParams.delete('part')
+      next.directEngine=false
       history.pushState(null,'',url)
     }
     setView(next)
@@ -296,7 +297,7 @@ function App(){
           <div className="spec">{car.spec}</div>
         </div>
         <div className="viewTools">
-          {!film&&<Share key={car.id+v.mode} car={car} v8={car.id==='f150'&&v.mode==='engine'}/>}
+          {!film&&<Share key={car.id+v.mode} car={car} directEngine={models[car.id]&&v.mode==='engine'}/>}
           <Icon label={focus?'Exit expanded view':'Expand view'} icon={focus?Minimize:Maximize} onClick={()=>setFocus(!focus)}/>
         </div>
       </div>
@@ -308,8 +309,8 @@ function App(){
         {v.error&&<div className="error" role="alert">{v.error}<button className="primary" onClick={()=>location.reload()}>Reload</button></div>}
       </div>
       {!v.loading&&!v.error&&<div className="orbit">
-        {!film&&car.id==='f150'&&['all','engine','blower','frame','gearbox','drive'].includes(v.mode)&&
-          <button type="button" className={'icon xray'+(v.xray?' active':'')} aria-label="X-ray" title="X-ray" aria-pressed={v.xray} onClick={()=>v.cutaway(!v.xray)}>
+        {!film&&
+          <button type="button" className={'icon xray'+(v.xray?' active':'')} aria-label="X-ray" title="X-ray" aria-pressed={v.xray} onClick={v.toggleXray}>
             <ScanLine size={18}/>X-ray
           </button>}
         <Icon icon={Plus} label="Zoom in" onClick={()=>v.zoom(1.2)}/>
