@@ -36,7 +36,7 @@ Work on one vehicle at a time. Keep its box open until the factory measurements,
 ## Hyundai
 
 - [x] #18 | Hyundai | Elantra | 2024 | SE FWD | Status: [Verified with traced contours](docs/references/18-elantra.md)
-- [ ] #19 | Hyundai | Kona | 2024 | SE FWD | Status: Pending
+- [x] #19 | Hyundai | Kona | 2024 | SE FWD | Status: [Verified with traced contours](docs/references/19-kona.md)
 - [ ] #20 | Hyundai | Palisade | 2024 | SE FWD | Status: Pending
 - [ ] #21 | Hyundai | Santa Fe | 2024 | SE FWD | Status: Pending
 - [ ] #22 | Hyundai | Sonata | 2024 | SEL FWD | Status: Pending

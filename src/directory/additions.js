@@ -135,10 +135,11 @@ export const additions={
     transmission: "CVT", frontSuspension: "MacPherson", rearSuspension: "Torsion beam", seats: 5, mpg: [29,34,31],
     sources: [
       "https://www.caranddriver.com/hyundai/kona/specs/2024/hyundai_kona_hyundai-kona_2024",
-      "https://ownersmanuals2.com/hyundai/kona-2024-owners-manual-95690/page-30",
+      "https://ownersmanual.hyundai.com/full_webhelp/sx2/2024/en_us/id86a9c619564.html",
+      "https://autocatalogarchive.com/wp-content/uploads/2024/04/Hyundai-Kona-2024-DO.pdf#page=55",
       "https://www.new-cars.com/hyundai/kona/2024/specs.html",
     ],
-    split: 0.509, spokes: 5,
+    frontOverhang: 860, cockpit: true, spokes: 5,
     style: [0x9ea89c,0.279,0.449,0.563,0.759,0.882,0.791,0.944,0.615,0.682,"low","strip",0.187,0.088,0.042,0.271,0.799,0.072],
   },
   seltos: {

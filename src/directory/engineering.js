@@ -4,6 +4,7 @@ import {explorerWheel,explorerSilencer} from './explorerRunning.js'
 import {grandHighlanderWheel,grandHighlanderSilencer} from './grandHighlanderRunning.js'
 import {edgeWheel,edgeSilencer} from './edgeRunning.js'
 import {elantraHardware} from './elantraRunning.js'
+import {konaHardware} from './konaRunning.js'
 import {bigBendWheel} from './broncoWheel.js'
 import {palisadeWheel} from './palisade.js'
 import {accordWheel,accordBrakes,accordStabilizer,accordSteering,accordPlumbing,
@@ -245,6 +246,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   if(boxer&&drive==='awd'&&transmission==='manual')design.transfer=manualCentreDrive
   if(beam)design.rearSuspension=torsionBeam
   if(id==='elantra'&&v.trim==='SE')elantraHardware(motor,running,design,clearance)
+  if(id==='kona'&&v.trim==='SE'&&drive==='fwd')konaHardware(motor,running,design,clearance)
   return {id,front,rear,axis,length,width,height,base:-axis+tire+.11,trackFront,trackRear,
     floor:id==='pilot'?.445:id==='passport'?.465:floor,clearance,tire,tireRear,drive,motor,running,design,style:v.kind}
 }

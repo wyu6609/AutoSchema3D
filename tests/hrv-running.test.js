@@ -36,7 +36,7 @@ test('US 2WD LX runs a naturally aspirated port-injected K20Z5 with M-CVT',()=>{
   for(const name of Object.keys(vehicles)){
     if(name===id)continue
     const {running,design}=directoryConfig(name)
-    assert.equal(running.frontPivot,name==='sonatahybrid' ? .451 : name==='elantra' ? .448 : undefined,name)
+    assert.equal(running.frontPivot,name==='sonatahybrid' ? .451 : name==='elantra' ? .448 : name==='kona' ? .445 : undefined,name)
     assert.notEqual(design.cradle,c.design.cradle,name)
   }
 })

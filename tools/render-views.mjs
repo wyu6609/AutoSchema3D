@@ -158,6 +158,13 @@ try{
         shots.seats=[[-1.493,1.864,2.407],[.284,.877,0],34,shots.seats[3]]
         shots.motor=[[-3.131,1.716,1.557],[-1.427,.609,.077],30,shots.motor[3]]
       }
+      if(id==='kona'){
+        shots.angle[2]=18.5
+        shots.dash=[[.456,1.28,0],[-.556,.957,.011],49,p=>cab(p)&&!/mirror|headlining/i.test(p.name)]
+        shots.driver=[[.15,1.312,.373],[-.687,.948,.158],66,cab]
+        shots.seats=[[-1.558,1.883,2.397],[.496,.869,0],34,shots.seats[3]]
+        shots.motor=[[-3.194,1.507,1.429],[-1.518,.542,.018],28,p=>['engine','intake','gearbox'].includes(p.userData.system)&&!/battery|fuse/i.test(p.name)]
+      }
       if(id==='elantra'){
         shots.dash=[[.324,1.112,0],[-.616,.796,.009],48,p=>cab(p)&&!/mirror|headlining/i.test(p.name)]
         shots.driver=[[-.07,1.176,.386],[-.827,.763,.179],63,cab]
