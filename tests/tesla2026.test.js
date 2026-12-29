@@ -67,7 +67,7 @@ test('Cybertruck stainless hood and windshield share a continuous wedge',()=>{
   const glass=root.getObjectByName('Full width windshield and roof').children.find(m=>m.material.name==='Laminated windshield')
   const points=m=>{const p=m.geometry.attributes.position;return Array.from({length:p.count},(_,i)=>[p.getX(i),p.getY(i),p.getZ(i)])}
   const h=points(hood),g=points(glass),d=teslaDimensions.cybertruck
-  const nose=-d.wheelbase/2-d.front+.019,y0=1.008,apex=.16,cowl=-1.47
+  const nose=-d.wheelbase/2-d.front+.019,y0=1.08,apex=-.32,cowl=-1.92
   const rise=(d.height-y0)/(apex-nose)
   const onPlane=([x,y])=>Math.abs(y-(y0+rise*(x-nose)))<.00002
   assert.ok(h.filter(p=>Math.abs(p[2])<.65).length>20)
@@ -78,4 +78,18 @@ test('Cybertruck stainless hood and windshield share a continuous wedge',()=>{
   for(const v of seam)assert.ok(h.some(p=>Math.hypot(...p.map((x,i)=>x-v[i]))<.00002),'Cowl seam has a gap')
   const highest=Math.max(...g.map(v=>v[1]))
   assert.ok(Math.abs(highest-d.height)<.00002,'Roof remains at specified height')
+  // Rear glass and cargo cover follow the second straight plane of the wedge.
+  const roof=root.getObjectByName('Full width windshield and roof').children.find(m=>m.material.name==='Panoramic glass')
+  const cargo=root.getObjectByName('Cargo bed power tonneau cover').children.find(m=>m.material.name==='Gloss black trim')
+  const tail=d.wheelbase/2+d.rear,tailY=1.36
+  const rearPlane=([x,y])=>Math.abs(y-(d.height+(tailY-d.height)*(x-apex)/(tail-apex)))<.00002
+  assert.ok(points(roof).every(rearPlane),'Rear roof plane must not kink')
+  assert.ok(points(cargo).every(rearPlane),'Tonneau must continue the roof slope')
+  // A straight rising lower window edge cannot follow the roof peak.
+  for(const name of ['Driver front angular side glass','Driver rear angular side glass']){
+    const pane=root.getObjectByName(name).children.find(m=>m.material.name==='Tinted glass')
+    const lower=points(pane).filter((p,i)=>i%2===0).sort((a,b)=>a[0]-b[0])
+    for(let i=1;i<lower.length;i++)assert.ok(lower[i][1]>=lower[i-1][1]-.00002,'Window beltline cannot dip')
+    assert.ok(lower.every(p=>p[1]<1.34),'Window beltline cannot rise toward the roof apex')
+  }
 })

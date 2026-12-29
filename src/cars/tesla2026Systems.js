@@ -140,15 +140,28 @@ export function teslaChassis({part,id,profile}){
     wheel.lathe(charcoal,[ax,y,zf],[0,0,1],[[.227,-s*.025],[.25,-s*.025],[.251,s*.007],[.227,s*.007],[.227,-s*.025]],n)
     wheel.lathe(charcoal,[ax,y,zb],[0,0,1],[[.23,-.013],[.249,-.013],[.249,.013],[.23,.013],[.23,-.013]],n)
     wheel.disk(charcoal,[ax,y,zf-s*.007],[0,0,1],truck?.079:.066,.043,24)
-    // Helix 2.0 split spokes on Model X; chunky alternating open spokes on the truck.
-    circle(truck?7:5,t=>{
-      for(const k of [-1,1]){
-        const inner=t+k*(truck?.11:.045),outer=t+k*(truck?.15:.225)
-        wheel.bar(truck?0x383c42:0x424950,[ax+.068*Math.cos(inner),y+.068*Math.sin(inner),zf-s*.016],
-          [ax+.231*Math.cos(outer),y+.231*Math.sin(outer),zf],truck?.041:.032,.032)
+    // Seven-facet dark aero covers on Cybertruck; open Helix spokes on Model X.
+    if(truck){
+      wheel.disk(0x292d32,[ax,y,zf+s*.019],[0,0,1],.318,.025,42)
+      const coverFace=(points,color,angle)=>{
+        const shape=new T.Shape()
+        points.forEach(([r,t],j)=>{const x=r*Math.cos(t+angle),y=r*Math.sin(t+angle);j?shape.lineTo(x,y):shape.moveTo(x,y)})
+        shape.closePath()
+        wheel.put(new T.ExtrudeGeometry(shape,{depth:.008,bevelEnabled:false}),color,[ax,y,zf+s*.033],s<0?rot([0,1,0],Math.PI):undefined)
       }
-    })
-    circle(5,t=>wheel.disk(steel,[ax+.046*Math.cos(t),y+.046*Math.sin(t),zf+s*.024],[0,0,1],.01,.009,8))
+      circle(7,t=>{
+        coverFace([[.078,-.37],[.21,-.35],[.31,-.205],[.31,.245],[.21,.38],[.078,.37]],0x363a3f,t)
+        coverFace([[.09,-.37],[.21,-.35],[.31,-.205],[.29,-.12],[.17,-.17]],0x42464a,t)
+      })
+      wheel.disk(0x2a2d31,[ax,y,zf+s*.043],[0,0,1],.079,.018,7)
+    }else{
+      circle(5,t=>{for(const k of [-1,1]){
+        const inner=t+k*.045,outer=t+k*.225
+        wheel.bar(0x424950,[ax+.068*Math.cos(inner),y+.068*Math.sin(inner),zf-s*.016],
+          [ax+.231*Math.cos(outer),y+.231*Math.sin(outer),zf],.032,.032)
+      }})
+      circle(5,t=>wheel.disk(steel,[ax+.046*Math.cos(t),y+.046*Math.sin(t),zf+s*.024],[0,0,1],.01,.009,8))
+    }
     if(truck){
       circle(48,t=>{for(const k of [-1,1])wheel.box(0x35373a,
         [ax+(radius-.003)*Math.cos(t+k*.021),y+(radius-.003)*Math.sin(t+k*.021),z+k*tireW*.25],
