@@ -10,6 +10,7 @@ const loaders={
   x6:()=>import('./x6.js'),
   m3:()=>import('./m3.js'),
   "rs5":()=>import('./rs5.js'),
+  "rs3":()=>import('./rs3.js'),
 }
 const tick=()=>new Promise(requestAnimationFrame)
 async function build(steps, stepProgress) {

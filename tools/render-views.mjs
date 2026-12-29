@@ -64,10 +64,10 @@ try{
         top:[[x,12,0],[x,0,0],L*3.08],
         chassis:[[x,-12,0],[x,0,0],L*3.08,body],
         dash:[[base+1.54,shoulder+.223,.052],[base+.38,shoulder-.09,0],48,cab],
-        driver:[[base+.943,shoulder+.218,driver],[base+.407,shoulder-.014,driver],76,cab],
+        driver:[[base+.943,shoulder+(id==='4runner'?.101:.218),driver],[base+.407,shoulder-(id==='4runner'?.092:.014),driver],76,cab],
         seats:[[base-.48,shoulder+.45,1.42],[.08,shoulder-.08,0],39,p=>p.userData.system==='cab'&&/seat|selector/i.test(p.name)],
         wheel:[[-axis,tire,trackFront+1.4],[-axis,tire,trackFront],34*tire/.35,p=>['wheels','brakes'].includes(p.userData.system)&&/front left/i.test(p.name)],
-        motor:[[-axis-1.68,1.56,1.55],[-axis+.21,config.motor.origin[1]+.09,0],['rs3','k5'].includes(id)?41:34,p=>['engine','boost','intake','gearbox','hybrid'].includes(p.userData.system)]
+        motor:[[-axis-1.68,1.56,1.55],[-axis+.21,config.motor.origin[1]+.09,0],['rs3','k5','grcorolla'].includes(id)?41:34,p=>['engine','boost','intake','gearbox','hybrid'].includes(p.userData.system)]
       }
       const temp=document.createElement('canvas')
       temp.width=784

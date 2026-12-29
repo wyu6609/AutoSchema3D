@@ -1,0 +1,76 @@
+{
+  "axis": 1.3155,
+  "front": -2.2295,
+  "rear": 2.3125,
+  "width": 1.851,
+  "height": 1.412,
+  "tire": 0.3208,
+  "tireRear": 0.32705,
+  "trackFront": 0.796,
+  "trackRear": 0.762,
+  "floor": 0.269,
+  "base": -0.913,
+  "style": "sedan",
+  "drive": "awd",
+  "motor": {
+    "layout": "I5",
+    "engine": "EA855 evo",
+    "transverse": true,
+    "origin": [
+      -1.5285,
+      0.38,
+      -0.155
+    ],
+    "bore": 82.5,
+    "stroke": 92.8,
+    "spacing": 88,
+    "rod": 144,
+    "turbos": 1,
+    "frontIntercooler": true,
+    "firing": [
+      1,
+      2,
+      4,
+      5,
+      3
+    ],
+    "gears": 7,
+    "transmission": "dct",
+    "output": [
+      -1.3155,
+      0.3208,
+      0.21
+    ],
+    "finalDrive": 4.059,
+    "accent": 12196644
+  },
+  "running": {
+    "style": "5-Y",
+    "rim": 19,
+    "rimWidth": 9,
+    "rimWidthRear": 8,
+    "width": 0.265,
+    "widthRear": 0.245,
+    "spokes": 5,
+    "pattern": "split",
+    "edge": 6251880,
+    "finish": 3356480,
+    "caliper": 14293537,
+    "rotor": 0.1875,
+    "rotorRear": 0.155,
+    "rail": 0.476,
+    "frontSuspension": "strut",
+    "rearSuspension": "multi",
+    "tips": 2,
+    "tip": [
+      2.271,
+      0.248,
+      0.587
+    ],
+    "tipRadius": 0.041,
+    "tipColor": 1974312,
+    "drilled": true,
+    "pistons": 6,
+    "torqueSplitter": true
+  }
+}
