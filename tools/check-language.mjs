@@ -48,7 +48,7 @@ try{
       if(snaps)await page.screenshot({path:'qa-'+code+width+'.jpg',quality:82})
     }
     for(const tab of ['vehicles','animations']){
-      await page.click('nav a[href="#'+tab+'"]')
+      await page.click('nav a[href$="#'+tab+'"]')
       await one('.searchBox input').fill('kia k4')
       assert.equal(await one('.carCard').count(),1)
       assert.equal(await text('#libraryTitle'),t(tab==='vehicles'?'Vehicle library':'Animation library'))
@@ -58,7 +58,7 @@ try{
       await page.click('.noResults button')
       assert.equal(await one('.carCard').count(),featured.length)
     }
-    await page.click('nav a[href="#showroom"]')
+    await page.click('nav a[href$="#showroom"]')
     await page.reload({waitUntil:'domcontentloaded'})
     await one('.hero').waitFor()
     assert.equal(await text('.eyebrow'),t('Interactive engineering'))

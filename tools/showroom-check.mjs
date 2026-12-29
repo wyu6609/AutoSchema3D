@@ -51,7 +51,7 @@ try{
     }),'Vehicle controls overlap at '+width)
   }
   for(const tab of ['vehicles','animations']){
-    await page.click('nav a[href="#'+tab+'"]')
+    await page.click('nav a[href$="#'+tab+'"]')
     await page.locator('.carCard').first().waitFor()
     assert.equal(await page.locator('.hero').count(),0)
     assert.equal(await page.locator('.carCard').count(),ids.length)

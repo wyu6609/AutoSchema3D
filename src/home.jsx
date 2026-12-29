@@ -235,7 +235,7 @@ function Home(){
     <header>
       <Brand/>
       <nav aria-label={t('Browse')}>
-        {Object.entries(tabs).map(([key,name])=><a key={key} href={'#'+key} aria-current={key===tab?'page':undefined}>{t(name)}</a>)}
+        {Object.entries(tabs).map(([key,name])=><a key={key} href={location.pathname+location.search+'#'+key} aria-current={key===tab?'page':undefined}>{t(name)}</a>)}
       </nav>
       <div className="tools">
         <button className="language" onClick={()=>open('language')} aria-label={common('Language')+', '+languages[lang]}>
