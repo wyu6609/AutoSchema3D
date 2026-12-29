@@ -3,15 +3,21 @@
 export const homeText={
   'All vehicles':['全部车型','सभी वाहन','সব গাড়ি'],
   'AutoSchema3D Beta':['AutoSchema3D 测试版','AutoSchema3D बीटा','AutoSchema3D বিটা'],
-  'We’re refining the 3D models. Some parts, dimensions and animations may differ from the actual vehicle.':[
-    '我们正在完善 3D 模型。部分零件、尺寸和动画可能与实车有所不同。',
-    'हम 3D मॉडल बेहतर बना रहे हैं। कुछ पुर्ज़े, माप और एनिमेशन असली गाड़ी से अलग हो सकते हैं।',
-    'আমরা 3D মডেলগুলো আরও নিখুঁত করছি। কিছু যন্ত্রাংশ, মাপ ও অ্যানিমেশন আসল গাড়ি থেকে আলাদা হতে পারে।'],
-  'Use this demo to explore how cars work. For repairs, follow the manufacturer’s service manual.':[
-    '通过本演示了解汽车的工作原理。维修时请遵循厂商的维修手册。',
-    'इस डेमो से जानें कि गाड़ियाँ कैसे काम करती हैं। मरम्मत के लिए निर्माता की सर्विस मैनुअल देखें।',
-    'এই ডেমোতে দেখুন গাড়ি কীভাবে কাজ করে। মেরামতের জন্য নির্মাতার সার্ভিস ম্যানুয়াল অনুসরণ করুন।'],
-  'Enter showroom':['进入展厅','शोरूम में जाएँ','শোরুমে যান'],
+  'BETA':['测试版','बीटा','বিটা'],
+  'Welcome to':['欢迎使用','स्वागत है','স্বাগতম'],
+  'AutoSchema3D is an experiment in agentic software development. I led the product vision, defined requirements, and directed AI agents to generate all application code, 3D models, and animations.':[
+    'AutoSchema3D 是一次用 AI 智能体开发软件的实验。我确定了产品方向和需求，并指导 AI 智能体生成了全部应用代码、3D 模型和动画。',
+    'AutoSchema3D एआई एजेंटों से सॉफ़्टवेयर बनवाने का एक प्रयोग है। मैंने उत्पाद की दिशा और ज़रूरतें तय कीं और एआई एजेंटों को पूरे ऐप का कोड, 3D मॉडल और एनिमेशन बनाने के निर्देश दिए।',
+    'AutoSchema3D হলো এআই এজেন্ট দিয়ে সফটওয়্যার তৈরির একটি পরীক্ষা। আমি পণ্যের লক্ষ্য ও প্রয়োজনীয়তা নির্ধারণ করেছি এবং এআই এজেন্টদের দিয়ে অ্যাপের সমস্ত কোড, 3D মডেল ও অ্যানিমেশন তৈরি করিয়েছি।'],
+  'Vehicle models and animations are continuously being refined. Some details may differ from real-world specifications.':[
+    '车辆模型和动画仍在持续完善中。部分细节可能与实车规格有所不同。',
+    'गाड़ियों के मॉडल और एनिमेशन में लगातार सुधार हो रहा है। कुछ विवरण असली गाड़ियों से अलग हो सकते हैं।',
+    'গাড়ির মডেল ও অ্যানিমেশন নিয়মিত উন্নত করা হচ্ছে। কিছু বিবরণ বাস্তব গাড়ির সঙ্গে নাও মিলতে পারে।'],
+  'For repairs, follow the manufacturer’s service manual.':[
+    '维修时请遵循厂商的维修手册。',
+    'मरम्मत के लिए निर्माता की सर्विस मैनुअल देखें।',
+    'মেরামতের জন্য নির্মাতার সার্ভিস ম্যানুয়াল অনুসরণ করুন।'],
+  'Explore showroom':['进入展厅','शोरूम में जाएँ','শোরুমে যান'],
   'Showroom':['展厅','शोरूम','শোরুম'],
   'Vehicles':['车型','गाड़ियाँ','গাড়ি'],
   'Animations':['动画','एनिमेशन','অ্যানিমেশন'],

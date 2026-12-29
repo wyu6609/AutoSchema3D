@@ -291,9 +291,13 @@ function Home(){
     {sheet==='settings'&&<Settings close={close}/>}
     {sheet==='beta'&&tab==='showroom'&&<Sheet title={t('AutoSchema3D Beta')} close={close}>
       <div className="betaNotice">
-        <p>{t('We’re refining the 3D models. Some parts, dimensions and animations may differ from the actual vehicle.')}</p>
-        <p>{t('Use this demo to explore how cars work. For repairs, follow the manufacturer’s service manual.')}</p>
-        <button className="primary apply" onClick={close}>{t('Enter showroom')} <ArrowRight size={18} aria-hidden="true"/></button>
+        <div className="welcomeCar"/>
+        <strong>{t('BETA')}</strong>
+        <h2>{t('Welcome to')}<br/>AutoSchema3D</h2>
+        <p>{t('AutoSchema3D is an experiment in agentic software development. I led the product vision, defined requirements, and directed AI agents to generate all application code, 3D models, and animations.')}</p>
+        <p>{t('Vehicle models and animations are continuously being refined. Some details may differ from real-world specifications.')}</p>
+        <small>{t('For repairs, follow the manufacturer’s service manual.')}</small>
+        <button className="primary apply" onClick={close}>{t('Explore showroom')} <ArrowRight size={18} aria-hidden="true"/></button>
       </div>
     </Sheet>}
     {sheet==='language'&&<LanguageSheet lang={lang} select={setLang} close={close}/>}
