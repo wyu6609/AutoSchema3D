@@ -12,7 +12,7 @@ import {languages} from './languageOptions.js'
 import {routePath} from './routes.js'
 import {read} from './storage.js'
 import {registerCache} from './registerCache.js'
-import {Brand,Icon,Sheet,Settings,LanguageSheet} from './controls.jsx'
+import {Brand,Icon,Welcome,Settings,LanguageSheet} from './controls.jsx'
 import {MakeFilter,MakeLogo} from './MakeFilter.jsx'
 import './app.css'
 import './home.css'
@@ -288,18 +288,9 @@ function Home(){
         <button onClick={()=>{search('');setMake('')}}>{t('Clear filters')}</button>
       </div>}
     </section>}
-    {sheet==='settings'&&<Settings close={close}/>}
-    {sheet==='beta'&&tab==='showroom'&&<Sheet title={t('AutoSchema3D Beta')} close={close}>
-      <div className="betaNotice">
-        <div className="welcomeCar"/>
-        <strong>{t('BETA')}</strong>
-        <h2>{t('Welcome to')}<br/>AutoSchema3D</h2>
-        <p>{t('AutoSchema3D is an experiment in agentic software development. I led the product vision, defined requirements, and directed AI agents to generate all application code, 3D models, and animations.')}</p>
-        <p>{t('Vehicle models and animations are continuously being refined. Some details may differ from real-world specifications.')}</p>
-        <small>{t('For repairs, follow the manufacturer’s service manual.')}</small>
-        <button className="primary apply" onClick={close}>{t('Explore showroom')} <ArrowRight size={18} aria-hidden="true"/></button>
-      </div>
-    </Sheet>}
+    {sheet==='settings'&&<Settings close={close} showWelcome={()=>open('welcome')}/>}
+    {sheet==='beta'&&tab==='showroom'&&<Welcome close={close} startup/>}
+    {sheet==='welcome'&&<Welcome close={close}/>}
     {sheet==='language'&&<LanguageSheet lang={lang} select={setLang} close={close}/>}
   </main></LanguageContext.Provider>
 }

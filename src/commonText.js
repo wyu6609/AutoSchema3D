@@ -2,6 +2,23 @@
 export const commonText={
   'AutoSchema3D showroom':['AutoSchema3D 展厅','AutoSchema3D शोरूम','AutoSchema3D শোরুম'],
   'Display settings':['显示设置','डिस्प्ले सेटिंग','ডিসপ্লে সেটিংস'],
+  'AutoSchema3D Beta':['AutoSchema3D 测试版','AutoSchema3D बीटा','AutoSchema3D বিটা'],
+  'BETA':['测试版','बीटा','বিটা'],
+  'Welcome to':['欢迎使用','स्वागत है','স্বাগতম'],
+  'AutoSchema3D is an experiment in agentic software development. I led the product vision, defined requirements, and directed AI agents to generate all application code, 3D models, and animations.':[
+    'AutoSchema3D 是一次用 AI 智能体开发软件的实验。我确定了产品方向和需求，并指导 AI 智能体生成了全部应用代码、3D 模型和动画。',
+    'AutoSchema3D एआई एजेंटों से सॉफ़्टवेयर बनवाने का एक प्रयोग है। मैंने उत्पाद की दिशा और ज़रूरतें तय कीं और एआई एजेंटों को पूरे ऐप का कोड, 3D मॉडल और एनिमेशन बनाने के निर्देश दिए।',
+    'AutoSchema3D হলো এআই এজেন্ট দিয়ে সফটওয়্যার তৈরির একটি পরীক্ষা। আমি পণ্যের লক্ষ্য ও প্রয়োজনীয়তা নির্ধারণ করেছি এবং এআই এজেন্টদের দিয়ে অ্যাপের সমস্ত কোড, 3D মডেল ও অ্যানিমেশন তৈরি করিয়েছি।'],
+  'Vehicle models and animations are continuously being refined. Some details may differ from real-world specifications.':[
+    '车辆模型和动画仍在持续完善中。部分细节可能与实车规格有所不同。',
+    'गाड़ियों के मॉडल और एनिमेशन में लगातार सुधार हो रहा है। कुछ विवरण असली गाड़ियों से अलग हो सकते हैं।',
+    'গাড়ির মডেল ও অ্যানিমেশন নিয়মিত উন্নত করা হচ্ছে। কিছু বিবরণ বাস্তব গাড়ির সঙ্গে নাও মিলতে পারে।'],
+  'For repairs, follow the manufacturer’s service manual.':[
+    '维修时请遵循厂商的维修手册。',
+    'मरम्मत के लिए निर्माता की सर्विस मैनुअल देखें।',
+    'মেরামতের জন্য নির্মাতার সার্ভিস ম্যানুয়াল অনুসরণ করুন।'],
+  'Explore showroom':['进入展厅','शोरूम में जाएँ','শোরুমে যান'],
+  'Show welcome message':['显示欢迎信息','स्वागत संदेश दिखाएँ','স্বাগত বার্তা দেখান'],
   'Close':['关闭','बंद करें','বন্ধ করুন'],
   'Graphics quality':['画质','ग्राफ़िक्स की गुणवत्ता','গ্রাফিক্সের মান'],
   'Auto':['自动','ऑटो','অটো'],

@@ -1,7 +1,7 @@
 import {useText} from './uiText.js'
 import {commonText} from './commonText.js'
 import React,{useState,useEffect,useRef} from 'react'
-import {X,Check,CarFront,Github,UserRound,ArrowUpRight} from 'lucide-react'
+import {MessageSquare,ArrowRight,X,Check,CarFront,Github,UserRound,ArrowUpRight} from 'lucide-react'
 import {presets,graphicsSettings,saveGraphics} from './renderQuality.js'
 import {languages,langCode} from './languageOptions.js'
 import {persist} from './storage.js'
@@ -34,7 +34,22 @@ export function Sheet({title,close,children}){
 }
 
 
-export function Settings({close,showAbout=true}) {
+export function Welcome({close,startup=false}){
+  const t=useText(commonText)
+  return <Sheet title={t('AutoSchema3D Beta')} close={close}>
+    <div className="betaNotice">
+      <div className="welcomeCar"/>
+      <strong>{t('BETA')}</strong>
+      <h2>{t('Welcome to')}<br/>AutoSchema3D</h2>
+      <p>{t('AutoSchema3D is an experiment in agentic software development. I led the product vision, defined requirements, and directed AI agents to generate all application code, 3D models, and animations.')}</p>
+      <p>{t('Vehicle models and animations are continuously being refined. Some details may differ from real-world specifications.')}</p>
+      <small>{t('For repairs, follow the manufacturer’s service manual.')}</small>
+      <button className="primary apply" onClick={close}>{startup?<>{t('Explore showroom')} <ArrowRight size={18} aria-hidden="true"/></>:t('Close')}</button>
+    </div>
+  </Sheet>
+}
+
+export function Settings({close,showAbout=true,showWelcome}) {
   const t=useText(commonText)
   const current=graphicsSettings().preset
   const [quality,choose]=useState(current)
@@ -45,6 +60,9 @@ export function Settings({close,showAbout=true}) {
     {current!==quality && <button className="primary apply" onClick={()=>{saveGraphics({preset:quality,adaptive:true}); location.reload()}}>{t('Apply and reload')}</button>}
     {showAbout&&<section className="about" aria-labelledby="about-title">
       <h3 id="about-title">{t('About AutoSchema3D')}</h3>
+      {showWelcome&&<button className="showWelcome" aria-haspopup="dialog" onClick={showWelcome}>
+        <MessageSquare size={19} aria-hidden="true"/>{t('Show welcome message')}
+      </button>}
       <AboutLinks/>
     </section>}
   </Sheet>

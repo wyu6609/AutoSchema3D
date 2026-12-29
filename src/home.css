@@ -309,17 +309,6 @@
 .displayCar[data-motion] .carTrack{will-change:transform}
 .showroom .heroControls .icon[disabled]{color:#a1a4ac;border-color:#e1e4e9;cursor:default}
 
-dialog:has(.betaNotice){width:min(460px,92vw);max-height:94dvh;background:white;border-radius:23px}
-.sheet:has(.betaNotice){position:relative;padding:20px}
-.sheet:has(.betaNotice)>.row{position:absolute;right:12px;top:12px}
-.sheet:has(.betaNotice)>.row h2{display:none}
-.welcomeCar{background:url('./welcome-car.webp') center/contain no-repeat;aspect-ratio:840/345;margin:14px -6px 14px}
-.betaNotice strong{background:#ffe3e6;color:#c40722;border-radius:18px;padding:4px 11px;font-size:12px;display:inline-block}
-.betaNotice h2{font-size:clamp(27px,7.6vw,35px);line-height:1.05;overflow-wrap:anywhere;letter-spacing:-.04em;margin:10px 0}
-.betaNotice p{font-size:15px;color:#474a51;line-height:1.38;margin:12px 0}
-.betaNotice small{display:block;color:#646871;font-size:12px;line-height:1.35;margin-bottom:10px}
-.betaNotice .primary{width:100%;margin-top:6px;height:auto;min-height:46px;white-space:normal}
-@media(max-height:740px){.welcomeCar{width:66%;margin:0 auto 6px}.betaNotice p{font-size:14px;margin:8px 0}}
 
 /* Mobile showroom. Keep the short landscape layout and shared library intact. */
 @media (max-width:830px) and ((max-width:639px) or (min-height:531px) or (orientation:portrait)){
