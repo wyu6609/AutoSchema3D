@@ -1,6 +1,11 @@
 // English source keys, then Simplified Chinese, Hindi and Bengali.
 // Keep vehicle names, trim codes and measured values in the source data.
 export const detailText = {
+  'GDI I4 Hybrid':['GDI 直列四缸混动','GDI इनलाइन-4 हाइब्रिड','GDI ইনলাইন-৪ হাইব্রিড'],
+  'Traction motor':['驱动电机','ट्रैक्शन मोटर','ট্র্যাকশন মোটর'],
+  'Hybrid battery':['混动电池','हाइब्रिड बैटरी','হাইব্রিড ব্যাটারি'],
+  'Motor torque':['电机扭矩','मोटर टॉर्क','মোটরের টর্ক'],
+  'Engine torque':['发动机扭矩','इंजन टॉर्क','ইঞ্জিনের টর্ক'],
   'Power':['功率','पावर','শক্তি'],
   'System power':['系统功率','कुल पावर','মোট শক্তি'],
   'EPA range':['EPA 续航里程','EPA रेंज','EPA রেঞ্জ'],

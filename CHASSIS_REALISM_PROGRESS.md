@@ -1,6 +1,6 @@
 # Chassis realism progress
 
-The [vehicle index](docs/references/vehicle-index.md) lists 69 US showroom configurations across 12 makes. Finish the original 65 in their existing order, then continue with #66 through #69. Each group is ordered by make, model, year and trim.
+The [vehicle index](docs/references/vehicle-index.md) lists 70 US showroom configurations across 12 makes. Finish the original 65 in their existing order, then continue with #66 through #70 in the order listed.
 
 Work on one vehicle at a time. Keep its box open until the factory measurements, orthogonal references, individual panels and assembled and exploded views have been verified. Where factory data is incomplete, identify missing measurements and label drawing traces and photo estimates. Record sources, unresolved discrepancies and checks with each vehicle. Update this file in the same commit as the completed vehicle before starting the next one.
 
@@ -104,9 +104,10 @@ Work on one vehicle at a time. Keep its box open until the factory measurements,
 
 ## Additional vehicles
 
-Apply the same checks to these four vehicles after #65. Use the [Lexus study](docs/references/lexus-is.md), [Tesla study](docs/references/tesla-2026.md) and [three-view atlas](docs/exterior-context/) as starting points. Verify each trim against manufacturer references before checking it off.
+Apply the same checks to these five vehicles after #65. Use the [Lexus study](docs/references/lexus-is.md), [Tesla study](docs/references/tesla-2026.md), [Sonata Hybrid study](docs/references/sonata-hybrid.md) and [three-view atlas](docs/exterior-context/) as starting points. Verify each trim against manufacturer references before checking it off.
 
 - [ ] #66 | Lexus | IS 350 | 2026 | F SPORT RWD | Status: Pending
 - [ ] #67 | Lexus | IS 500 | 2025 | F SPORT Performance Ultimate Edition RWD | Status: Pending
 - [ ] #68 | Tesla | Cybertruck | 2026 | Premium AWD, dual motor | Status: Pending
 - [ ] #69 | Tesla | Model X | 2026 | Plaid AWD, tri motor | Status: Pending
+- [ ] #70 | Hyundai | Sonata Hybrid | 2026 | Blue FWD | Status: Pending

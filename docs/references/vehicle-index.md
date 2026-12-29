@@ -1,6 +1,6 @@
 # Vehicle body reference index
 
-69 US configurations across 12 makes, grouped by manufacturer. The [refinement queue](../../CHASSIS_REALISM_PROGRESS.md) keeps the four additions after the original 65. Each model opens its interactive 3D view. The year is the model year, including the two generations of M5 and the distinct Mazda3 and Corolla body styles.
+70 US configurations across 12 makes, grouped by manufacturer. The [refinement queue](../../CHASSIS_REALISM_PROGRESS.md) keeps the five additions after the original 65. Each model opens its interactive 3D view. The year is the model year, including the two generations of M5 and the distinct Mazda3 and Corolla body styles.
 
 | Make | Year | Model | Trim and configuration |
 | --- | --- | --- | --- |
@@ -26,6 +26,7 @@
 | Hyundai | 2024 | [Palisade](https://wyu6609.github.io/AutoSchema3D/palisade/exploded/) | SE FWD |
 | Hyundai | 2024 | [Santa Fe](https://wyu6609.github.io/AutoSchema3D/santafe/exploded/) | SE FWD |
 | Hyundai | 2024 | [Sonata](https://wyu6609.github.io/AutoSchema3D/sonata/exploded/) | SEL FWD |
+| Hyundai | 2026 | [Sonata Hybrid](https://wyu6609.github.io/AutoSchema3D/sonatahybrid/exploded/) | Blue FWD |
 | Hyundai | 2024 | [Tucson](https://wyu6609.github.io/AutoSchema3D/tucson/exploded/) | SE FWD |
 | Hyundai | 2024 | [Venue](https://wyu6609.github.io/AutoSchema3D/venue/exploded/) | SE FWD |
 | Kia | 2024 | [Forte](https://wyu6609.github.io/AutoSchema3D/forte/exploded/) | LX FWD |

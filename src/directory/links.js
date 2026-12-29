@@ -192,6 +192,10 @@ export const links={
     "label": "SEL rear suspension assembly",
     "url": "https://hyundai.oempartsonline.com/v-2024-hyundai-sonata--sel--2-5l-l4-gas/suspension--rear-suspension"
   },
+  "Hyundai Sonata Hybrid": {
+    "label": "Blue Hybrid rear suspension control arms",
+    "url": "https://www.hyundaipartsdeal.com/parts-list/2026-hyundai-sonata_hybrid/chassis/rear_suspension_control_arm.html"
+  },
   "Kia K4": {
     "label": "K4 coupled torsion beam and springs",
     "url": "https://www.kiak4manuals.com/kia_k4_rear_suspension_system_coupled_torsion_beam_axle-1194.html"

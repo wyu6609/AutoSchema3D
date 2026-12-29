@@ -6,6 +6,7 @@ import {specDetails} from './index.js'
 import {Schematic} from '../directory/Schematic.jsx'
 
 const publishers = {
+  'hyundaiusa.com':'Hyundai USA', 'ownersmanual.hyundai.com':'Hyundai', 'cdn.dealereprocess.org':'Hyundai brochure',
   'fueleconomy.gov':'EPA', 'vpic.nhtsa.dot.gov':'NHTSA', 'edmunds.com':'Edmunds',
   'toyota.com':'Toyota', 'tesla.com':'Tesla', 'ford.com':'Ford', 'hondanews.com':'Honda',
   'newsroom.bmwgroup.com':'BMW', 'caranddriver.com':'Car and Driver', 'kbb.com':'KBB',

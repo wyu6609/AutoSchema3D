@@ -3,7 +3,7 @@ import {core} from './core.js'
 import {europe} from './europe.js'
 import {asia} from './asia.js'
 
-const directory=Object.fromEntries(Object.entries(vehicles).map(([id,v])=>[id,{...v,body:v.kind,fuel:'gas'}]))
+const directory=Object.fromEntries(Object.entries(vehicles).map(([id,v])=>[id,{...v,body:v.kind,fuel:v.hybrid?'hybrid':'gas'}]))
 export const specs = {...core, ...europe, ...asia, ...directory}
 
 const bodies = {
@@ -37,6 +37,10 @@ export function specDetails(id) {
     ['Drivetrain',drive],
     ['Transmission',directory[id]?transmission:(speeds ? speeds+'-speed ' : '')+transmissions[transmission]],
   ]
+  if(car.hybrid)rows.push(
+    ['Traction motor',car.motorKW+' kW'],['Hybrid battery',car.batteryVolts+' V'],
+    ['Engine torque',car.engineTorque+' lb-ft'],['Motor torque',car.motorTorque+' lb-ft'],
+  )
   if(torque)rows.push(['Torque',torque+' lb-ft'])
   rows.push(['City / highway',efficiency[0]+' / '+efficiency[1]+' '+unit])
   if(fuel==='phev')rows.push(

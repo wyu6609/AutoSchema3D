@@ -378,6 +378,21 @@ export const additions={
     split: 0.458, spokes: 5,
     style: [0x982234,0.283,0.452,0.548,0.714,0.805,0.636,0.906,0.664,0.763,"low","strip",0.17,0.092,0.026,0.37,0.99,0.018],
   },
+  sonatahybrid: {
+    make: "Hyundai", name: "Hyundai Sonata Hybrid", year: 2026, trim: "Blue", kind: "sedan",
+    length: 4910, width: 1860, height: 1445, wheelbase: 2840, frontTrack: 1633, rearTrack: 1640, clearance: 134.62,
+    tire: "205/65R16", drive: "FWD", engine: "2.0L GDI I4 Hybrid", cc: 1999, bore: 81, stroke: 97,
+    hybrid: true, hp: 192, engineTorque: 139, motorKW: 39, motorTorque: 151, batteryVolts: 270,
+    transmission: "6-speed automatic", frontSuspension: "MacPherson", rearSuspension: "Multi-link", seats: 5, mpg: [47,56,51],
+    sources: [
+      "https://www.hyundaiusa.com/us/en/vehicles/2026-sonata-hev/compare-specs",
+      "https://ownersmanual.hyundai.com/full_webhelp/DN8HEV/2026/en_US/id86a9c619564.html",
+      "https://ownersmanual.hyundai.com/full_webhelp/DN8HEV/2026/en_US/idf8adbad7d6b.html",
+      "https://cdn.dealereprocess.org/cdn/brochures/hyundai/2026-sonatahybrid.pdf#page=13",
+    ],
+    split: 0.458, spokes: 5, // Estimated DN8 front overhang fraction. See docs/references/sonata-hybrid.md.
+    style: [0x1b3461,0.283,0.452,0.548,0.714,0.805,0.636,0.906,0.664,0.763,"low","strip",0.17,0.092,0.026,0.37,0.99,0.018],
+  },
   k4: {
     make: "Kia", name: "Kia K4", year: 2025, trim: "LX", kind: "sedan",
     length: 4710, width: 1850, height: 1420, wheelbase: 2720, frontTrack: 1585, rearTrack: 1596, clearance: null,

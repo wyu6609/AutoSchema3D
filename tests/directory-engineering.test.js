@@ -43,8 +43,8 @@ test('CVT pulleys change ratio without changing belt length or drifting on seek'
   }
 })
 
-test('the 52 installations preserve axle, wheel, bore, and bumper measurements',()=>{
-  assert.equal(Object.keys(vehicles).length,52)
+test('the 53 installations preserve axle, wheel, bore, and bumper measurements',()=>{
+  assert.equal(Object.keys(vehicles).length,53)
   const geometry=new Map()
   for(const [id,v] of Object.entries(vehicles)){
     const c=directoryConfig(id)

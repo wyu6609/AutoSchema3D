@@ -66,8 +66,10 @@ try{
     }
   }
   await rail.locator('img').evaluateAll(images=>Promise.all(images.map(img=>{img.loading='eager';return img.decode()})))
-  assert.deepEqual(await rail.locator('img').evaluateAll(images=>images.map(img=>img.src)),
-    featured.map(({id})=>new URL('showroom/strip/'+id+'.webp',root).href))
+  const stripImages=featured.map(({id})=>new URL('showroom/strip/'+id+'.webp',root).href)
+  const sources=selector=>rail.locator(selector).evaluateAll(images=>images.map(img=>img.src))
+  assert.deepEqual(await sources('button:not(.railEdge) img'),stripImages)
+  assert.deepEqual(await sources('.railEdge img'),[...stripImages.slice(-2),...stripImages.slice(0,2)])
   // A transparent button cannot hide a studio backdrop baked into the
   // artwork. Check every variant, including the initial low-res preview.
   const backdrops=await page.evaluate(async ({ids,base})=>{
@@ -220,7 +222,7 @@ try{
   assert.equal(await cards.count(),ids.length)
   // Test the real loader, rather than importing each model outside the app.
   // Monitor the network so eager downloads of unrelated tours fail this check.
-  for(const [id,lang] of [['4runner','en'],['wrx','en'],['grandhighlander','zh'],['brz','hi'],['is500','en'],['is350','en']]){
+  for(const [id,lang] of [['4runner','en'],['wrx','en'],['grandhighlander','zh'],['brz','hi'],['is500','en'],['is350','en'],['sonatahybrid','en']]){
     await page.goto(new URL(id+'/animation/'+lang+'/',root).href,{waitUntil:'domcontentloaded'})
     await page.locator('.viewport canvas:visible').waitFor({timeout:45000})
     await page.waitForFunction(()=>document.querySelector('.caption')?.innerText.trim()

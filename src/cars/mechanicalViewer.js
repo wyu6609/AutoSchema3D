@@ -267,6 +267,11 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       shot.span=.48
       shot.circuit={target:circuit.getCenter(new T.Vector3()),span:Math.max(1.35,circuit.getSize(new T.Vector3()).length()*1.04)}
     }
+    if(id==='sonatahybrid'&&mode==='pack'){
+      const circuit=new T.Box3()
+      for(const p of parts)if(visibleIn(p,'pack'))circuit.union(p.bounds)
+      shot.circuit={target:circuit.getCenter(new T.Vector3()),span:circuit.getSize(new T.Vector3()).length()*1.06}
+    }
     mounts.set(mode,shot)
     return shot
   }
@@ -295,8 +300,9 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     const radius=pose(yaw+orbit.yaw,pitch+orbit.pitch,orbit.zoom,w/h,.92)
     const shot=follow && mount(mode)
     if(shot?.circuit){
-      const target=point.copy(shot.target).lerp(shot.circuit.target,rs3BoostContext)
-      const span=T.MathUtils.lerp(shot.span,shot.circuit.span,rs3BoostContext)
+      const reveal=mode==='pack'?T.MathUtils.smootherstep(elapsed,4.1,6.6):rs3BoostContext
+      const target=point.copy(shot.target).lerp(shot.circuit.target,reveal)
+      const span=T.MathUtils.lerp(shot.span,shot.circuit.span,reveal)
       focusMount(camera,target,span,elapsed,1.65)
     }else if(shot)focusMount(camera,shot.target,shot.span,elapsed,3.35)
     frameCamera?.(camera,radius)

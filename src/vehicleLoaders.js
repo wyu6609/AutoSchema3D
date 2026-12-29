@@ -61,6 +61,7 @@ export const loaders={
   'seltos':()=>import('./seltos.js'),
   'sentra':()=>import('./sentra.js'),
   'sonata':()=>import('./sonata.js'),
+  'sonatahybrid':()=>import('./sonatahybrid.js'),
   'sorento':()=>import('./sorento.js'),
   'soul':()=>import('./soul.js'),
   'sportage':()=>import('./sportage.js'),

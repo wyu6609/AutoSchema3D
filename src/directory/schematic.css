@@ -10,7 +10,7 @@
 .schematic p{font-size:12px;color:var(--muted);margin:10px 0 0}
 .schematic .legend{font-size:12px;display:flex;justify-content:center;gap:11px;flex-wrap:wrap;font-weight:670}
 .legend span:first-child{color:#376899}
-.legend span:last-child{color:#c51c2e}
+.legend span:nth-child(2){color:#c51c2e}
 .schematic .specRows{font-size:12px}
 .schematic .specRows div{gap:7px;padding:8px 0;flex-wrap:wrap}
 .schematic .specRows dd{margin-left:auto}

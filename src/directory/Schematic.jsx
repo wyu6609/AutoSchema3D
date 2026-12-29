@@ -75,9 +75,18 @@ export function Schematic({id}){
       <rect x={tx-15} y={longitudinal?y-12:y+4} width="30" height="23" rx="4" fill="#dc1e32"/>
       <text x={boxer?start-31:start-3} y={longitudinal?y+4:y-11} textAnchor="middle" fill="white">1</text>
       <text x={tx} y={longitudinal?y+4:y+19} textAnchor="middle" fill="white">2</text>
+      {v.hybrid&&<g>
+        <path d={'M'+(tx+21)+' '+(y+15)+'H'+(finish-40)+'V'+y} fill="none" stroke="#c05b08" strokeWidth={3}/>
+        <rect x={finish-55} y={y-31} width="30" height="62" rx="5" fill="#167569"/>
+        <rect x={tx+15} y={y+3} width="23" height="25" rx="6" fill="#a64b06"/>
+        <text x={tx+26.5} y={y+19} textAnchor="middle" fill="white">3</text>
+        <text x={finish-40} y={y+4} textAnchor="middle" fill="white">4</text>
+      </g>}
       <Dimension x={start} y={206} size={B} text={dim(v.wheelbase)+' '+unit}/>
     </svg>
-    <div className="legend"><span>1 · {t('Engine')}</span><span>2 · {t('Transmission and driven axles')}</span></div>
+    <div className="legend"><span>1 · {t('Engine')}</span><span>2 · {t('Transmission and driven axles')}</span>
+      {v.hybrid&&<><span style={{color:'#a64b06'}}>3 · {t('Traction motor')}</span><span style={{color:'#167569'}}>4 · {t('Hybrid battery')}</span></>}
+    </div>
     <p>{t('Axle spacing, track and nominal tire sizes use the listed dimensions. Body outline, overhang split and internal locations are schematic.')}</p>
     <dl className="specRows">{rows.map(([name,value])=><div key={name}><dt>{t(name)}</dt><dd>{t(value)}</dd></div>)}</dl>
     <a href={link.url} target="_blank" rel="noopener noreferrer">{t('Rear suspension diagram')} <ArrowUpRight size={15}/></a>

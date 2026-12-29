@@ -1,3 +1,5 @@
+import {sonataBlueWheel} from './sonataBlueWheel.js'
+import {sonataHybridChapters,sonataHybridPower,sonataSilencer,sonataCradle,sonataStabilizer,sonataTank} from './sonataHybridPower.js'
 import {explorerWheel,explorerSilencer} from './explorerRunning.js'
 import {grandHighlanderWheel,grandHighlanderSilencer} from './grandHighlanderRunning.js'
 import {edgeWheel,edgeSilencer} from './edgeRunning.js'
@@ -117,6 +119,18 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     tower:Math.min(height*.51,tire+.39),seat:tire+.302,
   }
   const design={}
+  if(id==='sonatahybrid'){
+    // Smartstream G2.0 GDI HEV with the 39 kW parallel motor and engine
+    // disconnect clutch. The demonstration uses the direct fifth ratio.
+    Object.assign(motor,{parallelHybrid:true,atkinson:true,firing:[1,3,4,2],origin:[originX,tire+.019,-.13],
+      battery:[.763,.432,0],output:[-axis,tire,.268],finalDrive:3.51,wheelRate:1/3.51,
+      coolant:[[originX-.103,.576,-.242],[originX-.083,.345,-.114]],airbox:[-237,245,-106],exhaust:[[originX+.298,.338,-.081]]})
+    Object.assign(design,{wheel:sonataBlueWheel,transmission:sonataHybridPower,silencer:sonataSilencer,
+      cradle:sonataCradle,stabilizer:sonataStabilizer,fuelTank:sonataTank})
+    Object.assign(running,{rimWidth:6.5,lugs:5,lugRadius:.05715,finish:0x939fa8,edge:0xd4dce0,
+      rail:.502,frontPivot:.451,tankFront:axis-.94,rotor:12*.0127,rotorRear:11.2*.0127,ventedRear:false,groundClearance:clearance,
+      radiatorX:front+.215,radiatorY:.435,radiatorWidth:.787,tips:2,tip:[rear-.1,.207,-.565],tipRadius:.03})
+  }
   if(id==='grandhighlander'&&v.trim==='XLE'){
     Object.assign(design,{wheel:grandHighlanderWheel,silencer:grandHighlanderSilencer})
     Object.assign(running,{spokes:10,pattern:'straight',rimWidth:7.5,lugRadius:.06,
@@ -228,7 +242,9 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
 export function loadDirectoryCar(studio,id) {
   const vehicle=vehicles[id],config=directoryConfig(id,vehicle)
   return mechanicalViewer(studio,{
-    id,chapters:config.motor.turbos?chapters.map(mode=>mode==='intake'?'air':mode):chapters,
+    id,chapters:config.motor.parallelHybrid?sonataHybridChapters:
+      config.motor.turbos?chapters.map(mode=>mode==='intake'?'air':mode):chapters,
+    tourSpans:config.motor.parallelHybrid?{hybrid:1.27,pack:1.44,regen:3.65}:undefined,
     rearSuspensionView:true,
     motor:args=>performanceMotor({...args,config}),
     chassis:args=>articulation(performanceChassis,{...args,config}),

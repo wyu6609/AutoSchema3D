@@ -1,4 +1,5 @@
 import {hrvBody} from './hrvBody.js'
+import {sonataHybridBody} from './sonataHybridBody.js'
 import {civicBody} from './civicBody.js'
 import {accordBody} from './accordBody.js'
 import {explorerBody} from './explorerBody.js'
@@ -21,6 +22,7 @@ import {exteriorDetails} from './exteriorDetails.js'
 // exclude mirrors. Tire apertures follow the measured axle stations.
 export function exterior({part,id,vehicle:v,config,profile}){
   if(id==='hrv')return hrvBody({part,config,vehicle:v,profile})
+  if(id==='sonatahybrid')return sonataHybridBody({part,config,vehicle:v,profile})
   if(id==='civic')return civicBody({part,config,vehicle:v,profile})
   if(id==='accord')return accordBody({part,config,vehicle:v,profile})
   if(id==='grandhighlander')return grandHighlanderBody({part,config,vehicle:v,profile})

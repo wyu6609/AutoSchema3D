@@ -76,6 +76,18 @@ test('every US trim has sourced specs with the appropriate efficiency units',()=
   assert.equal(specs.f90.hp,617)
 })
 
+test('Sonata Blue uses hybrid system output and separate torque ratings alongside the gas SEL',()=>{
+  const blue=specs.sonatahybrid,sel=specs.sonata
+  assert.deepEqual([blue.year,blue.trim,blue.fuel,blue.mpg],[2026,'Blue','hybrid',[47,56,51]])
+  assert.deepEqual([sel.year,sel.trim,sel.fuel,sel.mpg],[2024,'SEL','gas',[25,36,29]])
+  const {metrics,rows}=specDetails('sonatahybrid')
+  assert.deepEqual(metrics,[['System power',192,'hp'],['Combined',51,'MPG'],['Seating',5,'seats']])
+  assert.deepEqual(rows.filter(([label])=>/torque/i.test(label)),[['Engine torque','139 lb-ft'],['Motor torque','151 lb-ft']])
+  assert.equal(Object.fromEntries(rows)['Hybrid battery'],'270 V')
+  assert.equal(Object.fromEntries(rows)['Traction motor'],'39 kW')
+  assert.equal(Object.fromEntries(specDetails('sonata').rows)['Hybrid battery'],undefined)
+})
+
 // FFmpeg writes a gapless Info/Xing header in these MPEG-1 Layer III
 // exports. Count samples after encoder delay and padding, not file bytes.
 function narrationSeconds(bytes){

@@ -1,5 +1,8 @@
 // Simplified Chinese (both narration variants), Hindi, Bengali.
 export const viewerText={
+  '2.0L GDI I4 Hybrid':['2.0L GDI 直列四缸混动','2.0L GDI इनलाइन-4 हाइब्रिड','2.0L GDI ইনলাইন-৪ হাইব্রিড'],
+  '39 kW traction motor':['39 kW 驱动电机','39 kW ट्रैक्शन मोटर','39 kW ট্র্যাকশন মোটর'],
+  '270 V battery':['270 V 电池','270 V बैटरी','270 V ব্যাটারি'],
   'Share animation':['分享动画','एनिमेशन साझा करें','অ্যানিমেশন শেয়ার করুন'],
   'Share exploded view':['分享拆解视图','पुर्ज़ों का अलग-अलग दृश्य साझा करें','যন্ত্রাংশের পৃথক দৃশ্য শেয়ার করুন'],
   'Link copied':['链接已复制','लिंक कॉपी हो गया','লিঙ্ক কপি হয়েছে'],

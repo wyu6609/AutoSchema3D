@@ -5,7 +5,9 @@ export function modelFor(v){
   const part=/boxer/i.test(v.engine)?'h4':v.engine.match(/I[34]|V[68]/i)[0].toLowerCase()
   return {
     make,name,title:name+' '+v.trim,spec:[v.year,v.trim,v.drive].join('  ·  '),part,cockpit:true,hud:false,
-    systems:[['engine',v.engine],...(boost?[['boost','Turbocharger']]:[]),['intake','Intake'],
+    systems:[['engine',v.engine],
+      ...(v.hybrid?[['hybrid',v.motorKW+' kW traction motor'],['battery',v.batteryVolts+' V battery']]:[]),
+      ...(boost?[['boost','Turbocharger']]:[]),['intake','Intake'],
       ['valves','Valve train'],['gearbox',v.transmission],['drive',v.drive+' drivetrain']],
   }
 }
