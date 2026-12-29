@@ -198,10 +198,13 @@ export const vehicles = {
   },
   explorer: {
     make: 'Ford', name: 'Ford Explorer', year: 2024, trim: 'Base', kind: 'suv',
-    length: 5050, width: 2004, height: 1783, wheelbase: 3025, frontTrack: 1699, rearTrack: 1699, clearance: 208,
+    length: 5049.52, width: 2004.06, height: 1783.08, wheelbase: 3025.14, frontOverhang: 855.98,
+    frontTrack: 1699.26, rearTrack: 1699.26, clearance: 208.28, mirrorWidth: 2268.22, foldedWidth: 2100.58,
     tire: '255/65R18', drive: 'RWD', engine: '2.3L turbo I4', cc: 2261, bore: 87.5, stroke: 94, hp: 300, torque: 310,
     transmission: '10-speed automatic', frontSuspension: 'MacPherson', rearSuspension: 'Multi-link', seats: 7, mpg: [21,28,24],
     sources: [
+      'https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2024/order-guides/2024_Ford_Explorer_Order_Guide.pdf',
+      'https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2022/specs/2022-Ford-Explorer-Technical-Specifications.pdf#page=3',
       'https://www.caranddriver.com/ford/explorer/specs/2024/ford_explorer_ford-explorer_2024',
       'https://www.fueleconomy.gov/feg/bymodel/2024_Ford_Explorer.shtml',
       'https://www.fordservicecontent.com/Ford_Content/vdirsnet/OwnerManual/Home/Content?ProcUid=G2226185&Uid=G2226177&buildtype=web&countryCode=USA&div=f&languageCode=en&userMarket=USA&vFilteringEnabled=False&variantid=10074',

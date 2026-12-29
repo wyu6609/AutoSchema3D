@@ -1,3 +1,4 @@
+import {explorerWheel,explorerSilencer} from './explorerRunning.js'
 import {edgeWheel,edgeSilencer} from './edgeRunning.js'
 import {bigBendWheel} from './broncoWheel.js'
 import {palisadeWheel} from './palisade.js'
@@ -27,7 +28,7 @@ const split={
 // in docs/directory-silhouettes.md. Rear overhang is always the remainder.
 const measuredFront={
   corolla:935,elantra:920,tucson:894,sportage:904,cx5:965,cx50:960,outback:1021,
-  pilot:1019,palisade:965,explorer:856,
+  pilot:1019,palisade:965,
 }
 const spokes={
   civic:5,accord:10,corolla:8,altima:10,sentra:6,elantra:10,mazda3:8,rogue:5,tucson:5,
@@ -75,7 +76,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
       'kicks','versa','murano'].includes(id),
     launchGear:cvt&&['corolla','corollahatch','corollacross'].includes(id),
     chain:cvt&&(boxer||['rogue','murano','elantra','kona','venue','seltos','forte','soul','k4'].includes(id)),
-    twinScroll:turbo&&(boxer||id==='edge'),
+    twinScroll:turbo&&(boxer||id==='edge'||id==='explorer'),
     atkinson:['k4','forte','seltos','soul','kona'].includes(id),
     // Demonstration speed in wheel revolutions per second.
     wheelRate:1/3.4,finalDrive:3.4,
@@ -106,6 +107,13 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     tower:Math.min(height*.51,tire+.39),seat:tire+.302,
   }
   const design={}
+  if(id==='explorer'){
+    motor.finalDrive=3.58
+    Object.assign(design,{wheel:explorerWheel,exhaust:explorerSilencer})
+    Object.assign(running,{rimWidth:7.5,lugRadius:.05715,rotor:.1725,rotorRear:.16,
+      ventedRear:false,finish:0xc1c5ca,edge:0xe1e6e9,cap:0x142b61,groundClearance:clearance,
+      tip:[2.431,.3,.612],tipRadius:.03,radiatorY:.593})
+  }
   if(id==='edge'){
     motor.finalDrive=3.8
     Object.assign(design,{wheel:edgeWheel,silencer:edgeSilencer})

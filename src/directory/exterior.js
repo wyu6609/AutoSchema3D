@@ -1,3 +1,4 @@
+import {explorerBody} from './explorerBody.js'
 import {edgeBody} from './edgeBody.js'
 import {broncoBody} from './broncoBody.js'
 import {continuousTrim} from './continuousTrim.js'
@@ -13,6 +14,7 @@ import {exteriorDetails} from './exteriorDetails.js'
 // All geometry in metres. Front is -X, the left side is +Z. Body dimensions
 // exclude mirrors. Tire apertures follow the measured axle stations.
 export function exterior({part,id,vehicle:v,config,profile}){
+  if(id==='explorer')return explorerBody({part,config,vehicle:v,profile})
   if(id==='edge')return edgeBody({part,config,vehicle:v,profile})
   if(id==='broncosport')return broncoBody({part,config,vehicle:v,profile})
   const panels=[]
@@ -216,7 +218,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
     }else{
       for(const s of [-1,1]){
         bead(seal,seq(28,t=>cabinTop(mix(top,end,t),s*.935)),.004)
-        if(suv&&['outback','cx50','explorer','highlander','ascent','grandhighlander'].includes(id)){
+        if(suv&&['outback','cx50','highlander','ascent','grandhighlander'].includes(id)){
           const path=seq(24,t=>cabinTop(mix(top+.088,end-.09,t),s*.87))
           const rise=id==='outback'?.068:id==='ascent'?.051:.028
           bead(black,path.map(([x,y,z],i)=>[x,y+rise*(.4+.6*curve(0,3,i)*curve(24,21,i)),z]),.023)

@@ -1,6 +1,6 @@
 import {material,seq,mix} from '../cars/bodyKit.js'
 
-export function interior({begin,controls,skin,panel,box,rod,bead,black,seal,trim,ground,base,axis,deck,belt,rail,v,suv,coupe,W,H}){
+export function interior({begin,controls,benches,skin,panel,box,rod,bead,black,seal,trim,ground,base,axis,deck,belt,rail,v,suv,coupe,W,H}){
   const fabric=material('Woven fabric',0x30353e,.055,.77)
   const leather=material('Seat leather',0x22242a,.05,.64)
   const lcd=material('Instrument glass',0x142735,.15,.134,0x081321)
@@ -15,22 +15,26 @@ export function interior({begin,controls,skin,panel,box,rod,bead,black,seal,trim
   for(let j=0;j<rows;j++){
     const n=j===0||v.seats===6?2:j===rows-1&&v.seats===7?2:coupe?2:3
     const x=mix(start,last,j/(rows-1)),y=floor+(suv?.261:.194)+(j?.018:0)
-    const w=n===3?.423:.476
+    const bench=benches?.[j]
+    let cursor=bench?-bench.span/2:0
     // The rear corners of each head restraint must clear the sloping glass.
     const head=Math.min(rail(x+.258)-.1,H-(j===0?.159:coupe?.283:.214),y+.739)
     for(let i=0;i<n;i++){
-      const z=n===2?(i-.5)*.787:(i-1)*w
+      const w=bench?bench.span*bench.split[i]:n===3?.423:.476
+      const z=bench?cursor+w/2:n===2?(i-.5)*.787:(i-1)*w
+      cursor+=w
+      const upholstery=benches?fabric:leather
       begin('Row '+(j+1)+' seat '+(i+1),[j*.43-.17,.79+.35*j,z*1.73],'cab')
       for(const d of [-1,1])box(black,x-.012,floor+.077,z+d*.153,.421,.074,.041,.011)
-      box(leather,x,y-.062,z,.454,.177,w-.012,.062)
+      box(upholstery,x,y-.062,z,.454,.177,w-.012,.062)
       box(fabric,x-.023,y+.017,z,.373,.048,w*.685,.019)
-      box(leather,x+.186,(head+y)/2-.061,z,.151,head-y-.116,w-.032,.067)
+      box(upholstery,x+.186,(head+y)/2-.061,z,.151,head-y-.116,w-.032,.067)
       box(fabric,x+.117,(head+y)/2-.079,z,.041,head-y-.173,w*.68,.02)
       for(const s of [-1,1]){
-        box(leather,x+.12,(head+y)/2-.092,z+s*w*.377,.151,head-y-.16,.088,.044)
+        box(upholstery,x+.12,(head+y)/2-.092,z+s*w*.377,.151,head-y-.16,.088,.044)
         rod(trim,[x+.185,head-.16,z+s*.067],[x+.185,head,z+s*.067],.008)
       }
-      box(leather,x+.194,head,z,.128,.154,w*.536,.053)
+      box(upholstery,x+.194,head,z,.128,.154,w*.536,.053)
     }
   }
   if(controls)return controls({begin,box,rod,bead,skin,panel,black,seal,trim,floor,dash,h,leather,fabric,lcd,ink,W})

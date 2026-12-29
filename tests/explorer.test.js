@@ -1,0 +1,243 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Box3,Group,Raycaster,Vector3} from 'three'
+import {performanceMotor} from '../src/cars/performanceMotor.js'
+import {performanceChassis} from '../src/cars/performanceChassis.js'
+import {directoryConfig} from '../src/directory/engineering.js'
+import {articulation} from '../src/directory/suspension.js'
+import {exterior} from '../src/directory/exterior.js'
+import {vehicles} from '../src/directory/vehicles.js'
+
+const id='explorer',vehicle=vehicles[id],inch=.0254
+const bounds=node=>new Box3().setFromObject(node,true)
+function near(actual,expected,tolerance=.0005){
+  assert.ok(Math.abs(actual-expected)<=tolerance,
+    'Expected '+expected+' +/- '+tolerance+' m, got '+actual+' m')
+}
+
+// 100A, order guide and 2024 Base references in docs/references/09-explorer.md.
+const nose=33.7*inch,tail=46*inch,radius=9*inch+.255*.65
+test('2024 Explorer Base CD6 uses the RWD 2.3 L and the standard tire and axle package',()=>{
+  const c=directoryConfig(id)
+  for(const [metres,inches] of [
+    [c.length,198.8],[c.width,78.9],[c.height,70.2],[c.clearance,8.2],
+    [2*c.axis,119.1],[2*c.trackFront,66.9],[2*c.trackRear,66.9],
+  ])near(metres,inches*inch,1e-9)
+  near(-c.front-c.axis,nose,1e-9)
+  near(c.rear-c.axis,tail,1e-9)
+  assert.equal(vehicle.tire,'255/65R18')
+  assert.equal(c.running.rim,18)
+  assert.equal(c.running.rimWidth,7.5)
+  near(c.running.lugRadius,.05715,1e-9)
+  assert.equal(c.running.rotor,.1725)
+  assert.equal(c.running.rotorRear,.16)
+  assert.equal(c.motor.gears,10)
+  assert.equal(c.motor.finalDrive,3.58)
+  assert.equal(c.motor.twinScroll,true)
+  assert.equal(c.drive,'rwd')
+  assert.equal(c.motor.transverse,false)
+  assert.equal(c.running.ventedRear,false)
+  near(vehicle.foldedWidth*.001,82.7*inch)
+  near(c.tire,radius,1e-9)
+  near(c.tireRear,radius,1e-9)
+})
+
+function assemble(tier){
+  const scene=new Group(),config=directoryConfig(id)
+  function part(name,system,offset){
+    const group=new Group()
+    group.name=name
+    group.userData={system,offset}
+    scene.add(group)
+    return group
+  }
+  const args={part,id,config,profile:{tier}}
+  const motor=performanceMotor(args)
+  const drive=articulation(performanceChassis,args)
+  exterior({...args,vehicle})
+  motor(0,0,'all')
+  drive(0,0,'all')
+  scene.updateMatrixWorld(true)
+  function get(name){
+    const found=scene.children.find(p=>p.name===name)
+    assert.ok(found?.children.length,name)
+    return found
+  }
+  return {parts:scene.children,get}
+}
+
+function checkEnvelope(parts){
+  const shell=new Box3(),body=new Box3()
+  let lowest=Infinity,limitingPart
+  for(const node of parts){
+    const {system}=node.userData
+    // An in-wheel rotor reaches almost exactly the published clearance.
+    // Omit it so it cannot mask a misplaced exhaust or underbody panel.
+    if(system==='wheels'||(system==='brakes'&&node.name.endsWith(' rotor')))continue
+    const box=bounds(node)
+    if(box.min.y<lowest){lowest=box.min.y;limitingPart=node.name}
+    if(system!=='body')continue
+    body.union(box)
+    if(!/mirror/i.test(node.name))shell.union(box)
+  }
+  assert.ok(Math.abs(lowest-8.2*inch)<.0005,limitingPart+' clearance '+lowest+' m')
+  near(shell.max.x-shell.min.x,198.8*inch)
+  near(shell.min.z,-78.9*inch/2)
+  near(shell.max.z,78.9*inch/2)
+  near(shell.max.z-shell.min.z,78.9*inch)
+  near(shell.max.y,70.2*inch)
+  near(body.max.z-body.min.z,89.3*inch)
+  const mirrors=parts.filter(p=>/mirror/i.test(p.name))
+  assert.equal(mirrors.length,2)
+  const opened=mirrors.map(bounds).sort((a,b)=>a.min.z-b.min.z)
+  near(opened[0].min.z,body.min.z)
+  near(opened[1].max.z,body.max.z)
+  return shell
+}
+
+// Sampling the disc rim avoids a diameter error from faceted Low meshes.
+function checkRotor(disc,center,expected){
+  const point=new Vector3()
+  let outer=0
+  disc.traverse(mesh=>{
+    if(!mesh.isMesh)return
+    const pos=mesh.geometry.attributes.position
+    for(let i=0;i<pos.count;i++){
+      point.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld)
+      outer=Math.max(outer,Math.hypot(point.x-center.x,point.y-center.y))
+    }
+  })
+  near(outer,expected,.0001)
+}
+
+function checkWheels(parts,get,shell){
+  assert.equal(parts.filter(p=>p.userData.system==='wheels').length,4)
+  for(const axle of ['Front','Rear'])for(const side of ['Left','Right']){
+    const label=axle+' '+side.toLowerCase()+' '
+    const wheel=get(label+'18-inch wheel and tire')
+    const hub=wheel.children[0],tire=hub.children[0],center=hub.getWorldPosition(new Vector3())
+    const front=axle==='Front',sign=side==='Left'?1:-1
+    near(center.x,(front?-1:1)*119.1*inch/2,1e-6)
+    near(center.y,radius,1e-6)
+    near(center.z,sign*66.9*inch/2,1e-6)
+    if(front)near(center.x-shell.min.x,nose)
+    else near(shell.max.x-center.x,tail)
+    const box=bounds(tire)
+    near(box.min.y,0)
+    near(box.max.z-box.min.z,.255)
+    // Use the inboard bead to avoid the protruding valve stem.
+    const rim=bounds(hub.children[1])
+    near(sign>0?center.z-rim.min.z:rim.max.z-center.z,7.5*inch/2)
+    checkRotor(get(label+(front?'ventilated':'solid')+' rotor'),center,front ? .1725:.16)
+
+    // Check the fitted tire against the liner at 5-degree intervals.
+    const arch=get(side+' '+axle.toLowerCase()+' wheel arch')
+    for(let step=-18;step<=18;step++){
+      const angle=step*Math.PI/36
+      const direction=new Vector3(Math.sin(angle),Math.cos(angle),0)
+      const liner=new Raycaster(center,direction).intersectObject(arch,true)[0]
+      assert.ok(liner,arch.name+' missing liner at '+angle)
+      const tread=new Raycaster(liner.point,direction.negate()).intersectObject(tire,true)[0]
+      const gap=tread?.distance
+      assert.ok(gap>=.035&&gap<=.116,arch.name+' gap '+gap+' m at '+angle)
+    }
+  }
+}
+
+// Both flanks must shade consistently with their triangle winding.
+function checkNormals(part){
+  const mesh=part.children.find(m=>m.material.name==='Metallic pearl')
+  const {index,attributes:{position,normal}}=mesh.geometry
+  const a=new Vector3(),b=new Vector3(),c=new Vector3(),face=new Vector3(),n=new Vector3()
+  let samples=0,opposed=0
+  for(let i=0;i<index.count;i+=3){
+    a.fromBufferAttribute(position,index.getX(i))
+    if(a.y<.5||a.y>.97)continue
+    b.fromBufferAttribute(position,index.getX(i+1))
+    c.fromBufferAttribute(position,index.getX(i+2))
+    face.crossVectors(b.sub(a),c.sub(a)).normalize()
+    if(Math.abs(face.z)<.6)continue
+    n.fromBufferAttribute(normal,index.getX(i))
+    if(face.dot(n)<0)opposed++
+    samples++
+  }
+  assert.ok(samples>100&&opposed<samples*.01,part.name+' flipped normals '+opposed+'/'+samples)
+}
+
+function checkBody(parts,get){
+  for(const [suffix,count] of [[' door',4],[' headlamp',2],[' tail lamp',2]]){
+    const groups=parts.filter(p=>p.name.endsWith(suffix))
+    assert.equal(groups.length,count,suffix)
+    for(const group of groups)assert.ok(!bounds(group).isEmpty(),group.name)
+  }
+  // Check the door join below the B-pillar on both sides.
+  for(const [side,sign] of [['Left',1],['Right',-1]]){
+    for(const panel of ['front fender','front door','rear door','rear quarter panel']){
+      checkNormals(get(side+' '+panel))
+    }
+    const doors=[get(side+' front door'),get(side+' rear door')]
+    const ray=new Raycaster(new Vector3(),new Vector3(0,0,-sign),0,.3)
+    for(const y of [.52,.69,.84,1.00]){
+      for(let i=-15;i<=15;i++){
+        ray.ray.origin.set(.248+.003*i,y,sign*1.07)
+        assert.ok(ray.intersectObjects(doors,true).length,side+' door gap at '+i+', '+y)
+      }
+    }
+  }
+  for(const name of ['Front bumper cover','Rear bumper and diffuser']){
+    assert.ok(!bounds(get(name)).isEmpty(),name)
+  }
+  // Base without the optional rails. Sample the actual pressing, separately
+  // from the antenna and the spoiler above the liftgate glass.
+  assert.ok(!parts.some(p=>p.userData.system==='body'&&/roof rail|roof rack|luggage rail/i.test(p.name)))
+  const roof=get('Roof outer pressing'),metal=bounds(roof)
+  const antenna=bounds(get('Roof antenna'))
+  near(antenna.max.y,70.2*inch)
+  near(metal.max.y,1.75,.025)
+  assert.ok(metal.max.y<antenna.max.y)
+  function height(x,z=0){
+    const ray=new Raycaster(new Vector3(x,2,z),new Vector3(0,-1,0))
+    const hit=ray.intersectObject(roof,true)[0]
+    assert.ok(hit,'Missing roof at X='+x)
+    return hit.point.y
+  }
+  const crown=height(.25),aft=height(metal.max.x-.05)
+  near(crown,1.75,.045)
+  assert.ok(crown-aft>.015,'Roof should taper toward liftgate')
+  for(let i=-3;i<=3;i++){
+    const z=i*.13,mid=height(1.416,z),shoulder=(height(1.416,z-.055)+height(1.416,z+.055))*.5
+    assert.ok(mid>shoulder+.009,'Rear pressing at '+z)
+  }
+  assert.ok(height(1.62,0)-height(1.62,.06)>.01)
+  assert.ok(height(1.8,0)-height(1.8,.06)<.004,'Fin replaces center rib')
+  const spoiler=bounds(get('Liftgate roof extension and stop light'))
+  assert.ok(spoiler.max.x>metal.max.x+.05&&spoiler.min.x<metal.max.x+.10,'Spoiler meets roof and extends aft')
+  assert.ok(spoiler.max.y>aft-.10&&spoiler.max.y<=antenna.max.y,'Spoiler follows roof')
+}
+
+for(const tier of ['Low','High']){
+  test('Explorer Base '+tier+' assembled body, roof profile, clearance and running gear',()=>{
+    const {parts,get}=assemble(tier)
+    const shell=checkEnvelope(parts)
+    checkWheels(parts,get,shell)
+    checkBody(parts,get)
+    assert.deepEqual([1,2,3].map(n=>parts.filter(p=>p.name.startsWith('Row '+n+' seat')).length),[2,3,2])
+    for(const [row,widths] of [[2,[.35,.30,.35]],[3,[.5,.5]]]){
+      const boxes=widths.map((_,i)=>bounds(get('Row '+row+' seat '+(i+1))))
+      const span=boxes.at(-1).max.z-boxes[0].min.z+.012
+      boxes.forEach((b,i)=>near(b.max.z-b.min.z+.012,widths[i]*span))
+    }
+    const screen=get('Dashboard and climate controls').children.find(m=>m.material.name==='SYNC 3 touchscreen')
+    near(bounds(screen).getSize(new Vector3()).length(),8*inch)
+    near(bounds(get('Centre pipe and resonator')).min.y,8.2*inch)
+    for(const name of ['Left','Right']){
+      const lens=bounds(get(name+' headlamp')),rear=bounds(get(name+' tail lamp'))
+      near(lens.max.x,-1.69,.044)
+      near(rear.min.x,2.19,.018)
+      const tip=bounds(get(name+' Exhaust outlet trim'))
+      assert.ok(tip.max.x<shell.max.x-.18,'Hidden outlet')
+      assert.ok(bounds(get(name+' quarter window')).min.x>1.15)
+      assert.ok(bounds(get(name+' C pillar')).max.x>1.731)
+    }
+  })
+}

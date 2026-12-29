@@ -1,5 +1,5 @@
 import {material,mix,seq,curve} from '../cars/bodyKit.js'
-import {fordOval} from './edgeFront.js'
+import {fordOval} from './fordOval.js'
 
 const sides=[-1,1]
 const glyph={

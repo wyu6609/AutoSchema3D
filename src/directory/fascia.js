@@ -154,7 +154,7 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
         for(const u of [.521,.717,.91])patch(red,q*(u-.022),q*(u+.022),.27,.417,.029)
         line(red,q*.52,q*.91,.343,.031,.01)
       }else{
-        const upright=(lamp==='upright'||(!head&&['tucson','explorer','pilot'].includes(id)))
+        const upright=(lamp==='upright'||(!head&&['tucson','pilot'].includes(id)))
         const separate=head&&['wing','split','arrow'].includes(lamp)
         const bottom=upright?.379:separate?.756:head?({blade:.768,round:.727,triple:.69,strip:.834,swept:.705,hook:.738}[lamp]??.71):.614
         const top=head?.958:.926
