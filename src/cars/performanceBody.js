@@ -231,8 +231,11 @@ function flanks(c){
       if(door){
         const y=belt(b)-.098,x=seam(b,.875)-.151,z=widthAt(x,y)
         box(rubber,x,y,s*(z+.002),.172,.047,.015,.007)
-        box(design.darkHandles?black:paint,x,y+.004,s*(z+.018),.196,.036,.036,.016)
-        box(satin,x+.069,y+.004,s*(z+.037),.025,.011,.004)
+        if(design.flushHandles)box(paint,x,y+.015,s*(z+.011),.182,.021,.016,.007)
+        else{
+          box(design.darkHandles?black:paint,x,y+.004,s*(z+.018),.196,.036,.036,.016)
+          box(satin,x+.069,y+.004,s*(z+.037),.025,.011,.004)
+        }
         const right=Math.min(b,axis-rearRadius-.014),mid=(a+right)/2
         const h=belt(a)-sill
         box(leather,mid,sill+h*.494,s*(w-.143),right-a-.031,h*.911,.055,.024)

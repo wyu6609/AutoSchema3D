@@ -661,7 +661,7 @@ function settings(id,config) {
   Object.assign(motor,motorMounts(motor))
   if(!validPoint(motor.output)||motor.coolant.length!==2||!motor.coolant.every(validPoint)||
     ![1,2].includes(motor.exhaust.length)||!motor.exhaust.every(validPoint))throw new Error('Invalid chassis connection for '+id)
-  return {...config,drive,motor,running,activeM:id==='f90'}
+  return {...config,drive,motor,running,activeM:id==='f90'||id==='g90'}
 }
 
 export function performanceChassis({part,profile,id,config}) {

@@ -4,6 +4,7 @@ export const models={
   crv:{"name":"Honda CR-V","spec":"2026  ·  Sport Touring Hybrid AWD","title":"Honda CR-V Sport Touring Hybrid","part":"i4","systems":[["engine","2.0L engine"],["hybrid","Hybrid motors"],["battery","Battery"],["gearbox","Transaxle"],["drive","AWD"],["intake","Air intake"]]},
   camry:{"name":"Toyota Camry","spec":"2024  ·  TRD  ·  3.5L V6","title":"Toyota Camry TRD V6","part":"v6","systems":[["engine","V6 engine"],["intake","Air intake"],["gearbox","Transmission"],["drive","Front drive"]]},
   f90:{"audio":"en","name":"BMW M5 Competition","spec":"2023  ·  F90  ·  M xDrive","title":"BMW M5 Competition F90","part":"v8","systems":[["engine","S63 V8"],["boost","Twin turbos"],["intake","Intake"],["gearbox","M Steptronic"],["drive","M xDrive"]]},
+  g90:{"audio":"en","name":"BMW M5","spec":"2025  \u00b7  G90  \u00b7  M Hybrid","title":"BMW M5 G90 M Hybrid","part":"v8","systems":[["engine","S68 V8"],["boost","Twin turbos"],["hybrid","Electric motor"],["battery","Battery"],["intake","Intake"],["gearbox","M Steptronic"],["drive","M xDrive"]]},
 }
 export const ids=['rav4','juniper',...Object.keys(models)]
 export const modelName=id=>models[id]?.title??(id==='juniper'?'Tesla Model Y Juniper':'Toyota RAV4 Hybrid')

@@ -1,3 +1,4 @@
+import {CatmullRomCurve3,Vector3,Mesh,MeshBasicMaterial,SphereGeometry} from 'three'
 import {joint,tooling,combustionCore} from './motorCore.js'
 
 const {PI,sin,cos}=Math, TAU=PI*2
@@ -101,7 +102,7 @@ export function performanceMotor({part,profile,id,config}){
   function animate(seconds,spread=0,phase='powered'){
     const running=electric!=='phev'||(phase!=='ev'&&phase!=='regen')
     const drive=seconds*TAU*(spec.wheelRate??.33)
-    const state={theta:running?seconds*TAU:0,drive,shaft:drive*(spec.finalDrive??3),spread,phase,running}
+    const state={seconds,theta:running?seconds*TAU:0,drive,shaft:drive*(spec.finalDrive??3),spread,phase,running}
     for(const move of moving)move(state)
   }
   animate(0)
@@ -371,11 +372,11 @@ function transmissionRig({s63,surface,make,moving,crankEnd,transverse,output,tra
       box(steel,s*83,i*12,(first+last)/2,14,5,last-first+16)
     if(!auto)disk(cast,103,0,(first+last)/2,69,last-first+25)
   })
-  const clutch=gear(auto?'Torque converter and lock-up clutch':dual?'Concentric odd and even clutches':
+  const clutch=gear(electric==='phev'?'Engine disconnect clutch':auto?'Torque converter and lock-up clutch':dual?'Concentric odd and even clutches':
     'Flywheel, friction disc and diaphragm spring',[-.26,.14,.22])
   surface(clutch,({disk,circle,sleeve})=>{
     disk(steel,0,0,face+10,108,12)
-    if(auto){
+    if(auto && electric!=='phev'){
       sleeve(cast,0,0,face+34,106,96,46)
       circle(brass,0,0,face+26,66,59,6,15,23)
     }else{
@@ -400,7 +401,7 @@ function transmissionRig({s63,surface,make,moving,crankEnd,transverse,output,tra
   if(auto){
     // The F90 uses the four planetary sets and five shift elements of the ZF 8HP.
     // https://www.zf.com/products/en/cars/products_64238.html
-    const stages=s63?4:Math.min(4,Math.ceil(gears/3))
+    const stages=s63 || electric==='phev'?4:Math.min(4,Math.ceil(gears/3))
     for(let j=0;j<stages;j++){
       const at=first+(last-first)*(j+.5)/stages
       const stage=gear('Planetary gearset '+(j+1),[(j%2-.5)*.48,-.27,.09+j*.16])
@@ -501,9 +502,12 @@ function electrification({mounts,surface,make,local,moving,crankEnd,transverse,e
   const dx=transverse?depth:width,dz=transverse?width:depth,modules=plug?8:3
   const battery=(name,offset,housing)=>joint(make('battery',type+' '+name,offset,housing),...center)
   surface(battery('battery enclosure',[0,-.34,.11],true),({box,disk})=>{
-    box(cast,0,0,0,dx,height,dz)
-    box(iron,0,height/2,0,dx+11,8,dz+11)
-    box(steel,0,height/2+6,0,dx,7,dz)
+    for(const s of plug && !transverse?signs:[0]) {
+      const w=s?dx/2-191:dx,x=s*(dx-w)/2
+      box(cast,x,0,0,w,height,dz)
+      box(iron,x,height/2,0,w+11,8,dz+11)
+      box(steel,x,height/2+6,0,w,7,dz)
+    }
     for(const s of signs)for(let j=-3;j<=3;j++)
       disk(silver,s*(dx/2-13),height/2+12,j*dz*.15,6,6,0,6)
   })
@@ -511,10 +515,14 @@ function electrification({mounts,surface,make,local,moving,crankEnd,transverse,e
   for(let i=0;i<modules;i++){
     const z=(i-(modules-1)/2)*pitch
     surface(battery('cell module '+(i+1),[0,.075,z*.00068]),({box})=>{
-      box(black,0,-9,z,dx-21,height-42,pitch-6)
+      for(const s of plug && !transverse?signs:[0]) {
+        const w=s?dx/2-191:dx
+        box(black,s*(dx-w)/2,-9,z,w-21,height-42,pitch-6)
+      }
       const n=plug?18:6
       for(let k=0;k<n;k++){
         const x=(k-(n-1)/2)*(dx-36)/n
+        if(plug && !transverse && Math.abs(x)<220)continue
         box(k%2?iron:cast,x,8,z,(dx-36)/n-3,height-47,pitch-11)
         box(k%2?copper:brass,x,height/2-12,z,(dx-36)/n,6,11)
       }
@@ -531,7 +539,23 @@ function electrification({mounts,surface,make,local,moving,crankEnd,transverse,e
       circle(cast,0,0,s*29,47,13,18,6,14)
     }
   })
-  moving.push(({theta,shaft})=>{rotor.rotation.z=plug?shaft:theta})
+  // The motor turns faster than the transmission input. This illustrative
+  // planetary reduction locks the sun and drives the carrier from the ring.
+  if(plug) {
+    const reducer=module('Motor reduction gear and carrier',[.212,.139,.244])
+    const ring=joint(reducer,0,0,36),carrier=joint(reducer,0,0,36)
+    surface(reducer,({gear})=>gear(brass,36,24,24,9))
+    surface(ring,({sleeve})=>sleeve(steel,0,0,0,86,80,10))
+    for(let i=0;i<4;i++){
+      const a=i*PI/2,x=52*cos(a),y=52*sin(a)
+      const planet=joint(carrier,x,y)
+      surface(planet,({gear})=>gear(silver,0,28,28,9))
+      surface(carrier,({beam})=>beam(iron,7,[0,0],[x,y],9,4))
+      moving.push(({shaft})=>{planet.rotation.z=shaft*24/28})
+    }
+    moving.push(({shaft})=>{carrier.rotation.z=shaft;ring.rotation.z=shaft*1.3})
+  }
+  moving.push(({theta,shaft})=>{rotor.rotation.z=plug?shaft*1.3:theta})
   surface(module(type+' stator windings',[-.12,.28,.18]),({sleeve,circle})=>{
     sleeve(iron,0,0,0,108,92,61)
     circle(copper,0,0,0,83,19,15,73,27)
@@ -542,16 +566,43 @@ function electrification({mounts,surface,make,local,moving,crankEnd,transverse,e
     circle(steel,0,0,0,122,12,11,79,26)
   })
   const power=module(type+' inverter and power cables',[.12,.26,.31])
+  let lead
   surface(power,({box,tube})=>{
     box(iron,0,184,67,183,78,160)
     for(let i=-5;i<=5;i++)box(steel,15*i,228,67,7,14,134)
     for(let j=-1;j<=1;j++)tube(orange,7,[[22*j,102,0],[22*j,127,9],[22*j,159,21]])
-    const pack=transverse?[cx-dx/2,cy,cz-rotorZ]:[cx,cy,cz-dz/2-rotorZ]
+    const pack=transverse?[cx-dx/2,cy,cz-rotorZ]:[cx+(plug?259:0),cy,cz-dz/2-rotorZ]
     for(const s of signs){
       const [x,y,z]=pack
-      tube(plug?orange:rubber,10,[[94,186,92+s*16],[161,120,126+s*16],
-        [177,-98,169+s*16],[(177+x)/2,y+14,(z+169)/2+s*16],[x,y,z+s*16]])
+      lead=[[94,186,92+s*16],[161,120,126+s*16],
+        [177,-98,169+s*16],[(177+x)/2,y+14,(z+169)/2+s*16],[x,y,z+s*16]]
+      tube(plug?orange:rubber,10,lead)
     }
     box(orange,...pack,51,41,65)
   })
+  // Use the cable's own spline in millimetres. Reversing its parameter
+  // during regeneration keeps the pulses attached when the model rotates.
+  if(plug){
+    const path=new CatmullRomCurve3(lead.map(p=>new Vector3(...p)))
+    // A screen-readable overlay keeps energy direction visible from both sides of the tunnel.
+    const material=new MeshBasicMaterial({color:0xffab17,toneMapped:false,transparent:true,depthTest:false,depthWrite:false})
+    const geometry=new SphereGeometry(28,10,8)
+    const pulses=Array.from({length:4},()=>{
+      const bead=new Mesh(geometry,material)
+      bead.name='High voltage pulse'
+      bead.renderOrder=10
+      power.add(bead)
+      return bead
+    })
+    moving.push(({seconds,phase})=>{
+      const reverse=phase==='regen'
+      material.color.setHex(reverse?0x00b47e:0xffab17)
+      for(const [i,bead] of pulses.entries()){
+        bead.visible=reverse||phase==='combined'||phase==='ev'||phase==='pack'
+        if(!bead.visible){bead.position.set(0,0,0);continue}
+        const t=(i/pulses.length+seconds*.68)%1
+        path.getPointAt(reverse?t:1-t,bead.position)
+      }
+    })
+  }
 }

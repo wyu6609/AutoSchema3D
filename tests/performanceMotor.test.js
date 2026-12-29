@@ -118,6 +118,37 @@ test('Plug-in mode isolates the crank and turbo while the motor and wheels keep 
   assert.ok(engine.rotation.z>0 && turbo.rotation.z>engine.rotation.z)
 })
 
+test('G90 decouples its V8, powers the shaft and reverses energy flow on the same cable',()=>{
+  const data=JSON.parse(readFileSync('src/cars/g90.json','utf8'))
+  const {root,pose,parts,local}=fixture(data.motor,'Low','g90')
+  const rotor=local('Traction motor rotor').children[0]
+  const crank=local('V8 forged crankshaft')
+  const output=local('Output shaft and drive flange').children[0]
+  const pulse=root.getObjectByName('High voltage pulse')
+  const battery=parts.get('High-voltage battery enclosure')
+  pose(42,0,'ev')
+  assert.ok(pulse.visible)
+  const mounted=pulse.position.clone(), initial=rotor.rotation.z
+  assert.ok(new Box3().setFromObject(battery).max.y<data.floor)
+  pose(42.17,0,'ev')
+  assert.equal(crank.rotation.z,0)
+  assert.notEqual(rotor.rotation.z,initial)
+  assert.ok(Math.abs(rotor.rotation.z-1.3*output.rotation.z)<1e-6)
+  assert.ok(pulse.position.distanceTo(mounted)>1)
+  pose(52,0,'combined')
+  assert.ok(crank.rotation.z>0)
+  pose(72.6,0,'regen')
+  assert.equal(crank.rotation.z,0)
+  assert.equal(pulse.material.color.getHex(),0x00b47e)
+  const prior=pulse.position.z
+  pose(72.7,0,'regen')
+  assert.ok(pulse.position.z>prior)
+  pose(42,0,'ev')
+  assert.ok(pulse.position.equals(mounted))
+  pose(42)
+  assert.equal(pulse.visible,false)
+})
+
 test('Invalid cylinder count, firing order or dimensions fail before creating a scene',()=>{
   for(const invalid of [{layout:'V9'},{firing:[1,3,4,4]},{stroke:0},{rod:28},{turbos:3}])
     assert.throws(()=>fixture({layout:'I4',...invalid}),/Invalid/)

@@ -5,7 +5,7 @@ import {resolution} from '../renderQuality.js'
 const rad=Math.PI/180
 const power=new Set(['engine','blower','intake','boost'])
 const electric=['hybrid','gearbox','drive','battery']
-const isFlow=mode=>['ev','regen','series','direct'].includes(mode)
+const isFlow=mode=>['ev','regen','series','direct','combined','pack'].includes(mode)
 const shell=new Set(['body','cab'])
 const landmarks=new Set(['body','wheels','frame'])
 const movingPart=/piston|crankshaft|camshaft|rotor|stator|impeller|turbine|drive shaft|drive axle|half-shaft|propeller shaft|coil spring|control arm|clutch|pinion|exhaust tip/i
@@ -13,6 +13,7 @@ function visibleIn(part,mode) {
   if(mode==='all')return true
   if(mode==='headlights')return /head(?:light|lamp)$/i.test(part.name)
   if(mode==='taillights')return /(?:tail|rear) (?:light|lamp)$/i.test(part.name)
+  if(mode==='pack')return part.system==='battery'||part.system==='hybrid'
   if(isFlow(mode))return electric.includes(part.system) || (mode!=='regen'&&mode!=='ev'&&power.has(part.system))
   if(mode==='hybrid')return ['hybrid','gearbox'].includes(part.system)
   if(mode==='engine')return power.has(part.system)
@@ -78,13 +79,15 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     box.makeEmpty()
     for(const p of parts) {
       const {group,system,meshes,bounds}=p
-      const match=visibleIn(p,mode)
+      const match=visibleIn(p,mode) || (id==='g90' && mode==='ev' && power.has(system))
       group.visible=locator||match||((highlight||inCar)&&landmarks.has(system))
       if(!group.visible||bounds.isEmpty())continue
       // Keep the case translucent and the running gear distinct from the cab.
       let override=null
       if(inCar && (!match || system==='body' || system==='cab')) {
         override=system==='body'?skin:system==='wheels'?tires:ghost
+      } else if(id==='g90' && mode==='ev' && power.has(system) && !locator) {
+        override=group.userData.housing||system!=='engine'?cast:null
       } else if(highlight) {
         override=match ? (selected&&p.key!==selected.key ? cast : focus) : system==='body'?veil:ghost
       } else if(locator) {
@@ -104,10 +107,10 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
         else if(system==='blower'&&/cooler|intake runners|throttle body/i.test(p.name))override=cast
       }
       // Highlight moving internals without hiding the charge or hybrid flow cues.
-      if(inCar && !override && p.accent)override=focus
+      if(inCar && !override && p.accent && !(mode==='ev' && power.has(system)) && p.name!=='High-voltage stator windings')override=focus
       for(const {mesh,base} of meshes) {
         // The charge animation controls its own color, opacity and visibility.
-        if(mesh.name.endsWith(' charge')) {
+        if(mesh.name.endsWith(' charge') || mesh.name==='High voltage pulse') {
           if(locator||highlight)mesh.visible=false
           continue
         }
@@ -184,10 +187,10 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       current?.show(mode,time)
       layout(mode,lift?amount:0,{xray:true,inCar:true})
       pose(yaw+orbit.yaw,pitch+orbit.pitch,orbit.zoom,w/h,.92)
-      if(['engine','valves','intake','blower','boost','air','gearbox','differential'].includes(mode)){
-        const zoom=1+.78*T.MathUtils.smoothstep(t,0,.25)
+      if(['engine','valves','intake','blower','boost','air','gearbox','differential','hybrid'].includes(mode)){
+        const zoom=1+(mode==='hybrid'?1.94:.78)*T.MathUtils.smoothstep(t,0,.25)
         box.makeEmpty()
-        for(const p of visible)if(visibleIn(p,mode))box.union(p.bounds)
+        for(const p of visible)if(mode==='hybrid'?p.system==='hybrid' && !/cables/.test(p.name):visibleIn(p,mode))box.union(p.bounds)
         if(!box.isEmpty()){
           camera.position.addScaledVector(box.getCenter(point).sub(center),1-1/zoom)
           camera.zoom*=zoom

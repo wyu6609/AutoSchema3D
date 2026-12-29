@@ -6,7 +6,7 @@ Choose a vehicle in the top left to inspect its engineering. Select a system, dr
 
 Open the [animated V8 cutaway](https://wyu6609.github.io/AutoSchema3D/f150/exploded/?part=v8) or select **V8 engine** on the Raptor R. Use **X-ray** to switch between the external castings and the moving parts. Select **Full vehicle** and turn on **X-ray** to trace the driveline under the cab. See the [engine and chassis schematic](docs/f150.md) for component relationships, sources and modeling assumptions.
 
-**Animation** opens the vehicle's narrated film. Choose English, Mandarin, Cantonese, Hindi or Bengali. The M5 Competition pairs English narration with all five subtitle options. In the other vehicles, the language menu changes narration and captions together. The audio clock drives the models, chapter jumps and captions. The Mandarin and Cantonese RAV4 tracks share Simplified Chinese text.
+**Animation** opens the vehicle's narrated film. Choose English, Mandarin, Cantonese, Hindi or Bengali. Both M5 generations pair English narration with all five subtitle options. In the other vehicles, the language menu changes narration and captions together. The audio clock drives the models, chapter jumps and captions. The Mandarin and Cantonese RAV4 tracks share Simplified Chinese text.
 
 ## Sharing and downloads
 
@@ -20,6 +20,7 @@ Use Share beside the vehicle name for the exploded view or beside the chapter ti
 | Honda CR-V Sport Touring Hybrid | [Explore](https://wyu6609.github.io/AutoSchema3D/crv/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/crv/animation/en/) |
 | Toyota Camry TRD | [Explore](https://wyu6609.github.io/AutoSchema3D/camry/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/camry/animation/en/) |
 | 2023 BMW M5 Competition F90 | [Explore](https://wyu6609.github.io/AutoSchema3D/f90/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/f90/animation/en/) |
+| 2025 BMW M5 G90 | [Explore](https://wyu6609.github.io/AutoSchema3D/g90/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/g90/animation/en/) |
 
 The final animation path segment uses the project's existing audio keys. English uses `en`, Mandarin `cmn`, Cantonese `zh`, Hindi `hi` and Bengali `bn-BD`. The short animation link without a language uses the visitor's saved preference.
 
@@ -40,6 +41,7 @@ node tools/render-film.mjs ../AutoSchemaFilms f150
 node tools/render-film.mjs ../AutoSchemaFilms crv
 node tools/render-film.mjs ../AutoSchemaFilms camry
 node tools/render-film.mjs ../AutoSchemaFilms f90
+node tools/render-film.mjs ../AutoSchemaFilms g90
 node tools/mux-films.mjs ../AutoSchemaFilms
 ```
 
@@ -56,6 +58,7 @@ The production build registers a service worker scoped to this app. It caches th
 - [Pearl Garage](https://github.com/wyu6609/pearl-garage/tree/dffe21d) supplies the procedural RAV4, exploded assemblies, 169-second animation, scripts and voice tracks. The RAV4 keeps Original Pearl tinting and uses matching rear door glass for the fixed quarter windows. The instrument cluster displays a simulated odometer.
 - [Tesla Unreal Engine](https://github.com/wyu6609/tesla_unreal_engine/tree/bb2a3aa) supplies the Flux export, component metadata and 180-second narrated tour. Juniper uses a clear windshield, smoked side and rear windows with 30% simulated visibility, and a gloss-black panoramic roof with 6% transparency. The browser reads the original component geometry as quantized, delta-encoded buffers. Run `node tools/pack-juniper.mjs PATH_TO_UNREAL_CHECKOUT` to repack Car.json, Car.bin and the English script. The other scripts, part translations and MP3 tracks are versioned alongside the export.
 - The 2023 M5 Competition is a procedural reconstruction. The longitudinal twin-turbo V8, eight-speed transmission, transfer case and active rear differential use simplified animated geometry. The film has English narration and five subtitle tracks offered as separate language downloads.
+- The [2025 M5](https://newsroom.bmwgroup.com/americas/the-all-new-2025-bmw-m5) illustrates electric drive, combined power and regeneration. Amber dots indicate power from the battery and green dots show energy returning. The pack modules, motor reduction gear and speeds are illustrative.
 - All models run in Three.js with WebGL 2. They are educational illustrations. Mechanical detail, component travel, energy flow and camera framing are simplified. This is an independent project with no manufacturer affiliation.
 
 The viewer stores display quality and narration preferences locally. The app contains no vehicle service history. See the bundled third-party notices and font license under public.

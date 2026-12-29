@@ -1,0 +1,79 @@
+{
+  "axis": 1.5024,
+  "front": -2.446,
+  "rear": 2.649,
+  "width": 1.971,
+  "height": 1.509,
+  "tire": 0.368,
+  "tireRear": 0.36995,
+  "trackFront": 0.842,
+  "trackRear": 0.8306,
+  "floor": 0.315,
+  "base": -0.899,
+  "style": "sedan",
+  "drive": "awd",
+  "motor": {
+    "layout": "V8",
+    "engine": "S68B44T0",
+    "origin": [
+      -1.428,
+      0.445,
+      0
+    ],
+    "bore": 89,
+    "stroke": 88.3,
+    "spacing": 98,
+    "turbos": 2,
+    "twinScroll": true,
+    "hotV": true,
+    "numbering": "bank",
+    "firing": [
+      1,
+      5,
+      4,
+      8,
+      6,
+      3,
+      7,
+      2
+    ],
+    "gears": 8,
+    "transmission": "automatic",
+    "electric": "phev",
+    "battery": [
+      0.314,
+      0.203,
+      0
+    ],
+    "output": [
+      -0.543,
+      0.445,
+      0
+    ],
+    "finalDrive": 3.15
+  },
+  "running": {
+    "rim": 20,
+    "rimRear": 21,
+    "width": 0.285,
+    "widthRear": 0.295,
+    "spokes": 5,
+    "pattern": "mesh",
+    "finish": 4277834,
+    "caliper": 2315695,
+    "rotor": 0.205,
+    "rotorRear": 0.199,
+    "rail": 0.62,
+    "frontSuspension": "wishbone",
+    "rearSuspension": "multi",
+    "tips": 4,
+    "tip": [
+      2.617,
+      0.255,
+      0.57
+    ],
+    "tipColor": 4605516,
+    "drilled": true,
+    "pistons": 6
+  }
+}
