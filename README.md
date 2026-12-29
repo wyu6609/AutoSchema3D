@@ -1,6 +1,10 @@
 # AutoSchema3D
 
-[Open the 3D explorer](https://wyu6609.github.io/AutoSchema3D/)
+[Open the 3D explorer](https://wyu6609.github.io/AutoSchema3D/) · [Watch the RAV4 Hybrid tour](https://wyu6609.github.io/AutoSchema3D/rav4/animation/en/) · [GitHub](https://github.com/wyu6609/AutoSchema3D)
+
+[![AutoSchema3D animation showing the RAV4 Hybrid, its electric drive units, moving pistons and steering linkage](docs/animation-demo.gif)](https://wyu6609.github.io/AutoSchema3D/rav4/animation/en/)
+
+Select **Animation** to play a narrated tour in the current viewer. **Exit animation** restores your component selection and separation. Playback keeps the original component colors. Use **Labels** to identify the moving parts or **Focus** to switch between a close-up and the whole car.
 
 Tap the vehicle name in either view to open the picker. Use **All manufacturers** to filter by brand or restore the full list. The current vehicle stays loaded until you select another one.
 
@@ -18,7 +22,7 @@ Open the [animated V8 cutaway](https://wyu6609.github.io/AutoSchema3D/f150/explo
 
 ## Sharing and downloads
 
-Use Share beside the vehicle name for the exploded view or beside the chapter title for a film. The film link includes the language selected in the header. Shared films open at the beginning, ready to play. The camera follows the narrated part inside one transparent vehicle. Surrounding components stay installed in clear relief while the active mechanism moves. Toggle **Focus** to widen the shot or return to the moving part without interrupting playback. Drag to orbit and pinch to zoom in either setting.
+Use **Share** in the viewer toolbar. Animation links include the language selected in the header. Shared tours open at the beginning, ready to play. Drag to orbit and pinch to zoom while the mechanism moves.
 
 | Vehicle | Exploded view | English animation |
 | --- | --- | --- |
@@ -72,6 +76,14 @@ node tools/mux-films.mjs ../AutoSchemaFilms
 Each render command creates a 24 fps master and exports the vehicle's timeline data. The last command pairs the video with each narration and subtitle track. Publish the `AutoSchema3D-*.mp4` files as release assets and update the release tag in the player when publishing new versions.
 
 ## Engineering studies
+
+The modeling notes link published dimensions, powertrain specifications, manufacturer guides and reference photos to the changes for each vehicle. They identify inferred shapes, hidden hardware and model-year differences.
+
+- [BMW M5 F90 and G90, M3 and X6](docs/references/bmw.md)
+- [Toyota Camry TRD and Honda CR-V Hybrid](docs/references/crossovers.md)
+- [Ford F-150 Raptor R](docs/references/ford.md)
+- [Tesla Model Y Juniper](docs/references/tesla.md)
+- [Audi RS 3 and RS 5, Toyota 4Runner and GR Corolla, Kia K5 GT and Mazda MX-5](docs/references/sport.md)
 
 The [Juniper study](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/juniper.html) shows the front lamps, glass and X-ray camera views. The [F90](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/f90.html), [G90](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/g90.html) and [X6](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/x6.html) studies include reference drawings, sources, assembly notes and 12 rendered views per vehicle. Published dimensions anchor each mesh. Surface contours and hidden hard points remain estimates. HUD displays show example readings.
 
