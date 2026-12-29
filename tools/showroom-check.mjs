@@ -69,6 +69,7 @@ try{
   await rail.hover()
   await page.mouse.wheel(0,100)
   await settled(1)
+  assert.ok(await rail.evaluate(el=>el.scrollLeft)>0,'Wheel must physically move the strip even at its first item')
   const viewport=page.locator('.displayCar')
   const {x,y,width,height}=await viewport.boundingBox()
   await page.mouse.move(x+width*.7,y+height/2)
@@ -104,6 +105,15 @@ try{
     await page.waitForTimeout(16)
   }
   await settled(22)
+  await checkCutaway(await current())
+  const box=await rail.boundingBox(),startLeft=await rail.evaluate(el=>el.scrollLeft)
+  const unit=await rail.locator('button').evaluateAll(b=>b[1].getBoundingClientRect().left-b[0].getBoundingClientRect().left)
+  await page.mouse.move(box.x+box.width*.65,box.y+box.height/2)
+  await page.mouse.down()
+  await page.mouse.move(box.x+box.width*.65-unit*2,box.y+box.height/2,{steps:12})
+  assert.ok(await rail.evaluate(el=>el.scrollLeft)>startLeft+unit,'Mouse drag must physically move strip during drag')
+  await page.mouse.up()
+  await settled(24)
   await checkCutaway(await current())
   await page.emulateMedia({reducedMotion:'reduce'})
   for(const [width,height] of [[320,568],[390,844],[844,390],[1440,900]]){

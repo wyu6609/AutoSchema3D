@@ -42,7 +42,7 @@ function VehicleStrip({slides,index,setIndex,rail,handlers}){
   const t=useText(homeText)
   useLayoutEffect(()=>{
     const node=rail.current,button=node.children[index]
-    if(node.dataset.wheeling)return
+    if(node.dataset.wheeling||node.dataset.touchscroll||node.dataset.dragging)return
     const left=button.offsetLeft-(node.clientWidth-button.offsetWidth)/2
     // Jump directly across long stretches without loading every image in between.
     const nearby=Math.abs(node.scrollLeft-left)<node.clientWidth
