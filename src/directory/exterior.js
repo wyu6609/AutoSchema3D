@@ -1,3 +1,4 @@
+import {continuousTrim} from './continuousTrim.js'
 import {gtHood} from './mustangBody.js'
 import {formBody} from './envelope.js'
 import {builder,material,seq,mix,clamp,curve} from '../cars/bodyKit.js'
@@ -16,6 +17,9 @@ export function exterior({part,id,vehicle:v,config,profile}){
     panels.push(group)
     return group
   })
+  // The 20 original directory profiles use the built-in body landmarks.
+  // Later custom style records and all High previews keep their usual mesh.
+  if(!v.style&&(profile?.tier==='Low'||profile?.tier==='Medium'))kit.bead=continuousTrim(kit)
   const {begin,skin,box,bead,rod,finish}=kit
   const {axis,tire}=config
   // Set the panel datums behind the protruding optical and grille assemblies.
