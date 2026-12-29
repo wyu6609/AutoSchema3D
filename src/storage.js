@@ -2,6 +2,7 @@ const keys = {
   paint: 'autoschema3d-paint-v1',
   language: 'autoschema3d-language-v1',
   graphics: 'autoschema3d-graphics-v1',
+  featuredVehicle: 'autoschema3d-featured-vehicle-v1',
 }
 
 export function read(key, fallback) {

@@ -4,13 +4,13 @@ import {createRoot} from 'react-dom/client'
 import {ArrowLeft,ArrowRight,Box,ChevronDown,ChevronLeft,ChevronRight,Languages,LayoutGrid,Play,Search,Settings2,X} from 'lucide-react'
 import {cars} from './catalog.js'
 import {useCarousel} from './useCarousel.js'
-import {featured,slides,filterCars,summary} from './showroom.js'
+import {slides,filterCars,summary,resolveFeaturedIndex} from './showroom.js'
 import {LanguageContext,useText,uiLocale} from './uiText.js'
 import {commonText} from './commonText.js'
 import {homeText} from './homeText.js'
 import {languages} from './languageOptions.js'
 import {routePath} from './routes.js'
-import {read} from './storage.js'
+import {read,persist} from './storage.js'
 import {registerCache} from './registerCache.js'
 import {Brand,Icon,Welcome,Settings,LanguageSheet} from './controls.jsx'
 import {MakeFilter,MakeLogo} from './MakeFilter.jsx'
@@ -29,8 +29,9 @@ const destination=(car,film,lang)=>'./'+routePath(car.id,film,lang)
 
 // Use a normal same-tab link for a working Back button, history and shareable
 // Pages URLs. Remember a deliberate Watch click only for this navigation.
-function launch(event,car,film,t){
+function launch(event,car,film,t,rememberFeatured=false){
   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return
+  if(rememberFeatured)saveCar(car.id)
   const intro=document.getElementById('intro')
   intro.querySelector('[role=status]').textContent=t('Loading {name}',{name:car.name})
   intro.hidden=false
@@ -100,10 +101,10 @@ function Hero({lang,index,setIndex,navigate}){
         <p>{t('Take cars apart in 3D and see how')}<br className="desktopBreak"/>{t(' their systems work together.')}</p>
       </div>
       <div className="heroActions">
-        <a className="exploreLink" href={destination(car,false,lang)} onClick={e=>launch(e,car,false,t)}>
+        <a className="exploreLink" href={destination(car,false,lang)} onClick={e=>launch(e,car,false,t,true)}>
           {t('Explore in 3D')} <ArrowRight strokeWidth={2.6}/>
         </a>
-        <a className="watchLink" href={destination(car,true,lang)} onClick={e=>launch(e,car,true,t)}>
+        <a className="watchLink" href={destination(car,true,lang)} onClick={e=>launch(e,car,true,t,true)}>
           <Play/> {t('Watch animation')}
         </a>
       </div>
@@ -145,6 +146,7 @@ function initialMobileSheet(){
 }
 
 function saveCar(id){
+  persist('featuredVehicle',id)
   if(history.state?.showroomCar!==id)history.replaceState({...history.state,showroomCar:id},'')
 }
 
@@ -155,10 +157,7 @@ function Home(){
   const [sheet,open]=useState(initialMobileSheet)
   const [query,search]=useState('')
   const [make,setMake]=useState('')
-  const [index,setIndex]=useState(()=>{
-    const saved=slides.findIndex(item=>item.id===history.state?.showroomCar)
-    return saved<0?slides.indexOf(featured[0]):saved
-  })
+  const [index,setIndex]=useState(()=>resolveFeaturedIndex(read('featuredVehicle',history.state?.showroomCar)))
   const [tab,setTab]=useState(currentTab)
   const results=tab==='showroom'?null:filterCars(cars,query,make)
   // Include desktop visitors who arrive through a link to the vehicle library.

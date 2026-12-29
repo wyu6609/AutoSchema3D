@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createServer} from 'vite'
-import {featured,filterCars,summary} from '../src/showroom.js'
+import {defaultFeaturedId,featured,filterCars,resolveFeaturedIndex,slides,summary} from '../src/showroom.js'
 import {routePath,parseRoute} from '../src/routes.js'
 import {languages} from '../src/languageOptions.js'
 
@@ -11,6 +11,14 @@ function checkImage(folder,id){
   const file=new URL('../public/showroom/'+folder+'/'+id+'.webp',import.meta.url)
   assert.equal(readFileSync(file).toString('ascii',8,12),'WEBP',file.pathname)
 }
+
+test('first showroom visit features the Tesla Model Y and returning visitors resume their last selection',()=>{
+  assert.equal(defaultFeaturedId,'juniper')
+  assert.equal(slides[resolveFeaturedIndex()].id,'juniper')
+  assert.equal(slides[resolveFeaturedIndex('m3')].id,'m3')
+  assert.equal(slides[resolveFeaturedIndex('cybertruck')].id,'cybertruck')
+  assert.equal(slides[resolveFeaturedIndex('missing-vehicle')].id,'juniper')
+})
 
 test('strip and vehicle picker use small exteriors with a full exterior fallback',()=>{
   for(const {id} of featured){

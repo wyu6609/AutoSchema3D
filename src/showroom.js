@@ -9,6 +9,14 @@ const firstMake=makeOf(featured.at(-4))
 const start=featured.findIndex(car=>makeOf(car)===firstMake)
 export const slides=[...featured.slice(start),...featured.slice(0,start)]
 
+// First-time visitors see the Tesla Model Y. Returning visitors resume their
+// last featured vehicle without changing the library's alphabetical order.
+export const defaultFeaturedId='juniper'
+export function resolveFeaturedIndex(id=defaultFeaturedId){
+  const saved=slides.findIndex(car=>car.id===id)
+  return saved>=0?saved:slides.findIndex(car=>car.id===defaultFeaturedId)
+}
+
 const normalize=text=>text.toLowerCase().replace(/[^a-z0-9]/g,'')
 export function filterCars(cars,query,make){
   const tokens=query.trim().toLowerCase().split(/\s+/).map(normalize).filter(Boolean)
