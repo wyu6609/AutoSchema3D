@@ -8,6 +8,58 @@ import {smokedPane,rearSideTint} from '../src/model/glazing.js'
 import {renderProfile, resolution} from '../src/renderQuality.js'
 import {createGlassCar,glassSampling} from '../src/animation/glassCar.js'
 import {createPowertrain} from '../src/animation/powertrain.js'
+import {createGlassFade} from '../src/animation/transparency.js'
+import {makeExploded,prepareMechanics} from '../src/model/exploded.js'
+import {makeWheels} from '../src/pearlWheels.js'
+
+test('RAV4 glass preserves component framing, separation, picking and full-car selection',t=>{
+  const glassFade=createGlassFade()
+  const model=makeExploded([],makeWheels(),null,null,null,[],{prepared:prepareMechanics(),glassFade})
+  t.after(()=>model.dispose())
+  const camera=new PerspectiveCamera(18,1.6)
+  function draw(mode,options={}){
+    model.frame(camera,.7,.21,1,{mode,amount:0,...options})
+    camera.updateMatrixWorld()
+    model.root.updateMatrixWorld()
+  }
+  const wheel=model.root.getObjectByName('wheels')
+  const battery=model.root.getObjectByName('battery')
+  const original=battery.material
+  draw('battery')
+  const isolated=camera.position.clone()
+  const cell=model.pick(camera,0,0)
+  assert.ok(cell)
+  draw('all',{amount:1})
+  draw('battery',{context:true})
+  assert.ok(wheel.visible)
+  assert.equal(wheel.material.uniforms.fade,glassFade)
+  assert.equal(battery.material,original)
+  assert.ok(camera.position.equals(isolated))
+  assert.equal(model.pick(camera,0,0),cell)
+  draw('battery',{context:true,amount:1,highlight:true})
+  assert.equal(battery.material.color.getHex(),0xe40920)
+  assert.ok(wheel.position.equals(wheel.userData.origin))
+  assert.equal(wheel.morphTargetInfluences?.[0]??0,0)
+  draw('battery')
+  assert.equal(wheel.visible,false)
+  assert.equal(battery.material,original)
+  draw('all')
+  const part=model.pick(camera,0,0)
+  assert.ok(part)
+  draw('all',{context:true,part})
+  const active=model.root.children.filter(m=>m.visible&&!m.material.uniforms?.fade)
+  assert.equal(active.length,1)
+  assert.equal(active[0].material.transparent,false)
+  assert.equal(active[0].material.color.getHex(),0xe40920)
+  const next=model.pick(camera,.5,-.1)
+  assert.ok(next&&next!==part)
+  draw('all',{context:true,part:next,amount:.4})
+  assert.ok(active[0].visible)
+  draw('all')
+  assert.ok(!active[0].visible)
+  assert.equal(wheel.material,wheel.userData.finish)
+  assert.equal(battery.material,original)
+})
 
 test('RAV4 X-ray includes the installed chain but never copies a moving power pulse',()=>{
   let backdrop

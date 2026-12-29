@@ -165,8 +165,8 @@ function landmark(p) {
 // A steel batch can contain the active rotor and unrelated suspension.
 // For mixed batches, filter Three's culled draw list by material group.
 // Both groups share the uploaded buffers and each instance draws once.
-function filmBatch(mesh,parts,glass) {
-  const {keys,finish}=mesh.userData
+function contextBatch(mesh,parts,glass,veil) {
+  const {keys,finish,power,landmark}=mesh.userData
   const members=keys.map(key=>parts.get(key))
   const pair=[finish,glass]
   const prepare=mesh.onBeforeRender
@@ -183,10 +183,19 @@ function filmBatch(mesh,parts,glass) {
     }
     list.length=count
   })
-  return installed=>{
-    const mixed=installed && members.some(p=>p.context) && members.some(p=>!p.context)
+  // Three raycasts a BatchedMesh through an internal mesh without groups.
+  // Use the single source material for that pass so mixed groups still pick.
+  const cast=mesh.raycast
+  mesh.raycast=function(ray,hits) {
+    const drawn=this.material
+    this.material=finish
+    try {cast.call(this,ray,hits)} finally {this.material=drawn}
+  }
+  return (xray,highlight)=>{
+    const mixed=members.some(p=>p.context!==members[0].context)
+    pair[0]=(highlight && landmark && landmark!==highlight)||xray&&!power ? veil : finish
     mesh.sortObjects=mixed
-    if(installed)mesh.material=mixed?pair:members[0].context?glass:finish
+    mesh.material=mixed?pair:members[0].context?glass:pair[0]
   }
 }
 function planBatches(sections, materials) {
@@ -364,8 +373,9 @@ export async function loadCar({scene,camera,shadow,environment,glassFade,build,p
     depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
   const batches=root.children.filter(m=>m.isBatchedMesh)
   const skin=glassMaterial(.86,1,glassFade), tires=glassMaterial(.92,.56,glassFade), hardware=glassMaterial(.7,.55,glassFade)
-  const filmBatches=batches.filter(m=>!m.userData.landmark).map(m=>filmBatch(m,parts,hardware))
-  let lastXray=false, lastHighlight, lastInstalled, lastChapter
+  const contextBatches=batches.map(m=>contextBatch(m,parts,
+    m.userData.landmark==='body'?skin:m.userData.landmark==='wheels'?tires:hardware,veil))
+  let lastXray, lastHighlight
   const visible=[]
   const out=new T.Vector3(), right=new T.Vector3(), up=new T.Vector3(), point=new T.Vector3()
   const box=new T.Box3(), center=new T.Vector3(), delta=new T.Vector3()
@@ -396,25 +406,16 @@ export async function loadCar({scene,camera,shadow,environment,glassFade,build,p
     const pose=film?shot(time):state
     const {mode,angle=0,reversing}=pose
     const installed=film && (mode!=='all' || pose.amount>.01)
-    const chapter=installed && (mode==='suspension' && time<23.8?'packAndSuspension':mode)
+    const inspecting=!film && state.context && (mode!=='all' || !!selected)
     const amount=film ? 0 : pose.amount
     const highlight=(!film && state.highlight) ? mode : undefined
-    if(lastXray!==xray || lastHighlight!==highlight || lastInstalled!==installed) {
-      lastInstalled=installed
-      lastXray=xray
-      for(const m of batches) {
-        const context=highlight && m.userData.landmark && m.userData.landmark!==mode
-        m.material=installed && m.userData.landmark ? (m.userData.landmark==='body'?skin:tires)
-          : context||xray&&!m.userData.power ? veil : m.userData.finish
-      }
-      lastHighlight=highlight
-    }
+    let regroup=lastXray!==xray || lastHighlight!==highlight
     const yaw=(orbit.yaw+(pose.yaw||0))*rad
     const pitch=T.MathUtils.clamp(orbit.pitch+(pose.pitch||0),-82,82)*rad
     // The inspector already eases its 970 ms transition. Keep the film's
     // original motion curve, and follow the slider directly in the inspector.
     const spread=film ? T.MathUtils.smoothstep(amount,0,1) : amount
-    shadow.visible=!highlight&&!xray&&mode==='all'&&amount<.18
+    shadow.visible=!inspecting&&!highlight&&!xray&&mode==='all'&&amount<.18
     shadow.material.opacity=Math.max(0,1-amount/.18)
     energy.color.setHex(reversing?0x0ecb89:0xff9636)
     for(const p of paths) {
@@ -431,9 +432,13 @@ export async function loadCar({scene,camera,shadow,environment,glassFade,build,p
     visible.length=0
     for(const p of parts.values()) {
       const match=installed && mode==='all' ? includesPart(p,'cut',0,time) : highlight==='cut' ? powerPart(p) : includesPart(p,mode,amount,film ? time : null)
-      const shell=installed && landmark(p)
-      p.context=installed && !match
-      p.node.visible=installed ? !p.key.startsWith('shell_') : match||!!(highlight&&landmark(p))
+      const shell=landmark(p)
+      const context=installed ? shell||!match : !!inspecting && (!match || (mode==='all' && p.key!==selected.key))
+      if(p.context!==context)regroup=true
+      p.context=context
+      p.pickable=!film && match && (!xray||powerPart(p))
+      const framed=match||!!(highlight&&shell)
+      p.node.visible=installed ? !p.key.startsWith('shell_') : framed||!!(inspecting&&!p.key.startsWith('shell_'))
       const highlighted=selected ? p.key===selected.key : !!(highlight&&match) ||
         (installed && !shell && match && (p.motion==='rotor' || p.motion==='gear' || /_caliper$/.test(p.key)))
       if(!!p.highlighted!==highlighted) {
@@ -446,13 +451,16 @@ export async function loadCar({scene,camera,shadow,environment,glassFade,build,p
         for(const {mesh,instance} of p.instances) mesh.setVisibleAt(instance,false)
         continue
       }
-      delta.copy(p.offset).multiplyScalar(spread)
+      // A system can separate while the rest of the vehicle stays mounted.
+      // A pick in Full vehicle never moves parts out of their current pose.
+      const separation=inspecting&&!match ? 0 : spread
+      delta.copy(p.offset).multiplyScalar(separation)
       // Rewriting even one unchanged instance forces a batch texture upload.
       // A seek or filter can restore visibility without changing the pose.
       const rotation=angle*p.spin
-      const moved=p.lastSpread!==spread || p.node.rotation.z!==rotation
+      const moved=p.lastSpread!==separation || p.node.rotation.z!==rotation
       if(moved) {
-        p.lastSpread=spread
+        p.lastSpread=separation
         p.node.position.copy(p.center).add(delta)
         p.node.rotation.z=rotation
         p.node.updateMatrix()
@@ -463,15 +471,17 @@ export async function loadCar({scene,camera,shadow,environment,glassFade,build,p
         if(moved)mesh.setMatrixAt(instance,transform)
       }
       for(const m of p.node.children) {
-        if(m!==p.marker) m.material=shell ? skin : p.context ? hardware : highlighted?select:!match||xray&&!powerPart(p)?veil:materials[m.userData.finish]
+        if(m!==p.marker) m.material=context ? (shell?skin:hardware) : highlighted?select:!match||xray&&!powerPart(p)?veil:materials[m.userData.finish]
       }
+      if(inspecting&&!framed)continue
       visible.push(p)
       box.expandByPoint(point.copy(p.bounds.min).add(delta))
       box.expandByPoint(point.copy(p.bounds.max).add(delta))
     }
-    if(chapter!==lastChapter) {
-      for(const update of filmBatches)update(installed)
-      lastChapter=chapter
+    if(regroup) {
+      for(const update of contextBatches)update(xray,highlight)
+      lastXray=xray
+      lastHighlight=highlight
     }
     updateGuides(mode,amount,film ? time : null,selected,installed)
     const trace=mode==='sensors' && amount<.01
@@ -507,14 +517,18 @@ export async function loadCar({scene,camera,shadow,environment,glassFade,build,p
     draw,
     pick(x,y,language='en') {
       ray.setFromCamera({x,y},camera)
-      // Raycaster traverses hidden groups too. Include only visible loose
-      // panes/markers and the batches, whose raycast respects instance visibility.
-      const targets=batches.filter(m=>m.material!==veil)
-      for(const part of visible) for(const m of part.node.children) if(m.visible && m.material!==veil) targets.push(m)
-      const hit=ray.intersectObjects(targets,false)[0]
-      if(!hit)return null
-      const {key,keys}=hit.object.userData
-      return partLabel(parts.get(keys ? keys[hit.batchId] : key),language)
+      // A batch may contain both glass and solid members. Filter hits by
+      // part so a mounted shell cannot intercept an isolated system pick.
+      const targets=batches.filter(m=>m.userData.keys.some(key=>parts.get(key).pickable))
+      for(const part of visible) if(part.pickable) {
+        for(const m of part.node.children)if(m.visible && m.material!==veil)targets.push(m)
+      }
+      for(const hit of ray.intersectObjects(targets,false)) {
+        const {key,keys}=hit.object.userData
+        const part=parts.get(keys ? keys[hit.batchId] : key)
+        if(part.pickable)return partLabel(part,language)
+      }
+      return null
     },
     dispose() {
       scene.remove(root)

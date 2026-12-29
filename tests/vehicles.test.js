@@ -118,6 +118,24 @@ for(const [id,model] of Object.entries(models)) {
       assert.ok(scene.children.some(g=>g.visible&&g.name&&g.children.length),mode)
       assert.ok(camera.position.toArray().every(Number.isFinite))
       assert.ok(statSync('public/thumbs/'+id+'-'+mode+'.webp').size>200,mode)
+      if(mode==='all')continue
+      const position=camera.position.clone()
+      const surroundings=installedParts.filter(g=>!g.visible)
+      assert.ok(surroundings.length>0,mode)
+      car.draw({mode,amount:1,context:true,engineTime:.4},orbit)
+      assert.ok(camera.position.distanceTo(position)<1e-6,mode+' framing')
+      let faded=0
+      for(const group of surroundings){
+        assert.ok(group.visible && !group.position.length(),mode+' displaced '+group.name)
+        group.traverseVisible(n=>{
+          if(!n.isMesh)return
+          assert.equal(n.material.uniforms?.fade,glassFade,mode+' '+group.name)
+          faded++
+        })
+      }
+      assert.ok(faded>0,mode)
+      draw(mode,false,1)
+      assert.ok(surroundings.every(g=>!g.visible),mode+' isolation')
     }
     for(let time=0;time<=90;time+=5){
       for(const installed of [false,true])car.renderFilm(time,{yaw:0,pitch:0,zoom:1},0,null,null,installed)

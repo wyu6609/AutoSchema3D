@@ -9,12 +9,16 @@ export function glassMaterial(weight, brightness = 1, fade = { value: [1, 0] }) 
     uniforms: { weight: { value: weight }, brightness: { value: brightness }, fade },
     vertexShader: `
       #include <batching_pars_vertex>
+      #include <morphtarget_pars_vertex>
       varying vec3 viewNormal, toEye;
       void main() {
         #include <batching_vertex>
         #include <beginnormal_vertex>
+        #include <morphinstance_vertex>
+        #include <morphnormal_vertex>
         #include <defaultnormal_vertex>
         #include <begin_vertex>
+        #include <morphtarget_vertex>
         #include <project_vertex>
         // The active opaque parts have already written depth. Composite
         // glass only into the remaining pixels, even through many layers.

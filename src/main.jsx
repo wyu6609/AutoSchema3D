@@ -212,15 +212,20 @@ function ChapterTrack({chapters,duration,index,time,seek,lang}){
   </div>
 }
 
-function Transparency({value,change}){
+function Transparency({v}){
+  const {transparency:value,setTransparency:change,transparent}=v
   return <div className="transparency">
-    <label htmlFor="glassFade">Transparency</label>
-    <input type="range" id="glassFade" min="0" max="100" value={value}
-      aria-valuetext={value+'% transparent'} title="Transparency of surrounding components"
-      style={{'--progress':value+'%'}} onChange={e=>change(e.target.valueAsNumber)}/>
-    <span aria-hidden="true">{value}%</span>
-    <button type="button" aria-label="Reset transparency" title={'Reset transparency to '+defaultTransparency+'%'}
-      disabled={value===defaultTransparency} onClick={()=>change(defaultTransparency)}>
+    <button type="button" role="switch" className="fadeSwitch" aria-checked={transparent}
+      title={transparent?'Turn transparency off':'Turn transparency on'} onClick={v.toggleTransparency}>
+      <i aria-hidden="true"/>Transparency
+    </button>
+    <input type="range" id="glassFade" aria-label="Transparency" min="0" max="100"
+      value={transparent?value:0} disabled={!transparent}
+      aria-valuetext={transparent?value+'% transparent':'Off'} title="Transparency of surrounding components"
+      style={{'--progress':(transparent?value:0)+'%'}} onChange={e=>change(e.target.valueAsNumber)}/>
+    <span aria-hidden="true">{transparent?value+'%':'Off'}</span>
+    <button type="button" className="fadeReset" aria-label="Reset transparency" title={'Reset transparency to '+defaultTransparency+'%'}
+      disabled={!transparent||value===defaultTransparency} onClick={()=>change(defaultTransparency)}>
       <RotateCcw size={16} aria-hidden="true"/>
     </button>
   </div>
@@ -363,7 +368,7 @@ function App(){
             </button>
           </div>
         </div>
-        {film&&<Transparency value={v.transparency} change={v.setTransparency}/>}
+        {(film||v.inspecting)&&<Transparency v={v}/>}
         <div className="viewTools">
           {film&&<button type="button" className="icon followPart" aria-pressed={v.follow}
             title={v.follow?'Show whole car':'Follow the narrated part'}

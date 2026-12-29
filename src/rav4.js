@@ -30,7 +30,7 @@ export async function loadCar(studio) {
   progress(.67,'Connecting drivetrain')
   const {mechanics,motion}=await prepared
   const model=await build(assembleExploded(carParts,wheels,null,null,null,[],{
-    prepared:mechanics
+    prepared:mechanics,glassFade:studio.glassFade
   }),stage=>{
     if(stage==='panels')progress(.72,'Preparing exploded view')
     if(stage==='equipment')progress(.78,'Positioning components')
@@ -48,11 +48,11 @@ export async function loadCar(studio) {
   const rad=Math.PI/180
   return {
     renderFilm:tour.render,
-    draw({mode,amount,selected,xray,highlight}, {yaw,pitch,zoom}) {
+    draw({mode,amount,selected,xray,highlight,context}, {yaw,pitch,zoom}) {
       if(model.root.parent!==scene)scene.add(model.root)
       model.root.visible=true
-      if(xray||highlight)studio.shadow.visible=false
-      model.frame(camera,yaw*rad,pitch*rad,zoom,{mode,amount,xray,highlight,part:selected?.name})
+      if(xray||highlight||context)studio.shadow.visible=false
+      model.frame(camera,yaw*rad,pitch*rad,zoom,{mode,amount,xray,highlight,context,part:selected?.name})
     },
     pick(x,y) {
       const name=model.pick(camera,x,y)

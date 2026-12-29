@@ -8,7 +8,7 @@ Select a system, drag to orbit, use the wheel or pinch to zoom and move the sepa
 
 Open **Specs** beside the trim in either view for U.S. powertrain, seating, body style and EPA ratings. The sheet links to references for that configuration. Electric vehicles show range and MPGe. Opening the sheet pauses a playing tour until you close it.
 
-In **Animation**, drag **Transparency** to fade the surrounding parts during X-ray shots. The featured mechanism stays visible. Set it to 100% to isolate that mechanism, or tap the reset arrow to restore the original 75% setting. You can adjust it while paused or playing. The setting carries across vehicles until you reload the page. Downloaded MP4s use the original setting.
+In **Exploded view**, select a component card or tap a part on the model to show **Transparency**. The same control works during **Animation**, while paused or playing. Drag the slider to fade surrounding parts, or set it to 100% to isolate the featured mechanism. Switch transparency off for an opaque surrounding car and back on to restore your last percentage. The reset arrow restores 75%. Both views share the setting across vehicles until you reload the page. Downloaded MP4s use the original setting.
 
 Open the [animated V8 cutaway](https://wyu6609.github.io/AutoSchema3D/f150/exploded/?part=v8) or select **V8 engine** on the Raptor R. Use **X-ray** to switch between the external castings and the moving parts. Select **Full vehicle** and turn on **X-ray** to trace the driveline under the cab. See the [engine and chassis schematic](docs/f150.md) for component relationships, sources and modeling assumptions.
 

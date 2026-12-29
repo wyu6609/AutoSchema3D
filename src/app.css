@@ -172,12 +172,25 @@ dialog::backdrop{background:#0b12243d;backdrop-filter:blur(5px)}
 .film .byline{margin-top:1px}
 .film .viewport{inset:70px 6% 10px}
 .film .orbit{right:1.3%}
-.transparency{pointer-events:auto;display:flex;align-items:center;gap:10px;height:41px;border-radius:24px;border:1px solid var(--line);background:var(--floating);padding:0 4px 0 15px;margin:0 12px 0 auto;font-size:13px;font-weight:600;box-shadow:var(--lift)}
+.transparency{pointer-events:auto;display:flex;align-items:center;gap:9px;height:41px;border-radius:24px;border:1px solid var(--line);background:var(--floating);padding:0 4px 0 12px;margin:0 12px 0 auto;font-size:13px;font-weight:600;box-shadow:var(--lift)}
 .transparency input[type=range]{width:clamp(104px,12vw,180px);height:38px}
 .transparency span{width:36px;font-variant-numeric:tabular-nums;text-align:right}
-.transparency button{width:34px;height:34px;border-radius:50%;color:var(--red)}
-.transparency button:hover:not(:disabled){background:var(--tint)}
-.transparency button:disabled{color:var(--muted);opacity:.55}
+.transparency .fadeReset{width:34px;height:34px;border-radius:50%;color:var(--red);flex:none}
+.fadeReset:hover:not(:disabled){background:var(--tint)}
+.transparency :disabled{cursor:default;color:var(--muted);opacity:.5}
+.transparency input:disabled::-webkit-slider-thumb{background:var(--muted)}
+.transparency input:disabled::-moz-range-thumb{background:var(--muted)}
+.fadeSwitch{height:100%;gap:7px;border-radius:15px}
+.fadeSwitch i{display:block;padding:3px;width:32px;border-radius:20px;background:var(--muted)}
+.fadeSwitch i::after{content:"";display:block;width:14px;height:14px;border-radius:50%;background:white;box-shadow:0 1px 2px #0002}
+.fadeSwitch[aria-checked=true] i{background:var(--red)}
+.fadeSwitch[aria-checked=true] i::after{transform:translateX(12px)}
+@media(prefers-reduced-motion:no-preference){
+  .fadeSwitch i::after{transition:transform .15s}
+  main:not(.film) .transparency{animation:showTransparency .16s ease-out}
+  @keyframes showTransparency{from{opacity:0;transform:translateY(-4px)}}
+}
+main:not(.film) .identity:has(.transparency) h1{font-size:clamp(20px,2.6vw,36px)}
 
 .markers{pointer-events:none}
 .markers>div,.markers i,.markers span{position:absolute;left:0;top:0}
@@ -214,12 +227,18 @@ input.timeline::-moz-range-progress{background:transparent}
   .language span{display:none}
   .viewport{inset:11% 2% 18%}
 }
-@media(max-width:860px){
-  .film .identity{flex-wrap:wrap}
-  .film .vehicleName{flex:1}
+@media(max-width:940px){
+  .identity:has(.transparency){flex-wrap:wrap}
+  .identity:has(.transparency) .vehicleName{flex:1}
   .transparency{order:1;margin:4px auto 0;width:100%;justify-content:center;border:none;box-shadow:none;background:transparent;height:36px;padding:0;gap:8px}
   .transparency input[type=range]{flex:1;max-width:220px;height:36px}
+  main:not(.film) .identity:has(.transparency){top:14px}
+  main:not(.film) .transparency{max-width:400px;margin:6px auto 0;padding:0 4px 0 10px;background:var(--floating);box-shadow:var(--lift);border:1px solid var(--line);height:40px}
+  main:not(.film) .identity:has(.transparency) .vehicleName{flex-basis:calc(100% - 108px)}
+  main:not(.film) .identity:has(.transparency)~.viewport{top:108px}
   .film .viewport,.focus.film .viewport{inset:106px 6% 10px}
+}
+@media(max-width:860px){
   .rail{grid-auto-columns:calc((100% - 4 * 13px)/5)}
   .tools{gap:10px}
   nav button{padding:0 14px}
@@ -252,7 +271,8 @@ input.timeline::-moz-range-progress{background:transparent}
   .bar input{width:100%;flex:1}
   .bar .primary{min-width:121px;height:42px;font-size:14px;padding:0 13px}
   .part{bottom:144px;max-width:none;left:12px;right:12px;padding:9px 10px 9px 14px}
-  .part p{max-height:72px;overflow:auto}
+  .part>div{max-height:70px;overflow:auto}
+  .stage:has(.part) .viewport{bottom:230px}
   h2{font-size:19px}
   .components{padding:14px 0 max(16px,env(safe-area-inset-bottom))}
   .components .row{padding:0 var(--pad)}
@@ -277,6 +297,9 @@ input.timeline::-moz-range-progress{background:transparent}
   .play{width:40px;height:40px}
 }
 @media(max-width:370px){
+  .transparency{font-size:12px;gap:5px}
+  .fadeSwitch{gap:5px}
+  main:not(.film) .identity:has(.transparency) h1{font-size:17px}
   .sheet:has(.vehicleFilter){padding:14px 12px 8px}
   .vehicleFilter select{font-size:14px;padding:0 29px 0 33px}
   .vehicleFilter svg{left:9px}
@@ -299,15 +322,39 @@ input.timeline::-moz-range-progress{background:transparent}
   .components{padding-block:8px}
   .component{height:83px}
   .viewport{inset:17% 0 32%}
-  .part{bottom:116px}
+  .part{bottom:116px;padding-block:4px;font-size:13px}
+  .part>div{max-height:51px}
+  .stage:has(.part) .viewport{bottom:174px}
   .caption{font-size:13px;height:55px}
 }
+/* Reserve a usable model area on short displays by keeping the component
+   picker to one swipeable row. */
+@media(max-height:680px) and (orientation:portrait), (max-height:600px) and (orientation:landscape){
+  .components{display:flex;align-items:center;padding:6px 14px}
+  .components .row{padding:0}
+  .components h2,.components .arrows{display:none}
+  .highlightMode{flex-direction:column;padding:6px 8px;border-radius:12px;margin-right:8px}
+  .rail{margin-top:0;grid-auto-columns:110px;gap:8px;padding:0;scroll-padding:0}
+  .component{height:68px;padding:2px 4px 5px;font-size:12px;gap:1px}
+}
+@media(max-height:680px) and (orientation:portrait){
+  main:not(.film) header{height:99px;padding-bottom:48px}
+  main:not(.film) nav{bottom:5px}
+  .part>div{max-height:70px}
+  .stage:has(.part) .viewport{bottom:194px}
+}
 @media(max-height:600px) and (orientation:landscape){
-  .film .identity{flex-wrap:nowrap}
+  .identity:has(.transparency){flex-wrap:nowrap}
   .film .viewport,.focus.film .viewport{inset:10% 10% 0}
-  .start{left:max(50%,390px);bottom:10px}
-  .transparency{position:fixed;left:14px;bottom:116px;height:38px;width:auto;background:var(--floating);box-shadow:var(--lift);border:1px solid var(--line);padding:0 3px 0 12px;gap:6px;font-size:12px}
-  .transparency input[type=range]{width:clamp(80px,12vw,150px);flex:none;height:36px}
+  .start{left:max(50%,415px);bottom:10px}
+  .transparency{height:38px;width:auto;background:var(--floating);box-shadow:var(--lift);border:1px solid var(--line);padding:0 3px 0 10px;gap:5px;font-size:12px}
+  .transparency input[type=range]{width:clamp(75px,11vw,140px);flex:none;height:36px}
+  .film .transparency{position:fixed;left:14px;bottom:116px}
+  main:not(.film) .identity:has(.transparency){top:8px}
+  main:not(.film) .identity:has(.transparency) h1{font-size:19px}
+  main:not(.film) .identity:has(.transparency)~.viewport{top:9%}
+  main:not(.film) .transparency{order:0;margin:0 10px 0 auto}
+  main:not(.film) .identity:has(.transparency) .vehicleName{flex:1}
   .sheet:has(.vehicleFilter){padding-block:10px 4px}
   .sheet:has(.vehicleFilter) .row{margin-bottom:6px}
   .vehicleFilter{padding-bottom:8px}
@@ -315,10 +362,7 @@ input.timeline::-moz-range-progress{background:transparent}
   header{height:52px;padding-bottom:0}
   nav{width:auto;bottom:auto}
   nav button{font-size:13px;padding:0 12px;height:30px}
-  .language span,.spec,.components h2,.components .arrows{display:none}
-  .components{display:flex;align-items:center}
-  .components .row{padding:0}
-  .highlightMode{flex-direction:column;padding:6px 8px;border-radius:12px;margin-right:8px}
+  .language span,.spec{display:none}
   .identity,.film .identity{top:8px}
   .byline,.film .byline{width:auto;margin:0}
   .vehicleName{display:flex;align-items:center;gap:10px}
@@ -328,9 +372,6 @@ input.timeline::-moz-range-progress{background:transparent}
   .orbit .icon{width:34px;height:34px}
   .bar{height:44px;bottom:5px;max-width:45vw;gap:10px}
   .bar .primary{font-size:13px;min-width:110px;height:34px}
-  .components{padding:6px 14px}
-  .rail{margin-top:0;grid-auto-columns:110px;gap:8px}
-  .component{height:68px;padding:2px 4px 5px;font-size:12px;gap:1px}
   .player{padding:2px 14px 5px}
   .caption{height:30px;font-size:13px}
   .chapterName{position:absolute;bottom:5px;left:45%;transform:translateX(-30%)}
@@ -340,7 +381,18 @@ input.timeline::-moz-range-progress{background:transparent}
   .filmActions .copyNote{top:calc(100% + 5px);bottom:auto}
   .chapterName strong{font-size:14px}
   .chapterTrack{height:24px}
-  .part{max-width:230px;max-height:100px;overflow:auto}
+  .part{left:14px;right:auto;bottom:56px;max-width:230px;font-size:13px;padding:5px 6px 5px 12px}
+  .part>div{max-height:80px;overflow:auto}
+}
+@media(max-height:600px) and (orientation:landscape) and (max-width:800px){
+  main:not(.film) .transparency{position:absolute;top:36px;left:0}
+  main:not(.film) .identity:has(.transparency) .vehicleName{flex-basis:auto}
+  main:not(.film) .identity:has(.transparency)~.viewport{inset:16% 0 26% min(310px,49%)}
+  .bar{left:14px;translate:none;width:345px;max-width:calc(100% - 220px)}
+  .bar input{flex:1;min-width:0}
+  .part{max-width:min(290px,48vw);bottom:53px;padding-block:3px}
+  .part>div{max-height:clamp(38px,100dvh - 277px,80px)}
+  .part .icon{height:34px;width:34px}
 }
 @media(max-height:600px) and (orientation:landscape) and (max-width:670px){
   .brand span{display:none}

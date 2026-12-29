@@ -71,6 +71,18 @@ test('Ford X-ray reveals moving parts and restores finishes, framing and selecti
   assert.ok(roof.visible)
   assert.equal(piston.position.length(),0)
   assert.equal(caseMesh.material,original)
+  const nextPart=car.pick(0,0)
+  assert.ok(nextPart)
+  state.context=true
+  state.selected={key:caseMesh.userData.part}
+  draw()
+  assert.equal(caseMesh.material.color.getHex(),0xe0102d)
+  roof.traverseVisible(n=>{if(n.isMesh)assert.ok(n.material.uniforms?.fade)})
+  assert.equal(car.pick(0,0)?.key,nextPart.key)
+  state.context=false
+  state.selected=null
+  draw()
+  assert.equal(caseMesh.material,original)
   state.mode='engine'
   state.highlight=true
   draw()

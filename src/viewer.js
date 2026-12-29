@@ -122,7 +122,7 @@ export function createViewer(canvas,quality) {
       const w=canvas.clientWidth,h=canvas.clientHeight
       if(!w||!h||!active)return
       const car=active.car
-      if(film)glassFade.set(state.transparency)
+      if(film || state.context)glassFade.set(state.transparency)
       if(film && car.renderFilm){
         car.renderFilm(time,orbit,dt,state.markers,state.labels,state.follow)
         active.presented=true
@@ -135,7 +135,7 @@ export function createViewer(canvas,quality) {
       }
       camera.aspect=w/h
       shadow.scale.set(active.id==='f150'?1.27:1,active.id==='f150'?1.17:1,1)
-      shadow.visible=mode==='all' && amount<.18
+      shadow.visible=!state.context && mode==='all' && amount<.18
       shadow.material.opacity=Math.max(0,1-amount/.18)
       car.draw(state,orbit)
       grid.visible=!state.xray && !state.thumbnail && mode==='all' && !film && orbit.pitch>0

@@ -24,8 +24,8 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   assert.ok(batches.length>0 && batches.length<60)
   const buffers=batches.map(m=>m.geometry.index.array)
   const transform=new Matrix4(), point=new Vector3()
-  const draw=(amount,mode='all',selected=null,highlight=false)=>{
-    car.draw({amount,mode,selected,highlight},{yaw:38,pitch:20,zoom:1})
+  const draw=(amount,mode='all',selected=null,highlight=false,context=false,xray=false)=>{
+    car.draw({amount,mode,selected,highlight,context,xray},{yaw:38,pitch:20,zoom:1})
     camera.updateMatrixWorld()
     scene.updateMatrixWorld()
   }
@@ -109,6 +109,50 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
     assert.equal(matches.length,1,key)
     return matches[0]
   }
+  // Component inspection keeps the same bounds, hit targets and finishes
+  // even when a mixed batch contains both a hidden lid and visible cells.
+  draw(0,'pack')
+  const isolated=camera.position.clone()
+  draw(0,'pack',null,false,true)
+  assert.ok(camera.position.equals(isolated))
+  assert.equal(installedFinish('packLid').uniforms.fade,glassFade)
+  assert.equal(installedFinish('cells').transparent,false)
+  assert.equal(installedFinish('hood').uniforms.fade,glassFade)
+  assert.ok(panels.every(m=>m.material.uniforms.fade===glassFade))
+  assert.ok(batches.some(m=>m.sortObjects && m.userData.keys.includes(part.key)))
+  const pair=batch.material
+  for(const percent of [0,100,75]) {
+    glassFade.set(percent)
+    draw(0,'pack',null,false,true)
+    assert.equal(car.pick(0,0)?.key,part.key)
+    assert.equal(batch.material,pair)
+  }
+  draw(1,'pack',part,false,true)
+  assert.equal(installedFinish('packLid').transparent,false)
+  assert.equal(color(),0xe40920)
+  const hoodIndex=hood.userData.keys.indexOf('hood')
+  assert.ok(hood.getMatrixAt(hoodIndex,transform).equals(new Matrix4()))
+  draw(0,'pack',null,true,true)
+  assert.equal(installedFinish('packLid').uniforms.fade,glassFade)
+  assert.equal(color(),0xe40920)
+  draw(0,'rear',null,false,true,true)
+  assert.equal(installedFinish('rear_rotor').transparent,false)
+  assert.equal(installedFinish('cells').uniforms.fade,glassFade)
+  // Picking one panel leaves the neighboring doors selectable and the
+  // whole vehicle in its current pose, even at full separation.
+  draw(0,'all',{key:'hood'},false,true)
+  assert.equal(installedFinish('hood'),paint)
+  assert.equal(installedFinish('frontDoorL').uniforms.fade,glassFade)
+  assert.equal(car.pick(.32,-.1)?.key,'frontDoorL')
+  draw(1,'all')
+  const separated=hood.getMatrixAt(hoodIndex,new Matrix4())
+  draw(1,'all',{key:'frontDoorL'},false,true)
+  assert.ok(hood.getMatrixAt(hoodIndex,transform).equals(separated))
+  assert.equal(installedFinish('hood').uniforms.fade,glassFade)
+  assert.equal(installedFinish('frontDoorL').transparent,false)
+  draw(0,'pack')
+  assert.ok(!hood.getVisibleAt(hoodIndex))
+  assert.ok(batches.every(m=>m.material===m.userData.finish&&!m.sortObjects))
   film(20,true)
   assert.equal(installedFinish('cells').transparent,false)
   film(25,true)

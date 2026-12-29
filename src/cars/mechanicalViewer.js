@@ -79,13 +79,21 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   const right=new T.Vector3(),up=new T.Vector3(),delta=new T.Vector3(),ray=new T.Raycaster()
   const visible=[]
   const current=flow?.(scene)
-  function layout(mode,amount,{xray=false,selected,highlight=false,inCar=false}) {
+  // Heavy panels and narrow links need different weights at the same setting.
+  function surroundingGlass({system,group}){
+    if(system==='body')return skin
+    if(system==='wheels')return tires
+    if(system==='cab'||system==='frame'||group.userData.housing)return structure
+    return hardware
+  }
+  function layout(mode,amount,{xray=false,selected,highlight=false,inCar=false,context=false}) {
     visible.length=hits.length=0
     box.makeEmpty()
     for(const p of parts) {
       const {group,system,meshes,bounds}=p
       const match=visibleIn(p,mode)
-      group.visible=inCar||match||(highlight&&landmarks.has(system))
+      const surrounding=context && (!match || (mode==='all' && selected && p.key!==selected.key))
+      group.visible=inCar||context||match||(highlight&&landmarks.has(system))
       if(!group.visible||bounds.isEmpty())continue
       // Keep the case translucent and the running gear distinct from the cab.
       let override=null
@@ -93,12 +101,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
         // The first and last shots explicitly trace the two frame rails.
         override=null
       } else if(inCar && (!match || shell.has(system) || (mode==='all' && landmarks.has(system)))) {
-        // Keep the full stack installed, including the parts behind the
-        // camera target. Large housings need less weight than narrow links.
-        if(system==='body')override=skin
-        else if(system==='wheels')override=tires
-        else if(system==='cab'||system==='frame'||group.userData.housing)override=structure
-        else override=hardware
+        override=surroundingGlass(p)
       } else if(inCar && system==='intake' && (mode==='intake'||mode==='air')) {
         // Air ducts are covers in engine shots but the subject here.
         override=null
@@ -116,17 +119,25 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
         else if(system==='intake' && mode==='engine')override=cast
         else if(system==='blower'&&/cooler|intake runners|throttle body/i.test(p.name))override=cast
       }
+      // Decide what can be picked before applying the surrounding finish.
+      // Glass must never change which parts the X-ray lets us reach.
+      const pickable=!inCar && match && (highlight || !override || override===focus)
+      if(surrounding)override=surroundingGlass(p)
       if(inCar && (override===cast || override===ghost))override=structure
       // Highlight moving internals without hiding the charge or hybrid flow cues.
       if(inCar && !override && p.accent && !(mode==='ev' && power.has(system)) && !p.name.endsWith('stator windings'))override=focus
       for(const {mesh,base} of meshes) {
         // The charge animation controls its own color, opacity and visibility.
         if(mesh.name.endsWith(' charge') || mesh.name==='Energy pulse') {
-          if(highlight || (inCar && !match))mesh.visible=false
+          if(highlight || surrounding || (inCar && !match))mesh.visible=false
           continue
         }
         mesh.material=override||base
-        if(!inCar && mesh.visible && (highlight ? match : !override||override===focus))hits.push(mesh)
+        if(pickable && mesh.visible)hits.push(mesh)
+      }
+      if(context && !match){
+        group.position.set(0,0,0)
+        continue
       }
       if(mode==='lift')group.position.set(0,shell.has(system)?2.2*amount:0,0)
       else group.position.copy(p.offset).multiplyScalar(amount)
@@ -167,11 +178,11 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     motor(t,spread,phase)
     runningGear?.(t,spread,phase)
   }
-  function draw({mode,amount,selected,xray,highlight,engineTime=0,thumbnail},orbit) {
+  function draw({mode,amount,selected,xray,highlight,context,engineTime=0,thumbnail},orbit) {
     animate(engineTime,amount)
     current?.show(null)
-    layout(mode,amount,{xray,selected,highlight})
-    if(xray||highlight)shadow.visible=false
+    layout(mode,amount,{xray,selected,highlight,context})
+    if(xray||highlight||context)shadow.visible=false
     pose(orbit.yaw,orbit.pitch,orbit.zoom,camera.aspect,thumbnail ? .965 : .90)
   }
   const size=resolution(profile)

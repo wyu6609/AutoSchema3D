@@ -3,6 +3,7 @@ import { mergeAttributes } from 'three/addons/utils/BufferGeometryUtils.js'
 import { casing, mechanicalBatches, prepareMotionBounds, wheelSections } from './mechanics.js'
 import { bodySources, cachedBody } from './bodyCache.js'
 import { finishBuild } from '../viewerLoading.js'
+import { glassMaterial } from '../animation/xray.js'
 import { brakeMotion } from '../pearlWheels.js'
 import { headlampMotion } from './headlamps.js'
 import { trekComponents } from './trek.js'
@@ -487,7 +488,7 @@ export function makeExploded(...args) {
   return finishBuild(assembleExploded(...args))
 }
 
-export function* assembleExploded(parts, wheels, trail = null, trailerRoots = null, paintTint = null, tentRoots = [], { animated = false, prepared, bodyCache } = {}) {
+export function* assembleExploded(parts, wheels, trail = null, trailerRoots = null, paintTint = null, tentRoots = [], { animated = false, prepared, bodyCache, glassFade } = {}) {
   const root = new T.Group(),
     batches = [],
     visible = [],
@@ -498,7 +499,10 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
   const power = new Set(['engine',...systems.hybrid])
   const accent = new T.MeshStandardMaterial({color:0xe40920,side:T.DoubleSide,roughness:.34,metalness:.28})
-  const ownedMaterials = new Set([veil, accent])
+  const glassShell = glassMaterial(.38, 1, glassFade)
+  const glassTires = glassMaterial(1.12, .48, glassFade)
+  const glassParts = glassMaterial(.85, .47, glassFade)
+  const ownedMaterials = new Set([veil, accent, glassShell, glassTires, glassParts])
   const point = vec(),
     direction = vec()
   function output(section, g, mat, pieces, transform, rigidBody = false) {
@@ -667,7 +671,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
           pickBounds.min.fromArray(posed, cursor)
           pickBounds.max.fromArray(posed, cursor + 3)
           cursor += 6
-          if (mesh.material !== veil && localRay.intersectsBox(pickBounds.expandByScalar(1e-5))) {
+          if (!mesh.userData.pickThrough && localRay.intersectsBox(pickBounds.expandByScalar(1e-5))) {
             g.setDrawRange(p.indexStart, p.until - p.indexStart)
             mesh.raycast(ray, hits)
             for (const hit of hits) {
@@ -746,7 +750,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
   // Six world-aligned extrema per visible range. Keep double precision to
   // match the original Box3 framing, even for portrait trailer views.
   let posed = new Float64Array(0), used = 0
-  function filter(mode, bike, box, tent, film, xray, highlight) {
+  function filter(mode, bike, box, tent, film, xray, highlight, context) {
     const wheel = mode === 'frontWheel' || mode === 'rearWheel'
     const brake = mode === 'frontBrake' || mode === 'rearBrake'
     const front = mode.startsWith('front')
@@ -762,23 +766,38 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
       const hiddenCase = casing.test(first.name) || (name === 'engine' && !mesh.userData.internal)
       mesh.material = xray && (hiddenCase || ((mode === 'all'||mode === 'engine') && !power.has(name)))
         ? veil : mesh.userData.finish
+      const installed = name === 'rack' || name === 'inner' || name === 'outer' ? bike
+        : name === 'bars' || name === 'roofkit' ? box
+        : name === 'tentkit' ? tent : true
+      const onCar = installed && name !== 'roofWiring' && name !== 'wiring'
       if (wheel || brake) {
         mesh.visible = (name === 'brakes' || (wheel && wheelSections.has(name))) &&
           first.bounds.min.z > 0 && (first.bounds.min.x < 0) === front
       } else {
-        const installed = name === 'rack' || name === 'inner' || name === 'outer' ? bike
-          : name === 'bars' || name === 'roofkit' ? box
-          : name === 'tentkit' ? tent : true
         mesh.visible = !!installed && (mode === 'all'
-          ? name !== 'roofWiring' && name !== 'wiring'
+          ? onCar
           : systems[mode].includes(name) ||
             (mode === 'sport' && first.sportFinish === true) ||
             (mode === 'trail' && !!trail?.carrierEye && name === 'hitch') ||
             (mode === 'liftgate' && first.onGate === true))
       }
-      if (highlight) {
+      mesh.userData.pickThrough = mesh.material === veil
+      if (context && onCar && (!mesh.visible || mode === 'all')) {
+        mesh.material = wheelSections.has(name) ? glassTires : landmarks.has(name) ? glassShell : glassParts
+        if (!mesh.visible) {
+          // Park nonmatching systems at their mounts. Exclude them from
+          // the active assembly's camera fit, picking and separation.
+          mesh.visible = true
+          spread(mesh, 0, 'all')
+          mesh.updateMatrix()
+          continue
+        }
+        // Direct picks use a separate solid overlay. Keep the full-car
+        // batches selectable and moving with the separation slider.
+      } else if (highlight) {
         // Keep the actual body and wheels as landmarks, outside the picking surface.
         mesh.material = mesh.visible ? accent : veil
+        mesh.userData.pickThrough = mesh.material === veil
         if (landmarks.has(name)) mesh.visible = true
       }
       if (!mesh.visible) continue
@@ -836,15 +855,20 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     lastAspect = camera.aspect
     lastUp.copy(camera.up)
   }
-  function frame(camera, a, e, zoom, { mode, amount, part, film, xray, highlight = false }, bike, roof, kind = 'box') {
+  function frame(camera, a, e, zoom, { mode, amount, part, film, xray, highlight = false, context = false }, bike, roof, kind = 'box') {
     const box = roof && kind === 'box'
     const tent = roof && kind === 'tent'
-    const equipmentMask = (bike ? 1 : 0) | (box ? 2 : 0) | (tent ? 4 : 0) | (film ? 8 : 0) | (xray ? 16 : 0)
+    if (!part || mode !== previousMode) selection = null
+    const glass = !film && context && (mode !== 'all' || !!selection)
+    const equipmentMask = (bike ? 1 : 0) | (box ? 2 : 0) | (tent ? 4 : 0) | (film ? 8 : 0) | (xray ? 16 : 0) | (glass ? 32 : 0)
     const changed = mode !== previousMode || highlight !== previousHighlight || previousEquipment !== equipmentMask ||
       previousCount !== batches.length
-    if (!part || mode !== previousMode) selection = null
     if (changed) {
-      filter(mode, bike, box, tent, film, xray, highlight)
+      filter(mode, bike, box, tent, film, xray, highlight, glass)
+      const solid = glass && mode === 'all'
+      selected.material.transparent = !solid
+      selected.material.depthWrite = solid
+      selected.material.opacity = solid ? 1 : .63
       previousHighlight = highlight
       if (selection && !selection.object.visible) selection = null
       previousMode = mode
