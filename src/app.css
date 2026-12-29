@@ -116,6 +116,12 @@ dialog::backdrop{background:#0b12243d;backdrop-filter:blur(5px)}
 .option small{color:var(--muted);font-size:13px;font-weight:500}
 .option svg{color:var(--red);margin-left:auto}
 .sheet:has(.vehicleFilter){display:flex;flex-direction:column;max-height:calc(88dvh - 2px);padding:20px 18px 12px}
+.pickerSearch{display:flex;align-items:center;gap:9px;flex:none;min-height:44px;margin-bottom:10px;border:1px solid var(--line);border-radius:13px;padding:0 4px 0 12px;color:var(--muted)}
+.pickerSearch:focus-within{border-color:var(--red);box-shadow:0 0 0 2px #e6162c18}
+.pickerSearch input{flex:1;min-width:0;height:42px;border:0;outline:0;background:none;color:var(--ink);font-size:16px;padding:0}
+.pickerSearch input::-webkit-search-cancel-button{display:none}
+.pickerSearch button{width:40px;height:40px;border-radius:50%}
+.pickerEmpty{padding:24px 0;text-align:center;color:var(--muted);font-size:15px}
 .vehicleFilter{display:flex;align-items:center;gap:10px;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .vehicleFilter span{flex:none;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .vehicleList{overflow-y:auto;overscroll-behavior:contain;padding:6px 0}

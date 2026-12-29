@@ -22,6 +22,20 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   const batches=[]
   scene.traverse(m=>{if(m.isBatchedMesh)batches.push(m)})
   assert.ok(batches.length>0 && batches.length<60)
+  // Inspect the actual draw indices: 475 triangles form the lower MODEL Y badge.
+  let badgeFaces=0
+  for(const mesh of batches)mesh.userData.keys.forEach((key,id)=>{
+    if(key!=='deck')return
+    const {start,count}=mesh.getGeometryRangeAt(mesh.getGeometryIdAt(id))
+    const {index,attributes:{position}}=mesh.geometry
+    if(count!==1425)return
+    for(let i=start;i<start+count;i++){
+      const y=position.getY(index.getX(i))
+      assert.ok(y>.767 && y<.791,'Only US liftgate lettering should be drawn')
+    }
+    badgeFaces+=count/3
+  })
+  assert.equal(badgeFaces,475)
   const buffers=batches.map(m=>m.geometry.index.array)
   const transform=new Matrix4(), point=new Vector3()
   const draw=(amount,mode='all',selected=null,highlight=false,context=false,xray=false)=>{
@@ -47,7 +61,7 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
     }
     scene.traverseVisible(m=>{if(m.isMesh && !m.isBatchedMesh)triangles+=m.geometry.index.count/3})
     const hidden=data.sections.filter(s=>s.key.startsWith('shell_') && amount<=.23)
-    assert.equal(triangles,(data.indices-hidden.reduce((n,s)=>n+s.count,0))/3)
+    assert.equal(triangles,(data.indices-2667-hidden.reduce((n,s)=>n+s.count,0))/3)
   }
   // Imported headlights use separate projector emitters and curved lenses.
   const panels=[]

@@ -11,11 +11,13 @@ import { createRoot } from 'react-dom/client'
 import {MessageSquare, ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Layers, Play, Pause, Settings2,
   Check, RotateCcw, Plus, Minus, Maximize, Minimize, X, Volume2, VolumeX,
   Captions, Tags, SkipBack, SkipForward, Languages, ListVideo, Rotate3D,
-  Combine, Download, Share2, ScanLine, ScanSearch, Gauge, Ellipsis, Info} from 'lucide-react'
+  Combine, Download, Share2, ScanLine, ScanSearch, Search, Gauge, Ellipsis, Info} from 'lucide-react'
 import {Specs} from './specs/Specs.jsx'
 import {defaultTransparency} from './animation/transparency.js'
 import {engineLink, parseRoute, routePath} from './routes.js'
-import {cars,vehiclesForMake} from './catalog.js'
+import {cars} from './catalog.js'
+import {filterCars} from './showroom.js'
+import {homeText} from './homeText.js'
 import {useSoundtrack,languages,langCode} from './languages.js'
 import {read} from './storage.js'
 import {Brand,Icon,Sheet,Welcome,Settings,About,LanguageSheet} from './controls.jsx'
@@ -73,13 +75,34 @@ function Share({car,lang,directEngine=false,showLabel=false}){
 function VehiclePicker({car,choose,close}){
   const t=useText(viewerText)
   const [make,setMake]=useState('')
-  const results=vehiclesForMake(make)
+  const searchText=useText(homeText)
+  const [query,setQuery]=useState('')
+  const input=useRef(null)
+  const results=filterCars(cars,query,make)
+  function clearQuery(){
+    setQuery('')
+    input.current?.focus()
+  }
   return <Sheet title={t('Select vehicle')} close={close}>
+    <div className="pickerSearch">
+      <Search size={18} aria-hidden="true"/>
+      <input ref={input} type="search" aria-label={searchText('Search vehicles')}
+        placeholder={searchText('Search vehicles')} value={query} autoComplete="off"
+        autoCapitalize="none" spellCheck={false} enterKeyHint="search"
+        onChange={e=>setQuery(e.target.value)}
+        onKeyDown={e=>{
+          if(e.nativeEvent.isComposing)return
+          if(e.key==='Escape'&&query){e.preventDefault();e.stopPropagation();clearQuery()}
+          if(e.key==='Enter')e.currentTarget.blur()
+        }}/>
+      {query&&<button type="button" aria-label={searchText('Clear search')} onClick={clearQuery}><X size={17}/></button>}
+    </div>
     <div className="vehicleFilter">
       <MakeFilter value={make} onChange={setMake}/>
       <span role="status">{t(results.length===1?'{n} vehicle':'{n} vehicles',{n:results.length})}</span>
     </div>
-    <div className="vehicleList" key={make}>
+    <div className="vehicleList" key={make+'|'+query}>
+      {!results.length&&<p className="pickerEmpty">{searchText('No vehicles found')}</p>}
       {results.map(c=><button key={c.id} className="option vehicle" aria-current={car===c?'true':undefined}
         onClick={()=>{choose(c);close()}}>
         <img alt="" loading="lazy" decoding="async" {...vehiclePreview(c.id)}/><span><span className="makeName"><MakeLogo make={c.make}/><span>{c.name}</span></span><small>{c.spec}</small></span>{car===c&&<Check/>}

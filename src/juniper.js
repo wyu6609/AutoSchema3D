@@ -325,6 +325,18 @@ export async function loadCar({scene,camera,profile,shadow,environment,glassFade
     let next=0
     for(const s of data.sections) {
       const raw=unpack(s)
+      // The imported liftgate combines two badges. The US car keeps only
+      // MODEL Y below the 791 mm gap. Filter complete faces before batching.
+      if(s.imported && s.key==='deck' && s.finish==='chrome'){
+        const {index,position}=raw
+        let end=0
+        for(let i=0;i<index.length;i+=3){
+          if(position[index[i]*3+1]>.791)continue
+          index.copyWithin(end,i,i+3)
+          end+=3
+        }
+        raw.index=index.subarray(0,end)
+      }
       if(!s.imported)fitJuniperSection(s,raw)
       const finish=surface(s)
       let fitted
