@@ -127,7 +127,7 @@ dialog::backdrop{background:#0b12243d;backdrop-filter:blur(5px)}
 .setting,h3{font-size:16px;font-weight:600;margin:20px 0 12px}
 .quality button{padding:0 8px;flex:1}
 .sheet p{margin:14px 0;color:var(--muted)}
-.about{margin-top:20px;border-top:1px solid var(--line)}
+section.about{margin-top:20px;border-top:1px solid var(--line)}
 .about h3{margin:18px 0 6px}
 .about a{display:flex;align-items:center;gap:12px;padding:10px;margin-inline:-10px;border-radius:12px;text-decoration:none;color:var(--ink);font-weight:600}
 .about small{display:block;margin-top:2px;color:var(--muted);font-size:13px;font-weight:500;overflow-wrap:anywhere}

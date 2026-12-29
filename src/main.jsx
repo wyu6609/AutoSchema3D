@@ -11,14 +11,14 @@ import { createRoot } from 'react-dom/client'
 import {ChevronDown, ChevronLeft, ChevronRight, Layers, Play, Pause, Settings2,
   Check, RotateCcw, Plus, Minus, Maximize, Minimize, X, Volume2, VolumeX,
   Captions, Tags, SkipBack, SkipForward, Languages, ListVideo, Rotate3D,
-  Combine, Download, Share2, ScanLine, ScanSearch, Gauge, Ellipsis} from 'lucide-react'
+  Combine, Download, Share2, ScanLine, ScanSearch, Gauge, Ellipsis, Info} from 'lucide-react'
 import {Specs} from './specs/Specs.jsx'
 import {defaultTransparency} from './animation/transparency.js'
 import {engineLink, parseRoute, routePath} from './routes.js'
 import {cars,vehiclesForMake} from './catalog.js'
 import {useSoundtrack,languages,langCode} from './languages.js'
 import {read} from './storage.js'
-import {Brand,Icon,Sheet,Settings,LanguageSheet} from './controls.jsx'
+import {Brand,Icon,Sheet,Settings,About,LanguageSheet} from './controls.jsx'
 import {MakeFilter,MakeLogo} from './MakeFilter.jsx'
 import {registerCache,primeCache} from './registerCache.js'
 import {useStudio} from './useStudio.js'
@@ -355,6 +355,7 @@ function ViewerMenu({car,v,open,close}){
         <Icon icon={Minus} label={t('Zoom out')} onClick={()=>v.zoom(1/1.2)}/>
         <Icon icon={Plus} label={t('Zoom in')} onClick={()=>v.zoom(1.2)}/>
       </div>
+      <button aria-haspopup="dialog" onClick={()=>open('about')}><Info size={19}/>{common('About AutoSchema3D')}</button>
     </div>
   </Sheet>
 }
@@ -561,7 +562,8 @@ function App(){
     {mobile&&sheet==='more'&&<ViewerMenu {...{car,v,open,close}}/>}
     {sheet==='cars'&&<VehiclePicker car={car} choose={c=>navigate({car:c})} close={close}/>}
     {sheet==='language'&&<LanguageSheet lang={lang} select={code=>navigate({lang:code})} close={close}/>}
-    {sheet==='settings'&&<Settings close={close}/>}
+    {sheet==='settings'&&<Settings close={close} showAbout={!mobile}/>}
+    {sheet==='about'&&<About close={close}/>}
   </main>
   </LanguageContext.Provider>
 }

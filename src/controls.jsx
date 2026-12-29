@@ -34,7 +34,7 @@ export function Sheet({title,close,children}){
 }
 
 
-export function Settings({close}) {
+export function Settings({close,showAbout=true}) {
   const t=useText(commonText)
   const current=graphicsSettings().preset
   const [quality,choose]=useState(current)
@@ -43,19 +43,33 @@ export function Settings({close}) {
     <div className="quality">{presets.map(q=><button key={q} aria-pressed={q===quality} onClick={()=>choose(q)}>{t(q)}</button>)}</div>
     <p>{t(({Auto:'Match resolution to this device.',Low:'Lower resolution for older phones.',Medium:'Smooth edges with moderate GPU use.',High:'Maximum detail with adaptive resolution up to 3×.'})[quality])}</p>
     {current!==quality && <button className="primary apply" onClick={()=>{saveGraphics({preset:quality,adaptive:true}); location.reload()}}>{t('Apply and reload')}</button>}
-    <section className="about" aria-labelledby="about-title">
+    {showAbout&&<section className="about" aria-labelledby="about-title">
       <h3 id="about-title">{t('About AutoSchema3D')}</h3>
-      <a href="https://github.com/wyu6609" target="_blank" rel="noopener noreferrer">
-        <UserRound size={19} aria-hidden="true"/>
-        <span>{t('Created by William Yu')}<small>@wyu6609</small></span>
-        <ArrowUpRight size={17} aria-label={t('Opens in a new tab')}/>
-      </a>
-      <a href="https://github.com/wyu6609/AutoSchema3D" target="_blank" rel="noopener noreferrer">
-        <Github size={19} aria-hidden="true"/>
-        <span>{t('GitHub repository')}<small>wyu6609/AutoSchema3D</small></span>
-        <ArrowUpRight size={17} aria-label={t('Opens in a new tab')}/>
-      </a>
-    </section>
+      <AboutLinks/>
+    </section>}
+  </Sheet>
+}
+
+function AboutLinks(){
+  const t=useText(commonText)
+  return <>
+    <a href="https://github.com/wyu6609" target="_blank" rel="noopener noreferrer">
+      <UserRound size={19} aria-hidden="true"/>
+      <span>{t('Created by William Yu')}<small>@wyu6609</small></span>
+      <ArrowUpRight size={17} aria-label={t('Opens in a new tab')}/>
+    </a>
+    <a href="https://github.com/wyu6609/AutoSchema3D" target="_blank" rel="noopener noreferrer">
+      <Github size={19} aria-hidden="true"/>
+      <span>{t('GitHub repository')}<small>wyu6609/AutoSchema3D</small></span>
+      <ArrowUpRight size={17} aria-label={t('Opens in a new tab')}/>
+    </a>
+  </>
+}
+
+export function About({close}){
+  const t=useText(commonText)
+  return <Sheet title={t('About AutoSchema3D')} close={close}>
+    <div className="about"><AboutLinks/></div>
   </Sheet>
 }
 
