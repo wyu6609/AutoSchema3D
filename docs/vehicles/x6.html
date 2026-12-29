@@ -16,7 +16,7 @@ section{background:white;border:1px solid #dee2e8;padding:clamp(18px,3.5vw,42px)
 <header><nav><strong><b>Auto</b>Schema3D</strong><span>Vehicle engineering &nbsp; / &nbsp; G06 LCI</span></nav></header>
 <main>
 <section><small>United States · 2024 · Pearl white</small><h1>BMW X6 M60i xDrive</h1>
-<p>The digital model uses metres and the U.S. M60i specification. Its axle centres define the scale. Photographs guide the surface contours, trim and cockpit. Internal parts illustrate how the systems connect. Factory tooling geometry and measured suspension pickup coordinates remain unavailable.</p>
+<p>The digital model uses the BMW metric body drawing and U.S. M60i equipment. Its axle centres define the scale. Photographs guide the surface contours, trim and cockpit. Internal parts illustrate how the systems connect. Factory tooling geometry and measured suspension pickup coordinates remain unavailable.</p>
 <svg viewBox="0 0 840 348" role="img" aria-labelledby="profile"><title id="profile">Side elevation showing the wheelbase, overall length and height. The front is on the left.</title>
 <defs>
 <linearGradient id="pearl" x2="0" y2="1"><stop stop-color="white"/><stop offset=".57" stop-color="#e6ebf2"/><stop offset=".64" stop-color="white"/><stop offset="1" stop-color="#c6ced9"/></linearGradient>
@@ -29,17 +29,19 @@ section{background:white;border:1px solid #dee2e8;padding:clamp(18px,3.5vw,42px)
 <path fill="#cd132c" d="M653 142L715 136L718 153L680 153Z"/><path fill="#283c55" d="M88 149L145 145L157 153L94 166Z"/>
 <use href="#wheel" x="196" y="209"/><use href="#wheel" x="584" y="209"/>
 <g fill="none" stroke="#778395"><path d="M80 227V324M726 218V324M80 317H726M196 264V293M584 264V293M196 285H584M746 37H766M756 37V258M746 258H766"/><path d="M195 216V258M584 216V258M468 37H739" stroke-dasharray="3 6"/></g>
-<g text-anchor="middle"><text x="402" y="278">117.1 in wheelbase</text><text x="402" y="309">195.0 in</text><text x="770" y="150" transform="rotate(90 770 150)">66.9 in</text></g>
+<g text-anchor="middle"><text x="402" y="278">2,975 mm wheelbase</text><text x="402" y="309">4,960 mm</text><text x="770" y="150" transform="rotate(90 770 150)">1,700 mm</text></g>
 <text class="dim" x="30" y="30">01 / PROFILE STUDY</text>
 </svg>
 <table><thead><tr><th>Reference</th><th>Source value</th><th>Model target</th></tr></thead><tbody>
-<tr><td>Length × body width × height</td><td>195.0 × 78.9 × 66.9 in</td><td>4.953 × 2.004 × 1.699 m</td></tr>
-<tr><td>Axle spacing</td><td>117.1 in</td><td>2.97434 m</td></tr>
-<tr><td>Front / rear track</td><td>66.1 / 66.5 in</td><td>1.67894 / 1.6891 m</td></tr>
-<tr><td>Static ground clearance</td><td>8.5 in</td><td>0.216 m reference</td></tr>
+<tr><td>Length × body width × height</td><td>195.0 × 78.9 × 66.9 in</td><td>4.960 × 2.004 × 1.700 m</td></tr>
+<tr><td>Axle spacing</td><td>117.1 in</td><td>2.975 m</td></tr>
+<tr><td>Front / rear track</td><td>66.1 / 66.5 in</td><td>1.679 / 1.688 m</td></tr>
+<tr><td>Static ground clearance</td><td>8.5 in</td><td>0.216 m underbody</td></tr>
+<tr><td>Front / rear overhang</td><td>894 / 1,091 mm</td><td>0.894 / 1.091 m</td></tr>
+<tr><td>Mirror span</td><td>2,212 mm</td><td>2.212 m</td></tr>
 <tr><td>740M bicolour wheel</td><td>9 × 20 in</td><td>0.2286 × 0.508 m</td></tr>
 <tr><td>All-season tyres</td><td>275/45 R20 at both axles</td><td>0.37775 m unloaded radius</td></tr></tbody></table>
-<p>Sources <a href="#us">1</a> and <a href="#wheels">2</a>. The shared G06 <a href="#drawing">drawing</a> shows a different 4,935 mm variant. Use its 2,212 mm mirror span and glass outline as estimates. Fit the U.S. envelope with about 0.89 m ahead of the front axle and 1.09 m behind the rear axle. Paint, panel gaps and decorative parts can extend slightly beyond the reference surfaces.</p>
+<p>The <a href="#us">U.S. table</a> lists 195.0 in (4,953 mm). The model follows the complete 4,960 mm dimension chain in the <a href="#drawing">facelift drawing</a> and the M60i axle tracks in the <a href="#metric">metric data sheet</a>. The unladen clearance is measured under a modeled shield. See <a href="https://github.com/wyu6609/AutoSchema3D/blob/main/docs/references/06-x6.md">reference views, estimated contours and measurement checks</a>.</p>
 </section>
 <section>
 <small>02 / Power flow</small><div class="row"><h2>V8 and 48 V assist</h2><div><button type="button" id="power" aria-pressed="true">Drive</button> <button type="button" id="recover" aria-pressed="false">Recover</button></div></div>
@@ -64,7 +66,7 @@ section{background:white;border:1px solid #dee2e8;padding:clamp(18px,3.5vw,42px)
 <section><small>03 / Geometry and trim</small><h2>Build from six views</h2>
 <div class="grid">
 <article><h3>Front</h3><p>Join tall black twin kidneys with paired vertical ribs. Set two outward-facing arrow signatures in each slim lamp. Recess the central air intake between diagonal supports and vertical outer vents.</p></article>
-<article><h3>Rear</h3><p>Wrap thin L-shaped red lamps across the haunches. Set a narrow lip on the liftback. Separate the reflectors and the gloss black diffuser above four round exhaust outlets.</p></article>
+<article><h3>Rear</h3><p>Wrap thin L-shaped red lamps across the haunches. Set a narrow lip on the liftback. Set the three-flute painted diffuser between two divided black bezels. Fit two round exhaust pipes inside each bezel.</p></article>
 <article><h3>Side</h3><p>Keep the hood long and the shoulder high. Drop the roof in one continuous sweep to the hatch. Place side breathers aft of the front wheels. Match the rising sill to the rear arch.</p></article>
 <article><h3>Roof</h3><p>Use dark recessed panoramic glass with painted rails at each edge. Taper the rear screen and add a small roof antenna. Leave the rear glass free of a wiper.</p></article>
 <article><h3>Driver</h3><p>Model a left-hand cockpit with a curved display, 12.3-inch cluster and 14.9-inch centre panel. Add the air vents, light bar, short gear selector, iDrive dial and head-up display projector. Screen graphics illustrate the instruments.</p></article>
@@ -80,7 +82,8 @@ section{background:white;border:1px solid #dee2e8;padding:clamp(18px,3.5vw,42px)
 <ol>
 <li id="us"><a href="https://newsroom.bmwgroup.com/americas/the-2024-bmw-x5-and-x6">BMW USA, 2024 X5 and X6</a>. Use the X6 M60i xDrive column for dimensions, powertrain, brakes and suspension.</li>
 <li id="wheels"><a href="https://manuals.plus/m/dd0db64bece1aec1585d16d3eabb6ce4ab06ff3f7fb0c4fdaef4b67d5d5996ab.pdf#page=8">2024 X6 U.S. pricing guide</a>. Wheel selection 1TD and style 740M.</li>
-<li id="drawing"><a href="https://www.bmw.am/content/dam/bmw/marketB4R1/bmw_am/technicaldata/BMW_X6_G06_08072024_01/images/bmw_x6_xdrive40i/bmw-xseries-x6-technical-data-sketch.jpg">BMW Armenia, G06 four-view drawing</a>. Shared xDrive40i cabin, plan and mirror proportions.</li>
+<li id="drawing"><a href="https://www.bmw.at/content/dam/bmw/marketAT/bmw_at/topics/pricelists-brochures/pricelists/BMW_X6.pdf#page=25">BMW X6, printed page 49</a>. Four views including the G06 M60i.</li>
+<li id="metric"><a href="https://www.press.bmwgroup.com/global/article/attachment/T0408159EN/649227#page=3">BMW X6 technical data</a>. M60i wheel tracks, clearance and angles on pages 3–4.</li>
 <li><a href="https://www.press.bmwgroup.com/slovak/article/detail/T0438728SK/bmw-x6-m60i-xdrive-na-slovensku-fotogal%C3%A9ria">BMW Group, X6 M60i photo series</a>. Exterior and cabin. Cross-check the <a href="https://www.bmwblog.com/2023/03/03/2024-bmw-x6-m60i-unveiled/">side profile</a> and <a href="https://www.bmwblog.com/2023/08/15/2024-bmw-x6-m60i-isle-of-man-green/">rear three-quarter view</a>.</li>
 <li><a href="https://www.automobilesreview.com/pictures/bmw/2024-x6-m60i/wallpaper-60.html">X6 M60i dashboard</a> and <a href="https://theawesomer.com/2024-bmw-x6-m60i-review/751776/">front seat photographs</a>. Cabin layout and bolster pattern. Individual options vary.</li>
 <li>RealOEM G06 LCI 43EX exploded parts references for the <a href="https://www.realoem.com/bmw/enUS/showparts?diagId=31_1775&amp;id=43EX-USA---G06N-BMW-X6+M60iX">front support</a>, <a href="https://www.realoem.com/bmw/enUS/showparts?diagId=31_1777&amp;id=43EX-USA---G06N-BMW-X6+M60iX">wishbones</a>, <a href="https://www.realoem.com/bmw/enUS/showparts?diagId=33_3273&amp;id=43EX-USA---G06N-BMW-X6+M60iX">rear axle</a> and <a href="https://www.realoem.com/bmw/enUS/showparts?diagId=33_3257&amp;id=43EX-USA---G06N-BMW-X6+M60iX">differential</a>.</li>

@@ -1,20 +1,18 @@
 import {engineTrim} from './f90EngineTrim.js'
-import {optics,reverseLens} from './f90Optics.js'
 import {material,seq,mix} from './bodyKit.js'
 import {interior} from './x6Interior.js'
+import {registerTrim} from './panelTools.js'
+import {x6} from './x6Sections.js'
+import {x6Front} from './x6Front.js'
+import {x6Rear} from './x6Rear.js'
 
-// The G06's high belt, tapered roof and long liftgate share the US axle datums.
-// Station and trim estimates come from the views listed in docs/vehicles/x6.html.
 export const design={
-  roofProfile:{frontDrop:.039,peak:.286,rearDrop:.089,glassDrop:.411},
-  haunch:{front:.62,rear:.73,power:2.8,flute:[.199,.364]},
-  bonnet:{dome:.045,wing:.032},
-  details,interior,auxiliaries,wingMirrors:true,mirrorHalfSpan:1.106,noRearWiper:true,
-  smoke:true,lightPillars:true,hoodCreases:true,fuelSide:-1,
-  sill:.265,gap:.072,lip:.056,flare:.035,crease:.035,
-  firstDoor:-.941,division:.224,roofStart:-.292,roofFinish:.956,deck:2.19,
-  sideEnd:1.642,rake:.376,noseHeight:.578,hoodHeight:.609,cowlHeight:.65,
-  waistHeight:.671,quarterHeight:.697,tailHeight:.704,
+  sections:x6,register:registerTrim,headerMatch:true,archPower:2.026,lip:.055,
+  bonnet:{dome:.029,wing:.023},details,interior,auxiliaries,
+  wingMirrors:true,mirrorHalfSpan:1.106,mirrorStation:-.641,mirrorRise:.012,
+  smoke:true,lightPillars:true,noRearWiper:true,fuelSide:-1,
+  handles:{height:.145,inset:.009,offset:.193},glassInset:.194,
+  sideEnd:1.655,quarterSweep:.213,pillarRake:.112,quarterPillar:[1.328,.027,-.112],
   leather:0x995535,insert:0xbc7148,accent:0xe0a97b
 }
 
@@ -46,16 +44,23 @@ function auxiliaries(c){
   brace.bar(steel,[x-.124,seat-.032,z],[upright,seat-.032,z],.027,.213)
   brace.bar(steel,[x-.133,seat-.029,z],[upright,.679,z],.035,.037)
   brace.bar(steel,[x-.163,seat-.035,z],[-axis+.057,seat-.016,-running.rail],.033,.058)
+  // The drawing fixes the unladen height but does not identify the
+  // limiting part. The model assigns it to the panel below the carrier.
+  const plate=item('Front axle underbody shield','frame',[-.193,-.466,0])
+  const bottom=running.groundClearance
+  plate.box(dark,[-axis,bottom+.008,0],[.473,.016,.915],.007)
+  for(const sign of sides){
+    plate.bar(steel,[-axis+.216*sign,bottom+.016,0],[-axis+.312*sign,bottom+.061,0],.013,.836)
+    for(const z of [-.344,-.153,.153,.344]){
+      plate.disk(steel,[-axis+.179*sign,bottom+.005,z],[0,1,0],.011,.009,6)
+    }
+  }
 }
-const close=path=>[...path,path[0]]
-const mirror=(surface,s)=>(u,v,d)=>surface(s*u,v,d)
 const name=s=>s>0?'Driver':'Passenger'
 
 function details(c){
-  const projector=optics(c)
-  const {begin,hoodAt,tail,strip,skin,black,satin,paint,red,oval}=c
+  const {begin,hoodAt,strip,skin,black,satin,paint,red,oval}=c
   const blue=material('Roundel blue',0x147bc9,.29,.23)
-  const clear=material('LED lens cover',0xc1ddf1,.18,.11,0,.129)
   const midnight=material('M dark blue',0x162e6a,.28,.19)
   const flag=at=>{
     for(const [i,m] of [blue,midnight,red].entries()){
@@ -76,178 +81,38 @@ function details(c){
   }
   begin('Bonnet roundel',[-.536,.953,0])
   roundel((u,v,d=0)=>{
-    const p=hoodAt(.057+.63*v,u/.831)
+    const p=hoodAt(.044+.74*v,u/.855)
     p[1]+=.004+d
     return p
   },.044)
-  begin('Liftgate emblems',[.91,1.023,0])
-  roundel((u,v,d=0)=>tail(-u,.83+v*1.05,.008+d),.043)
-  flag((u,v)=>tail(-.516-u,.692+v,.012))
-  // Compact raised X6 lettering below the driver's tail lamp.
-  for(const path of [[[0,0],[.039,.033]],[[.031,0],[.008,.033]],[[.081,.031],[.056,.031],
-    [.045,.008],[.05,.002],[.073,.002],[.079,.015],[.048,.015]]]){
-    strip(black,path.map(([u,v])=>tail(.597-u,.676+v,.012)),.0035)
-  }
-  front(c,flag)
-  rear(c)
-  for(const s of sides){
-    lighting(c,s,clear,projector)
-    side(c,s,flag)
-    rearQuarter(c,s)
-  }
+  x6Front(c,flag)
+  x6Rear(c,flag,roundel)
+  for(const s of sides)side(c,s,flag)
   roof(c)
 }
 
-function front(c,flag){
-  // Keep grilles, mesh and trim inside the bumper envelope.
-  const nose=(u,v,d=0)=>c.nose(u,v,d*.563)
-  const {begin,patch,line,mesh,black,gun,trim,rubber,lens,satin,detail}=c
-  const opening=[[.009,.874],[.034,.94],[.094,.977],[.34,.979],[.419,.965],
-    [.488,.923],[.54,.842],[.539,.737],[.488,.592],[.414,.549],[.114,.539],
-    [.048,.568],[.008,.656]]
-  begin('Twin kidney grille and forward camera',[-1.312,.275,0])
-  for(const s of sides){
-    const at=mirror(nose,s)
-    patch(rubber,at,opening,.017,.021)
-    line(black,at,close(opening),.029,.017)
-    line(gun,at,close(opening),.04,.006)
-    // The M60i grille has pairs of slim, upright bars, with a slight forward bow.
-    for(let i=0;i<7;i++){
-      const start=.064+i*.063
-      for(const d of [0,.022]){
-        const x=start+d,lo=.566+(i===6?.031:i===0?.042:0),hi=.953-(i===6?.05:i===0?.023:0)
-        const atRib=(x,v)=>at(x,v,.027+.013*Math.sin((v-lo)/(hi-lo)*Math.PI))
-        line(black,atRib,[[x,lo],[x+.005,.745],[x+.015,hi]],0,.0087)
-        line(gun,atRib,[[x-.005,lo],[x,.745],[x+.01,hi]],0,.003)
-      }
-    }
-  }
-  patch(black,nose,[[-.033,.805],[.033,.805],[.033,.708],[-.033,.708]],.047)
-  c.oval(lens,(x,y)=>nose(x,y,.052),0,.756,.018,.02,.009)
-  flag((u,v)=>nose(.401+u,.82+v*1.46,.057))
-  begin('Central cooling intake and radar',[-1.215,-.212,0])
-  const inlet=[[-.676,.088],[-.679,.269],[-.605,.519],[-.363,.556],[.363,.556],
-    [.605,.519],[.679,.269],[.676,.088],[.62,.021],[-.62,.021]]
-  patch(rubber,nose,inlet,.016,.02)
-  mesh(trim,nose,[[-.578,.099],[-.547,.44],[.547,.44],[.578,.099]],detail>1?.055:.09,.022)
-  line(black,nose,close(inlet),.032,.014)
-  patch(black,nose,[[-.473,.255],[.473,.255],[.416,.115],[-.416,.115]],.031,.016)
-  line(gun,nose,[[-.473,.255],[.473,.255]],.034,.007)
-  patch(trim,nose,[[-.121,.242],[.121,.242],[.121,.092],[-.121,.092]],.037)
-  patch(lens,nose,[[-.109,.218],[.109,.218],[.109,.108],[-.109,.108]],.041)
-  for(const s of sides){
-    const at=mirror(nose,s)
-    begin(name(s)+' vertical air curtain',[-.84,-.213,s*.651])
-    const strake=[[.41,.071],[.561,.495],[.589,.5],[.615,.459],[.486,.074]]
-    patch(black,at,strake,.041,.025)
-    line(gun,at,[[.431,.084],[.566,.472]],.049,.008)
-    const vent=[[.795,.609],[.846,.676],[.912,.637],[.94,.146],[.868,.068],[.629,.042],[.794,.192]]
-    patch(black,at,vent,.02,.025)
-    for(let j=0;j<5;j++){
-      const v=.216+j*.069
-      line(trim,at,[[.812,v],[.888,v+.026]],.03,.009)
-    }
-    line(gun,at,[[.627,.041],[.862,.087],[.92,.151]],.035,.008)
-    line(satin,at,[[.81,.586],[.826,.262]],.031,.004)
-  }
-}
-
-function lighting(c,s,clear,projector){
-  const {begin,patch,line,nose,tail,flank,belt,fx,rx,black,lens,gun,trim,daylight,amber,red,led}=c
-  const f=mirror((u,v,d=0)=>nose(u,v,d*.863),s)
-  const t=mirror((u,v,d=0)=>tail(u,v,d*.91),s),wing=(x,y,d)=>flank(s,x,y,d)
-  begin(name(s)+' twin arrow LED headlamp',[-.974,.41,.862*s])
-  const lamp=[[.484,.912],[.662,.95],[.895,.98],[.998,.956],[1,.829],[.908,.756],
-    [.761,.747],[.575,.796],[.528,.835]]
-  patch(black,f,lamp,.014,.017)
-  line(gun,f,close(lamp),.024,.005)
-  for(const [x,y] of [[.599,.87],[.744,.861]]){
-    projector(f,x-.005,y,.028,.025)
-    line(gun,f,[[x-.025,y+.04],[x+.022,y+.04]],.026,.007)
-    line(daylight,f,[[x+.006,y+.059],[x+.054,y-.019],[x+.039,y-.06],
-      [x-.029,y-.058]],.046,.009)
-    line(daylight,f,[[x+.015,y+.06],[x+.064,y-.018]],.045,.004)
-  }
-  line(amber,f,[[.903,.794],[.968,.858]],.022,.005)
-  patch(clear,f,lamp,.051,0)
-  const y=belt(fx)
-  patch(black,wing,[[fx,y-.028],[fx+.114,y-.002],[fx+.07,y-.069],[fx,y-.12]],.012)
-  line(amber,wing,[[fx+.015,y-.051],[fx+.081,y-.033]],.02,.005)
-  begin(name(s)+' L-shaped rear lamp',[1.092,.43,s*.844])
-  const shape=[[.214,.879],[.613,.897],[.804,.952],[.94,.937],[1,.893],[1,.792],
-    [.882,.744],[.563,.743],[.296,.767],[.238,.811]]
-  patch(black,t,shape,.016,.018)
-  patch(red,t,[[.231,.863],[.617,.875],[.81,.937],[.939,.924],[.997,.887],
-    [.989,.81],[.871,.772],[.593,.761],[.303,.781]],.024)
-  line(led,t,[[.249,.846],[.658,.852],[.752,.888],[.793,.901],[.902,.882],[.995,.846]],.032,.009)
-  line(led,t,[[.277,.811],[.554,.793],[.71,.8],[.802,.898]],.033,.011)
-  line(trim,t,[[.594,.89],[.594,.751]],.047,.004)
-  reverseLens(c,t,[.309,.83],[.521,.827],.034,.005)
-  const h=t(1,.85)[1]
-  patch(red,wing,[[rx,h+.044],[rx-.192,h+.042],[rx-.301,h-.004],
-    [rx-.204,h-.049],[rx,h-.055]],.014)
-  line(led,wing,[[rx,h],[rx-.201,h+.013],[rx-.259,h-.005],[rx-.182,h-.024]],.024,.009)
-}
-
-function rear(c){
-  const {begin,tail,patch,line,strip,skin,deckAt,led,red,black,gun,paint,rubber,satin}=c
-  begin('Liftgate lip and centre stop lamp',[1.028,.701,0])
-  const edge=(v,d,h)=>{
-    const p=deckAt(d,v)
-    p[1]+=h*(1-v**4)
-    return p
-  }
-  skin(black,[[.51,0],[.41,.009],[.078,.033],[.052,.031],[.051,.006]]
-    .map(([d,h])=>seq(34,t=>edge(1.795*t-.8975,d,h))))
-  strip(led,seq(10,t=>edge(.508*t-.254,.04,.018)),.006)
-  begin('Rear valance and exhaust surrounds',[1.201,-.127,0])
-  patch(black,tail,[[-.969,.117],[-.88,.346],[-.691,.385],[-.468,.304],
-    [.468,.304],[.691,.385],[.88,.346],[.969,.117],[.882,.007],[-.882,.007]],.019,.024)
-  patch(gun,tail,[[-.571,.015],[-.466,.231],[.466,.231],[.571,.015]],.031)
-  for(const u of [-.364,-.19,.19,.364])line(black,tail,[[u,.028],[u,.202]],.05,.012)
-  const recess=[[-.456,.424],[-.583,.579],[.583,.579],[.456,.424],[.362,.369],[-.362,.369]]
-  patch(paint,tail,recess,.017,.022)
-  line(gun,tail,close(recess),.021,.003)
-  for(const s of sides){
-    const at=mirror(tail,s)
-    patch(rubber,at,[[.564,.042],[.605,.209],[.642,.242],[.797,.236],
-      [.844,.176],[.845,.074],[.82,.029],[.617,.026]],.036)
-    line(satin,at,[[.588,.076],[.634,.228],[.783,.224],[.822,.175]],.043,.006)
-    line(red,at,[[.543,.542],[.802,.537],[.884,.564]],.019,.013)
-    patch(black,at,[[.895,.243],[.939,.451],[.966,.667],[.988,.682],[.968,.434],[.921,.219]],.011)
-  }
-}
-
 function side(c,s,flag){
-  const {begin,patch,line,flank,skin,black,gun,satin,sill}=c
-  const wing=(x,y,d)=>flank(s,x,y,d)
+  const {begin,patch,line,flank,skin,black,gun,satin,sill,trim,paint}=c
+  const wing=(x,y,d=0)=>flank(s,x,y,d)
   begin(name(s)+' front fender breather',[-.357,.155,s*1.305])
-  patch(black,wing,[[-1.171,.764],[-1.028,.687],[-.979,.608],[-1.037,.65]],.016,.019)
-  line(gun,wing,[[-1.144,.737],[-1.041,.681],[-.983,.615]],.023,.005)
-  flag((u,v)=>wing(-1.055+s*u,.686+v,.028))
+  const pocket=[[-1.161,.781],[-1.077,.784],[-1.044,.766],[-.936,.623],
+    [-.864,.561],[-.917,.561],[-1.017,.64],[-1.107,.739]]
+  patch(trim,wing,pocket,.011,.019)
+  line(black,wing,pocket.concat([pocket[0]]),.014,.007)
+  for(let i=0;i<3;i++){
+    const x=-1.062+.02*i,y=.714-.027*i
+    line(gun,wing,[[x-.02,y],[x+.025,y+.013]],.018,.0045)
+  }
+  line(satin,wing,[[-1.143,.774],[-1.067,.77],[-1.018,.716],[-.948,.625]],.019,.003)
+  flag((u,v)=>wing(-1.055+s*u,.831+v,.014))
   begin(name(s)+' gloss rocker trim',[0,-.331,s*1.21])
-  const path=(x,h,d)=>wing(x,sill+h+.053*Math.max(0,x)**4,d)
-  skin(black,[[.001,.052],[.026,.038],[.051,.012],[.061,.002]]
-    .map(([h,d])=>seq(32,t=>path(t*2.028-1.014,h,d))))
-  line(satin,wing,[[-.88,sill+.035],[.465,sill+.036],[.863,sill+.069]],.035,.0025)
-}
-
-function rearQuarter(c,s){
-  const {begin,strip,skin,black,paint,sideGlass,belt,top,design,cabinEnd}=c
-  const end=design.sideEnd
-  begin(name(s)+' tapered quarter window frame',[.36,.521,s*.845])
-  const at=(u,v,d)=>sideGlass(s,u,mix(belt(u),top(u),v),d)
-  // The small return in the rear window frame sweeps into the shoulder.
-  const rail=seq(18,t=>[end-.282+.27*t,.133+.215*t*t+.197*t**9])
-  skin(paint,[0,.38,.72,1].map(v=>rail.map(([x,h])=>at(x,h*v,.018))))
-  skin(paint,seq(12,t=>[0,.32,.74,1].map(v=>at(mix(end-.012,cabinEnd,t),v,.0175))))
-  strip(black,rail.map(([x,h])=>at(x,h,.027)),.012)
-  const high=seq(16,t=>at(mix(end-.25,end-.012,t),.836-.292*t*t,.028))
-  strip(black,high,.012)
-  skin(paint,[.024,.078,1].map(v=>seq(16,t=>{
-    const x=mix(end-.25,end-.012,t)
-    return at(x,mix(.836-.292*t*t,1,v),.019)
-  })))
+  const path=(x,h,d)=>wing(x,sill+h+.055*Math.max(0,x)**4,d)
+  skin(black,[[.001,.052],[.026,.038],[.071,.013],[.084,.002]]
+    .map(([h,d])=>seq(42,t=>path(t*2.061-1.034,h,d))))
+  skin(paint,[[.073,.012],[.087,.012],[.108,.007],[.132,.002]]
+    .map(([h,d])=>seq(42,t=>path(t*2.061-1.034,h,d))))
+  line(satin,wing,[[-.988,sill+.059],[-.716,sill+.059],[.44,sill+.061],[.873,sill+.092],
+    [1.004,sill+.111]],.026,.0025)
 }
 
 function roof(c){
@@ -266,9 +131,11 @@ function roof(c){
     strip(rubber,seq(24,t=>at(t,s*.893)),.005)
     strip(paint,seq(26,t=>at(t,s*.951,.006)),.012)
   }
-  skin(black,[[.802,.007,.006],[.87,.019,.034],[.955,.04,.025],[.97,.028,.018],[.973,.012,.008]]
-    .map(([u,h,w])=>seq(16,t=>{
+  // The base follows the roll of the rear header under the shark fin.
+  skin(black,[[.796,.002,.004],[.826,.012,.021],[.887,.026,.034],
+    [.941,.041,.033],[.963,.036,.026],[.977,.012,.016],[.979,.001,.001]]
+    .map(([u,h,w])=>seq(24,t=>{
       const z=Math.cos(2*Math.PI*t),height=Math.sin(2*Math.PI*t)
-      return at(u,w*z,h*(.5+.5*height)-.003)
+      return at(u,w*z,h*(.5+.5*height)-.005)
     })))
 }

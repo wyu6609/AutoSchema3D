@@ -14,7 +14,7 @@ Work on one vehicle at a time. Keep its box open until the factory measurements,
 - [x] #03 | BMW | M3 Competition | 2024 | G80 RWD | Status: [Verified with traced contours](docs/references/03-m3.md)
 - [x] #04 | BMW | M5 | 2025 | G90 M Hybrid | Status: [Verified with traced contours](docs/references/04-g90.md)
 - [x] #05 | BMW | M5 Competition | 2023 | F90 M xDrive | Status: [Verified with traced contours](docs/references/05-f90.md)
-- [ ] #06 | BMW | X6 | 2024 | M60i xDrive G06 | Status: Pending
+- [x] #06 | BMW | X6 | 2024 | M60i xDrive G06 | Status: [Verified with traced contours](docs/references/06-x6.md)
 
 ## Ford
 
