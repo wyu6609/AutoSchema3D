@@ -1,3 +1,4 @@
+import {gtHood} from './mustangBody.js'
 import {formBody} from './envelope.js'
 import {builder,material,seq,mix,clamp,curve} from '../cars/bodyKit.js'
 import {bodySurfaces} from './surfacing.js'
@@ -121,7 +122,8 @@ export function exterior({part,id,vehicle:v,config,profile}){
     const a=tail?deck:front,b=tail?rear:base
     begin(tail?(liftgate?'Liftgate lower panel':'Trunk lid'):'Hood and pressed reinforcement', [tail?.77:-.65,1.12,0])
     if(!tail)details.scoop?.(lid,front,base)
-    skin(paint,seq(24,t=>seq(32,u=>lid(mix(a,b,t),2*u-1))))
+    if(!tail&&id==='mustang')gtHood({skin,lid,front,base,paint,seal,short})
+    else skin(paint,seq(24,t=>seq(32,u=>lid(mix(a,b,t),2*u-1))))
     for(const s of [-1,1]){
       const seam=t=>lid(mix(a,b,t),s*mix(.74,.95,tail?1-t:t))
       bead(seal,seq(30,seam),.0024)

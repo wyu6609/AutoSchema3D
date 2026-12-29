@@ -1,3 +1,4 @@
+import {gtLamp,gtMesh} from './mustangBody.js'
 import {material,seq,mix,clamp} from '../cars/bodyKit.js'
 import {frontDesign} from './lampSignatures.js'
 import emblems from './emblems.json' with {type:'json'}
@@ -48,7 +49,8 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
         skin(shadow,seq(22,t=>seq(24,u=>face(2*u-1,t,.018))))
         const diamond=['hex','low','diamond','gt','shield'].includes(st.face)
         const cols=short?18:34,rows=st.face==='inset'?4:9
-        for(let i=0;i<rows;i++){
+        if(id==='mustang')gtMesh({skin,metal,face,short})
+        else for(let i=0;i<rows;i++){
           const t=(i+.5)/rows
           if(!diamond||short)bead(metal,seq(16,k=>face(k*2-1,t,.022)),.006)
           else for(let k=0;k<cols;k++){
@@ -118,7 +120,10 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
         if(id!=='broncosport')bead(indicator,seq(8,f=>wing(.11+.56*f,mix(bottom,top,.52+.42*f))),.005)
         continue
       }
-      if(!head&&id==='santafe'){
+      if(id==='mustang'){
+        gtLamp({skin,at,q,head,black,light,red,indicator,short,x,belt,low,zSide})
+        continue
+      }else if(!head&&id==='santafe'){
         patch(black,q*.47,q*.976,.249,.443,.021)
         for(const u of [.521,.717,.91])patch(red,q*(u-.022),q*(u+.022),.27,.417,.029)
         line(red,q*.52,q*.91,.343,.031,.01)
