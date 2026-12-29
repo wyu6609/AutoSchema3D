@@ -41,12 +41,12 @@ export function lexusRear({id,begin,skin,bead,panel,paint,seal,black,trim,red,me
   // tapers into the pressed lid above the bumper's rounded shoulder.
   const face=(u,t,d=0)=>{
     const a=Math.abs(u)
-    const pocket=curve(.49,.295,a+.21*(t-.48))*curve(.415,.507,t)*curve(.78,.701,t)
+    const pocket=curve(.415,.3,a+.254*(t-.48))*curve(.452,.497,t)*curve(.797,.745,t)
     const lip=curve(.145,.318,t)*curve(.46,.36,t)
     const depth=(1-u*u)*(.023*lip-.029*(2*t-1)**2)-.052*pocket
     return [x+depth+d,low+height*t,u*zSide(x,t)]
   }
-  const skirt=u=>.275-.205*curve(.77,.966,Math.abs(u))
+  const skirt=u=>.322-.264*curve(.706,.98,Math.abs(u))
   const steps=short?32:56
   skin(paint,seq(short?24:42,i=>seq(steps*2,k=>{
     const u=2*k-1
@@ -65,8 +65,8 @@ export function lexusRear({id,begin,skin,bead,panel,paint,seal,black,trim,red,me
     return face(u,t(u),d)
   }),r)
   strip(seal,-.201,.201,()=>.483,()=>.696,.005)
-  strip(trim,-.192,.192,()=>.493,()=>.686,.009)
-  const shut=u=>.423+.034*curve(.626,.696,Math.abs(u))
+  strip(trim,-.192,.192,()=>.493,()=>.686,.017)
+  const shut=u=>.449+.047*curve(.613,.696,Math.abs(u))
   line(seal,-.696,.696,shut,.003,.004)
   const arch=exhaustArch(id,low)
   for(const q of [-1,1]){
@@ -95,7 +95,8 @@ export function lexusRear({id,begin,skin,bead,panel,paint,seal,black,trim,red,me
     bead(metal,rim.map(([z,y])=>apron(z,y,.002)),.005)
     line(metal,0,q,skirt,.002,.006)
     line(paint,0,q*.94,u=>skirt(u)+.022,.002,.004)
-    const reflector=i=>[q*mix(.942,.842,i),.145+.185*i]
+    // The red inserts follow the descending edges of the gloss valance.
+    const reflector=i=>[q*mix(.916,.794,i),.118+.17*i]
     for(const [mat,r,start,end] of [[seal,.018,0,1],[red,.009,.08,.91]]){
       bead(mat,seq(12,i=>face(...reflector(mix(start,end,i)),mat===red?.021:.006)),r)
     }
@@ -130,24 +131,32 @@ export function lexusRear({id,begin,skin,bead,panel,paint,seal,black,trim,red,me
   const guide=material('L-shaped rear light guide',0xe20c1b,.26,.18,0x8a0006)
   for(const q of [-1,1]){
     begin((q===1?'Left':'Right')+' tail lamp',[1.45,.52,.675*q])
-    const fall=u=>curve(.32,1.21,Math.abs(u))
-    const baseline=u=>.811-.127*fall(u)
-    const lower=u=>baseline(u)-.028-.027*fall(u)
-    const upper=u=>.863-.012*u*u
+    // Keep a level, fine centre blade. At the quarter it drops outwards
+    // then turns back up around the clear reverse and indicator section.
+    const fall=u=>curve(.292,1.11,Math.abs(u))
+    const baseline=u=>.817-.119*fall(u)
+    const lower=u=>baseline(u)-.024-.02*fall(u)
+    const upper=u=>.851-.009*u*u
+    const thickness=u=>.006+.01*fall(u)
     strip(black,0,q,lower,upper,.009,steps)
-    strip(red,0,q,u=>baseline(u)-.016-.014*fall(u),u=>baseline(u)+.016,.014,steps)
-    strip(guide,0,.928*q,u=>baseline(u)-.009-.009*fall(u),u=>baseline(u)+.009,.018,steps)
-    skin(guide,seq(8,i=>seq(6,k=>face(q*(.847+(.068-.024*i)*k-.013*i),mix(baseline(.88)-.01,.839,i),.019))))
-    strip(metal,q*.755,q*.817,()=>.786,()=>.822,.014,8)
+    strip(red,0,q*.946,u=>baseline(u)-thickness(u)*1.52,u=>baseline(u)+.012,.014,steps)
+    strip(guide,0,q*.938,u=>baseline(u)-thickness(u),u=>baseline(u)+.006,.018,steps)
+    skin(guide,seq(10,i=>seq(6,k=>{
+      const u=.94-.027*i-(.058-.021*i)*k
+      return face(q*u,mix(baseline(u)-thickness(u),upper(u)-.012,i),.019)
+    })))
+    const reverse=(mat,a,b,d)=>strip(mat,q*a,q*b,u=>baseline(u)+.027,u=>upper(u)-.021,d,8)
+    reverse(metal,.751,.865,.015)
+    for(let i=0;i<5;i++)reverse(trim,.757+i*.021,.763+i*.021,.016)
     bead(seal,seq(8,i=>face(q*(.729+.009*i),mix(lower(.729),upper(.738),i),.021)),.003)
-    // Fold the lens over the rear shoulder, sharing the face boundary.
+    // Taper the smoked return forward, placing the side marker near
+    // the top of the housing. Its lower corner follows the crease.
     const wing=(i,t,d)=>{
-      const X=x-.355*i
-      const b=mix(t,.947,i)
+      const X=x-.409*i
+      const b=mix(t,.827,i)
       return [X+d*(1-i)**6,mix(low,belt(X),b),q*(zSide(X,b)+d*curve(0,.12,i))]
     }
-    for(const [mat,a,b,d] of [[black,lower(1),upper(1),.009],[red,baseline(1)-.03,baseline(1)+.016,.014]]){
-      skin(mat,seq(7,k=>seq(20,i=>wing(i,mix(a,b,k),d))))
-    }
+    skin(black,seq(7,k=>seq(22,i=>wing(i,mix(lower(1),upper(1),k),.009))))
+    skin(red,seq(4,k=>seq(16,i=>wing(mix(.09,.896,i),mix(.783,.818,k),.016))))
   }
 }

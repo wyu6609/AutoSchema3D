@@ -22,6 +22,7 @@ for(const id of ['is500','is350'])test(id+' exhaust rims mirror the openings and
   if(id==='is500') {
     const [upper,lower]=targets.map(t=>t.center)
     assert.ok(upper[1]>lower[1] && upper[2]<lower[2] && upper[0]>lower[0])
+    assert.ok(lower[2]-upper[2]>upper[1]-lower[1],'outlet pair has a shallow diagonal')
     assert.ok(Math.hypot(upper[1]-lower[1],upper[2]-lower[2])>2*targets[0].radius)
   }
   for(const [side,s] of [['Left',1],['Right',-1]]) {

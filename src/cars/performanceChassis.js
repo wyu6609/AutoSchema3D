@@ -134,7 +134,7 @@ function brakes({item,running:r,low},{front,x,z,radius:y,brake:R,pistons,sign:d}
   const n=low?30 : 52
   for(const k of vented?[-1,1]:[0]) {
     const w=vented ? .004 : .006
-    disc.lathe(silver,point(0,0,k*.011),Z,[[R*.463,-w],[R,-w],[R,w],[R*.463,w],[R*.463,-w]],n)
+    disc.lathe(r.discFinish??silver,point(0,0,k*.011),Z,[[R*.463,-w],[R,-w],[R,w],[R*.463,w],[R*.463,-w]],n)
   }
   if(vented)circle(low?18 : 34,a=>{
     disc.box(iron,point(.73*R*Math.cos(a),.73*R*Math.sin(a),0),[.51*R,.004,.015],0,rot(Z,a+.142))

@@ -1,10 +1,10 @@
-import {curve,mix,seq} from '../cars/bodyKit.js'
+import {clamp,curve,mix,seq} from '../cars/bodyKit.js'
 
 // Distances are visual estimates from side elevations, in metres. Preserve
 // the engineering stations, wheel openings and outer dimensional envelope.
 // Each entry specifies rocker height, rear quarter glass kick and C-pillar rake.
 const profiles={
-  is500:[.066,.25,.13], is350:[.073,.25,.13],
+  is500:[.064,.25,.13], is350:[.064,.25,.13],
   hrv:[.092,.265,.175], passport:[.067,.095,.118], corollacross:[.113,.21,.135],
   grandhighlander:[.092,.106,.081], cx30:[.153,.298,.193], kicks:[.128,.24,.157],
   murano:[.056,.319,.196], pathfinder:[.094,.073,.102], crosstrek:[.122,.223,.15],
@@ -79,7 +79,7 @@ export function exteriorDetails(id,{skin,rod,bead,paint,seal,trim,black,liner}){
       const rise=sillHeight*(.74+.26*taper)+crest
       return side(s,x,low+rise*h,d)
     })
-    skin(twins||id==='impreza'||id==='is350'?paint:seal,[line(.041,.023),line(.45,.025),line(.93,.017),line(1,.008)])
+    skin(twins||id==='impreza'||id==='is350'||id==='is500'?paint:seal,[line(.041,.023),line(.45,.025),line(.93,.017),line(1,.008)])
     if(['cx9','murano','passport','grandhighlander'].includes(id))bead(trim,line(.728,.024),.012)
     if(twins||id==='impreza'||id==='wrx')bead(black,line(0,.025),.012)
   }
@@ -118,11 +118,15 @@ export function exteriorDetails(id,{skin,rod,bead,paint,seal,trim,black,liner}){
     if(id==='is500'||id==='is350'){
       // The lower door crease sweeps up into the rear wheel arch.
       // Let the shoulder continue past the rear handle over the haunch.
-      const flare=curve(axis-.85,axis-.07,x)*curve(axis+.84,axis+.17,x)
-      const fold=.16+.48*curve(.22,1.13,u)
+      const flare=curve(axis-.81,axis-.08,x)*curve(axis+.74,axis+.18,x)
+      const sweep=clamp((x-base-.065)/(axis-.218-base))
+      const fold=.078+.132*sweep+.58*sweep**4
       const roll=(center,width)=>curve(width,0,Math.abs(center-t))
-      return strength*(.018*roll(fold,.137)-.028*roll(fold+.117,.235))
-        +flare*(.019*roll(.83,.162)-.013*roll(.64,.188))
+      const depth=curve(base,base+.25,x)*curve(axis-.126,axis-.435,x)
+      const shoulder=curve(-axis-.68,-axis-.32,x)*curve(axis+.95,axis+.7,x)
+      return depth*(.015*roll(fold,.135)-.027*roll(fold+.134,.245))
+        +shoulder*.009*roll(.948,.057)
+        +flare*(.02*roll(.865,.13)-.014*roll(.59,.19))
     }
     if(id==='kona'||id==='k4'||id==='versa'||id==='soul'){
       const fold=id==='k4'?.68-.36*u:.156+.74*u

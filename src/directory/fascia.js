@@ -20,6 +20,7 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
   const lamp=st.lamp
   for(const s of [-1,1]){
     const head=s===-1,x=head?front:rear,Y=belt(x)
+    const isFrontIS=head&&(id==='is350'||id==='is500')
     const at=(u,t,offset=0)=>[x+s*(offset-.018*(1-t)**2-.007*(1-u*u)),mix(low,Y,t),u*zSide(x,t)]
     const patch=(mat,a,b,min,max,offset=0,n=10)=>skin(mat,seq(n,i=>seq(18,j=>at(mix(a,b,j),mix(min,max,i),offset))))
     begin(head?'Front bumper cover':'Rear bumper and diffuser',[1.07*s,.12,0])
@@ -31,17 +32,36 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
     // Blend back from the outermost bumper datum at the middle rubbing strip.
     skin(paint,seq(26,t=>seq(40,k=>{
       const u=k*2-1,p=at(u,t,0)
-      p[0]=x-s*.028*(1-u*u)*(2*t-1)**2
+      if(isFrontIS){
+        // Roll the upper corners into the lamps and press the cheeks in
+        // above the separate side ducts. Stay behind the grille carrier.
+        const cheek=Math.exp(-(((Math.abs(u)-.783)/.155)**2))
+        const crown=id==='is350'?Math.max(0,1-Math.abs(t-.875)/.12):0
+        const brow=.009+.016*crown
+        p[0]+=.032*cheek*Math.sin(Math.PI*t)**2-brow*(1-u*u)
+      }else p[0]=x-s*.028*(1-u*u)*(2*t-1)**2
       return p
     })))
     skin(paint,seq(10,t=>seq(32,k=>{
       const u=k*2-1
-      return [x-s*.029*(1-u*u)*(1-t),Y+(.044*(1-u*u)+.016*Math.sin(Math.PI*u)**2)*t,u*zSide(x,1)]
+      const rise=isFrontIS?-.002:.029
+      return [x-s*rise*(1-u*u)*(1-t),Y+(.044*(1-u*u)+.016*Math.sin(Math.PI*u)**2)*t,u*zSide(x,1)]
     })))
     const line=(mat,a,b,t,h,r)=>bead(mat,seq(20,k=>at(mix(a,b,k),t,h)),r)
-    line(black,-.97,.97,.991,.008,.003)
-    patch(suv?seal:black,-.998,.998,-.036,.117,.019)
-    if(id!=='telluride')line(suv?trim:metal,-.815,.815,.028,.028,.011)
+    if(isFrontIS){
+      // Painted chin on the 2026 refresh. The splitter and its return
+      // move with the bumper when the intake is pulled out.
+      const lip=(t,d)=>seq(46,i=>{
+        const u=i*2-1
+        return at(u,t+.058*Math.abs(u)**2,d*(1-u**6))
+      })
+      skin(black,[lip(-.046,-.094),lip(-.041,.022),lip(.007,.031),lip(.023,.012)])
+      skin(id==='is350'?paint:black,[lip(.006,.029),lip(.053,.028),lip(.075,.002)])
+    }else{
+      line(black,-.97,.97,.991,.008,.003)
+      patch(suv?seal:black,-.998,.998,-.036,.117,.019)
+      if(id!=='telluride')line(suv?trim:metal,-.815,.815,.028,.028,.011)
+    }
     const badge=head?material('Bright grille lettering',0xdce1e6,.51,.21):null
     const design=head&&frontDesign({id,st,black,shadow,trim,metal,light,crystal,indicator,skin,bead,rod,at,short,badge})
     if(head){
@@ -78,10 +98,10 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
         }
       }
       const y=id==='telluride'?.73:design?.badgeY??(st.face==='low'?.812:st.face==='inset'?.792:st.face==='tiger'?.918:.667)
-      const [x0,y0]=at(0,y,.035)
+      const [x0,y0]=at(0,y,id==='is350'?.032:.035)
       // Tiny raised outlines from the same local marks as the manufacturer picker.
-      const size=(suv?.18:.159)/2400
-      const pos=(u,h,d)=>[x0-d,y0+h*size,u*size]
+      const size=(isFrontIS?id==='is350'?.117:.147:suv?.18:.159)/2400
+      const pos=(u,h,d)=>[x0-d,y0+h*size*(id==='is350'?.83:1),u*size]
       // The triangulator omits repeated closing vertices. Use the same
       // open rings in the panel's caps or the cutouts lose registration.
       const ring=points=>points[0][0]===points.at(-1)[0]&&points[0][1]===points.at(-1)[1]
@@ -109,9 +129,9 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
       if(design){
         design.lamp(q)
         const [span,bottom,top]=design.side
-        const wing=(u,t)=>{
+        const wing=(u,t,d=.004)=>{
           const X=x+u*span,y=mix(low,belt(X),t)
-          return [X,y,q*(zSide(X,t)+.004)]
+          return [X,y,q*(zSide(X,t)+d)]
         }
         // Return the lens over the same corner as the bumper and wing.
         // The rolled edge closes the gap between the face and the side.
@@ -123,7 +143,10 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
             ...seq(14,f=>wing(f,mix(t,Math.min(.98,top+.046),f)))
           ]
         }))
-        bead(indicator,seq(8,f=>wing(.11+.56*f,mix(bottom,top,.52+.42*f))),.005)
+        if(isFrontIS){
+          skin(light,seq(14,f=>[.84,.932].map(k=>wing(.024+.88*f,mix(bottom,top+.015,k+(1-k)*f),.009))))
+          skin(indicator,seq(10,f=>[.26,.514].map(k=>wing(.078+.59*f,mix(bottom,top,k+(1-k)*f),.01))))
+        }else bead(indicator,seq(8,f=>wing(.11+.56*f,mix(bottom,top,.52+.42*f))),.005)
         continue
       }
       if(!head&&id==='santafe'){
