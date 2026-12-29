@@ -1,3 +1,4 @@
+import {palisadeWheel} from './palisade.js'
 import {civicWheel} from './civicWheel.js'
 import {mechanicalViewer} from '../cars/mechanicalViewer.js'
 import {performanceChassis} from '../cars/performanceChassis.js'
@@ -104,6 +105,12 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     tower:Math.min(height*.51,tire+.39),seat:tire+.302,
   }
   const design={}
+  if(id==='palisade'){
+    // Hyundai 2024 Palisade US specifications. SE rim width in inches,
+    // 340 mm vented front and 305 mm solid rear disc diameters.
+    design.wheel=palisadeWheel
+    Object.assign(running,{rimWidth:7.5,rotor:.17,rotorRear:.1525,ventedRear:false,finish:0xc6cbd2})
+  }
   // Kia US 2024 Telluride LX. Convert disc diameters in inches to radii in metres.
   if(id==='telluride')Object.assign(running,{rimWidth:7.5,rotor:13.4*.0127,rotorRear:12*.0127,ventedRear:false})
   if(id==='civic'){

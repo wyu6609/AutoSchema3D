@@ -1,4 +1,5 @@
 import {tellurideGrille,tellurideLamp,tellurideRear} from './tellurideFascia.js'
+import {palisadeGrille,palisadeLamp,palisadeRear} from './palisade.js'
 import {civicGrille,civicLamp} from './civicFascia.js'
 import {gtLamp,gtMesh} from './mustangBody.js'
 import {material,seq,mix,clamp} from '../cars/bodyKit.js'
@@ -37,12 +38,13 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
     const line=(mat,a,b,t,h,r)=>bead(mat,seq(20,k=>at(mix(a,b,k),t,h)),r)
     line(black,-.97,.97,.991,.008,.003)
     patch(suv?seal:black,-.998,.998,-.036,.117,.019)
-    if(id!=='telluride')line(suv?trim:metal,-.815,.815,.028,.028,.011)
+    if(id!=='telluride'&&id!=='palisade')line(suv?trim:metal,-.815,.815,.028,.028,.011)
     const badge=head?material('Bright grille lettering',0xdce1e6,.51,.21):null
     const design=head&&frontDesign({id,st,black,shadow,trim,metal,light,crystal,indicator,skin,bead,rod,at,short,badge})
     if(head){
       begin('Upper grille and lower cooling intake',[-1.49,.22,0])
-      if(id==='telluride')tellurideGrille({at,skin,trim,metal,shadow,short})
+      if(id==='palisade')palisadeGrille({skin,at,metal,shadow,trim})
+      else if(id==='telluride')tellurideGrille({at,skin,trim,metal,shadow,short})
       else if(id==='civic')civicGrille({skin,at,metal,shadow,black,short})
       else if(design)design.grille()
       else{
@@ -75,7 +77,7 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
           for(let t=.155;t<bottom-.082;t+=.068)line(metal,-.611,.611,t,.03,.006)
         }
       }
-      const y=id==='telluride'?.73:design?.badgeY??(st.face==='low'?.812:st.face==='inset'?.792:st.face==='tiger'?.918:.667)
+      const y=id==='palisade'?.819:id==='telluride'?.73:design?.badgeY??(st.face==='low'?.812:st.face==='inset'?.792:st.face==='tiger'?.918:.667)
       const [x0,y0]=at(0,y,.035)
       if(id==='mustang'){
         // Running horse on the GT nose, in side elevation.
@@ -94,6 +96,8 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
           ?points.slice(0,-1):points
         for(const [outer,...holes] of emblems[v.make])panel(badge,ring(outer),pos,short?0:.003,holes.map(ring))
       }
+    }else if(id==='palisade'){
+      palisadeRear({skin,at,metal,trim,seal,red,panel,mark:emblems.Hyundai[0]})
     }else{
       patch(seal,-.38,.38,.249,.562,.014)
       patch(trim,-.203,.203,.287,.512,.023)
@@ -109,6 +113,10 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
     }
     for(const q of [-1,1]){
       begin((q===1?'Left':'Right')+(head?' headlamp':' tail lamp'),[1.45*s,.52,.675*q])
+      if(id==='palisade'){
+        palisadeLamp({skin,at,q,head,x,belt,low,zSide,black,crystal,light,indicator,red,trim})
+        continue
+      }
       if(id==='telluride'){
         tellurideLamp({at,skin,q,head,black,crystal,red,x,belt,low,zSide})
         continue

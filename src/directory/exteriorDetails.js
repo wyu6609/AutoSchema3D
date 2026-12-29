@@ -17,6 +17,8 @@ const profiles={
 }
 
 export function exteriorDetails(id,{skin,rod,bead,paint,seal,trim,black,liner}){
+  // SE has a nearly level lower edge on the third-row side glass.
+  if(id==='palisade')return {kick:.062,rake:.204}
   if(!Object.hasOwn(profiles,id))return {}
   const [sillHeight,kick,rake]=profiles[id]
   const twins=id==='brz'||id==='gr86'
