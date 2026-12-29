@@ -12,6 +12,17 @@ test('manufacturer filter covers the full picker and preserves vehicle identity'
   const all=vehiclesForMake('')
   assert.deepEqual(all,Object.values(cars))
   assert.deepEqual(manufacturers,['Audi','BMW','Ford','Honda','Kia','Mazda','Tesla','Toyota'])
+  const rav4=Object.fromEntries(cars.rav4.systems)
+  assert.equal(rav4.frontBrake,'Brake')
+  assert.equal(rav4.frontLeft,undefined)
+  assert.equal(rav4.rear,'Rear drive')
+  assert.deepEqual(cars.juniper.systems.filter(([k])=>['front','rear'].includes(k)),[['front','Front drive'],['rear','Rear drive']])
+  for(const car of all){
+    const labels=car.systems.map(([,label])=>label)
+    assert.equal(new Set(labels).size,labels.length)
+    for(const label of labels)if(!['rav4','juniper'].includes(car.id))
+      assert.doesNotMatch(label,/^(front|rear|left|right|driver|passenger) /i)
+  }
   const grouped=manufacturers.flatMap(make=>{
     const logo=new URL('../public/makes/'+make.toLowerCase()+'.svg',import.meta.url)
     assert.match(readFileSync(logo,'utf8'),/<svg\b[^>]*viewBox=/,make)

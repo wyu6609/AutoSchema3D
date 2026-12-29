@@ -32,6 +32,8 @@ test('Ford X-ray reveals moving parts and restores finishes, framing and selecti
   let caseMesh
   block.traverse(m=>{if(m.isMesh)caseMesh=m})
   const original=caseMesh.material
+  const pistonFinishes=new Map()
+  piston.traverse(m=>{if(m.isMesh)pistonFinishes.set(m,m.material)})
   const orbit={yaw:44,pitch:20,zoom:1}
   const state={mode:'engine',amount:0,xray:true,engineTime:0}
   const draw=()=>{
@@ -109,6 +111,8 @@ test('Ford X-ray reveals moving parts and restores finishes, framing and selecti
   const installed=time=>car.renderFilm(time,film,0,null,null,true)
   const count=passes.length
   installed(15)
+  assert.ok(pistonFinishes.size)
+  for(const [m,finish] of pistonFinishes)assert.equal(m.material,finish)
   assert.equal(passes.length,count+1)
   assert.ok(roof.visible && piston.visible && caseMesh.material.transparent)
   roof.traverse(n=>{if(n.isMesh)assert.ok(n.material.transparent)})

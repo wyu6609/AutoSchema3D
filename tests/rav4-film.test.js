@@ -175,6 +175,14 @@ test('installed steering animates on the vehicle camera and survives toggles and
   assert.ok(!renderer.camera.view?.enabled)
   const wheel=renderer.scene.getObjectByName('Handwheel')
   const rack=renderer.scene.getObjectByName('Sliding rack')
+  const stock=new Map()
+  for(const name of ['Handwheel','Brake pedal','Sun gear','Sliding rack']){
+    renderer.scene.getObjectByName(name)?.traverse(m=>{if(m.isMesh)stock.set(m,m.material)})
+  }
+  assert.ok(stock.size>1)
+  draw(0)
+  for(const [m,finish] of stock)assert.equal(m.material,finish)
+  draw(104)
   const rotation=wheel.quaternion.clone(), start=rack.position.clone()
   draw(104.4)
   assert.ok(wheel.quaternion.angleTo(rotation)>.01)

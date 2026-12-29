@@ -63,23 +63,11 @@ export function* buildTour(studio) {
   contact.position.set(0, 0, 0)
   scene.add(contact)
   let power, chassis, glass, labels, pending, ready, complete = false, disposed = false
-  // Keep the live pivots, vertex shading and moving labels in one coordinate
-  // system. Only the selected moving links get the red locator finish.
-  const accent = new T.MeshStandardMaterial({ color: 0xe40920, metalness: .32, roughness: .35, side: T.DoubleSide })
-  const links = []
-  let accented = false
-  function setAccent(enabled) {
-    if (enabled === accented) return
-    accented = enabled
-    for (const [mesh, finish] of links) mesh.material = enabled ? accent : finish
-  }
   function dispose() {
     if (disposed) return
     disposed = true
     pending?.abort()
     ready = null
-    setAccent(false)
-    accent.dispose()
     glass?.dispose()
     cache.release(scene)
     if (!studio.rigCache) cache.dispose()
@@ -91,10 +79,6 @@ export function* buildTour(studio) {
   function* attachMotion(prepared) {
     ;({ power, chassis } = yield* cache.acquire(scene, prepared))
     scene.add(power.root, chassis.root)
-    const moving = /^(Handwheel|Rim and controls|Intermediate shaft|Pinion|Sliding rack|Tie rod|Universal joint|Accelerator tread|Brake pedal|Piston \d+|Crankshaft|Planet \d+|Sun gear|Input shaft|Seated splines|MG[12] rotor|Rear rotor|Battery fan|Coil|Caliper)$/
-    for (const rig of [power, chassis]) rig.root.traverse(node => {
-      if (node.isMesh && moving.test(node.parent.name)) links.push([node,node.material])
-    })
     labels = createLabels(scene)
     shell.root.visible = true
     glass = createGlassCar(renderer, shell, power, chassis, profile, studio.glassFade)
@@ -139,7 +123,6 @@ export function* buildTour(studio) {
     if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio)) {
       renderer.setDrawingBufferSize(w, h, ratio)
     }
-    setAccent(!car)
     camera.aspect = w / h
     const a = (yaw + orbit.yaw) * rad
     const e = T.MathUtils.clamp(pitch + orbit.pitch, -84, 84) * rad

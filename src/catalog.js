@@ -12,9 +12,9 @@ export const cars = {
     systems: [
       ['all','Full vehicle'], ['engine','Engine'], ['hybrid','Hybrid system'],
       ['transaxle','Transaxle'], ['battery','Battery'], ['suspension','Suspension'],
-      ['frontBrake','Front brake'], ['frame','Chassis'], ['frontWheel','Wheel'],
+      ['frontBrake','Brake'], ['frame','Chassis'], ['frontWheel','Wheel'],
       ['inverter','Inverter'], ['rear','Rear drive'], ['exhaust','Exhaust'],
-      ['cooling','Cooling'], ['frontLeft','Driver door'], ...lights,
+      ['cooling','Cooling'], ...lights,
     ],
   },
   f150: {
@@ -63,7 +63,7 @@ export function home(mode, film = false) {
   const [yaw,pitch] = ({
     all: [49, 12], cockpit:[176,12], seats:[42,16], frontBrake:[58,17], frontWheel:[58,17], lampLeft:[42,14],
     headlights:[24,11], taillights:[156,11],
-    frontLeft:[68,15], frame:[47,31], battery:[38,24], pack:[38,24],
+    frame:[47,31], battery:[38,24], pack:[38,24],
     charging:[133,30], rear:[135,22], cut:[45,26], cabin:[55,25],
   })[mode] || [44,20]
   return {yaw, pitch, zoom:1}

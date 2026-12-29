@@ -92,6 +92,8 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   assert.equal(color(),initial)
   const rear=batches.find(m=>m.userData.keys.includes('rear_rotor'))
   const rotor=rear.userData.keys.indexOf('rear_rotor')
+  const rotorFinish=()=>{const c=new Color();rear.getColorAt(rotor,c);return c.getHex()}
+  const originalRotor=rotorFinish()
   const film=(time,follow,transparency)=>car.draw({time,film:true,follow,transparency},{yaw:0,pitch:0,zoom:1})
   // Multi-material batches share a single index buffer. Verify the
   // renderer draws each instance exactly once with the correct finish.
@@ -188,6 +190,7 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   }
   assert.ok(hood.getVisibleAt(hood.userData.keys.indexOf('hood')) && hood.material.transparent)
   assert.ok(rear.getVisibleAt(rotor))
+  assert.equal(rotorFinish(),originalRotor)
   const start=rear.getMatrixAt(rotor,new Matrix4())
   const writes=batches.map(mesh=>t.mock.method(mesh,'setMatrixAt'))
   const writeCount=()=>writes.reduce((total,write)=>total+write.mock.callCount(),0)

@@ -26,6 +26,7 @@ export function createControls(canvas, state, paint, select, cancelSpin) {
   }
   canvas.onpointerdown=e=>{
     if(!state.ready || e.button!==0)return
+    canvas.dataset.orbit=''
     canvas.setPointerCapture(e.pointerId)
     touches.set(e.pointerId,e)
     if(touches.size===1)drag=false
@@ -57,7 +58,10 @@ export function createControls(canvas, state, paint, select, cancelSpin) {
     e.preventDefault()
     zoom(Math.exp(-.0012*e.deltaY))
   }
+  // A keyboard focus ring must not follow the user into a pointer drag.
+  canvas.onblur=()=>{delete canvas.dataset.orbit}
   canvas.onkeydown=e=>{
+    delete canvas.dataset.orbit
     const directions={ArrowLeft:[28,0],ArrowRight:[-28,0],ArrowUp:[0,30],ArrowDown:[0,-30]}
     if(directions[e.key])rotate(...directions[e.key])
     else if(e.key==='Home')reset()

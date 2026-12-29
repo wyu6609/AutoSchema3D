@@ -10,7 +10,8 @@
   <link rel="preload" href="./fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
   <title>AutoSchema3D</title>
   <style>
-    /* Shared by the bootstrap screen and React so the bar stays in place. */
+    /* One continuous startup screen, including the time before the app loads. */
+    @font-face{font-family:DM;src:url('./fonts/dm-sans.woff2') format('woff2');font-display:swap;font-weight:100 1000}
     .loader{position:fixed;inset:0;display:grid;place-items:center;background:#fff}
     .loadPanel{position:relative;width:min(280px,76vw)}
     .loadInfo{position:absolute;top:16px;width:100%;display:flex;justify-content:space-between;gap:8px;font:500 13px/1.35 system-ui,sans-serif;color:#565a63}
@@ -19,17 +20,45 @@
     .loadMeter::-webkit-progress-bar{background:#e6e7ea}
     .loadMeter::-webkit-progress-value{background:#e40920;border-radius:6px}
     .loadMeter::-moz-progress-bar{background:#e40920;border-radius:6px}
+    #intro{z-index:20;color:#191a1d;font-family:DM,system-ui,sans-serif}
+    #intro .loadPanel{width:min(324px,80vw)}
+    #intro .loadInfo{position:static;margin-top:12px;font-family:inherit;color:#676b74}
+    .introBrand{display:flex;gap:.25em;justify-content:center;align-items:center;margin-bottom:32px;
+      font-size:clamp(24px,8vw,36px);line-height:1;font-weight:720;letter-spacing:-.045em}
+    .introBrand svg{width:1.28em;height:1.28em;flex:none;color:#e40920}
+    #intro .loadMeter{height:5px}
+    @media(prefers-reduced-motion:no-preference){
+      .introBrand svg :is(rect,path:first-child){stroke-dasharray:1;animation:trace .65s ease-out both}
+      .introBrand span{animation:arrive .45s .1s cubic-bezier(.2,.7,.25,1) both}
+      .introBrand circle{animation:lights 2.4s .65s ease-out infinite}
+      #intro .loadMeter::-webkit-progress-value{transition:width .18s ease-out}
+      #intro.ready{opacity:0;pointer-events:none;transition:opacity .18s}
+    }
+    @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+    @keyframes arrive{from{opacity:0;transform:translateY(.24em)}to{opacity:1;transform:none}}
+    @keyframes lights{0%,24%,100%{transform:scale(1)}12%{transform:scale(1.45)}}
+    .introBrand circle{transform-box:fill-box;transform-origin:center}
   </style>
 </head>
 <body>
-  <div id="root">
-    <div class="loader">
-      <div class="loadPanel">
-        <progress class="loadMeter" aria-label="Loading AutoSchema3D" value="1" max="100"></progress>
-        <div class="loadInfo"><span role="status">Starting viewer</span><b>1%</b></div>
+  <div id="intro" class="loader">
+    <div class="loadPanel">
+      <div class="introBrand">
+        <!-- Lucide CarFront, matching the header. Normalized paths let the outline draw once. -->
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path pathLength="1" d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"/>
+          <rect pathLength="1" width="18" height="8" x="3" y="10" rx="2"/>
+          <path d="M5 18v2M19 18v2"/>
+          <circle cx="7" cy="14" r="1" stroke="none" fill="currentColor"/>
+          <circle cx="17" cy="14" r="1" stroke="none" fill="currentColor"/>
+        </svg>
+        <span>AutoSchema3D</span>
       </div>
+      <progress class="loadMeter" aria-label="Loading AutoSchema3D" aria-describedby="introStatus" value="1" max="100"></progress>
+      <div class="loadInfo"><span id="introStatus" role="status">Starting viewer</span><b>1%</b></div>
     </div>
   </div>
+  <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

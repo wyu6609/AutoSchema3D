@@ -11,7 +11,6 @@ const electric=['hybrid','gearbox','drive','battery']
 const isFlow=mode=>['ev','regen','series','direct','combined','pack'].includes(mode)
 const shell=new Set(['body','cab'])
 const landmarks=new Set(['body','wheels','frame'])
-const movingPart=/piston|crankshaft|camshaft|rotor|stator|impeller|turbine|drive shaft|drive axle|half-shaft|propeller shaft|coil spring|control arm|clutch|pinion|exhaust tip/i
 function visibleIn(part,mode) {
   if(mode==='all')return true
   if(mode==='headlights')return /head(?:light|lamp)$/i.test(part.name)
@@ -50,7 +49,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   function part(name,system,offset) {
     const group=new T.Group()
     group.name=name
-    const entry={key:parts.length,group,name,system,accent:movingPart.test(name),offset:new T.Vector3(...offset),meshes:[]}
+    const entry={key:parts.length,group,name,system,offset:new T.Vector3(...offset),meshes:[]}
     parts.push(entry)
     scene.add(group)
     return group
@@ -148,8 +147,6 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       const pickable=!inCar && match && (highlight || !override || override===focus)
       if(surrounding)override=surroundingGlass(p)
       if(inCar && (override===cast || override===ghost))override=structure
-      // Highlight moving internals without hiding the charge or hybrid flow cues.
-      if(inCar && !override && p.accent && !(mode==='ev' && power.has(system)) && !p.name.endsWith('stator windings'))override=focus
       const fade=mix!==null && (shell.has(system)||landmarks.has(system)) && (!inCar || override?.isShaderMaterial)
       if(fade&&!inCar)override=surroundingGlass(p)
       for(const {mesh,base} of meshes) {

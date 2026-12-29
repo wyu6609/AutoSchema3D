@@ -441,8 +441,7 @@ export async function loadCar({scene,camera,shadow,environment,glassFade,build,p
       p.pickable=!film && match && (!xray||powerPart(p))
       const framed=match||!!(highlight&&shell)
       p.node.visible=installed ? !p.key.startsWith('shell_') : framed||!!(inspecting&&!p.key.startsWith('shell_'))
-      const highlighted=selected ? p.key===selected.key : !!(highlight&&match) ||
-        (installed && !shell && match && (p.motion==='rotor' || p.motion==='gear' || /_caliper$/.test(p.key)))
+      const highlighted=!film && (selected ? p.key===selected.key : !!(highlight&&match))
       if(!!p.highlighted!==highlighted) {
         p.highlighted=highlighted
         for(const {mesh,instance} of p.instances) {

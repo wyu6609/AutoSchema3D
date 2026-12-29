@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import {ChevronDown, ChevronLeft, ChevronRight, Layers, Play, Pause, Settings2,
   Check, RotateCcw, Plus, Minus, CarFront, Maximize, Minimize, X, Volume2, VolumeX,
   Captions, Tags, SkipBack, SkipForward, Languages, ListVideo, Rotate3D,
-  Combine, Download, Share2, ScanLine, ScanSearch, Gauge, ListFilter} from 'lucide-react'
+  Combine, Download, Share2, ScanLine, ScanSearch, Gauge, ListFilter, Github, UserRound, ArrowUpRight} from 'lucide-react'
 import {Specs} from './specs/Specs.jsx'
 import {defaultTransparency} from './animation/transparency.js'
 import {engineLink, parseRoute, routePath} from './routes.js'
@@ -115,6 +115,19 @@ function Settings({close}) {
     <div className="quality">{presets.map(q=><button key={q} aria-pressed={q===quality} onClick={()=>choose(q)}>{q}</button>)}</div>
     <p>{({Auto:'Match resolution to this device.',Low:'Lower resolution for older phones.',Medium:'Smooth edges with moderate GPU use.',High:'Maximum detail with adaptive resolution up to 3×.'})[quality]}</p>
     {current!==quality && <button className="primary apply" onClick={()=>{saveGraphics({preset:quality,adaptive:true}); location.reload()}}>Apply and reload</button>}
+    <section className="about" aria-labelledby="about-title">
+      <h3 id="about-title">About AutoSchema3D</h3>
+      <a href="https://github.com/wyu6609" target="_blank" rel="noopener noreferrer">
+        <UserRound size={19} aria-hidden="true"/>
+        <span>Created by William Yu<small>@wyu6609</small></span>
+        <ArrowUpRight size={17} aria-label="Opens in a new tab"/>
+      </a>
+      <a href="https://github.com/wyu6609/AutoSchema3D" target="_blank" rel="noopener noreferrer">
+        <Github size={19} aria-hidden="true"/>
+        <span>GitHub repository<small>wyu6609/AutoSchema3D</small></span>
+        <ArrowUpRight size={17} aria-label="Opens in a new tab"/>
+      </a>
+    </section>
   </Sheet>
 }
 
@@ -305,11 +318,29 @@ function Chapters({v,track,lang,index,film,cc,focus}){
   </section>
 }
 
-function Loading({progress,status,switching}){
+// Keep the initial markup mounted through the first model download. React
+// only updates the meter, so bootstrapping never restarts the drawing.
+function useIntro(startup,progress,status,error) {
+  useLayoutEffect(()=>{
+    const intro=document.getElementById('intro')
+    if(!intro)return
+    if(error){intro.remove();return}
+    intro.querySelector('progress').value=progress
+    intro.querySelector('b').textContent=progress+'%'
+    intro.querySelector('[role=status]').textContent=status
+    if(startup)return
+    intro.classList.add('ready')
+    intro.setAttribute('aria-hidden','true')
+    const timer=setTimeout(()=>intro.remove(),200)
+    return ()=>clearTimeout(timer)
+  },[startup,progress,status,error])
+}
+
+function VehicleLoading({progress,status}){
   return <div className="loader">
     <div className="loadPanel">
-      {switching&&<strong>Loading vehicle</strong>}
-      <progress className="loadMeter" aria-label={switching?'Loading vehicle':'Loading AutoSchema3D'} aria-describedby="loadStage"
+      <strong>Loading vehicle</strong>
+      <progress className="loadMeter" aria-label="Loading vehicle" aria-describedby="loadStage"
         value={progress} max={100} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}/>
       <div className="loadInfo"><span id="loadStage" role="status">{status}</span><b>{progress}%</b></div>
     </div>
@@ -379,6 +410,7 @@ function App(){
   },[sheet])
   const percentage=Math.round(v.amount*100)
   const startup=v.loading&&!v.switching
+  useIntro(startup,v.progress,v.status,v.error)
   return <>
   <main inert={startup} aria-busy={startup} className={[film?'film':'',focus?'focus':'',v.switching?'switching':''].join(' ')}>
     <header>
@@ -446,7 +478,7 @@ function App(){
         </div>
         <Transport {...{car,v,track,lang,index,film,cc,setCC}}/>
       </div>
-      {v.switching&&<Loading {...v}/>}
+      {v.switching&&<VehicleLoading {...v}/>}
     </section>
     <div className="tray">
       <Components key={car.id} {...{car,v,choosePart,film}}/>
@@ -464,7 +496,6 @@ function App(){
     </Sheet>}
     {sheet==='settings'&&<Settings close={close}/>}
   </main>
-  {startup&&<Loading {...v}/>}
   </>
 }
 createRoot(document.getElementById('root')).render(<App/>)
