@@ -1,100 +1,16 @@
-import * as T from 'three'
-import {fitSuperCrew} from './superCrew.js'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {builder,clamp,curve,material as finishCoat,mix,seq,spline} from '../cars/bodyKit.js'
+import {raptor} from './superCrew.js'
+import {raptorFront} from './raptorFront.js'
+import {raptorRear} from './raptorRear.js'
 
-// Metres in the chassis frame. The nose is -X and positive Z is the driver's side.
-// Each service part owns its geometry. Batch the small details by finish within
-// that part so a grille cell or a running board tread never costs a draw call.
-function builder(part) {
-  const groups = []
-  let batch
-  function begin(name, offset) {
-    batch = new Map()
-    groups.push([part(name,'body',offset), batch])
-  }
-  function append(mat, points, faces) {
-    if (!batch.has(mat)) batch.set(mat, {points:[],indices:[]})
-    const dst = batch.get(mat)
-    const base = dst.points.length / 3
-    for (const p of points) dst.points.push(...p)
-    for (const i of faces) dst.indices.push(base+i)
-  }
-  function finish() {
-    for (const [node, materials] of groups) {
-      for (const [mat, {points,indices}] of materials) {
-        const g = new T.BufferGeometry()
-        g.setAttribute('position', new T.Float32BufferAttribute(points,3))
-        g.setIndex(indices)
-        fitSuperCrew(g,true)
-        g.computeVertexNormals()
-        const m = new T.Mesh(g,mat)
-        m.name = node.name
-        node.add(m)
-      }
-    }
-  }
-  function skin(mat, rows) {
-    const cols = rows[0].length, triangles = []
-    for (let r=1; r<rows.length; r++) {
-      for (let c=1; c<cols; c++) {
-        const i=(r-1)*cols+c-1
-        triangles.push(i,i+1,i+cols, i+1,i+cols+1,i+cols)
-      }
-    }
-    append(mat,rows.flat(),triangles)
-  }
-  // Sweep a polygon, with optional cutouts, along an arbitrary local depth.
-  function panel(mat, path, at, depth=0, holes=[]) {
-    const loops = [path,...holes]
-    const [outer,...inner] = loops.map(p=>p.map(v=>new T.Vector2(...v)))
-    const triangles = T.ShapeUtils.triangulateShape(outer,inner).flat()
-    const cap = d=>loops.flatMap(loop=>loop.map(([a,b])=>at(a,b,d)))
-    append(mat,cap(0),triangles)
-    if (!depth) return
-    append(mat,cap(depth),triangles)
-    for (const loop of loops) for (let i=0;i<loop.length;i++) {
-      const p=loop[i], q=loop[(i+1)%loop.length]
-      skin(mat,[[at(...p,0),at(...q,0)],[at(...p,depth),at(...q,depth)]])
-    }
-  }
-  function box(mat,x,y,z,w,h,d,r=0) {
-    if (!r) {
-      const a=w/2, b=h/2
-      panel(mat,[[-a,-b],[a,-b],[a,b],[-a,b]],(u,v,t)=>[x+u,y+v,z-d/2+t],d)
-      return
-    }
-    const geom = new RoundedBoxGeometry(w,h,d,1,r)
-    const p=geom.attributes.position
-    const points=[],indices=[]
-    for(let i=0;i<p.count;i++){
-      points.push([p.getX(i)+x,p.getY(i)+y,p.getZ(i)+z])
-      indices.push(i)
-    }
-    append(mat,points,indices)
-    geom.dispose()
-  }
-  function rod(mat,a,b,r,n=10) {
-    const z=new T.Vector3().subVectors(new T.Vector3(...b),new T.Vector3(...a)).normalize()
-    const x=new T.Vector3(Math.abs(z.y)>.8?1:0,Math.abs(z.y)>.8?0:1,0).cross(z).normalize()
-    const y=new T.Vector3().crossVectors(z,x)
-    const ring=seq(n,i=>[Math.cos(2*Math.PI*i)*r,Math.sin(2*Math.PI*i)*r])
-    const loop=p=>ring.map(([u,v])=>p.map((c,j)=>c+u*x.getComponent(j)+v*y.getComponent(j)))
-    const rows=[loop(a),loop(b)]
-    skin(mat,rows)
-    const fan=[]
-    for(let i=2;i<n;i++)fan.push(0,i-1,i)
-    for(const row of rows)append(mat,row.slice(0,n),fan)
-  }
-  function bead(mat,path,r,n=6) {
-    for(let i=1;i<path.length;i++) rod(mat,path[i-1],path[i],r,n)
-  }
-  return {begin,finish,skin,panel,box,rod,bead}
-}
-
-const seq=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n))
-const mix=(a,b,t)=>a+(b-a)*t
-const clamp=x=>Math.max(0,Math.min(1,x))
+// 803A SuperCrew. Native metres at the hub midpoint, front toward -X.
+// See docs/references/10-f150.md for the elevations and optional equipment.
+const range=(a,b,n)=>seq(n,t=>mix(a,b,t))
+const wave=(x,w)=>Math.exp(-((x/w)**2))
 const sides=[1,-1]
+// The glass shader and pointer ray both cull back faces. A column of
+// rising Y followed by a step along +X points toward the passenger side.
+const facing=(s,rows)=>s>0?rows.reverse():rows
 const side=s=>s>0?'Driver':'Passenger'
 
 // Block lettering is built from outlined, chamfered strokes including open
@@ -115,12 +31,6 @@ const letters={
 
 export function exterior({part}) {
   const {begin,finish,skin,panel,box,rod,bead}=builder(part)
-  function finishCoat(name,color,metalness,roughness,emissive=0,opacity=1) {
-    const m=new T.MeshStandardMaterial({name,color,metalness,roughness,emissive,
-      side:T.DoubleSide,transparent:opacity<1,opacity,depthWrite:opacity===1})
-    m.forceSinglePass=true
-    return m
-  }
   const paint=finishCoat('Oxford white pearl',0xf1f0ea,.35,.265)
   const trim=finishCoat('Textured black',0x212328,.15,.55)
   const rubber=finishCoat('Weather strip',0x101114,.06,.68)
@@ -153,520 +63,364 @@ export function exterior({part}) {
     }
   }
 
-  // The centre bulge has a separate raised extractor and side stripes.
-  const hoodAt=(u,v,lift=0)=>{
-    const z=v*mix(.798,.86,u), a=Math.abs(v)
-    const y=1.369+.117*u+.024*Math.sin(Math.PI*u)-.033*a*a+
-      .026*Math.exp(-(((a-.805)/.112)**2))-.012*a**12
-    return [-2.858+1.641*u+v*v*.079,y+lift,z]
-  }
-  begin('Power dome hood',[0,1.28,0])
-  skin(paint,seq(14,u=>seq(34,v=>hoodAt(u,2*v-1))))
-  for(const u of [0,1]){
-    const edge=seq(34,v=>hoodAt(u,2*v-1))
-    skin(paint,[edge,edge.map(([x,y,z])=>[x+(u ? .002:-.008),y-.016,z]),
-      edge.map(([x,y,z])=>[x+(u?-.005:.001),y-.038,z])])
-  }
-  for(const s of sides) {
-    const edge=seq(14,u=>hoodAt(u,s))
-    skin(paint,[edge,edge.map(([x,y,z])=>[x,y-.035,z])])
-    bead(rubber,edge.map(([x,y,z])=>[x,y-.005,z+.003*s]),.004)
-    for(const [a,b,m] of [[.45,.525,gun],[.528,.585,red],[.591,.609,black]]){
-      skin(m,seq(13,t=>[a,b].map(q=>hoodAt(.104+.705*t,q*s*(.92+.12*t),.004))))
-    }
-    bead(trim,[[-2.67,1.326,.53*s],[-1.75,1.406,.63*s],[-1.29,1.413,.69*s]],.016)
-  }
-  const dome=[[0,.395,.006],[.055,.46,.025],[.235,.51,.045],[.45,.55,.079],
-    [.675,.57,.099],[.825,.558,.073],[.925,.514,.028],[1,.42,.005]]
-  const extractor=(t,v,h)=>hoodAt(.118+.753*t,v,h)
-  skin(trim,dome.map(([t,w,h])=>[-1,-.952,-.82,-.76,-.6,0,.6,.76,.82,.952,1]
-    .map(v=>extractor(t,w*v,h*(1-.94*Math.abs(v)**10)+.003))))
+  const c={begin,skin,box,rod,panel,bead,finishCoat,clamp,curve,seq,mix,sides,side,
+    front,rear,flank,badge,paint,trim,rubber,black,liner,gun,lettering,satin,alloy,mirror,pane,
+    roofGlass,lamp,white,amber,prism,red,ruby,led,raptor,boxSide,
+    privacy:finishCoat('Rear privacy glass',0x18222b,.18,.13,0,.738)}
+  const hoodAt=raptorFront(c)
   for(const s of sides){
-    skin(black,dome.map(([t,w,h])=>[.71,.82,.9].map(v=>extractor(t,w*s*v,h*(1-.94*v**10)+.006))))
-    const rSpot=extractor(.57,.545*s,.057)
-    const badgeFace=(a,b,d)=>[rSpot[0]+a*s,rSpot[1]+b,rSpot[2]+s*(d-.38*b)]
-    panel(black,[[-.069,-.038],[.072,-.038],[.058,.027],[-.06,.027]],badgeFace,-.034)
-    badge('R',.091,.04,badgeFace,red,.004,.23)
+    fender(c,s,hoodAt)
+    bedside(c,s)
+    for(const bed of [true,false])flare(c,s,bed)
+    doors(c,s)
+    mirrorsAndSteps(c,s)
   }
-  for(let i=0;i<3;i++){
-    const v=.276*(i-1)
-    skin(black,[[.365,.076],[.399,.086],[.627,.104],[.672,.105]].map(([t,h])=>
-      [-1,-.89,.89,1].map(j=>extractor(t,v+j*.108,h))))
-    for(let k=0;k<5;k++) {
-      const t=.407+.05*k, h=.089+.0043*k
-      skin(gun,[[t,h],[t+.014,h+.007],[t+.021,h+.006]].map(([q,y])=>
-        [-1,1].map(j=>extractor(q,v+.1*j,y))))
-    }
-  }
+  upper(c,hoodAt)
+  raptorRear(c)
+  finish()
+}
 
-  begin('FORD grille and marker lamps',[-1.15,.26,0])
-  const surround=[[-.796,1.325],[.796,1.325],[.802,1.235],[.755,.94],
-    [.687,.869],[-.687,.869],[-.755,.94],[-.802,1.235]]
-  const grille=front(-2.832,.079)
-  panel(rubber,surround,front(-2.79),.011)
-  skin(trim,[.003,.021,.04].map((inset,i)=>[...surround,surround[0]].map(([z,y])=>
-    grille(z*(1-inset),mix(y,1.098,inset*3.8),[.008,.026,.023][i]))))
-  // Staggered rows of open cells behind the crossbar.
-  const cell=[[-.057,0],[-.037,.0285],[.037,.0285],[.057,0],[.037,-.0285],[-.037,-.0285],[-.057,0]]
-  const honeycomb=(face,z,y,scale,depth)=>{
-    skin(trim,[[1,.002],[1,depth],[.85,depth+.002],[.79,.002]].map(([r,d])=>
-      cell.map(([u,v])=>face(z+scale*u*r,y+scale*v*r,d))))
+const {axis,cabEnd,bed,half}=raptor
+const belt=spline([[-2.567,1.308],[-2.314,1.336],[-2.08,1.37],[-1.725,1.405],
+  [-1.465,1.429],[-1.277,1.433],[-1.175,1.438]])
+const upperSill=x=>1.357+.104*curve(-.593,-.303,x)+.017*curve(-.319,1.069,x)
+const foot=x=>.552+.015*curve(-1.124,1.04,x)
+function arch(bed,t,k=0){
+  // The flares terminate higher against the bumper ends. Form four separate
+  // edges from the same hub as the wheel, with an asymmetric top on the box.
+  const left=bed?-.036:.478,right=bed?Math.PI-.235:Math.PI+.003
+  const a=mix(left,right,t),u=-Math.cos(a),v=Math.sin(a)
+  const h=bed?.595:.582,w=bed?.561:.569
+  const x=(bed?axis:-axis)+(w+.098*k)*u*(1+.038*v*v)+(bed?-.019:.008)*v*v
+  const y=(bed?.552:.546)+(h+.131*k)*v*(1+.047*u*u)
+  return [x,y]
+}
+function doorBeam(x,y){
+  const contour=.82-.086*curve(-.933,-1.19,x)-.019*curve(-.7,.987,x)
+  const toe=.601+.018*curve(-.933,.923,x)
+  return 1.002+.009*wave(y-1.092,.241)+.011*wave(y-contour,.045)
+    -.014*wave(y-contour+.071,.066)+.008*wave(y-toe,.022)
+    -.056*curve(.618,.534,y)-.028*curve(upperSill(x)-.073,upperSill(x),y)
+}
+const fenderBeam=(x,y)=>{
+  const k=curve(-1.175,-1.402,x)
+  const envelope=1.005+.038*wave(x+axis,.395)-.028*curve(belt(x)-.106,belt(x),y)
+  return mix(doorBeam(x,y),envelope,k)-.015*curve(-2.338,-2.567,x)
+}
+const boxBeam=(x,y)=>{
+  const rise=curve(bed,bed+.227,x)*curve(2.758,2.279,x)
+  return .984+.047*rise*wave(y-1.08,.321)+.013*wave(y-1.371,.049)
+    -.017*curve(.843,.566,y)-.012*curve(1.397,1.476,y)+.012*curve(1.45,1.476,y)
+}
+const boxSide=(s,x,y,d=0)=>[x,y,s*(boxBeam(x,y)+d)]
+const quarter=(s,x,y,d=0)=>[x,y,s*(fenderBeam(x,y)+d)]
+function fender(c,s,hoodAt){
+  const {begin,skin,paint,trim,bead,badge,black,gun,satin,red}=c
+  begin(side(s)+' front fender',[-.38,.48,1.216*s])
+  const start=-2.567,end=-1.175
+  const edge=[[start,.82],...seq(97,t=>arch(false,t,.184)),[end,foot(end)]]
+  skin(paint,facing(s,edge.map(([x,y])=>seq(29,t=>quarter(s,x,mix(y,belt(x),t))))))
+  skin(paint,seq(74,t=>{
+    const [x,y,z]=hoodAt(t,s),a=mix(start,end,t)
+    const [,,w]=quarter(s,a,belt(a))
+    return [[x,y-.008,z-.004*s],[x,y,z+.009*s],
+      [mix(x,a,.39),mix(y,belt(a),.22)+.007,mix(z,w,.58)],
+      [mix(x,a,.85),mix(y,belt(a),.598),mix(z,w,.941)],quarter(s,a,belt(a))]
+  }))
+  bead(black,seq(63,t=>hoodAt(t,s)),.0038)
+  const gill=[[-1.685,1.334],[-1.642,1.349],[-1.357,1.351],[-1.324,1.339],
+    [-1.211,1.23],[-1.213,1.212],[-1.325,1.212],[-1.456,1.297],[-1.62,1.312]]
+  const at=(x,y,d=0)=>quarter(s,x,y,.003+d)
+  c.panel(black,gill,at,.01)
+  for(let k=0;k<7;k++){
+    const x=-1.421+.013*k
+    bead(gun,[at(x,1.332,.012),at(x+.099,1.222,.013)],.004)
   }
-  for(let row=0;row<7;row++){
-    const y=.919+row*.057
-    for(let col=-7;col<=7;col++){
-      const z=.115*(col+(row%2)*.5)
-      if(Math.abs(z)>(row===0?.644:.699) || row===3)continue
-      honeycomb(grille,z,y,1,.026)
+  badge('F-150',.197,.029,(u,v,d)=>at(-1.514+s*u,1.331+v,.014+d),satin,.002)
+  // The narrow vertical orange strip is broken at every horizontal stripe.
+  for(let i=0;i<29;i++){
+    const y=.876+i*.0114,left=-1.226-.329*curve(.88,1.24,y)
+    const stripe=(m,a,b)=>skin(m,range(a,b,13).map(x=>[at(x,y,.001),at(x,y+.0069,.001)]))
+    stripe(trim,left,-1.186)
+    stripe(red,-1.216,-1.187)
+  }
+}
+function bedside(c,s){
+  const {begin,skin,bead,black,trim,paint,red,gun,badge}=c
+  begin(side(s)+' pickup box side',[.363,.516,1.18*s])
+  const path=[[bed,.565],...seq(108,t=>arch(true,t,.199)),[2.687,.759],[3.014,.812]]
+  skin(paint,facing(s,path.map(([x,y])=>seq(39,t=>boxSide(s,x,mix(y,1.476,t))))))
+  skin(trim,range(2.414,3.014,43).map(x=>{
+    const h=.575+.079*curve(2.513,2.941,x),y=.748+.066*curve(2.527,3.014,x)
+    return [[y,.003],[y-.019,.011],[h+.024,.013],[h,-.004],[h,-.097]].map(([v,d])=>boxSide(s,x,v,d))
+  }))
+  skin(paint,[bed,bed+.014].map(x=>[boxSide(s,x,.565),boxSide(s,x,1.476),[x,1.476,s*.838],[x,.565,s*.838]]))
+  if(s>0){
+    begin('Fuel filler flap',[.71,.38,1.312])
+    const circle=(r,d)=>seq(54,t=>boxSide(s,axis-.504+r*Math.cos(2*Math.PI*t),
+      raptor.floor+.301+r*Math.sin(2*Math.PI*t),d))
+    skin(paint,[circle(.09,0),circle(.086,.005),circle(.065,.006),circle(0,.004)])
+    bead(black,circle(.09,.002),.003)
+    begin('Driver bedside graphics',[.363,.516,1.18])
+  }else begin('Passenger bedside graphics',[.363,.516,-1.18])
+  // Horizontal screen print, with the R visible through the same mask.
+  const mark=(x,y,d=0)=>boxSide(s,x,y,d+.003)
+  const edge=spline([[.779,2.46],[.947,2.36],[1.136,2.261],[1.251,2.141],[1.293,1.98]])
+  const outer=spline([[.779,2.924],[.92,2.826],[.98,2.801],[1.157,2.642],[1.293,2.625]])
+  for(let j=0;j<38;j++){
+    const y=.786+j*.0136
+    const line=(m,a,b,d)=>skin(m,range(a,b,15).map(x=>[mark(x,y,d),mark(x,y+.008,d)]))
+    line(trim,edge(y),outer(y),0)
+    const t=(y-.998)/.27
+    if(t<0||t>1)continue
+    const stroke=(lo,hi)=>{
+      const a=2.501+s*.284*(lo-.5),b=2.501+s*.284*(hi-.5)
+      const u=Math.max(Math.min(a,b),edge(y)),v=Math.min(Math.max(a,b),outer(y))
+      if(v>u)line(red,u,v,.0016)
+    }
+    if(t>.81||t>.377&&t<.565)stroke(0,.91)
+    else{
+      stroke(0,.184)
+      if(t>.564)stroke(.743,.951)
+      else stroke(.674-.59*t,.993-.813*t)
     }
   }
-  for(const y of [.988,1.218]){
-    const row=seq(32,t=>grille((t-.5)*1.486,y+.011*Math.cos(10*Math.PI*t),.032))
-    bead(gun,row,.006)
-  }
-  skin(black,[[1.007,.026],[1.026,.048],[1.164,.048],[1.181,.026]].map(([y,d])=>
-    seq(26,t=>grille((t-.5)*1.58,y,d))))
-  for(const [w,h,d,m] of [[1.19,.139,.049,rubber],[1.17,.128,.066,gun],[1.16,.116,.071,lettering]]){
-    badge('FORD',w,h,(u,v,t)=>grille(u,v+1.096,d+t),m,d<.05 ? .017:.005)
-  }
-  badge('R',.073,.046,(a,b,d)=>grille(.591+a,.956+b,.037+d),red,.009,.23)
-  for(const z of [-.285,0,.285]) {
-    const x=grille(z,1.299,.035)[0]
-    box(black,x,1.299,z,.044,.05,.169,.013)
-    box(amber,x-.025,1.3,z,.012,.023,.119,.005)
-  }
-  rod(black,[-2.843,.895,0],[-2.877,.895,0],.024,16)
-  rod(mirror,[-2.876,.895,0],[-2.88,.895,0],.013,12)
+  badge('RAPTOR',.711,.074,(u,v)=>mark(2.249+s*u,1.378+v,.004),gun,0,.177)
+}
 
-  begin('Painted front fascia',[-1.03,.06,0])
-  skin(paint,[[.804,0],[.816,-.011],[.845,-.012],[.873,0],[.872,.128]].map(([y,d])=>
-    seq(26,t=>{
-      const z=(t-.5)*2.018
-      return [-2.863+.116*z*z+d,y+.041*Math.abs(z)**6,z]
-    })))
-  for(const s of sides){
-    const corner=[[.717,.865],[.769,.91],[.918,.931],[.935,1.34],[.997,1.323],
-      [.996,1.22],[.999,.863],[.94,.84]]
-    panel(paint,corner,(u,v,d)=>[-2.867+.121*u*u+d,v,u*s],.126)
-    skin(paint,[[.786,1.349],[.875,1.351],[.948,1.345],[.981,1.329],[1.002,1.288]].map(([z,y])=>
-      [[-2.903+.101*z*z,y-.021,z*s],[-2.895+.105*z*z,y-.004,z*s],[-2.726,y,z*s]]))
+function flare(c,s,bed){
+  const {begin,skin,bead,rod,trim,gun,black,liner}=c
+  begin(side(s)+(bed?' rear wheel flare':' front wheel flare'),[bed?.524:-.437,-.138,s*1.458])
+  const line=(t,k,z)=>{
+    const [x,y]=arch(bed,t,k)
+    return [x,y,s*z]
   }
-  for(const s of sides){
-    begin(side(s)+' LED headlamp',[-1.14,.3,.65*s])
-    const head=(u,v,d)=>[-2.864+.103*u*u-d,v,u*s]
-    const surround=[[.646,1.325],[.951,1.332],[.977,1.294],[.956,.918],
-      [.93,.899],[.756,.906],[.731,1.003],[.735,1.229],[.683,1.256]]
-    panel(black,surround,head,-.113)
-    const rim=[...surround,surround[0]]
-    skin(black,[0,.048,.054].map(d=>rim.map(([z,y])=>head(z,y,d))))
-    for(const y of [1.004,1.191]){
-      const x=-2.807,z=.833*s
-      box(gun,x+.016,y,z,.045,.143,.149,.018)
-      box(black,x-.01,y,z,.026,.124,.139,.015)
-      // Faceted cup around a convex projector. Keep both modules behind the shared lens.
-      const rim=[[1,.54],[.63,1],[-.57,1],[-1,.51],[-1,-.59],[-.57,-1],[.62,-1],[1,-.64],[1,.54]]
-      skin(alloy,[[.057,.021],[.054,.029],[.049,.028],[.039,.019]].map(([r,d])=>
-        rim.map(([u,v])=>[x-d,y+r*v,z+r*u])))
-      skin(mirror,[[.037,.019],[.032,.027],[.021,.032],[.002,.034]].map(([r,d])=>
-        seq(20,t=>[x-d,y+r*Math.cos(2*Math.PI*t),z+r*Math.sin(2*Math.PI*t)])))
-      box(white,x-.036,y+.007,z,.005,.011,.038,.002)
-      for(const dy of [-.064,.064])box(satin,x-.014,y+dy,z,.018,.006,.123)
-    }
-    const guides=[[[.655,1.313],[.942,1.313],[.933,1.285],[.699,1.277]],
-      [[.928,1.265],[.955,1.268],[.939,.932],[.904,.929]]]
-    for(const path of guides)panel(amber,path,(u,v,d)=>head(u,v,.053+d),.006)
-    bead(prism,[[.666,1.301],[.914,1.302],[.938,1.282],[.922,.939]]
-      .map(([u,v])=>head(u,v,.06)),.006)
-    // Lens and side marker wrap the fender through the corner radius.
-    const wrap=(u,v,d=0)=>[-2.822+.215*u,v,s*(.969+.048*(1-(1-u)**5)+d)]
-    const ribbon=(m,h,l,d)=>skin(m,[h,l].map(y=>seq(9,t=>wrap(t,y+.016*t,d))))
-    ribbon(black,1.293,.919,0)
-    ribbon(trim,1.263,.945,.002)
-    ribbon(amber,1.25,1.207,.004)
-    for(let i=1;i<=7;i++)rod(prism,wrap(i/8,1.222+.002*i,.006),wrap(i/8,1.246+.002*i,.006),.002)
-    panel(lamp,surround,(u,v)=>head(u,v,.051))
-    box(trim,-2.838,1.099,.826*s,.041,.033,.176,.009)
-    box(alloy,-2.863,1.1,.826*s,.013,.012,.171)
+  const band=(k,z)=>seq(108,t=>line(t,k,z))
+  const rim=[[0,half-.027],[.009,half-.014],[.045,half-.006],[.12,half-.002],
+    [.323,half],[.54,half-.002],[.789,half-.011],[.94,half-.031],[.992,half-.054],[1,.962]]
+  skin(trim,facing(-s,rim.map(([k,z])=>band(k,z))))
+  skin(gun,[band(.067,half-.0036),band(.089,half-.0028)])
+  skin(liner,[band(0,half-.027),band(.013,1.002),band(.022,.828),band(.038,.741)])
+  skin(liner,seq(102,t=>{
+    const [x,y]=arch(bed,t,.038)
+    return [[x,y,.741*s],[x,y-.008,.713*s],[x,y-.54*Math.max(0,y-.704),s*.705]]
+  }))
+  for(const t of [0,1]){
+    skin(trim,rim.map(([k,z])=>[line(t,k,z),line(t,k,.745)]))
+    const h=bed?(t?.724:.553):t?.547:.82
+    skin(trim,rim.map(([k,z])=>{
+      const p=line(t,k,z)
+      return [p,[p[0],h,p[2]]]
+    }))
   }
+  for(let i=0;i<9;i++){
+    const t=.072+i*.106
+    rod(black,line(t,.037,.742),line(t,.037,.769),.01)
+  }
+  const t=bed?.928:.027
+  const marker=(m,a,b,r,z)=>skin(m,[a,b].map(k=>seq(14,u=>line(t+(u-.5)*r,k,z))))
+  marker(black,.188,.864,.074,half-.0003)
+  marker(c.pane,.254,.779,.058,half)
+  marker(c.satin,.271,.733,.055,half-.0003)
+  bead(black,band(.97,1.061),.0022)
+}
 
-  begin('Modular front bumper',[-1.26,-.32,0])
-  const bar=[[-.81,.796],[.81,.796],[.819,.664],[.761,.558],[.638,.529],[-.638,.529],[-.761,.558],[-.819,.664]]
-  panel(trim,bar,front(-2.891,.045),-.175)
-  const vent=[[-.338,.724],[.338,.724],[.31,.562],[-.31,.562]]
-  panel(rubber,vent,front(-2.904),.009)
-  for(let row=-1;row<=1;row++)for(let i=-3;i<=3;i++){
-    const z=.089*(i+row*.36)
-    if(Math.abs(z)<.278)honeycomb(front(-2.914),z,.642+row*.045,.775,.022)
-  }
-  for(const s of sides){
-    const guard=[[0,.793],[.659,.793],[.784,.682],[.737,.551],[.66,.503],[0,.503],[0,.554],
-      [.62,.554],[.666,.628],[.607,.719],[0,.719]]
-    panel(black,guard,(u,y,d)=>[-2.955+.055*u*u+d,y,u*s],.09)
-    const pad=[[.315,.579],[.354,.703],[.592,.703],[.642,.648],[.609,.579]]
-    panel(gun,pad,(u,y,d)=>[-2.946+.027*u*u+d,y,u*s],.05)
-    const wing=[[.706,.796],[1.062,.856],[1.047,.707],[.956,.641],[.788,.61],[.737,.665]]
-    const face=(u,y,d)=>[-2.889+.486*(u-.706)-d,y,u*s]
-    panel(trim,wing,face,-.17)
-    panel(trim,[[-2.723,.848],[-2.409,.853],[-2.478,.66],[-2.687,.697]],flank(s,.946),.099)
-    const lip=[[.736,.675],[.803,.607],[.96,.647],[1.054,.712]]
-    bead(gun,lip.map(([u,y])=>face(u,y,.008)),.011)
-    panel(black,[[.772,.773],[1.027,.813],[1.011,.723],[.811,.66]],(u,y,d)=>face(u,y,d+.006),.013)
-    for(const [z,y] of [[.855,.73],[.967,.756]]){
-      for(const [w,h,d,m] of [[.092,.074,.024,gun],[.076,.06,.031,black],[.059,.041,.035,alloy],[.043,.028,.039,white]]){
-        panel(m,[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]],(a,b,t)=>face(z+a,y+b,t+d),.004)
-      }
+const cabEdge=(x,y)=>{
+  const f=(y-upperSill(x))/(2.01-upperSill(x))
+  return doorBeam(x,upperSill(x))-.117*f-.015*f*f+.01*Math.sin(Math.PI*f)
+}
+const cabPoint=(s,x,y,d=0)=>[x,y,s*(cabEdge(x,y)+d)]
+const doorEnds=[-1.175,.042,1.029]
+const glassTop=spline([[-1.175,1.47],[-1.071,1.548],[-.664,1.841],
+  [-.531,1.912],[-.411,1.947],[-.29,1.953],[.517,1.952],
+  [.856,1.947],[.969,1.906],[1.03,1.865]])
+const upperFrame=spline([[-1.175,1.482],[-1.092,1.562],[-.794,1.783],
+  [-.558,1.948],[-.421,1.999],[-.265,2.011],[.814,2.009],[.952,1.988],[1.03,1.927]])
+function doors(c,s){
+  const {begin,skin,bead,rod,box,red,black,paint,trim,rubber,alloy,gun,pane,privacy}=c
+  for(const aft of [false,true]){
+    const lo=doorEnds[+aft],hi=doorEnds[+aft+1]
+    begin(side(s)+(aft?' rear door':' front door'),[aft?.466:-.349,.174,s*1.618])
+    const panel=(x,y,d=0)=>[x,y,s*(doorBeam(x,y)+d)]
+    const flank=x=>seq(61,t=>panel(x,mix(foot(x),upperSill(x),t)))
+    const a=range(lo,hi,67)
+    skin(paint,facing(s,a.map(flank)))
+    for(const x of [lo,hi]){
+      const seal=flank(x)
+      skin(paint,[seal,seal.map(([x,y,z])=>[x,y,z-.052*s])])
+      bead(rubber,seal,.0037)
     }
-    bead(gun,[[.678,.801],[.96,.848],[1.058,.854]].map(([u,v])=>face(u,v,.007)),.009)
-    for(const z of [.396,.586])rod(satin,[-2.949,.537,z*s],[-2.957,.537,z*s],.008)
-  }
-  for(const s of sides){
-    begin(side(s)+' Code Orange recovery hook',[-1.17,-.54,.38*s])
-    const rail=.486*s
-    box(trim,-2.828,.517,rail,.185,.071,.21,.013)
-    const loop=seq(10,t=>[-2.889-.049*Math.sin(Math.PI*t),.485,rail+.072*Math.cos(Math.PI*t)])
-    bead(red,[[-2.778,.505,rail+.072],...loop,[-2.778,.505,rail-.072]],.021,10)
-    box(red,-2.936,.486,rail,.037,.045,.12,.014)
-  }
-
-  // Build each quarter panel from its cut edge up. The wheel openings and
-  // wheelhouse returns stay open even with all four tires removed.
-  const tub=[[1.376,.911],[1.438,1.02],[1.536,1.102],[1.647,1.134],
-    [2.037,1.134],[2.148,1.102],[2.246,1.02],[2.308,.911]]
-  for(const s of sides) for(const isBed of [false,true]){
-    const cx=isBed?1.842:-1.842
-    const min=isBed?1.13:-2.755, max=isBed?2.855:-1.174
-    const wheel=(t,f)=>{
-      const a=(t-.5)*Math.PI
-      return [cx+(.568+.094*f)*Math.sin(a),.514+(.56+.158*f)*Math.cos(a)]
-    }
-    const start=isBed ? .521:.855, end=isBed ? .696:.521
-    const arch=seq(28,t=>wheel(t,.18))
-    const bottom=[[min,start],[cx-.625,start],...arch,[cx+.625,end],[max,end]]
-    const belt=x=>isBed?1.451:mix(1.31,1.44,(x-min)/(max-min))
-    const width=x=>1.004+.022*Math.exp(-(((x-cx)/.49)**2))
-    begin(side(s)+(isBed?' pickup box side':' front fender'),[isBed ? .32:-.32,.54,s*1.14])
-    skin(paint,[[0,-.011],[.16,-.002],[.5,0],[.78,-.004],[.96,-.018],[1,-.056]]
-      .map(([f,d])=>bottom.map(([x,y])=>[x,mix(y,belt(x),f),s*(width(x)+d)])))
-    if(isBed){
-      box(paint,1.99,1.444,s*.904,1.719,.028,.148,.012)
-      box(trim,1.995,1.466,s*.906,1.745,.027,.157,.012)
-      panel(liner,[[1.143,.911],...tub,[2.813,.911],[2.813,1.449],[1.143,1.449]],
-        flank(s,.821),.034)
-      for(const x of [1.263,2.538]){
-        box(black,x,1.477,s*.913,.096,.012,.059,.005)
-        box(trim,x,1.28,.807*s,.092,.074,.048,.015)
-        box(alloy,x,1.28,.781*s,.063,.021,.012)
-      }
-      box(trim,2.632,.668,s*.941,.417,.165,.116,.024)
-      for(const x of [min+.013,max-.018])box(paint,x,1.166,s*.917,.027,.543,.149,.01)
-      // Slashed quarter-panel graphics follow the actual crown of the box.
-      const stripe=(x,y,d=0)=>[x,y,s*(width(x)-.012+d)]
-      for(let i=0;i<38;i++){
-        const x=1.55+i*.024, y=1.391-.013*Math.max(i-31,0)
-        const drop=.112+.259*clamp((i-14)/21), rake=drop*.61
-        panel(i>18?trim:gun,[[x,y],[x+.018,y],[x+.018+rake,y-drop],[x+rake,y-drop]],
-          (a,b)=>stripe(a,b,.018))
-      }
-      // Oversized R and a compact logotype, mirrored around the cab for legibility.
-      for(const [m,w,h,d] of [[black,.409,.231,.029],[red,.373,.207,.034]]){
-        badge('R',w,h,(u,v)=>stripe(2.317+s*u,1.267+v,d),m,0,-.26)
-      }
-      panel(trim,[[1.439,1.39],[2.048,1.39],[2.105,1.282],[1.501,1.282]],
-        (a,b)=>stripe(a,b,.023))
-      badge('RAPTOR',.513,.055,(u,v)=>stripe(1.768+s*u,1.34+v,.029),satin,0,-.26)
-      if(s===1){
-        rod(paint,[1.34,1.174,1.003],[1.34,1.174,1.02],.091,32)
-        rod(trim,[1.34,1.174,1.019],[1.34,1.174,1.023],.091,32)
-        rod(paint,[1.34,1.174,1.022],[1.34,1.174,1.026],.086,32)
-      }
-    }else{
-      const edge=seq(14,u=>hoodAt(u,s))
-      skin(paint,[edge.map(([x,y,z])=>[x+.008,y-.005,z+s*.009]),
-        edge.map(([x,y,z])=>[x+.008,y-.002,z+s*.046]),
-        edge.map(([x],i)=>[mix(min,max,i/14),belt(mix(min,max,i/14)),s*(width(x)-.056)])])
-      const gill=[[-1.626,1.354],[-1.309,1.354],[-1.202,1.227],[-1.34,1.227],[-1.488,1.303],[-1.597,1.314]]
-      panel(trim,gill,flank(s,.96),.065)
-      panel(black,[[-1.604,1.345],[-1.419,1.345],[-1.341,1.254],[-1.511,1.316],[-1.595,1.318]],flank(s,1.026),.002)
-      for(let i=0;i<5;i++){
-        const x=-1.39+.018*i
-        bead(gun,[[x,1.346,1.029*s],[x+.089,1.236,1.029*s]],.004)
-      }
-      badge('F-150',.167,.028,(x,y,d)=>[-1.51+s*x,1.331+y,(1.03+d)*s],satin)
-      box(paint,-1.159,1.402,s*.911,.079,.107,.139,.022)
-    }
-    begin(side(s)+(isBed?' rear wheel flare':' front wheel flare'),[isBed ? .42:-.42,-.12,1.46*s])
-    const lip=(t,f,z)=>{
-      const [x,y]=wheel(t,f)
-      // Pull the edge against the 37-inch tire shoulder without narrowing
-      // the wheelhouse. The outboard marker sits at the 86.6-inch width.
-      return [x,y,s*(z-.02218*clamp((z-1.035)/.072))]
-    }
-    const band=rows=>rows.map(([f,z])=>seq(34,t=>lip(t,f,z)))
-    skin(trim,band([[1,.994],[1.007,1.035],[.933,1.079],[.695,1.106],[.226,1.118],[.05,1.116],[0,1.104]]))
-    skin(rubber,band([[0,1.104],[0,1.073],[.015,.995],[.05,.777]]))
-    skin(gun,band([[.067,1.117],[.093,1.118]]))
-    // Return the inner lip behind the tire. Close only the upper housing,
-    // leaving the lower suspension aperture and shock mount exposed.
-    const wheelhouse=seq(34,t=>{
-      const [x,y]=wheel(t,.05)
-      const rise=Math.max(0,y-.733)
-      return [[x,y,s*.777],[x,y+.019,s*.757],
-        [x,y+.017,s*.733],[x,y+.017-.64*rise,s*.733]]
-    })
-    skin(liner,wheelhouse)
-    for(const t of [.16,.28,.39,.5,.61,.72,.84]){
-      const [x,y]=wheel(t,.048)
-      rod(trim,[x,y,s*.778],[x,y,s*.797],.009,8)
+    const surround=(x,y,d=0)=>cabPoint(s,x,y,d)
+    const min=aft?.123:-1.108,max=aft?.963:-.038
+    const opening=x=>upperSill(x)+.024+(aft?.031*curve(.817,max,x):0)
+    const lintel=x=>glassTop(x)-(aft?.018*curve(.915,max,x):0)
+    const at=(x,t)=>surround(x,mix(opening(x),lintel(x),t))
+    const glass=range(min,max,63)
+    skin(aft?privacy:pane,facing(s,glass.map(x=>seq(22,t=>at(x,t)))))
+    for(const [x,post] of [[min,lo],[max,hi]]){
+      skin(black,seq(26,t=>[at(x,t),surround(post,mix(upperSill(post),upperFrame(post),t))]))
+      bead(black,seq(22,t=>at(x,t)),.011)
     }
     for(const t of [0,1]){
-      panel(trim,[[0,.779],[0,1.095],[.05,1.115],[.74,1.108],[1,1.033],[1,.779]],
-        (f,z)=>lip(t,f,z))
+      const frame=x=>surround(x,t?upperFrame(x):upperSill(x))
+      skin(black,glass.map(x=>[at(x,t),frame(x)]))
+      skin(black,[[at(min,t),frame(min)],[frame(lo),frame(lo)]])
+      skin(black,[[at(max,t),frame(max)],[frame(hi),frame(hi)]])
+      bead(rubber,glass.map(x=>at(x,t)),.008)
     }
-    const t=isBed ? .895:.105
-    const mark=(m,w,a,b,z)=>skin(m,[a,b].map(f=>seq(5,q=>lip(t+(q-.5)*w,f,z))))
-    mark(black,.069,.2,.79,1.119)
-    mark(isBed?led:amber,.055,.324,.676,1.122)
+    bead(black,a.map(x=>surround(x,upperSill(x))),.006)
+    bead(paint,a.map(x=>surround(x,upperFrame(x))),.0135,10)
+    // Recessed handle pockets and a raised painted outer grip.
+    const xh=hi-.181,yh=1.278+.009*xh
+    const handle=(u,v,d)=>panel(xh+u,yh+v,d)
+    const pocket=(k,d)=>seq(40,t=>handle(.108*k*Math.cos(t*Math.PI*2),.044*k*Math.sin(t*Math.PI*2),d))
+    skin(trim,[pocket(1,.002),pocket(.839,.005),pocket(0,.003)])
+    skin(paint,[[-.123,.01,.005],[-.108,.022,.023],[-.078,.022,.041],
+      [.071,.022,.043],[.089,.022,.033],[.112,.02,.026],[.121,.006,.004]]
+      .map(([x,h,d])=>seq(28,t=>handle(x,h*Math.sin(Math.PI*2*t),d+.016*Math.cos(Math.PI*2*t)))))
+    box(black,...handle(-.068,.002,.058),.019,.006,.004,.002)
+    rod(alloy,handle(.092,.002,.042),handle(.092,.002,.05),.009)
+    const cx=(lo+hi)*.5
+    box(trim,cx,.99,.942*s,hi-lo-.018,.729,.048,.022)
+    box(black,cx,1.248,.919*s,hi-lo-.035,.157,.037,.016)
+    box(trim,cx-.033,1.02,.893*s,hi-lo-.223,.087,.113,.027)
+    box(gun,cx-.189,1.199,.893*s,.144,.023,.027,.007)
+    box(rubber,cx,.72,.906*s,hi-lo-.26,.142,.067,.027)
+    bead(red,[[lo+.128,1.056,.863*s],[hi-.148,1.056,.863*s]],.003)
   }
-
-  // Door skins use shared transverse stations, including the low kick in
-  // the front window sill and the two stamped creases above the running board.
-  const sill=x=>1.355+.112*clamp((x+.606)/.265)
-  const cabZ=y=>.986-.241*(y-1.36)
-  for(const s of sides){
-    const outer=(x,y,d=0)=>[x,y,s*(cabZ(y)+d)]
-    for(const aft of [false,true]){
-      const lo=aft ? .022:-1.166, hi=aft ? .975:.012
-      const name=side(s)+(aft?' rear door':' front door')
-      begin(name,[aft ? .49:-.34,.12,s*1.62])
-      const xs=aft?[lo,.09,.331,.689,.906,hi]:[lo,-1.11,-.942,-.726,-.65,-.606,-.341,-.297,-.12,hi]
-      const profile=(x,y,z)=>[x,y,z*s]
-      const stamp=x=>aft ? .865:.775+.09*clamp((x+1.166)/.244)
-      const rows=[x=>profile(x,.554,.942),x=>profile(x,.568,.983),x=>profile(x,.627,.991),
-        x=>profile(x,.637,.987),x=>profile(x,.749,.987),x=>profile(x,stamp(x)-.022,1.009),
-        x=>profile(x,stamp(x),1.013),x=>profile(x,stamp(x)+.031,1.01),
-        x=>profile(x,1.075,1.015),x=>profile(x,1.231,1.011),
-        x=>profile(x,sill(x)-.061,1.001),x=>profile(x,sill(x)-.012,.991),
-        x=>profile(x,sill(x),cabZ(sill(x)))]
-      skin(paint,rows.map(fn=>xs.map(fn)))
-      for(const x of [lo,hi]){
-        const edge=rows.map(fn=>fn(x))
-        skin(paint,[edge,edge.map(([x,y])=>[x,y,.937*s])])
-        bead(rubber,edge.map(([x,y,z])=>[x,y,z-.004*s]),.0046)
-      }
-      const outline=aft?
-        [[.023,1.467],[.734,1.467],[.857,1.482],[.932,1.532],[.928,1.858],
-          [.904,1.945],[.84,1.982],[.023,1.986]]:
-        [[-1.16,1.355],[-.606,1.355],[-.341,1.467],[.012,1.467],[.012,1.986],
-          [-.406,1.986],[-.518,1.963],[-.639,1.902],[-1.104,1.551],[-1.155,1.484]]
-      const glass=aft?
-        [[.104,1.494],[.725,1.494],[.809,1.512],[.875,1.556],[.875,1.845],
-          [.853,1.903],[.8,1.921],[.104,1.921]]:
-        [[-1.088,1.384],[-.605,1.384],[-.34,1.494],[-.057,1.494],[-.057,1.921],
-          [-.405,1.921],[-.5,1.905],[-.607,1.851],[-1.037,1.528],[-1.083,1.459]]
-      const loop=(points,d)=>[...points,points[0]].map(([x,y])=>outer(x,y,d))
-      skin(black,[loop(outline,0),loop(glass,.001),loop(glass,-.024)])
-      panel(pane,glass,(x,y)=>outer(x,y,-.011))
-      bead(rubber,loop(glass,.002),.009)
-      const top=outline.slice(4).map(([x,y])=>outer(x,y,.003))
-      bead(paint,top,.026,10)
-      const xh=hi-.19
-      box(trim,xh,1.271,s*1.014,.229,.049,.018,.009)
-      box(paint,xh,1.279,s*1.033,.241,.042,.049,.018)
-      box(black,xh-.069,1.279,s*1.058,.022,.009,.002)
-      rod(alloy,[xh+.088,1.28,1.055*s],[xh+.088,1.28,1.06*s],.01)
-      const cx=(lo+hi)*.5
-      box(trim,cx,.99,.946*s,hi-lo-.018,.729,.048,.022)
-      box(black,cx,1.248,.919*s,hi-lo-.035,.157,.037,.016)
-      box(trim,cx-.033,1.02,.893*s,hi-lo-.223,.087,.113,.027)
-      box(gun,cx-.189,1.199,.893*s,.144,.023,.027,.007)
-      box(rubber,cx,.72,.906*s,hi-lo-.26,.142,.067,.027)
-      bead(red,[[lo+.128,1.056,.863*s],[hi-.148,1.056,.863*s]],.003)
-    }
-    begin(side(s)+' door mirror',[-.67,.42,1.829*s])
-    panel(black,[[-1.117,1.374],[-.983,1.374],[-1.027,1.521],[-1.094,1.48]],outer,.027)
-    box(black,-1.038,1.429,1.044*s,.137,.091,.182,.031)
-    box(black,-1.034,1.524,1.109*s,.18,.213,.213,.051)
-    box(paint,-1.069,1.55,1.1127*s,.148,.179,.213,.048)
-    box(trim,-1.146,1.497,1.088*s,.026,.067,.178,.009)
-    box(white,-1.162,1.501,1.092*s,.008,.016,.155,.003)
-    box(mirror,-.944,1.526,1.113*s,.014,.167,.174,.007)
-    rod(rubber,[-1.02,1.431,1.14*s],[-1.02,1.404,1.14*s],.022)
-    begin(side(s)+' running board',[0,-.54,1.123*s])
-    box(trim,0,.498,.959*s,2.482,.049,.258,.021)
-    box(gun,0,.497,1.084*s,2.43,.031,.015,.007)
-    for(let i=0;i<52;i++)box(rubber,-1.18+i*.0462,.523,.998*s,.025,.008,.138)
-    for(const x of [-.95,-.103,.88]){
-      box(trim,x,.471,.788*s,.071,.072,.423,.019)
-      bead(trim,[[x,.455,.717*s],[x,.551,.631*s]],.032)
-    }
+}
+function mirrorsAndSteps(c,s){
+  const {begin,skin,panel,box,bead,rod,black,paint,white,mirror,trim,gun,rubber}=c
+  begin(side(s)+' door mirror',[-.68,.425,1.829*s])
+  panel(black,[[-1.142,1.37],[-.961,1.37],[-1.02,1.528],[-1.108,1.492]],
+    (x,y,d)=>cabPoint(s,x,y,d),.032)
+  box(black,-1.035,1.426,1.039*s,.145,.086,.21,.029)
+  const shape=(x,k)=>seq(56,t=>{
+    const round=a=>Math.sign(a)*Math.abs(a)**.39
+    const u=round(Math.cos(Math.PI*2*t)),v=round(Math.sin(Math.PI*2*t))
+    return [x+.019*u,1.493+k*(.11*v-.007*u),s*(raptor.mirror-.129+.129*k*u)]
+  })
+  skin(paint,[shape(-1.136,0),shape(-1.121,.661),shape(-1.093,.918),shape(-1.04,1)])
+  skin(black,[shape(-1.04,1),shape(-.997,.994),shape(-.971,.953),shape(-.968,.857)])
+  skin(mirror,[shape(-.968,.857),shape(-.966,.701),shape(-.961,0)])
+  box(black,-1.13,1.469,s*1.091,.021,.072,.219,.009)
+  box(white,-1.142,1.48,s*1.091,.006,.014,.166,.002)
+  rod(rubber,[-1.019,1.402,1.124*s],[-1.019,1.373,1.124*s],.023)
+  begin(side(s)+' running board',[0,-.54,1.123*s])
+  box(trim,.008,.487,.966*s,2.432,.055,.243,.023)
+  box(gun,.009,.495,1.084*s,2.366,.024,.018,.008)
+  for(let j=0;j<49;j++)for(const k of [-1,0,1]){
+    const x=-1.123+j*.046+.011*Math.abs(k)
+    box(rubber,x,.517,(.992+.048*k)*s,.024,.007,.039,.003)
   }
+  for(const x of [-.95,-.103,.88]){
+    box(trim,x,.471,.788*s,.071,.072,.423,.019)
+    bead(trim,[[x,.455,.717*s],[x,.551,.631*s]],.032)
+  }
+}
 
+function upper(c,hoodAt){
+  const {begin,skin,bead,box,rod,paint,black,trim,rubber,pane,privacy,white,led,roofGlass}=c
+  const header=-.498,rear=1.006
+  const roof=(x,z)=>{
+    const a=z/.852
+    const bow=.041*(.46*a*a+.54*a**6)
+    const crown=.021*curve(-.241,header,x)+.017*curve(.732,rear,x)
+    return [x,raptor.height-crown-bow,z]
+  }
+  const glass=(t,v)=>{
+    const low=hoodAt(1,v),high=roof(header,.785*v),bow=Math.sin(t*Math.PI)
+    return [mix(low[0],high[0]-.039*(1-v*v),t)-.015*bow,
+      mix(low[1],high[1]-.016,t)+.012*bow,mix(low[2],high[2],t)+v*.018*bow]
+  }
+  const back=(x,y,d=0)=>[cabEnd-.143*(y-1.431)-.027*x*x+d,y,x]
+  const span=range(-1,1,82)
   begin('SuperCrew pillars and rocker panels',[.07,.696,0])
   for(const s of sides){
-    box(paint,-.036,.548,s*.932,2.266,.074,.105,.024)
-    box(black,.018,1.006,s*.901,.088,.865,.066,.025)
-    panel(black,[[-.038,1.36],[.076,1.36],[.076,1.987],[-.038,1.987]],
-      (x,y,d)=>[x,y,s*(cabZ(y)-.009-d)],.051)
-    const pillar=[[-1.17,1.328],[-1.185,1.457],[-1.1,1.562],[-.667,1.896],[-.55,1.965],[-.468,1.98]]
-    const rail=pillar.map(([x,y])=>[x,y,s*cabZ(y)])
-    bead(paint,rail,.033,12)
-    box(paint,1.036,1.003,s*.931,.122,.939,.12,.037)
-    skin(paint,[[.975,1.085,1.34,.988],[.974,1.088,1.423,.984],[.951,1.087,1.494,.967],
-      [.911,1.081,1.555,.949],[.906,1.053,1.859,.869],[.872,1.024,1.966,.844],[.791,.967,2.011,.792]]
-      .map(([x1,x2,y,z])=>[[x1,y,z*s],[x2-.03,y,z*s],[x2,y-.012,s*(z-.035)],[x2,y-.014,s*.744]]))
-    panel(paint,[[.592,1.442],[.974,1.423],[.977,1.517],[.918,1.751],[.911,1.551],[.827,1.486]],
-      (x,y,d)=>[x,y,(cabZ(y)+d)*s],-.034)
+    skin(paint,seq(18,t=>{
+      const corner=cabPoint(s,-1.175,mix(1.357,1.482,t))
+      return [corner,[-1.191,mix(1.37,1.473,t),s*.931],glass(t*.046,s)]
+    }))
+    box(paint,-.011,.566,s*.932,2.302,.074,.105,.024)
+    box(black,.04,1.006,s*.901,.088,.865,.066,.025)
+    skin(black,range(-.028,.115,9).map(x=>seq(21,t=>cabPoint(s,x,mix(1.36,1.989,t),-.021))))
+    // Rolled A-pillar from the windshield seal directly to the door frame.
+    skin(paint,seq(54,t=>{
+      const x=mix(-1.175,header,t),a=glass(t,s),b=cabPoint(s,x,upperFrame(x))
+      return seq(9,u=>a.map((p,j)=>mix(p,b[j],u)+(j===1?.016:j===2?.008*s:0)*Math.sin(u*Math.PI)))
+    }))
+    skin(paint,range(header,rear,80).map(x=>[cabPoint(s,x,upperFrame(x)),roof(x,.853*s)]))
+    skin(paint,range(header-.071,header+.04,11).map(x=>[
+      cabPoint(s,x,upperFrame(x)),glass(curve(-1.18,-.494,x),s),roof(Math.max(header,x),.853*s)]))
+    skin(paint,seq(48,t=>{
+      const a=cabPoint(s,1.029,mix(upperSill(1.029),upperFrame(1.029),t))
+      const b=back(.817*s,mix(1.475,1.968,t))
+      return seq(14,q=>[mix(a[0],b[0],q),mix(a[1],b[1],q),
+        mix(a[2],b[2],q)+s*.033*Math.sin(Math.PI*q)])
+    }))
+    const crown=roof(rear,.853*s)
+    const corner=cabPoint(s,1.029,upperFrame(1.029))
+    skin(paint,[[cabPoint(s,rear,upperFrame(rear)),corner,back(.817*s,1.968)],
+      [crown,crown,roof(rear,.817*s)]])
+    skin(paint,seq(54,t=>{
+      const y=mix(foot(1.029),upperSill(1.029),t)
+      const h=mix(.578,1.475,t)
+      return [[1.029,y,s*doorBeam(1.029,y)],[1.089,y,s*(doorBeam(1.029,y)-.011)],
+        [cabEnd-.021,h,s*.976],[cabEnd,h,s*.925],[cabEnd,h,s*.817]]
+    }))
   }
-  box(paint,1.055,1.049,0,.076,.817,1.873,.021)
-  box(trim,1.007,1.02,0,.033,.708,1.744,.012)
+  box(paint,cabEnd-.041,1.039,0,.082,.91,1.819,.027)
+  box(trim,cabEnd-.102,1.022,0,.039,.731,1.721,.017)
   begin('Windshield and wipers',[-.51,1.248,0])
-  const windshield=(u,v)=>{
-    const x=mix(-1.233,-.515,u)-.067*(1-v*v)
-    const y=mix(1.455,1.992,u)+.013*(1-v*v)
-    return [x,y,v*mix(.901,.792,u)]
-  }
-  skin(pane,seq(8,u=>seq(24,t=>windshield(u,2*t-1))))
+  skin(pane,seq(35,t=>span.map(v=>glass(t,v))))
   for(const s of sides){
-    skin(black,[.951,1].map(v=>seq(8,t=>windshield(t,s*v))))
-    skin(paint,[seq(8,t=>windshield(t,s)),seq(8,t=>{
-      const [,y]=windshield(t,s)
-      return [mix(-1.17,-.508,t),y+.018,s*cabZ(y)]
-    })])
+    skin(black,[.947,1].map(k=>seq(48,t=>glass(t,k*s))))
+    bead(rubber,seq(48,t=>glass(t,s)),.007)
   }
   for(const u of [0,1]){
-    skin(black,[u,u ? .954:.096].map(t=>seq(24,v=>windshield(t,2*v-1))))
-    bead(rubber,seq(18,v=>windshield(u,2*v-1)),.009)
+    skin(black,[u,u?.951:.092].map(t=>span.map(v=>glass(t,v))))
+    bead(rubber,span.map(v=>glass(u,v)),.006)
   }
-  skin(trim,[seq(20,t=>hoodAt(1,t*2-1,-.009)),seq(20,t=>windshield(.067,t*2-1))])
+  skin(trim,[span.map(v=>hoodAt(1,v,-.012)),span.map(v=>glass(.063,v))])
   for(const s of sides){
-    const foot=windshield(.078,.425*s+.289)
-    const blade=t=>{
-      const [x,y,z]=windshield(.117+.038*t,.425*s+.684*t-.331)
-      return [x-.018,y+.011,z]
-    }
-    bead(black,seq(9,blade),.009)
-    rod(trim,foot,blade(.48),.014)
-    rod(black,blade(.22),blade(.76),.012)
+    const blade=seq(32,q=>{
+      const [x,y,z]=glass(.028+.018*q,.426*s+.711*q-.355)
+      return [x-.004,y+.003,z]
+    })
+    bead(black,blade,.007)
+    bead(trim,seq(16,u=>glass(.019+.016*u,.426*s+.181*(1-u))),.005)
   }
   begin('Twin-panel panoramic roof',[.083,1.545,0])
-  const roof=(x,z)=>[x,2.049-.038*(z/.847)**4-.028*((x-.22)/.775)**6,z]
-  const patch=(m,x1,x2,z1,z2)=>skin(m,seq(6,u=>seq(18,v=>roof(mix(x1,x2,u),mix(z1,z2,v)))))
-  patch(paint,-.56,-.421,-.849,.849)
-  patch(paint,.762,.992,-.845,.845)
-  for (const s of sides){
-    patch(paint,-.421,.762,.661*s,.848*s)
-    patch(black,-.421,.762,.634*s,.661*s)
-    skin(paint,[.806,.844,.868,.87].map((z,i)=>seq(16,t=>{
-      const [x,y]=roof(mix(-.53,.977,t),.806)
-      return [x,y-[0,.006,.03,.052][i],z*s]
-    })))
-    bead(trim,seq(12,t=>roof(mix(-.421,.792,t),s*.741)),.006)
+  const patch=(m,a,b,c,d)=>skin(m,range(a,b,Math.ceil((b-a)*42)+2)
+    .map(x=>range(c,d,Math.ceil(Math.abs(d-c)*46)+2).map(z=>roof(x,z))))
+  patch(paint,header,-.413,-.853,.853)
+  patch(paint,.817,rear,-.853,.853)
+  for(const s of sides){
+    patch(paint,-.413,.817,.67*s,.853*s)
+    patch(black,-.413,.817,.635*s,.67*s)
+    bead(rubber,range(-.442,.91,64).map(x=>roof(x,.747*s)),.005)
   }
-  for(const [a,b] of [[-.421,-.394],[.141,.194],[.731,.762]])patch(black,a,b,-.64,.64)
-  patch(roofGlass,-.394,.141,-.634,.634)
-  patch(roofGlass,.194,.731,-.634,.634)
-  skin(paint,[seq(24,t=>windshield(1,2*t-1)),seq(24,t=>roof(-.56,(2*t-1)*.844))])
-  box(trim,.887,2.053,-.492,.149,.051,.119,.023)
+  for(const [a,b] of [[-.413,-.39],[.156,.21],[.781,.817]])patch(black,a,b,-.635,.635)
+  patch(roofGlass,-.39,.156,-.635,.635)
+  patch(roofGlass,.21,.781,-.635,.635)
+  skin(paint,[span.map(v=>glass(1,v)),span.map(v=>roof(header,.853*v))])
+  begin('Cab antenna',[.388,1.758,-.25])
+  box(trim,.934,2.024,-.492,.131,.049,.105,.021)
   begin('Sliding rear cab window',[.67,1.19,0])
-  const back=(y,z,d=0)=>[1.088-.127*(y-1.44)+d,y,z]
-  const backPatch=(m,y0,y1,z0,z1,d=0)=>skin(m,[y0,y1].map(y=>[z0,z1].map(z=>back(y,z,d))))
-  backPatch(pane,1.45,1.957,-.838,.838)
+  const bedGlass=(m,x0,x1,y0,y1,d=0)=>skin(m,range(x0,x1,38).map(x=>[back(x,y0,d),back(x,y1,d)]))
+  bedGlass(privacy,-.817,.817,1.475,1.968)
   for(const s of sides){
-    backPatch(black,1.445,1.955,.772*s,.849*s,.005)
-    backPatch(black,1.47,1.92,.263*s,.286*s,.005)
-    box(trim,1.04,1.951,s*.533,.07,.066,.517,.016)
+    bedGlass(black,.77*s,.817*s,1.475,1.968,.004)
+    bedGlass(black,.214*s,.232*s,1.529,1.913,.006)
   }
-  for(const y of [1.505,1.925])backPatch(black,y-.03,y+.02,-.806,.806,.008)
-  skin(paint,[seq(18,t=>roof(.989,(2*t-1)*.844)),seq(18,t=>back(1.955,(2*t-1)*.839))])
-  box(black,1.032,1.982,0,.069,.077,.474,.026)
-  box(led,1.069,1.982,0,.015,.043,.268,.007)
-  for(const s of sides)box(white,1.069,1.982,.179*s,.015,.042,.071,.007)
-
-  begin('Ribbed 5.5-foot load bed',[.815,.657,0])
-  // Both the steel pan and the bed liner have real cutouts for the tubs.
-  // A rectangular floor would intrude into the inboard tread of the 37s.
-  for(const [lo,hi,half] of [[1.135,1.376,.857],[1.376,2.308,.645],[2.308,2.829,.857]]){
-    const mid=(lo+hi)/2
-    box(paint,mid,.882,0,hi-lo,.069,half*2)
-    box(liner,mid,.916,0,hi-lo,.018,half*2)
+  for(const y of [1.525,1.915]){
+    bedGlass(black,-.78,.78,y-.015,y+.013,.009)
+    bedGlass(black,-.817,.817,y<1.6?1.475:1.923,y<1.6?1.514:1.968,.004)
   }
-  for(let i=-14;i<=14;i++){
-    const z=i*.055
-    if (Math.abs(i)<=11) box(trim,1.967,.932,z,1.59,.018,.029,.008)
-    else {
-      box(trim,1.286,.932,z,.181,.018,.029,.008)
-      box(trim,2.537,.932,z,.457,.018,.029,.008)
-    }
-  }
-  box(paint,1.157,1.168,0,.067,.554,1.773,.02)
-  box(liner,1.196,1.185,0,.018,.502,1.66)
-  box(trim,1.168,1.45,0,.081,.026,1.699,.012)
-  for(let i=-6;i<=6;i++)box(trim,1.21,1.188,i*.124,.022,.395,.064,.01)
-  for(const s of sides){
-    panel(trim,tub,flank(s,.645))
-    skin(trim,[.645,.87].map(z=>tub.map(([x,y])=>[x,y,s*z])))
-    for(const x of [1.681,1.77,1.859,1.948,2.027])
-      box(liner,x,1.138,.742*s,.037,.013,.154,.006)
-    for(const x of [1.304,2.649]){
-      box(trim,x,.992,.812*s,.106,.113,.037,.017)
-      bead(satin,[[x-.026,.984,.81*s],[x-.025,1.021,.772*s],[x+.025,1.021,.772*s],[x+.026,.984,.81*s]],.007)
-    }
-  }
-
-  begin('Tailgate and rear camera',[1.32,.381,0])
-  box(paint,2.805,1.112,0,.119,.687,1.665,.033)
-  box(trim,2.739,1.185,0,.025,.504,1.633,.012)
-  box(black,2.864,1.103,0,.044,.321,1.65,.014)
-  for(const y of [1.028,1.207]) box(gun,2.886,y,0,.007,.008,1.607)
-  badge('FORD',1.305,.119,(u,v,d)=>rear(2.89)(u,1.113+v,d),rubber,.014)
-  badge('FORD',1.296,.103,(u,v,d)=>rear(2.905)(u,1.113+v,d),lettering,.003)
-  badge('F-150',.224,.036,(u,v,d)=>rear(2.888)(u-.687,.99+v,d),satin)
-  badge('RAPTO',.218,.039,(u,v,d)=>rear(2.888)(u+.615,.99+v,d),gun,.003,-.21)
-  badge('R',.046,.039,(u,v,d)=>rear(2.888)(u+.747,.99+v,d),red,.003,-.21)
-  box(trim,2.814,1.463,0,.117,.024,1.687,.009)
-  box(paint,2.862,1.374,0,.042,.104,.426,.018)
-  box(black,2.881,1.363,0,.022,.038,.242,.009)
-  rod(black,[2.877,1.406,0],[2.892,1.406,0],.016)
-  rod(mirror,[2.892,1.406,0],[2.897,1.406,0],.01)
-  for(const s of sides){
-    begin(side(s)+' LED tail lamp',[1.148,.371,.776*s])
-    box(paint,2.832,1.091,.906*s,.092,.689,.155,.026)
-    box(black,2.868,1.105,.924*s,.076,.452,.172,.031)
-    box(ruby,2.897,1.101,.927*s,.057,.419,.156,.024)
-    const cover=[[2.554,1.279],[2.573,1.347],[2.852,1.345],[2.895,1.313],[2.904,.902],[2.76,.902],[2.698,.946]]
-    panel(black,cover,flank(s,.973),.035)
-    const lens=[[2.594,1.271],[2.607,1.318],[2.858,1.318],[2.891,1.291],[2.895,.937],[2.757,.937]]
-    panel(ruby,lens,flank(s,1.007),.009)
-    // Lower corner reflector and the dark radar panel under the two running lights.
-    panel(black,[[2.661,1.17],[2.887,1.17],[2.887,.957],[2.779,.957]],flank(s,1.018),.003)
-    bead(ruby,[[2.675,1.16],[2.783,.969],[2.873,.969],[2.873,1.142]]
-      .map(([x,y])=>[x,y,1.023*s]),.007)
-    for(const k of [0,1]){
-      const y=1.267-.061*k
-      const z=.905+.05*k
-      const light=(v,d)=>[[2.617+.027*k,y+v,(1.017+d)*s],[2.885,y+v,(1.017+d)*s],
-        [2.918+d*.7,y+v,(.997+d*.7)*s],[2.927+d,y+v,.982*s],
-        [2.927+d,y-.026+v*.7,(z+.012-v*.7)*s],[2.927+d,y-.071,(z-v)*s],
-        [2.927+d,.984,(z-v)*s]]
-      skin(black,[light(-.025,0),light(.025,0)])
-      skin(led,[light(-.017,.002),light(-.014,.006),light(.014,.006),light(.017,.002)])
-    }
-    box(white,2.929,1.078,.864*s,.012,.221,.014,.005)
-    box(black,2.933,.972,.95*s,.009,.071,.071,.004)
-  }
-  begin('Rear step bumper',[1.457,-.291,0])
-  const rearBar=[[-1.014,.748],[1.014,.748],[1.002,.586],[.554,.586],[.427,.481],[-.427,.481],[-.554,.586],[-1.002,.586]]
-  panel(trim,rearBar,rear(2.94),-.019)
-  for(const s of sides)box(trim,2.818,.667,.735*s,.222,.161,.549,.021)
-  panel(rubber,[[-.365,.738],[.365,.738],[.264,.514],[-.264,.514]],rear(2.941),.012)
-  box(gun,2.956,.626,0,.016,.151,.304,.007)
-  badge('RAPTOR',.246,.046,(u,v)=>rear(2.965)(u,.626+v),alloy,0,-.21)
-  for(const s of sides){
-    box(black,2.842,.746,.684*s,.227,.029,.651,.014)
-    for(let i=0;i<15;i++)box(gun,2.857,.761,s*(.399+i*.04),.156,.009,.019)
-    for(const z of [.445,.933])rod(black,[2.937,.657,z*s],[2.946,.657,z*s],.02)
-    box(black,2.957,.623,.233*s,.014,.116,.062,.006)
-    box(ruby,2.949,.677,.806*s,.016,.026,.14,.007)
-  }
-  finish()
+  skin(paint,[span.map(v=>roof(rear,.817*v)),span.map(v=>back(.817*v,1.968))])
+  skin(paint,[span.map(v=>back(.817*v,1.475)),span.map(v=>[cabEnd,1.468,.817*v])])
+  box(black,1.094,1.979,0,.069,.062,.416,.026)
+  box(led,1.13,1.98,0,.012,.033,.235,.005)
+  for(const s of sides)box(white,1.13,1.98,.157*s,.012,.031,.065,.007)
+  rod(black,[1.116,1.966,0],[1.142,1.966,0],.014,18)
 }

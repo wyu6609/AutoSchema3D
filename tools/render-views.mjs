@@ -41,7 +41,7 @@ async function juniperViews() {
 }
 
 const ids=process.argv.slice(2)
-if(!ids.length||!ids.every(id=>id==='juniper'||models[id]?.cockpit))throw Error('Expected a vehicle with cockpit views')
+if(!ids.length||!ids.every(id=>id==='juniper'||id==='f150'||models[id]?.cockpit))throw Error('Expected a vehicle with cockpit views')
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||'playwright')
 const server=await createServer({configFile:false,cacheDir:'node_modules/.vite-views',server:{port:0,host:'127.0.0.1',watch:null,hmr:false}})
 let browser
@@ -65,7 +65,12 @@ try{
       const vehicle=vehicles[id]
       const {directoryConfig}=await import('/src/directory/engineering.js')
       const {exterior}=await import('/src/directory/exterior.js')
-      const config=vehicle ? directoryConfig(id) : {
+      const ford=id==='f150'
+      const truck=ford&&(await import('/src/ford/superCrew.js')).raptor
+      const config=ford?{
+        ...truck,base:-1.176,width:truck.half*2,
+        trackFront:truck.frontTrack,design:{cowlHeight:.708},motor:{origin:[-1.82,.83,0]},
+      }:vehicle ? directoryConfig(id) : {
         ...await fetch('/src/cars/'+id+'.json').then(r=>r.json()),
         design:(await import('/src/cars/'+id+'Design.js')).design,
       }
@@ -89,10 +94,22 @@ try{
         return p
       }
       const options={id,part,profile:{tier:'High'},config}
-      if(vehicle)exterior({...options,vehicle})
-      else performanceBody(options)
-      performanceMotor(options)(.375,0)
-      performanceChassis(options)(0,0)
+      if(ford){
+        const [{exterior},{cabin},{chassis},{v8}]=await Promise.all([
+          import('/src/ford/exterior.js'),import('/src/ford/cabin.js'),
+          import('/src/ford/chassis.js'),import('/src/ford/v8.js')])
+        exterior(options)
+        cabin(options)
+        chassis(options)(0,0)
+        v8(options)(.375,0)
+        const {bodyFinish,showroomColors}=await import('/src/paint.js')
+        bodyFinish(root,id).apply(showroomColors[id])
+      }else{
+        if(vehicle)exterior({...options,vehicle})
+        else performanceBody(options)
+        performanceMotor(options)(.375,0)
+        performanceChassis(options)(0,0)
+      }
       const y=height/2,x=(front+rear)/2,L=rear-front,driver=width*.209
       const shoulder=height*(design.cowlHeight??.632)-.024
       const cab=p=>p.userData.system==='cab'&&!/seat|floor|privacy blind/i.test(p.name)
@@ -110,6 +127,16 @@ try{
         seats:[[base-.48,shoulder+.45,1.42],[.08,shoulder-.08,0],39,p=>p.userData.system==='cab'&&/seat|selector/i.test(p.name)],
         wheel:[[-axis,tire,trackFront+1.4],[-axis,tire,trackFront],34*tire/.35,p=>['wheels','brakes'].includes(p.userData.system)&&/front left/i.test(p.name)],
         motor:[[-axis-1.68,1.56,1.55],[-axis+.21,config.motor.origin[1]+.09,0],['rs3','k5','grcorolla'].includes(id)?41:34,p=>['engine','boost','intake','gearbox','hybrid'].includes(p.userData.system)]
+      }
+      if(ford){
+        shots.angle[2]=23
+        shots.front[2]=shots.back[2]=24.5
+        shots.dash=[[.514,1.586,.045],[-.87,1.238,0],48,cab]
+        shots.driver=[[.016,1.58,.514],[-.774,1.292,.46],65,cab]
+        shots.seats=[[-1.796,1.95,2.59],[.12,1.198,0],31,
+          p=>p.userData.system==='cab'&&/seat|bench|selector/i.test(p.name)]
+        shots.motor=[[-3.729,1.877,2.154],[-1.263,.878,0],32,
+          p=>['engine','blower','gearbox'].includes(p.userData.system)]
       }
       const temp=document.createElement('canvas')
       temp.width=784

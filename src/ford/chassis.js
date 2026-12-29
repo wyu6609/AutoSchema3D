@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {fitSuperCrew} from './superCrew.js'
+import {fitSuperCrew,raptor} from './superCrew.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -7,7 +7,11 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 // https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2026/specs/2026_Ford_F150_Specs.pdf
 // Metres, nose toward -X, driver's side +Z. Each removable assembly owns its
 // geometry, not its explosion transform. The latter belongs to the viewer.
-const front = -1.842, rear = 1.842, hubY = .461, track = .94
+const front = -raptor.axis, rear = raptor.axis, hubY = raptor.tire
+const trackAt = x => x===front ? raptor.frontTrack : raptor.rearTrack
+// Measured KO2 80088 diameter, estimated 305 mm section on the 8.5-in rim.
+// See docs/references/10-f150.md for the offsets and trim-specific details.
+const halfSection = .305/2
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1]
 const tau = Math.PI * 2
 const vector = p => new T.Vector3(...p)
@@ -93,9 +97,9 @@ function tread() {
       const shift = s > 0 ? tau / 88 : 0
       const lug = a + shift
       const zig = (i % 2 ? 1 : -1) * s
-      block(lug, s * .105, .457, [[-.023,-.033],[.011,-.033],[.024,-.017],[.023,.03],[-.018,.03],[-.025,.016]])
-      block(lug + .052, s * .036, .461, [[-.021,-.03],[.014,-.03],[.022,-.012],[.016,.028],[-.009,.03],[-.023,.009]].map(([u,v]) => [u + v * .36 * zig, v]))
-      block(lug, s * .14, i % 2 ? .441 : .433, [[-.019,-.014],[.02,-.014],[.018,.014],[-.014,.014]], .043)
+      block(lug, s * .103, hubY-.004, [[-.023,-.033],[.011,-.033],[.024,-.017],[.023,.03],[-.018,.03],[-.025,.016]])
+      block(lug + .052, s * .036, hubY, [[-.021,-.03],[.014,-.03],[.022,-.012],[.016,.028],[-.009,.03],[-.023,.009]].map(([u,v]) => [u + v * .36 * zig, v]))
+      block(lug, s * .136, hubY-(i % 2 ? .02 : .028), [[-.019,-.014],[.02,-.014],[.018,.014],[-.014,.014]], .043)
     }
   })
   const geo = new T.BufferGeometry()
@@ -110,61 +114,86 @@ function wheelTemplate(rubber, metal) {
   const profile = [[.215,-.111],[.227,-.125],[.245,-.132],[.247,-.136],[.249,-.134],
     [.279,-.15],[.303,-.155],[.305,-.158],[.307,-.156],[.322,-.158],[.36,-.157],
     [.367,-.156],[.369,-.159],[.371,-.155],[.388,-.152],[.418,-.142],[.434,-.126],
-    [.442,-.1],[.444,0]]
+    [.442,-.1],[hubY-.017,0]].map(([r,z])=>[r,z*halfSection/.159])
   t.lathe(0x191c20, [0,0,0], Z, [...profile, ...profile.slice(0,-1).reverse().map(([r,z]) => [r,-z])], 64)
   t.add(tread(), 0x25292e)
   for (const s of [-1, 1]) {
     // Sidewall protectors extend down from the alternating shoulder blocks.
     around(44, (a,i) => {
       const angle = a + (s > 0 ? tau / 88 : 0)
-      t.box(0x24282c, polar(.402,angle,s*.151), [i % 2 ? .046 : .033,.025,.012], turn(Z,angle+.18))
+      t.box(0x24282c, polar(.402,angle,s*(halfSection-.007)), [i % 2 ? .046 : .033,.025,.012], turn(Z,angle+.18))
     })
   }
   t.finish(wheel, rubber)
 
-  // 17 x 8.5 barrel, recessed hub, branched spokes and scalloped forged face.
-  // Local +Z is always the outboard face. Rotate the complete right wheels
-  // through 180 degrees at installation, avoiding inverted surface normals.
-  rim.lathe(iron,[0,0,0],Z,[[.211,-.111],[.225,-.111],[.225,-.104],[.218,-.098],[.218,.1],
-    [.225,.107],[.225,.119],[.214,.12],[.207,.102],[.207,-.101],[.211,-.111]],64)
-  // Continuous satin-black lock ring and exposed fastener heads on the outer face.
-  rim.lathe(paint,[0,0,0],Z,[[.19,.113],[.219,.113],[.224,.12],[.221,.129],
-    [.196,.129],[.19,.124],[.19,.113]],64)
-  rim.ring(graphite,[0,0,.127],Z,.22,.002,64)
-  around(24,a=>{
-    const p=polar(.206,a+tau/48,.129)
-    rim.disk(black,p,Z,.009,.005,12)
-    rim.disk(steel,move(p,Z,.005),Z,.006,.006,6)
-  })
-  rim.disk(iron,[0,0,.067],Z,.089,.053,36)
-  rim.disk(black,[0,0,.1],Z,.047,.019,32)
-  rim.ring(graphite,[0,0,.111],Z,.042,.003)
-  rim.ball(0x1d3548,[0,0,.111],[.035,.014,.004],16)
-  rim.add(new T.TorusGeometry(1,.07,5,28).scale(.034,.014,.003),silver,[0,0,.112])
-  // The machined outer ring has six broad lands, each with paired
-  // fasteners, joined by a narrower bridge between the spoke openings.
-  around(6, a => {
-    const lug = polar(.0675,a,.098)
-    rim.disk(black,lug,Z,.019,.022,12)
-    rim.disk(silver,move(lug,Z,.012),Z,.013,.025,6)
-    rim.disk(steel,move(lug,Z,.025),Z,.01,.002,6)
+  // 17 x 8.5-inch bead seats. Six lobes surround the lugs and bridge
+  // paired forked ribs. The outer plate has a second set of six windows
+  // and twelve little reliefs, unlike the seven-hole 802A casting.
+  // Dimensions beyond the catalog data are traced from the 803A face.
+  const lip = .10795, bead = .2159
+  rim.lathe(iron,[0,0,0],Z,[[.211,-.113],[.224,-.113],[.224,-lip],[bead,-lip],
+    [bead,lip],[.224,lip],[.224,.119],[.214,.12],[.205,.102],[.205,-.101],[.211,-.113]],72)
+  rim.lathe(black,[0,0,0],Z,[[.193,.093],[.208,.093],[.208,.113],[.199,.113],[.193,.093]],72)
+  const plate = new T.Shape()
+  plate.absarc(0,0,.22,0,tau,false)
+  const cut = points => plate.holes.push(new T.Path(points.map(([x,y])=>new T.Vector2(x,y))))
+  const inner = []
+  around(6,a=>{
+    const p=(x,y)=>[Math.cos(a)*x-Math.sin(a)*y,Math.sin(a)*x+Math.cos(a)*y]
+    inner.push(p(.147,-.081),p(.164,-.058),p(.165,-.049),p(.12,-.02),
+      p(.116,-.015),p(.116,.015),p(.12,.02),p(.165,.049),p(.164,.058),p(.147,.081))
+    cut([[.144,-.013],[.185,-.041],[.199,-.039],[.208,-.025],
+      [.208,.025],[.199,.039],[.185,.041],[.144,.013]].map(([x,y])=>p(x,y)))
     for (const s of [-1,1]) {
-      const root = polar(.07,a+s*.22,.07), fork = polar(.135,a+s*.27,.089)
-      const edge = polar(.21,a+s*.14,.104)
-      rim.beam(iron,root,fork,.028,.039)
-      rim.beam(iron,fork,edge,.03,.035)
-      rim.beam(graphite,move(root,Z,.016),move(fork,Z,.017),.014,.007)
-      rim.beam(graphite,move(fork,Z,.017),move(edge,Z,.013),.021,.008)
-      rim.beam(steel,polar(.134,a+s*.25,.106),polar(.134,a+s*.36,.106),.02,.009)
-      const bolt = polar(.195,a+s*.096,.122)
-      rim.disk(black,bolt,Z,.013,.004,8)
-      rim.disk(graphite,move(bolt,Z,.004),Z,.008,.007,6)
+      cut([[.181,.05],[.204,.046],[.196,.069]].map(([x,y])=>p(x,y*s)))
     }
-    rim.box(graphite,polar(.197,a,.104),[.043,.067,.034],turn(Z,a),.008)
-    rim.box(iron,polar(.198,a,.121),[.038,.069,.004],turn(Z,a),.002)
-    rim.box(steel,polar(.129,a+tau/12,.105),[.016,.058,.012],turn(Z,a+tau/12))
-    rim.disk(graphite,polar(.215,a+tau/12,.118),Z,.007,.009,6)
   })
+  cut(inner)
+  rim.add(new T.ExtrudeGeometry(plate,{depth:.011,bevelThickness:.0012,
+    bevelSize:.0012,bevelSegments:1,curveSegments:36}),0x454950,[0,0,.115])
+  rim.ring(graphite,[0,0,.126],Z,.219,.0014,72)
+
+  // Extrude locally and dish each spoke outward from the mounting face.
+  const rib = points => {
+    const shape=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)))
+    const geo=new T.ExtrudeGeometry(shape,{depth:.025,bevelSegments:2,bevelSize:.003,bevelThickness:.003})
+    const p=geo.attributes.position
+    for(let i=0;i<p.count;i++){
+      const t=(p.getX(i)-.055)/.15
+      p.setZ(i,p.getZ(i)+.047+.036*(2*t-t*t))
+    }
+    geo.computeVertexNormals()
+    return geo
+  }
+  const fork = rib([[.055,-.014],[.081,-.019],[.111,-.018],[.183,-.054],[.205,-.041],
+    [.199,-.025],[.136,-.003],[.136,.003],[.199,.025],[.205,.041],[.183,.054],
+    [.111,.018],[.081,.019],[.055,.014]])
+  const web = rib([[.107,-.03],[.119,-.04],[.12,.04],[.107,.03]])
+  rim.disk(iron,[0,0,.052],Z,.078,.04,36)
+  rim.disk(black,[0,0,.075],Z,.046,.016,36)
+  rim.ring(graphite,[0,0,.084],Z,.039,.002,36)
+  rim.box(graphite,[0,0,.085],[.061,.016,.003],null,.001)
+  around(6,a=>{
+    const mid=a+tau/12
+    rim.add(fork.clone(),paint,null,turn(Z,a))
+    rim.add(web.clone(),paint,null,turn(Z,mid))
+    const lug=polar(.0675,a,.078)
+    rim.disk(black,lug,Z,.02,.014,16)
+    rim.ring(graphite,move(lug,Z,.007),Z,.018,.002,16)
+    rim.disk(alloy,move(lug,Z,.012),Z,.013,.02,6)
+    rim.disk(steel,move(lug,Z,.022),Z,.01,.002,6)
+    for(const s of [-1,1]){
+      // Two visible heads in the lock ring and two in the deeper recess.
+      for(const [r,t,d] of [[.196,mid+s*.132,.128],[.187,a+s*.135,.11]]){
+        const bolt=polar(r,t,d)
+        rim.disk(black,bolt,Z,.011,.003,12)
+        rim.disk(graphite,move(bolt,Z,.003),Z,.007,.005,6)
+        rim.disk(black,move(bolt,Z,.006),Z,.003,.001,6)
+      }
+    }
+  })
+  fork.dispose()
+  web.dispose()
   rim.finish(wheel,metal)
   return wheel
 }
@@ -175,7 +204,7 @@ function structure({ item }) {
     const rail = item(side+' boxed frame rail and cab mounts','frame',[0,.13,s*.38])
     // Continuous kick-ups clear both axles at full jounce.
     const line = [[-2.79,.67],[-2.48,.68],[-2.23,.756],[-1.49,.756],[-1.05,.574],
-      [.91,.574],[1.48,.8],[2.21,.8],[2.5,.704],[2.83,.704]]
+      [.91,.574],[1.48,.8],[2.21,.8],[2.5,.737],[2.83,.737]]
     for (let i=1; i<line.length; i++) {
       const a = [...line[i-1],z], b = [...line[i],z], d = unit(a,b)
       rail.beam(iron,move(a,d,-.014),move(b,d,.014),.16,.094)
@@ -187,7 +216,7 @@ function structure({ item }) {
       rail.disk(black,[x,y,z+s*.048],Z,.025,.004,12)
       rail.disk(steel,[x+.056,y+.036,z+s*.05],Z,.012,.009,6)
     }
-    for (const [x,y] of [[-1.12,.605],[-.3,.571],[.76,.571],[1.53,.795],[2.54,.706]]) {
+    for (const [x,y] of [[-1.12,.605],[-.3,.571],[.76,.571],[1.53,.795],[2.54,.739]]) {
       rail.beam(iron,[x,y-.025,z],[x,y+.008,s*.68],.094,.061)
       rail.disk(black,[x,y+.046,s*.652],Y,.043,.058)
       rail.disk(steel,[x,y+.074,s*.652],Y,.032,.012)
@@ -200,8 +229,8 @@ function structure({ item }) {
     }
     rail.disk(graphite,[front,.98,s*.556],Y,.096,.026)
     rail.disk(iron,[rear,.828,s*.582],Y,.106,.032)
-    rail.beam(iron,[2.09,.8,z],[2.163,.928,s*.692],.065,.064)
-    rail.box(graphite,[2.163,.928,s*.692],[.095,.079,.086])
+    rail.beam(iron,[rear+.248,.8,z],[rear+.321,.928,s*.692],.065,.064)
+    rail.box(graphite,[rear+.321,.928,s*.692],[.095,.079,.086])
   }
   const cross = item('Ladder crossmembers and transmission saddle','frame',[0,.32,0])
   for (const [x,y] of [[-2.68,.656],[-2.29,.717],[-.67,.484],[.41,.628],[1.31,.722],[2.25,.775],[2.765,.701]]) {
@@ -223,36 +252,50 @@ function structure({ item }) {
     }
   }
   const skid = item('Bash plate and front underbody shield','frame',[-.54,-.39,0])
-  skid.box(steel,[-2.528,.447,0],[.522,.018,.884],turn(Z,-.37))
+  // The folded leading lip tucks behind the central bumper, between the
+  // recovery loops. Keep the shield in the same frame as those hard points.
+  skid.keepDimensions=true
+  const ramp=t=>at([-2.684,.507,0],[-2.283,.35,0],t)
+  skid.beam(steel,ramp(0),ramp(1),.016,.875)
   skid.box(graphite,[-1.93,.35,0],[.723,.015,.764])
+  skid.box(iron,[-2.672,.53,0],[.034,.063,.601],null,.008)
   for (let i=-3;i<=3;i++) {
-    skid.box(i%2 ? graphite : alloy,[-2.53,.438,i*.107],[.326,.011,.029],turn(Z,-.37))
+    const rib=t=>move(move(ramp(t),Z,.102*i),Y,-.01)
+    skid.beam(graphite,rib(.13),rib(.87),.009,.042)
+    skid.beam(steel,rib(.19),rib(.79),.014,.021)
     skid.box(iron,[-1.95,.342,i*.092],[.479,.01,.018])
   }
   for (const s of [-1,1]) {
-    skid.beam(graphite,[-2.65,.513,s*.37],[-2.65,.638,s*.37],.034,.038)
-    for (const x of [-2.14,-1.679]) skid.disk(steel,[x,.345,s*.324],Y,.015,.047,6)
+    const lip=t=>move(move(ramp(t),Z,s*.427),Y,.027)
+    skid.beam(iron,lip(.08),lip(.98),.065,.021)
+    skid.beam(graphite,lip(.33),[-2.544,.67,.427*s],.048,.042)
+    for (const t of [.16,.71])skid.disk(steel,lip(t),Z,.012,.032,6)
+    for (const x of [-2.14,-1.679]) skid.disk(steel,[x,.349,s*.324],Y,.015,.022,6)
   }
   const tank = item('36-gallon fuel tank, straps and pump','frame',[.13,-.44,.54])
   tank.box(iron,[.387,.485,.264],[1.61,.274,.305],null,.06)
   tank.box(black,[.395,.486,.264],[1.605,.018,.318],null,.008)
   tank.disk(steel,[.61,.622,.26],Y,.08,.018)
   tank.disk(graphite,[.61,.641,.26],Y,.048,.024)
-  tank.pipe(black,[[.63,.646,.28],[.84,.65,.32],[1.068,.736,.461],[1.126,.898,.8],[1.116,.985,.949]],.023)
+  tank.pipe(black,[[.63,.646,.28],[.84,.65,.32],[1.157,.738,.451],[1.301,.923,.612],[rear-.504,1.173,.787],[rear-.504,raptor.floor+.301,.986]],.023)
   for (const x of [-.132,.514,.973]) {
-    tank.pipe(steel,[[x,.607,.12],[x,.384,.113],[x,.346,.164],[x,.346,.362],[x,.384,.414],[x,.607,.412]],.013)
+    tank.pipe(steel,[[x,.607,.12],[x,.395,.113],[x,.359,.164],[x,.359,.362],[x,.395,.414],[x,.607,.412]],.013)
   }
   const hitch = item('Trailer receiver and rear hitch crossbar','frame',[.53,-.21,0])
-  // Route the crossbar around the spare, keeping the receiver under the step.
-  hitch.box(iron,[2.943,.445,0],[.044,.061,.503])
+  hitch.keepDimensions=true
+  // Open two-inch receiver beneath the step, in finished chassis coordinates.
+  const hx=raptor.rear-.062, hy=.469
+  hitch.box(iron,[hx-.061,hy+.026,0],[.064,.062,.503])
   for (const s of [-1,1]) {
-    hitch.beam(iron,[2.944,.445,.223*s],[2.763,.475,.46*s],.058,.061)
-    hitch.beam(iron,[2.763,.475,.46*s],[2.675,.695,.46*s],.095,.074)
-    hitch.ring(graphite,[2.942,.398,.146*s],Z,.031,.007,16)
-    hitch.box(iron,[2.952,.417,.033*s],[.063,.072,.009])
-    hitch.box(iron,[2.952,.417+.033*s,0],[.063,.009,.071])
+    hitch.beam(iron,[hx-.061,hy+.026,.223*s],[hx-.14,.521,.46*s],.058,.061)
+    hitch.beam(iron,[hx-.14,.521,.46*s],[hx-.228,.695,.46*s],.095,.074)
+    hitch.ring(graphite,[hx-.048,hy-.025,.146*s],Z,.031,.007,16)
+    hitch.box(iron,[hx,hy,.03*s],[.074,.069,.009])
+    hitch.box(iron,[hx,hy+.03*s,0],[.074,.009,.069])
+    hitch.box(graphite,[hx+.032,hy,.033*s],[.013,.079,.013])
+    hitch.box(graphite,[hx+.032,hy+.033*s,0],[.013,.013,.079])
   }
-  hitch.box(black,[2.966,.417,0],[.005,.056,.056])
+  hitch.box(black,[hx-.028,hy,0],[.004,.051,.051])
 }
 
 // The front independent arms pivot about X. The rear live axle is located
@@ -312,22 +355,22 @@ function suspension({item}) {
     const knuckle=item(side+'steering knuckle and hub carrier','suspension',[-.11,.04,s*.674])
     for (const sign of [-1,1]) {
       const bottom=f(.216*sign,.411,.376), top=f(.148*sign,.738,.47)
-      lower.beam(steel,bottom,f(0,.352,.784),.063,.084)
-      lower.rod(alloy,move(bottom,Y,.021),f(0,.373,.784),.021,.016)
+      lower.beam(steel,bottom,f(0,.389,.784),.063,.084)
+      lower.rod(alloy,move(bottom,Y,.021),f(0,.41,.784),.021,.016)
       eye(lower,bottom,X,.046)
       upper.pipe(iron,[top,f(.116*sign,.736,.633),f(.056*sign,.685,.739),f(.014,.669,.77)],.025)
       eye(upper,top,X)
     }
-    lower.box(steel,f(0,.371,.651),[.195,.062,.103],null,.018)
-    lower.disk(graphite,f(0,.357,.787),Y,.045,.069)
+    lower.box(steel,f(0,.392,.651),[.195,.062,.103],null,.018)
+    lower.disk(graphite,f(0,.389,.787),Y,.045,.069)
     upper.disk(graphite,f(.014,.67,.77),Y,.036,.057)
-    knuckle.rod(graphite,f(0,.353,.79),f(0,.489,.823),.039)
+    knuckle.rod(graphite,f(0,.389,.79),f(0,.489,.823),.039)
     knuckle.pipe(steel,[f(0,.484,.827),f(.039,.569,.801),f(.014,.673,.773)],.031)
     knuckle.rod(steel,f(0,.463,.809),f(-.137,.444,.794),.027)
     knuckle.disk(iron,f(0,hubY,.833),Z,.079,.089,24)
     knuckle.disk(steel,f(0,hubY,.87),Z,.068,.034,24)
     const coil=item(side+'front FOX 3.1 dual live valve coilover','suspension',[-.58,.19,s*.396])
-    const foot=f(0,.395,.654), crown=f(0,.984,.556)
+    const foot=f(0,.411,.654), crown=f(0,.984,.556)
     shock(coil,foot,crown,true,s)
     spring(coil,at(foot,crown,.271),at(foot,crown,.95),.077,.011,8,false)
     const rearCoil=item(side+'rear triple-rate coil spring','suspension',[.32,.33,s*.476])
@@ -336,7 +379,7 @@ function suspension({item}) {
     shock(damper,r(.081,.376,.693),r(.321,.928,.692),false,s)
     for (const high of [true,false]) {
       const a=high?[.827,.597,s*.413]:[.59,.455,s*.515]
-      const b=high?r(-.035,.549,.364):r(-.04,.356,.57)
+      const b=high?r(-.035,.549,.364):r(-.04,.384,.57)
       const link=item(side+(high?'rear upper axle link':'rear lower trailing arm'),'suspension',
         [high ? .06 : .139,high ? .17 : -.254,s*(high ? .262 : .494)])
       if (high) link.rod(iron,a,b,.031)
@@ -480,7 +523,9 @@ function axles({item}) {
   for (const isFront of [true,false]) {
     const x=isFront?front:rear, z=isFront ? .236:0, sign=isFront?-1:1
     const label=isFront?'Front ':'Rear ', point=(dx,y,w)=>[x+dx,hubY+y,z+w]
-    const center=point(0,0,0), size=isFront ? .113 : .139
+    // The low point is the underside of the live rear differential.
+    const center=point(0,0,0), size=isFront ? .113 : hubY-raptor.clearance
+    const track=trackAt(x)
     const housing=item(label+(isFront?'limited-slip differential case':'locking differential and solid axle tubes'),'drive',
       [sign*.312,-.151,0],true)
     housing.ball(iron,center,[size,size,size*1.18],24)
@@ -525,7 +570,7 @@ function axles({item}) {
       }
       const axle=item(label+side+(isFront?'CV half-shaft and boots':'splined axle shaft'),'drive',[sign*.058,-.12,s*.475])
       const rotating=axle.spin(out(.501),Z,1)
-      rotating.rod(steel,center,out(.889),.021)
+      rotating.rod(steel,center,out(track-.051),.021)
       if (isFront) {
         for (const w of [.46,.749]) {
           rotating.disk(iron,out(w),Z,.05,.096)
@@ -536,9 +581,9 @@ function axles({item}) {
           rotating.disk(alloy,out(w),Z,.052,.011)
         }
       }
-      rotating.disk(graphite,out(.884),Z,.081,.054,24)
-      rotating.disk(steel,out(.914),Z,.069,.016,24)
-      around(6,a=>rotating.disk(alloy,[x+.0675*Math.cos(a),hubY+.0675*Math.sin(a),s*.984],Z,.007,.139,8))
+      rotating.disk(graphite,out(track-.056),Z,.081,.054,24)
+      rotating.disk(steel,out(track-.026),Z,.069,.016,24)
+      around(6,a=>rotating.disk(alloy,[x+.0675*Math.cos(a),hubY+.0675*Math.sin(a),s*(track+.023)],Z,.007,.127,8))
     }
   }
 }
@@ -549,7 +594,9 @@ function corners({part,item,rotate,rubber,metal}) {
   // but fit a plain steel wheel and cable retainer, independent of axle motion.
   const spare=part('Under-bed spare tire and steel wheel','frame',[.47,-.71,0])
   const tire=template.children[0].clone()
-  const center=[2.456,.475,0]
+  // Center the spare in the gap between the Panhard and the receiver.
+  // Leave 8 mm over the static clearance plane and clear the frame kick-ups.
+  const center=[rear+.637,raptor.clearance+halfSection+.008,0]
   tire.rotation.x=Math.PI/2
   tire.position.set(...center)
   spare.add(tire)
@@ -561,14 +608,14 @@ function corners({part,item,rotate,rubber,metal}) {
   rim.finish(spare,metal)
   const hoist=item('Spare carrier winch, cable and retainer','frame',[.31,-.08,.45])
   hoist.keepDimensions=true
-  hoist.box(iron,[2.356,.712,0],[.284,.041,.161],null,.012)
+  hoist.box(iron,[center[0]-.1,.712,0],[.284,.041,.161],null,.012)
   hoist.disk(graphite,[center[0],.669,0],Y,.061,.057,24)
   hoist.disk(steel,[center[0],.52,0],Y,.006,.258)
   hoist.box(graphite,[center[0],.391,0],[.225,.026,.056],null,.01)
   hoist.disk(silver,[center[0],.378,0],Y,.017,.019,6)
   for (const x of [front,rear]) {
     for (const s of [-1,1]) {
-      const sign=x===front?-1:1
+      const sign=x===front?-1:1, track=trackAt(x)
       const name=(sign<0?'Front ':'Rear ')+(s>0?'left ':'right ')
       const p=(z,dx=0,y=0)=>[x+dx,hubY+y,z*s]
       const tire=part(name+'37-inch all-terrain tire and forged wheel','wheels',[sign*.417,.053,s*1.42])
@@ -580,29 +627,39 @@ function corners({part,item,rotate,rubber,metal}) {
       spindle.add(wheel)
       rotate(spindle,Z,1)
 
+      // Offset is estimated from the RL3V wheel. Keep hat, friction plates
+      // and sliding caliper relative to the hub as tracks differ by axle.
+      const forward=sign<0, mountingFace=track+.032
+      const r=forward?.175:.168, thickness=forward?.034:.020
+      const center=mountingFace-(forward?.047:.036)
       const disc=item(name+'vented brake rotor and hub hat','brakes',[sign*.233,.052,s*.997])
-      const rotor=disc.spin(p(.926),Z,1), r=sign<0 ? .177 : .17
-      rotor.disk(graphite,p(.944),Z,.091,.06,36)
-      rotor.disk(steel,p(.975),Z,.088,.012,36)
-      for (const w of [.919,.943]) {
-        rotor.lathe(alloy,p(w),Z,[[.082,-.005],[r,-.005],[r,.005],[.082,.005],[.082,-.005]],52)
-        rotor.ring(steel,p(w+.005*s),Z,r-.007,.001,48)
+      const rotor=disc.spin(p(center),Z,1)
+      rotor.disk(graphite,p((mountingFace+center)/2),Z,.09,mountingFace-center-.009,36)
+      rotor.disk(steel,p(mountingFace-.005),Z,.088,.01,36)
+      const plate=forward?.009:.006, gap=thickness-2*plate
+      for (const k of [-1,1]) {
+        const w=center+k*(thickness-plate)/2
+        rotor.lathe(alloy,p(w),Z,[[.082,-plate/2],[r,-plate/2],[r,plate/2],
+          [.082,plate/2],[.082,-plate/2]],64)
+        rotor.ring(steel,p(w+k*(plate/2-.001)),Z,r-.007,.001,48)
       }
-      around(36,a=>rotor.box(graphite,p(.931,.13*Math.cos(a),.13*Math.sin(a)),[r-.092,.006,.015],turn(Z,a+.141)))
+      around(36,a=>rotor.box(graphite,p(center,.13*Math.cos(a),.13*Math.sin(a)),[2*(r-.131),.006,gap],turn(Z,a+.141)))
       const caliper=item(name+'brake caliper, pads and hydraulic line','brakes',[-sign*.348,.237,s*.818])
-      const pos=(z,dx,y)=>p(z,-sign*dx,y)
-      for (const w of [.901,.963]) {
-        caliper.box(iron,pos(w,.139,.024),[.061,.133,.027],turn(Z,-sign*.16),.012)
-        caliper.box(black,pos(w===.901 ? .91 : .952,.143,.02),[.049,.122,.008],turn(Z,-sign*.16))
+      const pos=(z,dx,y)=>p(center+z,-sign*dx,y)
+      const tilt=turn(Z,-sign*.16), half=thickness/2
+      for (const k of [-1,1]) {
+        caliper.box(iron,pos(k*(half+.021),r-.036,.019),[.061,.128,.026],tilt,.011)
+        caliper.box(black,pos(k*(half+.004),r-.032,.019),[.049,.122,.008],tilt)
       }
-      caliper.box(graphite,pos(.932,.177,.021),[.022,.114,.093],turn(Z,-sign*.16),.009)
-      for (const h of [-.019,.056]) {
-        caliper.disk(graphite,pos(.892,.142,h),Z,.032,.051)
-        caliper.disk(steel,pos(.864,.141,h),Z,.011,.019,6)
-        caliper.disk(steel,pos(.978,.141,h),Z,.008,.009,6)
+      caliper.box(graphite,pos(0,r+.004,.02),[.02,.102,thickness+.068],tilt,.008)
+      // Two 51 mm pistons at the front, one 54 mm piston with EPB at the rear.
+      for (const h of forward?[-.014,.05]:[.018]) {
+        caliper.disk(graphite,pos(-half-.03,r-.034,h),Z,forward?.0255:.027,.044,24)
+        caliper.disk(steel,pos(-half-.053,r-.034,h),Z,.011,.011,6)
       }
-      caliper.pipe(black,[pos(.87,.124,.057),pos(.824,.083,.112),pos(.755,.06,.145),pos(.693,.067,.098)],.006)
-      if (sign>0) caliper.disk(black,pos(.84,.143,.01),Z,.029,.062)
+      for (const h of [-.021,.056])caliper.disk(steel,pos(half+.034,r-.035,h),Z,.008,.009,6)
+      caliper.pipe(black,[pos(-half-.043,.124,.057),pos(-.106,.083,.112),pos(-.176,.06,.145),pos(-.238,.067,.098)],.006)
+      if (!forward) caliper.disk(black,pos(-.087,.132,.018),Z,.029,.062)
     }
   }
 }
@@ -624,17 +681,19 @@ function exhaust({item}) {
     inlet.disk(iron,at(a,b,.59),Y,.011,.153,6)
     inlet.pipe(steel,[b,[-.805,.394,s*.354],[-.612,.375,s*.272],[-.473,.367,s*.184],[-.307,.382,z]],.033,21,12)
     const outlet=item(label+'over-axle exhaust, active valve and black tip','exhaust',[.327,-.343,s*.811])
-    outlet.pipe(steel,[[.961,.467,z],[1.198,.471,z],[1.436,.611,s*.232],[1.808,.708,s*.273],
-      [2.087,.695,s*.31],[2.28,.57,s*.493],[2.56,.456,s*.663],[2.739,.44,s*.69]],.036,42,12)
-    const tip=[2.822,.44,s*.69]
-    outlet.disk(graphite,[2.714,.44,s*.69],X,.054,.096,24)
-    outlet.disk(iron,[2.706,.493,s*.69],Y,.033,.052)
-    outlet.box(black,[2.706,.535,s*.69],[.088,.039,.067],null,.011)
-    outlet.disk(black,[2.765,.44,s*.69],X,.049,.009,24)
-    outlet.lathe(iron,tip,X,[[.04,-.086],[.051,-.081],[.064,-.04],[.065,.114],[.061,.128],
-      [.055,.128],[.054,.115],[.052,-.036],[.04,-.086]],36)
-    outlet.ring(graphite,move(tip,X,.121),X,.061,.003,32)
-    outlet.disk(black,move(tip,X,-.041),X,.055,.009,28)
+    outlet.keepDimensions=true
+    // The twin black lips are tucked inboard of the rear bumper corners.
+    const tip=[raptor.rear-.04566,.56,s*.775],p=(dx,dy=0)=>move(move(tip,X,dx),Y,dy)
+    outlet.pipe(steel,[[.961,.467,z],[1.198,.471,z],[1.436,.611,s*.232],[rear-.034,.708,s*.273],
+      [rear+.245,.695,s*.342],[rear+.446,.584,s*.541],[2.56,.547,s*.694],p(-.306),p(-.191)],.036,42,12)
+    outlet.disk(graphite,p(-.237),X,.054,.096,24)
+    outlet.disk(iron,p(-.248,.053),Y,.033,.052)
+    outlet.box(black,p(-.248,.095),[.088,.039,.067],null,.011)
+    outlet.disk(black,p(-.185),X,.049,.009,24)
+    outlet.lathe(iron,tip,X,[[.04,-.214],[.051,-.209],[.064,-.168],[.065,-.014],[.061,0],
+      [.055,0],[.054,-.013],[.052,-.164],[.04,-.214]],36)
+    outlet.ring(graphite,p(-.007),X,.061,.003,32)
+    outlet.disk(black,p(-.169),X,.055,.009,28)
   }
   const mid=item('X-pipe crossover and twin silencer assembly','exhaust',[.088,-.398,-.654])
   for (const s of [-1,1]) {
@@ -666,8 +725,8 @@ export function chassis({part}) {
     const fixed=batch()
     pending.push(()=>{
       const mesh=fixed.finish(group,housing?metal.clone():metal)
-      // Only fixed structure and pipe ends extend past the wheel envelopes.
-      // The service spare keeps the road-tire dimensions and its original winch.
+      // Older frame parts use the original local coordinate system.
+      // The spare, receiver and rear outlets already use finished coordinates.
       if(mesh&&(system==='frame'||system==='exhaust')&&!fixed.keepDimensions)fitSuperCrew(mesh.geometry)
     })
     fixed.spin=(pivot,axis,speed,orbit,center)=>{

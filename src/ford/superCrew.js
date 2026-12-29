@@ -1,18 +1,21 @@
-// Ford 2026 F-150 technical specifications, page 6, Raptor 37-inch column.
-// The four animated wheel pivots remain at +/-1.842 m (nominal 1.847 m).
-// Position the bumpers about the nominal axle line and keep the engine,
-// axles, bed tubs, wheel bearings and tire casings in their native frame.
-const inch=.0254
-const front=(145.4/2+36.7)*inch
-const rear=(145.4/2+50.2)*inch
-const nose=2.959-front
-const box=rear-2.965
-const cabEnd=155.5*inch-front-1.092
+// US 803A, 37-inch column. See docs/references/10-f150.md.
+// Tracks and widths are half spans, in metres. Hub midpoint is X=0.
+const inch=.0254,axis=145.4*inch/2
+const front=-axis-36.7*inch,rear=axis+50.2*inch
+const cab=front+155.5*inch,floor=37.8*inch
+export const raptor=Object.freeze({
+  axis,front,rear,half:86.6*inch/2,mirror:96*inch/2,
+  frontTrack:74.3*inch/2,rearTrack:73.9*inch/2,
+  height:80.7*inch,clearance:13.1*inch,tire:36.5*inch/2,
+  cabEnd:cab,bed:cab+.016,floor,cap:floor+21.4*inch,
+  bedLength:67.2*inch,betweenTubs:50.6*inch,
+})
 
-// Re-station the stamped skins, cooling module, frame horns and exhaust once
-// during construction. Join at fixed sections either side of each wheel.
-// Correct smooth normals with the inverse transpose. The exterior computes
-// its normals on the final surfaces instead.
+// Existing cabin fittings, cooling module, frame horns and exhaust ends
+// were authored in the earlier local frame. Only those fixed parts need
+// this change of coordinates. Body and rolling gear use raptor directly.
+const nose=2.959+front,box=rear-2.965,cabEnd=cab-1.092
+
 export function fitSuperCrew(geometry,includeCab=false){
   const {position,normal}=geometry.attributes
   for(let i=0;i<position.count;i++){
