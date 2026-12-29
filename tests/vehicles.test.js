@@ -15,14 +15,14 @@ test('every vehicle has thumbnails for both lighting groups',()=>{
 
 for(const [id,model] of Object.entries(models)) {
   if(!model.systems)continue
-  test(id+' has five complete narration tracks, selectable systems and reversible X-ray',async t=>{
+  test(id+' has five caption tracks and matching audio, selectable systems and reversible X-ray',async t=>{
     const {loadCar}=await import('../src/'+id+'.js')
     const tour=JSON.parse(readFileSync('src/cars/'+id+'-tour.json','utf8'))
     for(const language of ['en','cmn','zh','hi','bn-BD']){
       const chapters=tour[language]
       assert.equal(chapters.length,9)
       for(const chapter of chapters)assert.ok(chapter.length===3 && chapter.every(v=>v.trim()))
-      assert.ok(statSync('public/media/'+id+'-'+language+'.mp3').size>300000)
+      assert.ok(statSync('public/media/'+id+'-'+(model.audio??language)+'.mp3').size>300000)
     }
     const world=new Scene(),scene=new Group(),camera=new PerspectiveCamera(18,1.6)
     world.add(scene)

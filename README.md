@@ -2,25 +2,28 @@
 
 [Open the 3D explorer](https://wyu6609.github.io/AutoSchema3D/)
 
-Inspect the 2022 Toyota RAV4 Hybrid SE AWD, 2026 Tesla Model Y Juniper Premium AWD or 2026 Ford F-150 Raptor R. Select a system, drag to orbit, use the wheel or pinch to zoom and move the separation slider to spread the parts. Tap a part for identification. Use the arrow keys, +/- and Home when the canvas has focus.
+Choose a vehicle in the top left to inspect its engineering. Select a system, drag to orbit, use the wheel or pinch to zoom and move the separation slider to spread the parts. Tap a part for identification. Use the arrow keys, +/- and Home when the canvas has focus.
 
 Open the [animated V8 cutaway](https://wyu6609.github.io/AutoSchema3D/f150/exploded/?part=v8) or select **V8 engine** on the Raptor R. Use **X-ray** to switch between the external castings and the moving parts. Select **Full vehicle** and turn on **X-ray** to trace the driveline under the cab. See the [engine and chassis schematic](docs/f150.md) for component relationships, sources and modeling assumptions.
 
-**Animation** opens the vehicle's narrated film. Choose English, Mandarin, Cantonese, Hindi or Bengali. The audio clock drives the models, chapter jumps and captions. The Mandarin and Cantonese RAV4 tracks share Simplified Chinese text.
+**Animation** opens the vehicle's narrated film. Choose English, Mandarin, Cantonese, Hindi or Bengali. The M5 Competition pairs English narration with all five subtitle options. In the other vehicles, the language menu changes narration and captions together. The audio clock drives the models, chapter jumps and captions. The Mandarin and Cantonese RAV4 tracks share Simplified Chinese text.
 
 ## Sharing and downloads
 
-Use Share beside the vehicle name for the exploded view or beside the chapter title for a film. The film link includes the language selected in the header. Shared films open at the beginning, ready to play. The RAV4 X-ray overview turns with the narration and pauses when the film pauses.
+Use Share beside the vehicle name for the exploded view or beside the chapter title for a film. The film link includes the language selected in the header. Shared films open at the beginning, ready to play. The film starts with moving parts shown in place. Toggle **X-ray** to see the close-up view without interrupting playback.
 
 | Vehicle | Exploded view | English animation |
 | --- | --- | --- |
 | Toyota RAV4 Hybrid | [Explore](https://wyu6609.github.io/AutoSchema3D/rav4/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/rav4/animation/en/) |
 | Ford F-150 Raptor R | [Explore](https://wyu6609.github.io/AutoSchema3D/f150/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/f150/animation/en/) |
 | Tesla Model Y Juniper | [Explore](https://wyu6609.github.io/AutoSchema3D/juniper/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/juniper/animation/en/) |
+| Honda CR-V Sport Touring Hybrid | [Explore](https://wyu6609.github.io/AutoSchema3D/crv/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/crv/animation/en/) |
+| Toyota Camry TRD | [Explore](https://wyu6609.github.io/AutoSchema3D/camry/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/camry/animation/en/) |
+| 2023 BMW M5 Competition F90 | [Explore](https://wyu6609.github.io/AutoSchema3D/f90/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/f90/animation/en/) |
 
 The final animation path segment uses the project's existing audio keys. English uses `en`, Mandarin `cmn`, Cantonese `zh`, Hindi `hi` and Bengali `bn-BD`. The short animation link without a language uses the visitor's saved preference.
 
-The download icon saves the complete film with its selected narration, chapters and optional subtitles. The [MP4 files](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-v1) use the scripted cameras and omit the browser controls and interactive markers. Downloads require a connection and never run during viewer startup.
+The download icon saves the complete film with its selected narration, chapters and optional subtitles. The [MP4 files](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-v2) use the scripted cameras and omit the browser controls and interactive markers. Downloads require a connection and never run during viewer startup.
 
 ## Local development
 
@@ -34,10 +37,13 @@ The export tools run separately from the Pages build. Use Playwright with a WebG
 node tools/render-film.mjs ../AutoSchemaFilms rav4
 node tools/render-film.mjs ../AutoSchemaFilms juniper
 node tools/render-film.mjs ../AutoSchemaFilms f150
+node tools/render-film.mjs ../AutoSchemaFilms crv
+node tools/render-film.mjs ../AutoSchemaFilms camry
+node tools/render-film.mjs ../AutoSchemaFilms f90
 node tools/mux-films.mjs ../AutoSchemaFilms
 ```
 
-The first three commands render a 24 fps master and export each vehicle's timeline data. The last command pairs the video with each narration and subtitle track. Publish the fifteen `AutoSchema3D-*.mp4` files as release assets and update the release tag in the player when publishing new versions.
+Each render command creates a 24 fps master and exports the vehicle's timeline data. The last command pairs the video with each narration and subtitle track. Publish the `AutoSchema3D-*.mp4` files as release assets and update the release tag in the player when publishing new versions.
 
 ## Loading and repeat visits
 
@@ -49,6 +55,7 @@ The production build registers a service worker scoped to this app. It caches th
 
 - [Pearl Garage](https://github.com/wyu6609/pearl-garage/tree/dffe21d) supplies the procedural RAV4, exploded assemblies, 169-second animation, scripts and voice tracks. The RAV4 keeps Original Pearl tinting and uses matching rear door glass for the fixed quarter windows. The instrument cluster displays a simulated odometer.
 - [Tesla Unreal Engine](https://github.com/wyu6609/tesla_unreal_engine/tree/bb2a3aa) supplies the Flux export, component metadata and 180-second narrated tour. Juniper uses a clear windshield, smoked side and rear windows with 30% simulated visibility, and a gloss-black panoramic roof with 6% transparency. The browser reads the original component geometry as quantized, delta-encoded buffers. Run `node tools/pack-juniper.mjs PATH_TO_UNREAL_CHECKOUT` to repack Car.json, Car.bin and the English script. The other scripts, part translations and MP3 tracks are versioned alongside the export.
-- Both models run in Three.js with WebGL 2. They are educational illustrations. Mechanical detail, component travel, energy flow and camera framing are simplified. This is an independent project with no manufacturer affiliation.
+- The 2023 M5 Competition is a procedural reconstruction. The longitudinal twin-turbo V8, eight-speed transmission, transfer case and active rear differential use simplified animated geometry. The film has English narration and five subtitle tracks offered as separate language downloads.
+- All models run in Three.js with WebGL 2. They are educational illustrations. Mechanical detail, component travel, energy flow and camera framing are simplified. This is an independent project with no manufacturer affiliation.
 
 The viewer stores display quality and narration preferences locally. The app contains no vehicle service history. See the bundled third-party notices and font license under public.

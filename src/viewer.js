@@ -5,6 +5,7 @@ import {studioMap, groundShadow, studioGrid} from './lights.js'
 const loaders={
   rav4:()=>import('./rav4.js'), juniper:()=>import('./juniper.js'), f150:()=>import('./f150.js'),
   crv:()=>import('./crv.js'), camry:()=>import('./camry.js'),
+  f90:()=>import('./f90.js'),
 }
 const tick=()=>new Promise(requestAnimationFrame)
 async function build(steps, stepProgress) {

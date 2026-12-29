@@ -1,0 +1,697 @@
+import * as T from 'three'
+import {motorMounts} from './performanceMotor.js'
+import {castingKit, Casting, tau, X, Y, Z, vec, axis, rot, add, lerp, radial, circle} from './castings.js'
+
+// Common hard points come from the body and powertrain. Vehicle-specific
+// wheel, suspension, brake and exhaust options live under config.running.
+// Lengths are metres, with the exception of rim diameter (inches).
+const black=0x131519, rubber=0x1c1f22, slate=0x343940, iron=0x515961
+const steel=0x929ea6, silver=0xd8dddf, copper=0xb17b4e, gold=0xdca657
+const sides=[1,-1]
+const side=s=>s>0?'Left ':'Right '
+const tireMaterial=()=>new T.MeshStandardMaterial({vertexColors:true,roughness:.9})
+const metalMaterial=()=>new T.MeshStandardMaterial({vertexColors:true,metalness:.71,roughness:.345})
+
+function axleSpec(c,front) {
+  const {axis:a,trackFront,trackRear,tire,tireRear=tire,drive,running:r}=c
+  const radius=front?tire:tireRear
+  const rim=(front?r.rim:r.rimRear??r.rim)*.0127
+  const width=front?r.width:r.widthRear??r.width
+  const brake=front?r.rotor:r.rotorRear
+  return {
+    front, radius, width, rim, z:front?trackFront:trackRear,
+    brake:Math.min(brake,rim-.046), x:front?-a:a, sign:front?-1 : 1,
+    suspension:front?r.frontSuspension:r.rearSuspension,
+    driven:front?drive!=='rwd':drive!=='fwd',
+    pistons:front?r.pistons:r.pistonsRear,
+    label:front?'Front ':'Rear ',
+  }
+}
+
+// Wheel geometry is shared across each axle. The outer face is local +Z.
+// Shape the tread right up to the rolling radius, even at low resolution.
+function roadWheel({running:r,low},{radius:R,rim:B,width:W}) {
+  const root=new T.Group(), tire=new Casting(), wheel=new Casting()
+  const half=W*.5, lip=half*.843, H=R-B
+  const profile=[[B,-lip],[B+.065*H,-lip-.006],[B+.24*H,-.967*half],
+    [B+.39*H,-half],[B+.45*H,-.987*half],[B+.51*H,-half],
+    [B+.67*H,-half*.987],[B+.81*H,-half*.964],[R-.012,-half*.855],[R-.009,0]]
+  tire.lathe(rubber,[0,0,0],Z,[...profile,...profile.slice(0,-1).reverse().map(([x,y])=>[x,-y])],low?44 : 72)
+  const tread=r.terrain?'blocks':'ribs'
+  function strip(z,w,depth) {
+    tire.lathe(0x222529,[0,0,z],Z,[[R-.011,-w],[R-depth,-w+.003],
+      [R-depth,w-.003],[R-.011,w]],low?44 : 72)
+  }
+  strip(0,half*.137,0)
+  for(const s of sides) {
+    strip(s*half*.308,half*.149,0)
+    if(tread==='ribs')strip(s*half*.553,half*.093,.001)
+    const count=low?36 : 62, aWidth=tau*R/count
+    const depth=tread==='blocks' ? .023 : .014
+    circle(count,(a,i)=>{
+      const angle=a+s*.019
+      const width=tread==='blocks'?W*.218:W*.12
+      const q=rot(Z,angle).multiply(rot(X,s*(tread==='blocks' ? .21 : .364)))
+      tire.box(0x25282c,radial(R-depth*.5-.0026,angle,s*W*(tread==='blocks' ? .336 : .381)),
+        [depth,aWidth*.786,width],0,q)
+      if(tread==='blocks') {
+        tire.box(0x2a2d31,radial(R-.029,angle,s*W*.452),[i%2 ? .038 : .029,aWidth*.631,.026],0,rot(Z,angle))
+      }
+    })
+  }
+  tire.bake(root,tireMaterial())
+
+  const color=r.finish, edge=r.edge??color
+  wheel.lathe(color,[0,0,0],Z,[[B-.01,-lip],[B+.005,-lip],[B+.005,-lip+.008],[B,-lip+.016],
+    [B,lip-.013],[B+.007,lip-.007],[B+.007,lip],[B-.012,lip],[B-.016,lip-.017],[B-.016,-lip+.017],[B-.01,-lip]],56)
+  wheel.lathe(edge,[0,0,lip],Z,[[B-.007,-.002],[B+.003,-.002],[B+.003,.002],[B-.007,.002]],56)
+  wheel.disk(color,[0,0,lip*.53],Z,.078,.041,24)
+  wheel.disk(black,[0,0,lip*.53+.023],Z,.038,.008,24)
+  wheel.disk(r.cap??iron,[0,0,lip*.53+.029],Z,.032,.005,24)
+  const lugCircle=r.lugs===6 ? .069 : .056
+  circle(r.lugs,a=>{
+    wheel.disk(black,radial(lugCircle,a,.53*lip+.017),Z,.015,.014,12)
+    wheel.disk(silver,radial(lugCircle,a,.53*lip+.026),Z,.01,.018,6)
+  })
+
+  // Extrude a dished, variable-section spoke. The paired patterns fork at
+  // different points. Connect the outer branches on the woven pattern.
+  const forked=r.pattern==='split'||r.pattern==='mesh'
+  const angle=tau/r.spokes
+  const thickness=Math.min(.018,lip*.205)
+  function blade(a,s) {
+    const start=.068, end=B-.008
+    const span=end-start
+    const outer=r.pattern==='blade' ? .144:r.pattern==='straight' ? .056 : .045
+    const fork=r.pattern==='mesh' ? .37 : .248
+    const outline=[[0,-.008],[.36,-.012],[1,-B*outer],[1,B*outer],[.36,.012],[0,.008]]
+    const shape=new T.Shape(outline.map(([u,w])=>{
+      const sweep=(r.pattern==='blade'?Math.sin(u*1.5)*.038 : 0)
+      const arc=forked?s*(.007+Math.max(0,u-.24)*angle*B*fork):0
+      return new T.Vector2(start+span*u,w+sweep+arc)
+    }))
+    const geo=new T.ExtrudeGeometry(shape,{depth:thickness,bevelSegments:1,bevelSize:.0017,bevelThickness:.002})
+    const pos=geo.attributes.position
+    for(let i=0;i<pos.count;i++) {
+      const f=(pos.getX(i)-start)/span
+      pos.setZ(i,pos.getZ(i)+.52*lip+(.46*lip-thickness)*f+.011*Math.sin(f*Math.PI))
+    }
+    geo.computeVertexNormals()
+    wheel.put(geo,color,null,rot(Z,a))
+    if(edge!==color) {
+      const startP=radial(start+.012,a+s*.115,lip*.55+thickness+.002)
+      const tipP=radial(B-.01,a+s*(forked?angle*fork*.81 : 0),lip*.989)
+      const mid=add(lerp(startP,tipP,.5),Z,.01)
+      wheel.path(edge,[startP,mid,tipP],.0026,6,5)
+    }
+  }
+  circle(r.spokes,a=>{
+    const orientation=a+angle/2
+    if(forked)for(const sign of sides)blade(orientation,sign)
+    else blade(orientation,0)
+    if(r.pattern==='mesh') {
+      const p=radial(B*.695,orientation,lip*.855)
+      for(const sign of sides)wheel.bar(color,p,radial(B-.013,orientation+sign*angle*.5,lip-.017),.009,.016)
+    }
+  })
+  wheel.disk(black,radial(B-.017,angle*.163,lip-.007),Z,.005,.025,8)
+  wheel.bake(root,metalMaterial())
+  return root
+}
+
+function brakes({item,running:r,low},{front,x,z,radius:y,brake:R,pistons,sign:d},s,label) {
+  const point=(dx,dy,dz)=>[x+dx,y+dy,s*(z+dz)]
+  const hub=point(0,0,0)
+  const vented=front||r.ventedRear
+  const disc=item(label+(vented?'ventilated rotor':'solid rotor'),'brakes',[d*.176,.013,s*.794],{pivot:hub,dir:Z})
+  disc.disk(iron,hub,Z,R*.486,.052,28)
+  disc.disk(steel,point(0,0,.029),Z,R*.57,.017,28)
+  const n=low?30 : 52
+  for(const k of vented?[-1,1]:[0]) {
+    const w=vented ? .004 : .006
+    disc.lathe(silver,point(0,0,k*.011),Z,[[R*.463,-w],[R,-w],[R,w],[R*.463,w],[R*.463,-w]],n)
+  }
+  if(vented)circle(low?18 : 34,a=>{
+    disc.box(iron,point(.73*R*Math.cos(a),.73*R*Math.sin(a),0),[.51*R,.004,.015],0,rot(Z,a+.142))
+  })
+  if(r.drilled)circle(low?12 : 22,a=>{
+    for(let j=0;j<3;j++) {
+      const b=a+.071*j, rad=R*(.667+j*.126)
+      disc.disk(slate,point(Math.cos(b)*rad,Math.sin(b)*rad,.0151),Z,.003,.0008,6)
+    }
+  })
+  const cal=item(label+pistons+'-piston brake caliper and pads','brakes',[-d*.282,.171,s*.598])
+  const direction=front?1 : -1
+  const base=(h,w,rad=R-.021)=>point(direction*rad,h,w)
+  const height=Math.min(R*.991,.168)
+  for(const face of sides) {
+    cal.box(black,base(0,face*.018),[.042,height*.831,.007])
+    cal.box(r.caliper,base(0,face*.032),[.054,height,.026],.012)
+  }
+  cal.box(r.caliper,base(0,0,R+.008),[.022,height*.814,.076],.009)
+  const count=Math.ceil(pistons/2)
+  for(let j=0;j<count;j++) {
+    const h=height*.81*((j+.5)/count-.5)
+    cal.disk(r.caliper,base(h,-.05),Z,Math.min(.026,height*.384/count),.034)
+    cal.disk(steel,base(h,-.068),Z,.009,.008,6)
+  }
+  if(!front)cal.disk(black,base(.01,-.092),Z,.024,.056)
+  cal.path(black,[base(.035,-.061),base(.084,-.102),point(.055,.131,-.192),point(.007,.119,-.238)],.005)
+  const flange=item(label+'hub flange and wheel studs','suspension',[d*.085,-.061,.526*s],{pivot:hub,dir:Z})
+  flange.disk(steel,point(0,0,-.048),Z,R*.412,.055)
+  const lug=r.lugs===6 ? .069 : .056
+  circle(r.lugs,a=>flange.disk(iron,point(lug*Math.cos(a),lug*Math.sin(a),.014),Z,.006,.122,7))
+}
+
+function coil(casting,color,start,end,r,low) {
+  const dir=axis(start,end)
+  const u=vec(dir).cross(vec(Z)).normalize(),v=vec(dir).cross(u)
+  const turns=6, n=turns*(low?9 : 15), line=[]
+  for(let i=0;i<=n;i++) {
+    const t=i/n, a=t*tau*turns
+    line.push(vec(lerp(start,end,t)).addScaledVector(u,r*Math.cos(a)).addScaledVector(v,r*Math.sin(a)).toArray())
+  }
+  casting.path(color,line,.008,n,low?5 : 7)
+  for(const p of [start,end])casting.disk(iron,p,dir,r+.014,.013,18)
+}
+
+function joints(b,p,n) {
+  b.disk(iron,p,n,.032,.05)
+  b.disk(black,p,n,.023,.056)
+  b.disk(silver,p,n,.012,.063,6)
+}
+
+function suspension({item,floor,style,running:r,low},{front,x,radius:y,z,width,sign:d,suspension:type},s,label) {
+  const inside=z-width*.5
+  const p=(dx,dy,w)=>[x+dx,y+dy,s*w]
+  const pivot=inside-.037
+  const upper=front ? r.tower??Math.max(y+.374,floor+(style==='roadster' ? .454 : .539)) : r.seat??Math.max(y+.297,floor+.334)
+  const top=[x+(front ? .045 : .104),upper,s*(pivot-.046)]
+  const base=p(front?0 : .104,front ? .043 : -.045,pivot)
+  const fixed=type==='solid'
+  const strut=type==='strut'
+  const knuckle=item(label+(front?'steering knuckle':'rear hub carrier'),'suspension',[d*.058,.113,.393*s])
+  knuckle.disk(iron,p(0,0,z-.099),Z,.068,.058,18)
+  knuckle.bar(steel,p(0,0,z-.087),p(0,0,pivot),.061,.048)
+  if(!fixed) {
+    knuckle.rod(steel,p(.003,-.087,pivot),p(.003,.111,pivot),.027,.033)
+    knuckle.disk(slate,p(0,-.09,pivot),Y,.034,.042)
+    const arm=item(label+'lower wishbone and bushings','suspension',[d*.104,-.206,.255*s])
+    for(const sign of sides) {
+      const a=p(sign*(front ? .155 : .077),-.053,.308)
+      arm.bar(iron,a,p(0,-.092,pivot),.042,.041)
+      arm.rod(steel,add(a,Y,.017),p(0,-.074,pivot),.009)
+      joints(arm,a,Y)
+    }
+    if(!strut) {
+      const multi=type==='multi'
+      const links=item(label+(multi?'multi-link upper and toe arms':'upper wishbone'),'suspension',[d*.177,.197,s*.194])
+      for(const sign of sides) {
+        const a=p(.142*sign,.118,.372), b=p(multi ? .046*sign:.017,.106,pivot)
+        links.path(iron,[a,p(.107*sign,.131,pivot-.093),b],.018)
+        joints(links,a,X)
+      }
+      if(multi) {
+        links.rod(steel,p(.159,-.022,.317),p(.076,-.036,pivot),.015)
+        links.bar(slate,p(-.409,-.066,pivot-.116),p(0,-.061,pivot),.045,.044)
+        joints(links,p(-.409,-.066,pivot-.116),Z)
+      }
+    }
+  } else {
+    // Two links per side plus a lateral Panhard rod constrain the live axle.
+    for(const high of [false,true]) {
+      const v=high ? .324 : .459
+      const link=item(label+(high?'upper axle link':'lower trailing arm'),'suspension',[.12,high ? .095 : -.143,s*(high ? .171 : .283)])
+      const a=p(high?-.444 : -.691,high ? .067 : -.071,v)
+      const b=p(-.026,high ? .071 : -.076,v+.056)
+      link.rod(slate,a,b,high ? .021 : .028)
+      link.bar(iron,b,p(0,0,v+.056),.051,.052)
+      joints(link,a,Z)
+      joints(link,b,Z)
+    }
+  }
+
+  const damper=item(label+(strut?'MacPherson strut and coil':'damper and coil spring'),'suspension',[d*.354,.165,s*.352])
+  const dir=axis(base,top)
+  damper.rod(r.damper,base,lerp(base,top,.591),.029)
+  damper.rod(silver,lerp(base,top,.569),top,.011)
+  for(let i=0;i<6;i++)damper.disk(black,lerp(base,top,.634+.034*i),dir,.024,.01)
+  damper.disk(iron,top,Y,.062,.026,18)
+  circle(3,a=>damper.disk(silver,[top[0]+.047*Math.cos(a),top[1]+.016,top[2]+.047*Math.sin(a)],Y,.009,.022,6))
+  if(!front && (fixed||type==='multi')) {
+    const a=p(0,fixed ? .046 : -.053,pivot-.122), b=[x,upper-.024,s*(pivot-.137)]
+    coil(damper,r.spring,a,b,.061,low)
+    damper.bar(iron,base,p(0,0,pivot),.046,.039)
+  } else {
+    coil(damper,r.spring,lerp(base,top,.292),lerp(base,top,.914),.068,low)
+  }
+  if(r.terrain&&!front) {
+    const a=add(lerp(base,top,.362),X,.089),b=add(lerp(base,top,.836),X,.089)
+    damper.rod(silver,a,b,.026)
+    damper.disk(r.spring,b,dir,.028,.017)
+    damper.path(black,[b,add(b,Y,.037),add(top,X,.042),top],.007)
+  }
+  const mount=item(label+'suspension tower and top mount','frame',[d*.12,.197,s*.127])
+  mount.disk(slate,add(top,Y,-.016),Y,.083,.017,18)
+  for(const sign of sides)mount.bar(iron,p(sign*.131,.127,r.rail),add(top,Y,-.032),.043,.054)
+}
+
+function structure(c) {
+  const {running:r,axis:a,item,floor,base,front,rear}=c
+  const ladder=r.rearSuspension==='solid'
+  const sideMembers=item(ladder?'Boxed ladder frame rails':'Reinforced underfloor side members','frame',[0,.126,0])
+  const cross=item(ladder?'Frame crossmembers':'Floor braces and crossmembers','frame',[0,-.124,0])
+  const beamHeight=ladder ? .129 : .068
+  const railY=floor-beamHeight*.55
+  for(const s of sides) {
+    const z=s*r.rail
+    const stations=[[front+.176,c.tire+.124],[-a+.121,c.tire+.125],[-a+.487,railY],
+      [a-.52,railY],[a-.151,(c.tireRear??c.tire)+.129],[rear-.176,(c.tireRear??c.tire)+.129]]
+    for(let i=1;i<stations.length;i++) {
+      const p=[...stations[i-1],z], q=[...stations[i],z]
+      sideMembers.bar(slate,p,q,beamHeight,.079)
+      sideMembers.bar(iron,add(p,Y,.45*beamHeight),add(q,Y,.45*beamHeight),.009,.083)
+    }
+    for(const x of [-.627,.08,.642]) {
+      sideMembers.bar(slate,[x,railY,z],[x,floor-.015,s*c.width*.387],.047,.053)
+      sideMembers.disk(iron,[x,railY,s*r.rail],Y,.029,.062)
+      cross.bar(iron,[x,railY,z],[x,floor-.021,s*.129],.038,.037)
+    }
+  }
+  for(const axle of c.axles) {
+    const {x,radius:y,front:first,label,sign:d}=axle
+    const point=(dx,dy,w)=>[x+dx,y+dy,w]
+    cross.box(iron,point(d*.413,.125,0),[.066,.077,r.rail*2])
+    const bar=item(label+'anti-roll bar and links','suspension',[d*.39,-.075,0])
+    bar.disk(iron,point(d*.253,.04,0),Z,.016,.711)
+    const sub=item(label+'suspension cradle and mounts','frame',[d*.233,-.211,0])
+    if(axle.suspension==='solid') {
+      const panhard=item('Rear Panhard rod','suspension',[.361,-.103,.03])
+      const left=point(.109,.104,r.rail), right=point(.109,.009,-r.rail)
+      panhard.rod(steel,left,right,.017)
+      for(const p of [left,right])joints(panhard,p,X)
+      sub.bar(slate,point(.109,.009,-r.rail),point(0,0,-r.rail),.049,.056)
+    }
+    for(const s of sides) {
+      const v=uprightZ(axle)
+      bar.path(iron,[point(.253*d,.04,s*.332),point(.253*d,.04,s*(v-.07)),
+        point(.176*d,.032,s*v),point(.076*d,.017,s*v)],.016)
+      bar.rod(steel,point(.076*d,.017,s*v),point(.033*d,-.076,s*v),.011)
+      bar.disk(black,point(.253*d,.04,s*r.rail),Z,.024,.047)
+      sub.box(slate,point(0,-.066,s*.307),[.388,.056,.069],.009)
+      for(const t of sides) {
+        const p=point(.159*t,-.061,s*.306), q=point(.159*t,.122,s*r.rail)
+        sub.bar(iron,p,q,.066,.071)
+        joints(sub,q,Y)
+      }
+    }
+    for(const t of sides) {
+      sub.path(slate,[point(.18*t,-.062,-.307),point(.18*t,-.072,-.204),point(.18*t,-.122,0),
+        point(.18*t,-.072,.204),point(.18*t,-.062,.307)],.026)
+    }
+    if(first) {
+      const rack=item('Steering rack, assist motor and tie rods','suspension',[.057,.026,.29])
+      const column=item('Steering intermediate shaft and two universal joints','suspension',[-.061,.17,.37])
+      rack.disk(steel,point(.172,.046,0),Z,.029,.748)
+      rack.disk(slate,point(.19,.102,.159),Z,.039,.184)
+      const pinion=point(.204,.113,.288), joint=[base-.106,floor+.173,.271]
+      rack.rod(iron,point(.18,.048,.26),pinion,.023)
+      column.rod(silver,pinion,joint,.015)
+      column.rod(iron,lerp(pinion,joint,.279),lerp(pinion,joint,.74),.019)
+      for(const end of [joint,pinion]) {
+        column.disk(steel,end,Y,.012,.047)
+        column.disk(slate,end,Z,.014,.052)
+      }
+      for(const s of sides) {
+        const v=uprightZ(axle)
+        rack.rod(steel,point(.173,.045,s*.35),point(.11,.015,s*v),.012)
+        rack.rod(iron,point(.11,.015,s*v),point(.004,.022,s*v),.02)
+        for(let i=0;i<8;i++)rack.disk(black,point(.172-i*.002,.044-i*.001,s*(.371+i*.012)),Z,.03-.0015*i,.01)
+      }
+    }
+  }
+  const tank=item('Saddle fuel tank, pump and straps','frame',[.241,-.207,-.293])
+  const ty=floor+.03, tx=a-.698
+  for(const s of sides) {
+    tank.box(slate,[tx,ty,s*.309],[.441,.146,.266],.038)
+    tank.disk(steel,[tx,ty+.066,s*.311],Y,.051,.018)
+    for(const x of [tx-.107,tx+.107])tank.path(iron,[[x,ty+.032,s*.176],[x,ty-.068,s*.204],
+      [x,ty-.075,s*.396],[x,ty-.069,s*.438],[x,ty+.054,s*.438]],.009)
+  }
+  tank.path(black,[[tx,ty+.051,-.224],[tx,ty+.08,0],[tx,ty+.051,.224]],.017)
+}
+
+const uprightZ=axle=>axle.z-axle.width*.5-.037
+
+function shaft(c,label,from,to,speed,offset,radius=.028) {
+  const dir=axis(from,to)
+  const part=c.item(label,'drive',offset,{pivot:from,dir,speed})
+  part.rod(steel,from,to,radius,radius,16)
+  for(const k of [0,1]) {
+    const f=k?-.028 : .028, p=add(k?to:from,dir,f)
+    part.disk(slate,p,dir,radius+.017,.043)
+    part.disk(silver,p,Z,.013,(radius+.021)*2)
+    part.disk(iron,p,Y,.013,(radius+.021)*2)
+    part.disk(iron,add(p,dir,f*2),dir,radius+.003,.019)
+  }
+}
+
+// F90 M xDrive routes power from the through shaft to a chain-driven
+// front output. The rear lock is a separate, axle-speed clutch.
+// BMW F90 Complete Vehicle, sections 5.2 and 5.3. ATC13 architecture:
+// https://bmwtechinfo.bmwgroup.com/tech_training_manual/ST1501%20G12%20Complete%20Vehicle.pdf#page=151
+function mTransfer(c,center,ratio) {
+  const {item}=c
+  const clutch=item('M xDrive variable multi-plate transfer clutch','drive',[.145,-.157,.151],
+    {pivot:center,dir:X,speed:ratio})
+  clutch.disk(steel,center,X,.023,.207)
+  const hub=add(center,X,.014)
+  for(let j=-4;j<=4;j++) {
+    clutch.disk(j%2?copper:steel,add(hub,X,j*.0089),X,j%2 ? .062 : .058,.0065,24)
+  }
+  for(const s of sides)clutch.disk(iron,add(hub,X,s*.044),X,.065,.009,24)
+  circle(10,a=>{
+    const point=add(add(hub,Y,.058*Math.cos(a)),Z,.058*Math.sin(a))
+    clutch.disk(silver,add(point,X,.052),X,.006,.011,6)
+  })
+
+  const plane=add(center,X,-.058), offset=.16, r=.043
+  const chain=item('M xDrive transfer chain and guides','drive',[-.111,.054,.417])
+  for(const s of sides) {
+    const p=add(plane,Y,s*r)
+    chain.bar(slate,p,add(p,Z,offset),.019,.007)
+    for(let i=0;i<14;i++)chain.disk(steel,add(p,Z,offset*i/13),X,.004,.026,7)
+  }
+  for(const f of [0,1]) {
+    const p=add(plane,Z,f*offset)
+    const sprocket=item('M xDrive '+(f?'front output':'input')+' sprocket','drive',[-.204,.087,.047+f*.167],
+      {pivot:p,dir:X,speed:ratio})
+    sprocket.disk(iron,p,X,.037,.021,24)
+    sprocket.disk(copper,p,X,.027,.025,20)
+    if(f)sprocket.disk(steel,add(p,X,-.011),X,.018,.038)
+    circle(20,a=>{
+      const point=add(add(p,Y,Math.cos(a)*.038),Z,Math.sin(a)*.038)
+      sprocket.box(steel,point,[.018,.008,.006],0,rot(X,a))
+    })
+    const arc=[]
+    for(let i=0;i<=12;i++) {
+      const a=Math.PI*i/12
+      const point=add(add(p,Y,r*Math.cos(a)),Z,(f?1:-1)*r*Math.sin(a))
+      arc.push(point)
+      chain.disk(steel,point,X,.004,.026,7)
+    }
+    chain.path(slate,arc,.005,12,6)
+  }
+  const actuator=item('M xDrive transfer clutch actuator','drive',[.177,.254,.032])
+  const drive=add(add(center,Y,.082),Z,.083)
+  actuator.disk(slate,drive,X,.034,.102,18)
+  actuator.disk(steel,add(drive,X,.047),X,.036,.015)
+  actuator.box(black,add(drive,X,-.054),[.044,.039,.043],.004)
+  actuator.rod(iron,add(drive,X,.052),add(hub,X,.06),.016)
+  actuator.disk(gold,add(hub,X,.057),X,.045,.009,24)
+}
+
+function mRearLock(c,center) {
+  const lock=c.item('Active M Differential locking clutch','drive',[.143,.102,-.231],{pivot:center,dir:Z})
+  const hub=add(center,Z,.075)
+  lock.disk(slate,hub,Z,.033,.106,20)
+  for(let j=0;j<8;j++)lock.disk(j%2?steel:copper,add(center,Z,.031+j*.008),Z,j%2 ? .063 : .059,.0058,24)
+  for(const z of [.022,.095])lock.disk(iron,add(center,Z,z),Z,.064,.009,24)
+
+  const ramp=c.item('Active M Differential ball ramp and pressure plate','drive',[.247,.223,.27])
+  for(const z of [.104,.122])ramp.disk(steel,add(center,Z,z),Z,.058,.007,24)
+  circle(6,a=>ramp.put(new T.SphereGeometry(.0061,8,6),gold,
+    add(add(add(center,X,.046*Math.cos(a)),Y,.046*Math.sin(a)),Z,.113)))
+  circle(24,a=>{
+    const p=add(add(add(center,X,.058*Math.cos(a)),Y,.058*Math.sin(a)),Z,.104)
+    ramp.box(copper,p,[.006,.008,.006],0,rot(Z,a))
+  })
+  const actuator=c.item('Active M Differential electric actuator','drive',[.326,.307,-.038])
+  const p=add(add(center,Y,.088),X,.019)
+  actuator.disk(slate,add(p,Z,.045),Z,.033,.104,18)
+  actuator.disk(steel,add(p,Z,.083),Z,.036,.014)
+  actuator.box(black,add(p,Z,-.025),[.046,.041,.048],.007)
+  actuator.disk(iron,add(p,Z,.104),Z,.027,.012,18)
+  circle(12,a=>{
+    const pos=add(add(add(p,X,.027*Math.cos(a)),Y,.027*Math.sin(a)),Z,.104)
+    actuator.box(steel,pos,[.007,.007,.009],0,rot(Z,a))
+  })
+}
+
+function differential(c,axle,center,ratio) {
+  const {front,sign:d,suspension,z,label}=axle
+  const live=suspension==='solid'
+  const housing=c.item(label+(live?'differential and solid axle tubes':'final drive housing'),'drive',[.278*d,-.137,0],{housing:true})
+  const size=live ? .128 : .098
+  housing.disk(iron,center,Z,size,.157,24)
+  housing.disk(slate,center,Z,size*.76,.256,24)
+  for(const s of sides) {
+    housing.disk(steel,add(center,Z,.128*s),Z,.048,.043)
+    if(live)housing.rod(slate,center,[center[0],center[1],s*(z-.096)],.052,.039)
+    circle(9,a=>housing.disk(silver,add(add(add(center,Z,.08*s),Y,size*.842*Math.sin(a)),X,size*.842*Math.cos(a)),Z,.008,.014,6))
+  }
+  const nose=add(center,X,-d*.199)
+  housing.rod(iron,nose,center,.046,.083,18)
+  const diff=c.item(label+'differential carrier and crown wheel','drive',[d*.098,.15,.151],{pivot:center,dir:Z})
+  diff.disk(steel,center,Z,.047,.191)
+  diff.disk(copper,center,Z,size*.763,.023,32)
+  const count=Math.round(ratio*12)
+  circle(count,a=>{
+    const r=size*.777,p=add(add(center,X,r*Math.cos(a)),Y,r*Math.sin(a))
+    diff.box(silver,p,[.011,.007,.021],0,rot(Z,a).multiply(rot(Y,.252)))
+  })
+  if(!front&&c.activeM)mRearLock(c,center)
+  const pinion=c.item(label+'drive pinion and flange','drive',[-d*.137,.081,-.142],{pivot:nose,dir:X,speed:ratio})
+  pinion.rod(steel,nose,add(center,X,-d*.061),.017)
+  pinion.disk(slate,nose,X,.043,.02)
+  const gear=add(center,X,-d*.083)
+  pinion.disk(gold,gear,X,.026,.027)
+  circle(12,a=>pinion.disk(steel,add(add(gear,Y,.026*Math.cos(a)),Z,.026*Math.sin(a)),X,.004,.024,6))
+  return nose
+}
+
+function drivetrain(c) {
+  const {motor:m,drive,axles,item,running:r}=c
+  const origin=m.output
+  const awd=drive==='awd'||drive==='4wd'
+  const ratio=r.finalDrive??m.finalDrive??3
+  const transfer=add(origin,X,.086)
+  if(awd) {
+    const box=item(drive==='4wd'?'Two-speed transfer case':'All-wheel-drive transfer case','drive',[-.018,.22,.241],{housing:true})
+    box.disk(iron,transfer,X,.094,.181,22)
+    const z=m.transverse?0 : .16
+    box.box(steel,add(transfer,Z,z/2),[.141,.134,z+.064],.023)
+    if(c.activeM) {
+      box.disk(iron,add(transfer,Z,z),X,.057,.161)
+      mTransfer(c,transfer,ratio)
+    } else {
+      const clutch=item('Transfer shaft and clutch pack','drive',[.111,-.153,.157],{pivot:origin,dir:X,speed:ratio})
+      clutch.disk(steel,transfer,X,.027,.207)
+      for(let j=0;j<9;j++)clutch.disk(j%2?iron:copper,add(transfer,X,(j-4)*.013),X,.064,.01,18)
+      if(!m.transverse) {
+        box.disk(iron,add(transfer,Z,z),X,.057,.161)
+        for(const sign of sides)clutch.disk(gold,add(transfer,X,.067*sign),X,.066,.01,20)
+      }
+    }
+  }
+  for(const axle of axles) {
+    if(!axle.driven)continue
+    const {front,x,radius:y,z,sign:d,label,suspension}=axle
+    const internal=front&&m.transverse
+    const diff=internal?origin:[x,y,front ? .16 : 0]
+    if(!internal) {
+      const nose=differential(c,axle,diff,ratio)
+      if(front) {
+        const takeoff=awd?add(origin,Z,.16):origin
+        shaft(c,'Front propeller shaft and joints',nose,takeoff,ratio,[0,-.156,.297])
+      } else {
+        const tail=awd?add(transfer,X,.091):origin
+        const needsSupport=nose[0]-tail[0]>1.565
+        if(needsSupport) {
+          const mid=lerp(tail,nose,.53)
+          shaft(c,'Intermediate propeller shaft',tail,mid,ratio,[-.102,-.165,-.121])
+          shaft(c,'Rear propeller shaft and joints',mid,nose,ratio,[.089,-.169,-.123])
+          const bearing=item('Propeller shaft centre bearing','drive',[0,.194,-.134])
+          bearing.disk(iron,mid,X,.063,.062)
+          bearing.disk(black,mid,X,.048,.069)
+          bearing.box(slate,add(mid,Y,.053),[.058,.014,.227])
+        } else shaft(c,'Rear propeller shaft and joints',tail,nose,ratio,[0,-.184,-.141],.032)
+      }
+    }
+    for(const s of sides) {
+      const live=suspension==='solid'
+      const a=add(diff,Z,s*.15), b=[x,y,s*(z-.064)]
+      const dir=axis(a,b)
+      const axleName=label+(s>0?'left ':'right ')+(live?'splined axle shaft':'CV half shaft and boots')
+      const body=item(axleName,'drive',[d*.065,-.138,.279*s],{pivot:a,dir,speed:s})
+      body.rod(steel,a,b,.018)
+      for(const t of [0,1]) {
+        const p=t?b:a
+        const inward=t?-1 : 1
+        body.disk(iron,add(p,dir,.026*inward),dir,.041,.056)
+        if(!live) {
+          body.disk(silver,add(p,dir,.051*inward),dir,.042,.011)
+          for(let i=0;i<6;i++)body.disk(black,add(p,dir,(.064+i*.011)*inward),dir,.043-i*.004,.009)
+        }
+      }
+    }
+  }
+}
+
+function cooling(c) {
+  const {front,motor:m,item,low,running:r}=c
+  const oy=m.origin[1],ports=m.coolant
+  const x=r.radiatorX??Math.min(front+.255,Math.min(...ports.map(p=>p[0]))-.139)
+  const y=r.radiatorY??oy+.038
+  const h=Math.min(.469,c.height*.271), w=c.width*.529
+  const core=item('Radiator and pressure cap','cooling',[-.425,.146,0])
+  core.box(slate,[x,y,0],[.031,h,w])
+  const air=item('Air conditioning condenser','cooling',[-.535,-.086,0])
+  air.box(slate,[x-.043,y,0],[.015,h*.932,w*.953])
+  const fins=low?18 : 32
+  for(let i=0;i<fins;i++) {
+    const shift=h*((i+.5)/fins-.5)
+    core.box(steel,[x-.019,y+shift,0],[.008,.005,w])
+    air.box(iron,[x-.053,y+shift*.923,0],[.006,.005,w*.954])
+  }
+  const shroud=item('Fan shroud and motor mounts','cooling',[-.19,.232,0])
+  const hose=item('Coolant supply and return hoses','cooling',[-.142,.158,-.307])
+  for(const s of sides) {
+    core.box(black,[x,y,w*.508*s],[.047,h+.028,.048],.008)
+    core.box(iron,[x,y+h*.5*s,0],[.048,.014,w])
+    const mount=ports[s>0?0 : 1]
+    const start=[x+.018,y+h*.379*s,w*.514*(Math.sign(mount[2])||s)]
+    hose.path(black,[start,add(start,X,.056),[x+.102,mount[1],start[2]*.896],add(mount,X,-.042),mount],.017,17,10)
+    for(const p of [start,mount])hose.disk(steel,p,X,.021,.017)
+    const p=[x+.053,y,w*.238*s], rad=h*.441
+    shroud.lathe(slate,p,X,[[rad,-.029],[rad+.01,-.029],[rad+.01,.029],[rad,.029],[rad,-.029]],32)
+    shroud.disk(iron,add(p,X,.033),X,.044,.039)
+    for(const k of sides)shroud.bar(slate,[x+.084,y-h*.44,p[2]-k*.129],[x+.084,y+h*.44,p[2]+k*.129],.009,.009)
+    const fan=item(side(s)+'electric cooling fan','cooling',[-.293,-.187,s*.261],{pivot:p,dir:X,speed:9})
+    fan.disk(black,p,X,.041,.032,16)
+    circle(7,a=>{
+      const base=add(add(p,Y,.031*Math.cos(a)),Z,.031*Math.sin(a))
+      const outer=add(add(p,Y,(rad-.007)*Math.cos(a+.25)),Z,(rad-.007)*Math.sin(a+.25))
+      fan.bar(slate,base,outer,.016,.047)
+    })
+  }
+  core.disk(black,[x,y+h/2+.023,w*.505],Y,.03,.023)
+  core.disk(gold,[x,y+h/2+.036,w*.505],Y,.019,.005)
+}
+
+function exhaust({item,floor,axis:a,running:r,motor,drive}) {
+  const h=Math.max(.174,floor-.068)
+  const outlets=motor.exhaust
+  const single=outlets.length===1
+  const join=[a-.272,h+.021,0]
+  for(const [i,port] of outlets.entries()) {
+    const sign=single?-1:Math.sign(port[2])||sides[i]
+    const z=sign*(drive==='fwd'&&single ? .064 : .128)
+    const prefix=single?'':'Bank '+(i+1)+' '
+    const cat=item(prefix+'Downpipe and catalytic converter','exhaust',[-.129,-.126,.374*sign])
+    const head=[Math.max(-a+.432,port[0]+.135),h,z]
+    const path=[port,[port[0]+.059,lerp(port,head,.576)[1],port[2]],head]
+    cat.path(copper,path,.029,14,10)
+    cat.disk(iron,port,Y,.038,.02)
+    for(let k=0;k<6;k++)cat.disk(steel,add(head,X,k*.012),X,.036,.008)
+    const start=add(head,X,.079), end=add(head,X,.394)
+    cat.rod(iron,head,start,.029)
+    cat.rod(steel,start,add(start,X,.056),.029,.056)
+    cat.disk(silver,lerp(start,end,.5),X,.056,.211,20)
+    cat.rod(steel,add(end,X,-.056),end,.056,.029)
+    cat.disk(iron,add(start,X,.098),Y,.008,.132,6)
+    const center=item(prefix+'Centre pipe and resonator','exhaust',[.034,-.126,sign*.297])
+    const mid=add(join,Z,z)
+    center.rod(steel,end,mid,.029,.029,12)
+    center.disk(silver,lerp(end,mid,.42),X,.043,.386,20)
+    for(const x of [-.177,.177])center.disk(iron,add(lerp(end,mid,.42),X,x),X,.046,.011)
+    if(single)join[2]=z
+    else center.path(steel,[mid,[a-.194,h+.049,z*.871],[a-.166,h+.054,0]],.028)
+  }
+  if(!single) {
+    join[0]=a-.166
+    join[1]=h+.054
+  }
+  const [tx,ty,tz]=r.tip, count=r.tips
+  const dual=count===2||count===4
+  for(const s of dual?sides:[1]) {
+    const offset=dual?Math.abs(tz)*s:tz
+    const rear=item((dual?side(s):'')+'Rear silencer and tailpipe','exhaust',[.36,-.117,dual?s*.433 : 0])
+    const cx=tx-.387, cy=ty+.037, cz=offset*.827
+    const start=[cx-.174,cy,cz], end=[cx+.174,cy,cz]
+    const clearance=Math.max(cy+.079,(r.rearSuspension==='solid' ? .172 : .138)+h)
+    const over=[a,clearance,dual?s*.218:offset*.577-.202]
+    rear.path(steel,[join,over,[a+.147,clearance-.026,over[2]],start],.028,23,10)
+    rear.box(steel,[cx,cy,cz],[.356,.128,dual ? .211 : .332],.043)
+    for(const dx of [-.155,.155])rear.box(silver,[cx+dx,cy,cz],[.012,.131,dual ? .214 : .336],.005)
+    const anchor=[tx-.109,ty,offset]
+    rear.path(slate,[end,add(end,X,.041),add(anchor,X,-.029),anchor],.035)
+    const tips=item((dual?side(s):'')+'Exhaust outlet trim','exhaust',[.549,-.052,dual?s*.516 : 0])
+    const n=dual?count/2:count
+    for(let i=0;i<n;i++) {
+      const rimRadius=r.tipRadius*(n===3&&i===1?1.15 : 1)
+      const center=add(anchor,Z,(i-(n-1)*.5)*r.tipRadius*2.25)
+      if(n>1)tips.rod(iron,anchor,add(center,X,.034),rimRadius*.727)
+      tips.lathe(r.tipColor,center,X,[[rimRadius*.69,.01],[rimRadius,.027],[rimRadius,.104],[rimRadius-.003,.109],
+        [rimRadius-.007,.109],[rimRadius-.007,.054],[rimRadius*.69,.01]],26)
+      tips.disk(black,add(center,X,.058),X,rimRadius-.006,.006,26)
+    }
+  }
+}
+
+function settings(id,config) {
+  const {front,rear,axis:a,width,height,tire,trackFront,trackRear,floor,base}=config
+  const drive=(config.drive??'rwd').toLowerCase()
+  const motor={...config.motor}
+  const running={
+    rim:19,width:.245,spokes:5,lugs:5,pattern:'split',finish:slate,
+    caliper:0x315595,rotor:.171,rotorRear:.154,pistons:4,pistonsRear:1,ventedRear:true,
+    frontSuspension:'strut',rearSuspension:'multi',rail:.436,damper:iron,spring:slate,
+    tips:2,tip:[rear-.012,Math.max(.184,floor-.022),width*.323],tipRadius:.045,tipColor:silver,
+    ...config.running,
+  }
+  const validPoint=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)
+  if(![front,rear,a,width,height,tire,trackFront,trackRear,floor,base].every(Number.isFinite)||
+    front>=-a||rear<=a||!['rwd','awd','fwd','4wd'].includes(drive)||
+    ![1,2,3,4].includes(running.tips)||!validPoint(running.tip)||
+    !['wishbone','strut','multi'].includes(running.frontSuspension)||
+    !['wishbone','multi','solid','strut'].includes(running.rearSuspension)||
+    !['split','straight','mesh','blade'].includes(running.pattern)||
+    !validPoint(motor.origin))throw new Error('Invalid chassis settings for '+id)
+  Object.assign(motor,motorMounts(motor))
+  if(!validPoint(motor.output)||motor.coolant.length!==2||!motor.coolant.every(validPoint)||
+    ![1,2].includes(motor.exhaust.length)||!motor.exhaust.every(validPoint))throw new Error('Invalid chassis connection for '+id)
+  return {...config,drive,motor,running,activeM:id==='f90'}
+}
+
+export function performanceChassis({part,profile,id,config}) {
+  const kit=castingKit(part)
+  const c={...settings(id,config),...kit,low:profile?.tier==='Low'}
+  c.axles=[axleSpec(c,true),axleSpec(c,false)]
+  const templates=new Map()
+  for(const axle of c.axles) {
+    const {x,z,radius:y,rim,width,sign}=axle
+    const key=[y,rim,width].join('/')
+    if(!templates.has(key))templates.set(key,roadWheel(c,axle))
+    for(const s of sides) {
+      const label=axle.label+side(s).toLowerCase()
+      const tire=part(label+Math.round(rim/.0127)+'-inch wheel and tire','wheels',[sign*.299,.054,s*1.16])
+      const mesh=templates.get(key).clone()
+      mesh.position.set(x,y,s*z)
+      if(s<0)mesh.rotation.y=Math.PI
+      tire.add(mesh)
+      kit.rotate(mesh,Z,1)
+      brakes(c,axle,s,label)
+      suspension(c,axle,s,label)
+      kit.finish()
+    }
+  }
+  for(const build of [structure,drivetrain,cooling,exhaust]) {
+    build(c)
+    kit.finish()
+  }
+  const rate=c.motor.wheelRate?? .33
+  return function animate(seconds,amount) {
+    kit.spin(seconds*tau*rate)
+  }
+}

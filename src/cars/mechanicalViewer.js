@@ -3,7 +3,7 @@ import {glassMaterial} from '../animation/xray.js'
 import {resolution} from '../renderQuality.js'
 
 const rad=Math.PI/180
-const power=new Set(['engine','blower','intake'])
+const power=new Set(['engine','blower','intake','boost'])
 const electric=['hybrid','gearbox','drive','battery']
 const isFlow=mode=>['ev','regen','series','direct'].includes(mode)
 const shell=new Set(['body','cab'])
@@ -19,6 +19,8 @@ function visibleIn(part,mode) {
   if(mode==='valves')return part.system==='engine' && /camshaft|valve train|piston|connecting rod|crankshaft|timing chains/.test(part.name)
   if(mode==='lift')return shell.has(part.system)||visibleIn(part,'frame')
   if(mode==='suspension')return part.system==='suspension'||part.name.includes('solid axle tubes')
+  if(mode==='air')return ['intake','boost'].includes(part.system)
+  if(mode==='differential')return part.system==='drive'&&/^(Active M Differential|Rear (differential|final drive|drive pinion))/i.test(part.name)
   if(mode==='drive'&&/Front differential and output stubs/.test(part.name))return true
   if(mode==='exhaust'&&/exhaust collector/.test(part.name))return true
   if(mode==='frame')return ['frame','suspension','drive','gearbox','brakes','hybrid','battery'].includes(part.system)
@@ -171,7 +173,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     const lift=mode==='lift'
     const amount=isFlow(mode) ? 0 : lift ? T.MathUtils.smoothstep(t,0,.56)
       : [0,0,0,.28,.52,.24,.46,0,.54][index]*(index===8?1-ease:Math.sin(Math.PI*t)**2)
-    const cut=isFlow(mode)||['valves','engine','gearbox','drive','blower'].includes(mode)
+    const cut=isFlow(mode)||['valves','engine','gearbox','drive','blower','boost','hybrid','differential'].includes(mode)
     const yaw=(isFlow(mode)?43:[28,25,80,21,20,40,28,29,138][index])+(index===8?-96:66)*ease
     const pitch=isFlow(mode)?33:[15,9,24,32,18,29,22,30,17][index]
     grid.visible=shadow.visible=false
