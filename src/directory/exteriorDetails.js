@@ -117,6 +117,15 @@ export function exteriorDetails(id,{skin,rod,bead,paint,seal,trim,black,liner}){
     const u=(x-base)/(axis-base)
     const strength=curve(0,.264,u)*curve(1,.694,u)*curve(.052,.226,t)*curve(1,.883,t)
     const ridge=(y,w)=>Math.max(0,1-Math.abs(t-y)/w)
+    if(id==='is500'||id==='is350'){
+      // The lower door crease sweeps up into the rear wheel arch.
+      // Let the shoulder continue past the rear handle over the haunch.
+      const flare=curve(axis-.85,axis-.07,x)*curve(axis+.84,axis+.17,x)
+      const fold=.16+.48*curve(.22,1.13,u)
+      const roll=(center,width)=>curve(width,0,Math.abs(center-t))
+      return strength*(.018*roll(fold,.137)-.028*roll(fold+.117,.235))
+        +flare*(.019*roll(.83,.162)-.013*roll(.64,.188))
+    }
     if(id==='kona'||id==='k4'||id==='versa'||id==='soul'){
       const fold=id==='k4'?.68-.36*u:.156+.74*u
       return strength*(.023*ridge(fold,.092)-.022*ridge(fold+.118,.218))

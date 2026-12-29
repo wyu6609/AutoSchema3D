@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {bmwAlloy} from './bmwAlloy.js'
+import {lexusExhaustOutlets} from './lexusExhaust.js'
 import {motorMounts} from './performanceMotor.js'
 import {castingKit, Casting, tau, X, Y, Z, vec, axis, rot, add, lerp, radial, circle} from './castings.js'
 
@@ -772,7 +773,7 @@ function cooling(c) {
   core.disk(gold,[x,y+h/2+.036,w*.505],Y,.019,.005)
 }
 
-function exhaust({item,floor,axis:a,running:r,motor,drive,design}) {
+function exhaust({id,item,floor,axis:a,running:r,motor,drive,design}) {
   const h=Math.max(.174,floor-.068,(r.groundClearance??0)+.066)
   const outlets=motor.exhaust
   const single=outlets.length===1
@@ -821,14 +822,28 @@ function exhaust({item,floor,axis:a,running:r,motor,drive,design}) {
     rear.path(steel,[join,over,[a+.147,clearance-.026,over[2]],start],.028,23,10)
     rear.box(steel,[cx,cy,cz],[.356,.128,dual ? .211 : .332],.043)
     for(const dx of [-.155,.155])rear.box(silver,[cx+dx,cy,cz],[.012,.131,dual ? .214 : .336],.005)
+    const tips=item((dual?side(s):'')+'Exhaust outlet trim','exhaust',[.549,-.052,dual?s*.516 : 0])
+    const exits=lexusExhaustOutlets(id,s)
+    if(exits) {
+      // Branch inside the silencer. Each elbow meets a short rolled sleeve
+      // squarely, including the lower outlet where the bumper tucks forward.
+      for(const {center,radius:R} of exits) {
+        const socket=lerp(end,center,.45)
+        socket[0]=end[0]-.056
+        rear.path(slate,[socket,add(socket,X,.025),add(center,X,-.065),add(center,X,-.045)],R-.009,16,16)
+        tips.lathe(r.tipColor,center,X,[[R-.011,-.055],[R,-.04],[R,-.003],[R-.002,0],
+          [R-.005,0],[R-.005,-.032],[R-.011,-.055]],32)
+        tips.disk(black,add(center,X,-.035),X,R-.004,.004,32)
+      }
+      continue
+    }
     const anchor=[tx-.109,ty,offset]
     rear.path(slate,[end,add(end,X,.041),add(anchor,X,-.029),anchor],.035)
-    const tips=item((dual?side(s):'')+'Exhaust outlet trim','exhaust',[.549,-.052,dual?s*.516 : 0])
     const n=dual?count/2:count
     for(let i=0;i<n;i++) {
       const rimRadius=r.tipRadius*(n===3&&i===1?1.15 : 1)
       const offset=(i-(n-1)*.5)*(r.tipPitch??r.tipRadius*2.25)
-      const center=r.tipStack?add(add(anchor,Y,offset*.92),Z,offset*.36):add(anchor,Z,offset)
+      const center=r.tipStack?add(add(anchor,Y,offset*.92),Z,-s*offset*.36):add(anchor,Z,offset)
       if(n>1)tips.rod(iron,anchor,add(center,X,.034),rimRadius*.727)
       tips.lathe(r.tipColor,center,X,[[rimRadius*.69,.01],[rimRadius,.027],[rimRadius,.104],[rimRadius-.003,.109],
         [rimRadius-.007,.109],[rimRadius-.007,.054],[rimRadius*.69,.01]],26)

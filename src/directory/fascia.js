@@ -2,6 +2,7 @@ import {tellurideGrille,tellurideLamp,tellurideRear} from './tellurideFascia.js'
 import {palisadeGrille,palisadeLamp,palisadeRear} from './palisade.js'
 import {material,seq,mix,clamp} from '../cars/bodyKit.js'
 import {frontDesign} from './lampSignatures.js'
+import {lexusRear} from './lexusRear.js'
 import emblems from './emblems.json' with {type:'json'}
 
 const grilleCuts={
@@ -23,6 +24,11 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
     const at=(u,t,offset=0)=>[x+s*(offset-.018*(1-t)**2-.007*(1-u*u)),mix(low,Y,t),u*zSide(x,t)]
     const patch=(mat,a,b,min,max,offset=0,n=10)=>skin(mat,seq(n,i=>seq(18,j=>at(mix(a,b,j),mix(min,max,i),offset))))
     begin(head?'Front bumper cover':'Rear bumper and diffuser',[1.07*s,.12,0])
+    if(!head&&(id==='is500'||id==='is350')){
+      lexusRear({id,begin,skin,bead,panel,paint,seal,black,trim,red,metal,shadow,
+        mark:emblems.Lexus,x,Y,low,zSide,belt,short})
+      continue
+    }
     // Blend back from the outermost bumper datum at the middle rubbing strip.
     skin(paint,seq(26,t=>seq(40,k=>{
       const u=k*2-1,p=at(u,t,0)
@@ -97,7 +103,6 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
       }else for(const q of [-1,1])line(red,q*.755,q*.931,.196,.023,.013)
       if(['elantra','sportage','tucson'].includes(id))line(red,-.771,.771,.816,.012,.012)
       if(['sonata','k4','kona'].includes(id))line(red,-.99,.99,.872,.023,.011)
-      if(id==='is500'||id==='is350')line(red,-.955,.955,.854,.025,.013)
     }
     for(const q of [-1,1]){
       begin((q===1?'Left':'Right')+(head?' headlamp':' tail lamp'),[1.45*s,.52,.675*q])

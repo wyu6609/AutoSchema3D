@@ -267,37 +267,116 @@ export function frontDesign(ctx){
 }
 
 function lexusFront(ctx){
-  const {id,black,shadow,trim,metal,light,crystal,indicator,skin,bead,at,short}=ctx
-  const old=id==='is500',sill=.105,header=old?.873:.704,badgeY=old?.746:.826
-  const width=t=>old?(t<.53?mix(.84,.452,t/.53):mix(.452,.568,(t-.53)/.47)):
-    (t<.24?mix(.848,.875,t/.24):mix(.875,.552,(t-.24)/.76))
-  const map=(u,t,d)=>at(u*width(t),mix(sill,header,t),d)
+  const {id,black,shadow,metal,light,crystal,indicator,skin,bead,at,short}=ctx
+  const v8=id==='is500',badgeY=v8?.777:.875
+  // Outer boundary from chin to hood. Only the V8's mesh continues above
+  // the waist. The 2026 nose has a narrow dark slot below the painted brow.
+  const edge=v8?
+    [[.105,.64],[.143,.729],[.245,.714],[.405,.681],[.501,.648],[.56,.611],
+      [.718,.401],[.916,.517]]:
+    [[.096,.658],[.16,.777],[.268,.757],[.473,.69],[.552,.656],
+      [.598,.61],[.668,.46]]
+  const width=y=>{
+    for(let i=1;i<edge.length;i++){
+      const [a,l]=edge[i-1],[b,r]=edge[i]
+      if(y<=b)return mix(l,r,(y-a)/(b-a))
+    }
+    return edge.at(-1)[1]
+  }
   function grille(){
-    skin(shadow,seq(30,t=>seq(32,u=>map(2*u-1,t,.019))))
-    const r=old?11:8,c=short?14:27
-    for(let j=0;j<r;j++)for(let i=0;i<c;i++){
-      const u=(i+.5)*2/c-1,t=(j+.5)/r
-      bead(metal,[[0,-1],[1,0],[0,1],[-1,0],[0,-1]].map(([a,b])=>map(u+a/c,t+b*.48/r,.024)),.0037,4)
+    const sill=edge[0][0],top=edge.at(-1)[0]
+    const row=(u,y,d)=>seq(32,k=>at(mix(-u,u,k),y,d))
+    // Subdivide between corners to keep the curved bumper behind the grille.
+    const stations=[sill]
+    for(let i=1;i<edge.length;i++){
+      const y=edge[i-1][0],h=edge[i][0],n=Math.ceil((h-y)*26)
+      for(let k=1;k<=n;k++)stations.push(mix(y,h,k/n))
+    }
+    skin(shadow,stations.map(y=>row(width(y),y,.018)))
+    if(!v8){
+      skin(black,[[top,.46],[.706,.527],[.761,.566]].map(([y,u])=>row(u,y,.016)))
+      bead(metal,row(.494,.684,.022),.0045)
+    }
+    // The diamond links have constant pitch across the pinch and terminate
+    // inside its rim. Each shared edge is drawn once.
+    const bottom=v8?.177:.212,steps=short?12:v8?22:14,pitch=short?.077:.052
+    const span=y=>v8||y>.5?width(y)-.014:mix(.57,.657,y/.5)
+    for(let j=0;j<steps;j++){
+      const y=mix(bottom,top,j/steps),h=mix(bottom,top,(j+1)/steps)
+      const a=span(y),b=span(h)
+      const count=Math.ceil(Math.max(a,b)/pitch)
+      for(let i=-count;i<=count;i++){
+        if((i+j)%2)continue
+        for(const side of [-1,1]){
+          const u=i*pitch,w=(i+side)*pitch
+          const da=a-Math.abs(u),db=b-Math.abs(w)
+          if(da<=0&&db<=0)continue
+          const point=f=>at(mix(u,w,f),mix(y,h,f),.024)
+          // Clip the last links where they meet the spindle surround.
+          bead(metal,[point(da<0?da/(da-db):0),point(db<0?da/(da-db):1)],.0036,4)
+        }
+      }
     }
     for(const q of [-1,1]){
-      bead(old?trim:black,seq(30,t=>map(q,t,.027)),.011)
       const {band,track}=guides(ctx,q)
-      band(black,[[.75,.145,.20],[.785,.14,.39],[.95,.118,.47],[.99,.158,.35]],.024)
-      track(metal,[[.813,.20],[.92,.28]],.007)
+      const rim=edge.map(([y,u])=>[u,y])
+      track(black,rim,.012,.028)
+      skin(black,stations.map(y=>{
+        const u=width(y)
+        return [at(q*u,y,.028),at(q*(u+.015),y,.001)]
+      }))
+      const inner=v8?[[.464,.119,.17],[.562,.138,.206],[.673,.161,.17]]:
+        [[.515,.119,.205],[.566,.107,.219],[.636,.108,.127]]
+      band(black,inner,.03)
+      if(!v8){
+        // Narrow the lower lattice between two deep, angled air guides.
+        skin(black,seq(12,i=>{
+          const y=mix(.153,.5,i)
+          return [at(q*span(y),y,.031),at(q*width(y),y,.021)]
+        }))
+        track(metal,[[.499,.209],[.555,.204],[.603,.113],[.656,.105],[.769,.158]],.005,.034)
+        track(metal,[[.595,.155],[.623,.31],[.657,.493]],.005,.033)
+      }
+      // A separate, pointed intake cuts into each bumper corner.
+      band(black,[[.816,.118,.29],[.83,.124,.362],[.921,.134,.524],[.956,.148,.398],[.972,.161,.173]],.021)
+      band(shadow,[[.839,.153,.291],[.852,.152,.343],[.915,.16,.464],[.935,.159,.235]],.025)
+      track(black,[[.731,.108],[.938,.15],[.921,.481]],.009,.03)
+      for(let j=0;j<5;j++){
+        const y=.182+.049*j
+        track(metal,[[.842+Math.max(0,j-2)*.014,y],[.922,y+.019]],.0035,.029)
+      }
     }
-    for(const t of [0,1])bead(black,seq(20,u=>map(2*u-1,t,.027)),.01)
-    // 2026 badge sits on the painted upper nose rather than a tall grille.
+    bead(black,row(edge.at(-1)[1],top,.03),.009)
+    bead(black,row(v8?.563:.522,bottom,.028),.009)
+    if(!v8)skin(black,[row(.59,.12,.026),row(.51,.204,.033)])
+    // Dark pedestal behind the oval mark drawn by fascia().
+    const [x,y]=at(0,badgeY,.032)
+    skin(black,seq(20,i=>{
+      const a=Math.PI*(i-.5)*.996
+      return [-1,1].map(q=>[x,y+.057*Math.sin(a),q*.081*Math.cos(a)])
+    }))
   }
   function lamp(q){
-    const {band,rect,track}=guides(ctx,q)
-    band(black,[[old?.527:.485,.776,.836],[.65,.738,.873],[.861,.788,.929],[.995,.88,.98]],.029)
-    for(const u of [.655,.746,.834]){
-      const t=.816+(u-.655)*.3
-      rect(crystal,u-.029,u+.029,t-.032,t+.033,.036)
-      rect(light,u-.018,u+.018,t-.013,t+.015,.040)
+    const {band}=guides(ctx,q)
+    const tip=v8?.496:.474
+    band(black,[[tip,.745,.761],[.568,.75,.858],[.636,.709,.878],
+      [.843,.754,.944],[.905,.77,.969],[.975,.852,.985],[.998,.869,.944]],.03)
+    // Three stepped lenses sit below the rising white arrow. Keep its
+    // short inner barb above the bevels even on the low-detail model.
+    for(let i=0;i<3;i++){
+      const u=.646+.087*i,t=.764+.024*i
+      const lens=(mat,w,h,d)=>band(mat,[
+        [u-w,t-h*.56,t+h*.64],[u-w*.72,t-h,t+h*.84],
+        [u+w*.75,t-h*.7,t+h],[u+w,t-h*.42,t+h*.56]
+      ],d)
+      lens(metal,.039,.041,.034)
+      lens(crystal,.032,.032,.037)
+      lens(light,.021,.011,.04)
     }
-    track(light,[[old?.55:.51,.79],[.654,.762],[.89,.846],[.971,.94]],.009,.041)
-    track(indicator,[[.939,.892],[.969,.933]],.006,.041)
+    band(light,[[tip+.015,.763,.769],[.59,.793,.819],
+      [.852,.893,.921],[.956,.947,.951]],.041)
+    band(light,[[tip+.015,.767,.772],[tip+.048,.782,.824],[tip+.083,.847,.855]],.0415)
+    band(indicator,[[.907,.793,.842],[.926,.816,.875],[.973,.889,.919],[.998,.919,.924]],.038)
   }
-  return {grille,lamp,badgeY,side:[.275,.85,.94]}
+  return {grille,lamp,badgeY,side:[.276,.845,.965]}
 }
