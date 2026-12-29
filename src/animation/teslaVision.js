@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {createDissolve} from './rav4Dissolve.js'
 import {createTeslaCompute} from './teslaCompute.js'
-import {computerReveal,juniperReveal} from './teslaSequence.js'
+import {chaseLens,computerReveal,juniperReveal} from './teslaSequence.js'
 import {createLabelLayout} from './labels.js'
 import {createTeslaRoad,teslaDrive} from './teslaRoad.js'
 import {createDriveDisplay} from './teslaDisplay.js'
@@ -345,11 +345,12 @@ export function createTeslaVision(id,model){
       const a=(azimuth+yaw)*rad,b=clamp(elevation+pitch,driving?3:8,85)*rad
       target.set(tour ? -1.25*(1-smoothstep(t,2.4,5.8)) : -1.65,.71,0)
       target.lerp(center,1-(1-push)**3)
-      camera.fov=tour?29:52
+      const lens=tour?null:chaseLens(aspect)
+      camera.fov=tour?29:lens.fov
       const wide=(lerp(13.6,19,smoothstep(t,1,5.6))-8*smoothstep(t,5.65,7.35))*Math.max(1,1.28/aspect)
       const macro=(.73-.10*smoothstep(t,8.8,11.7))*Math.max(1,1.35/aspect)
       const radius=tour ? wide*(macro/wide)**push :
-        (9.4-.95*smoothstep(seconds,0,4))*Math.max(1,1.25/aspect)
+        (9.4-.95*smoothstep(seconds,0,4))*lens.scale
       camera.position.set(-radius*Math.cos(a)*Math.cos(b),radius*Math.sin(b),radius*Math.sin(a)*Math.cos(b)).add(target)
       camera.lookAt(target)
       if(tour){

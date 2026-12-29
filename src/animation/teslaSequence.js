@@ -13,6 +13,14 @@ export function visionTime(id,time) {
   return t>=0 && (t<30 || (t===30 && id!=='juniper')) ? t : null
 }
 
+// Below 4:5 backing up any further puts the road camera behind the
+// streetlights. Widen its lens to keep the same horizontal coverage.
+export function chaseLens(aspect){
+  const scale=Math.max(1,1.25/Math.max(.8,aspect))
+  const fov=aspect>=.8 ? 52 : 360/Math.PI*Math.atan(Math.tan(26*Math.PI/180)*.8/aspect)
+  return {scale,fov}
+}
+
 // Author the automatic readout and both render passes on one clock.
 // The dashboard and driving scenes always return to painted glass.
 export const computerReveal = t => smoothstep(t,5.8,7.15)-smoothstep(t,10.65,11.7)

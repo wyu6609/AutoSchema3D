@@ -4,7 +4,7 @@ import {Group,Scene} from 'three'
 import {models} from '../src/cars/models.js'
 import {loaders} from '../src/vehicleLoaders.js'
 import {automaticTransparency} from '../src/animation/transparency.js'
-import {visionStart,visionTime} from '../src/animation/teslaSequence.js'
+import {chaseLens,visionStart,visionTime} from '../src/animation/teslaSequence.js'
 import {createTeslaRoad,teslaDrive} from '../src/animation/teslaRoad.js'
 import {playbackFile} from '../src/playbackFile.js'
 
@@ -65,6 +65,17 @@ test('camera survey scrubs without leaving overlays in the exploded view',async(
     assert.equal(entry.board,false)
     assert.deepEqual(render(7.5),wide)
     vision.dispose()
+  }
+})
+
+test('portrait road shots keep the camera clear of the lamp arms without cropping the lane',()=>{
+  const baseline=chaseLens(4/5)
+  assert.equal(baseline.fov,52)
+  assert.equal(chaseLens(16/9).scale,1)
+  for(const aspect of [.4,390/610,.75,.7999]){
+    const {scale,fov}=chaseLens(aspect)
+    assert.equal(scale,baseline.scale)
+    assert.ok(Math.abs(aspect*Math.tan(fov*Math.PI/360)-.8*Math.tan(26*Math.PI/180))<1e-7)
   }
 })
 
