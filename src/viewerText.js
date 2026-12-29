@@ -1,5 +1,6 @@
 // Simplified Chinese (both narration variants), Hindi, Bengali.
 export const viewerText={
+  'Cameras & AI':['摄像头与 AI','कैमरे और AI','ক্যামেরা ও এআই'],
   'Full car':['整车','पूरी गाड़ी','পুরো গাড়ি'],
   'Expand controls':['展开控件','कंट्रोल दिखाएँ','নিয়ন্ত্রণ দেখান'],
   'Collapse controls':['收起控件','कंट्रोल छिपाएँ','নিয়ন্ত্রণ লুকান'],

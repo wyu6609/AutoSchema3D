@@ -209,7 +209,8 @@ input.timeline::-moz-range-progress{background:transparent}
 .modeToggle:hover{background:#c6061b}
 .film .modeToggle{background:var(--ink)}
 .film .modeToggle:hover{background:#404247}
-.download{width:auto;gap:6px;font-size:13px;font-weight:700;border-radius:22px;padding:0 14px;text-decoration:none}
+.identity .visionJump{color:#0865ae;white-space:nowrap}
+.visionJump,.download{width:auto;gap:6px;font-size:13px;font-weight:700;border-radius:22px;padding:0 14px;text-decoration:none}
 .focus .tray{position:absolute;left:0;right:0;bottom:100px;pointer-events:none}
 .focus .components,.focus .chapterRail,.focus .chapter h2,.focus .chapter .arrows{display:none}
 .focus .player{display:block;padding:0 12px}
@@ -255,7 +256,7 @@ input.timeline::-moz-range-progress{background:transparent}
 @media(max-width:1150px){
   .rail{grid-auto-columns:calc((100% - 5 * 13px)/6)}
   .part{bottom:90px;max-width:330px}
-  .download{width:41px;padding:0}.download span{display:none}
+  .visionJump,.download{width:41px;padding:0}.visionJump span,.download span{display:none}
   .chapter{gap:12px}
 }
 @media(max-width:1020px){

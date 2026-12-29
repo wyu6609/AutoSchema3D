@@ -1,5 +1,6 @@
 import {BufferGeometry,BufferAttribute,Mesh} from 'three'
 import {builder,material} from './cars/bodyKit.js'
+import {addWindowPanes} from './cars/panelMotionGlass.js'
 
 // The artist mesh provides the exterior, glass and cargo deck. Keep these
 // names aligned with the viewer's headlight, tail lamp and cockpit filters.
@@ -88,7 +89,9 @@ export async function truckBody({part},environment){
     geometry.setIndex(index)
     const mesh=new Mesh(geometry,materials[finish])
     mesh.name=group.name
-    group.add(mesh)
+    // The triangular light ahead of the front door is fixed to the A pillar.
+    if(role==='frontGlass'&&finish==='privacy')addWindowPanes(group,mesh,-.955,'fixed','front')
+    else group.add(mesh)
   }
   // The access flap follows the slope of the imported driver-side flare.
   const door=builder(part)

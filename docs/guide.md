@@ -18,7 +18,7 @@ Open **Specs** beside the trim in either view for U.S. powertrain, seating, body
 
 In **Exploded view**, select a component card or tap a part on the model to show **Transparency**. Drag the slider to fade surrounding parts. At 100% only the featured mechanism remains. The reset arrow restores 75%.
 
-In **Animation**, **Auto** follows the film. The slider reads 0% on painted exterior shots and 75% in X-ray. Drag it at any time, even before pressing Play, to reveal the internals. At 0% the full car shows its original paint, while close-ups keep the narrated part visible against opaque surroundings. Manual settings carry across vehicles and views until you tap **Auto**, reset the component slider or reload. Downloaded MP4s follow the film's original timing.
+In **Animation**, **Auto** follows the film. The slider reads 0% on painted exterior shots and 75% in X-ray. Drag it at any time, even before pressing Play, to reveal the internals. Set 0% manually to return to a full painted exterior. Manual settings carry across vehicles and views until you tap **Auto**, reset the component slider or reload. Downloaded MP4s follow the film's original timing.
 
 Open the [animated V8 cutaway](https://wyu6609.github.io/AutoSchema3D/f150/exploded/?part=v8) or select **V8 engine** on the Raptor R. Use **X-ray** to switch between the external castings and the moving parts. Select **Full vehicle** and turn on **X-ray** to trace the driveline under the cab. See the [engine and chassis schematic](f150.md) for component relationships, sources and modeling assumptions.
 
@@ -52,16 +52,16 @@ The download icon saves the complete film with its selected narration, chapters 
 
 ### Tesla camera and driving chapters
 
-Choose **Auto** and enable **Focus** for the narrated cabin shots. With a manual transparency setting you can orbit the vehicle from outside. Use the chapter bar to replay the windshield, side, rear and cabin camera views or jump straight to the drive.
+Select **Cameras & AI** to resume guided playback at the camera tour. Follow the signal paths into a schematic onboard computer, check the driver's attention, then watch steering and braking on a simulated road. The chapter rail lets you replay each step.
 
-| Vehicle | Camera coverage | FSD (Supervised) |
-| --- | --- | --- |
-| Cybertruck | [1:30](https://wyu6609.github.io/AutoSchema3D/cybertruck/animation/en/?t=90) | [1:48](https://wyu6609.github.io/AutoSchema3D/cybertruck/animation/en/?t=108) |
-| Model 3 Highland | [1:30](https://wyu6609.github.io/AutoSchema3D/model3/animation/en/?t=90) | [1:48](https://wyu6609.github.io/AutoSchema3D/model3/animation/en/?t=108) |
-| Model X Plaid | [1:30](https://wyu6609.github.io/AutoSchema3D/modelx/animation/en/?t=90) | [1:48](https://wyu6609.github.io/AutoSchema3D/modelx/animation/en/?t=108) |
-| Model Y Juniper | [2:24](https://wyu6609.github.io/AutoSchema3D/juniper/animation/en/?t=144) | [2:42](https://wyu6609.github.io/AutoSchema3D/juniper/animation/en/?t=162) |
+| Vehicle | Camera coverage | Onboard computer | FSD (Supervised) |
+| --- | --- | --- | --- |
+| Cybertruck | [1:30](https://wyu6609.github.io/AutoSchema3D/cybertruck/animation/en/?t=90) | [1:36](https://wyu6609.github.io/AutoSchema3D/cybertruck/animation/en/?t=96) | [1:54](https://wyu6609.github.io/AutoSchema3D/cybertruck/animation/en/?t=114) |
+| Model 3 Highland | [1:30](https://wyu6609.github.io/AutoSchema3D/model3/animation/en/?t=90) | [1:36](https://wyu6609.github.io/AutoSchema3D/model3/animation/en/?t=96) | [1:54](https://wyu6609.github.io/AutoSchema3D/model3/animation/en/?t=114) |
+| Model X Plaid | [1:30](https://wyu6609.github.io/AutoSchema3D/modelx/animation/en/?t=90) | [1:36](https://wyu6609.github.io/AutoSchema3D/modelx/animation/en/?t=96) | [1:54](https://wyu6609.github.io/AutoSchema3D/modelx/animation/en/?t=114) |
+| Model Y Juniper | [2:24](https://wyu6609.github.io/AutoSchema3D/juniper/animation/en/?t=144) | [2:30](https://wyu6609.github.io/AutoSchema3D/juniper/animation/en/?t=150) | [2:48](https://wyu6609.github.io/AutoSchema3D/juniper/animation/en/?t=168) |
 
-The colored fields illustrate where the cameras look. The viewing angles, route, screen graphics, steering and traffic are simulated. [Tesla’s FSD (Supervised)](https://www.tesla.com/support/fsd) requires an attentive driver ready to intervene. Camera placement varies by model and equipment. See the owner’s manuals for [Cybertruck](https://www.tesla.com/ownersmanual/cybertruck/en_us/GUID-60A2EFBA-78D7-47BB-BCDE-77582529EB48.html), [Model 3](https://service.tesla.com/docs/Public/OwnersManual/model3/en_us/GUID-682FF4A7-D083-4C95-925A-5EE3752F4865.html), [Model X](https://www.tesla.com/ownersmanual/modelx/en_us/GUID-682FF4A7-D083-4C95-925A-5EE3752F4865.html) and [Model Y](https://www.tesla.com/ownersmanual/modely/en_us/GUID-682FF4A7-D083-4C95-925A-5EE3752F4865.html).
+The colored fields illustrate where the cameras look. The computer board, signal paths, viewing angles, route, screen graphics, steering and traffic are educational illustrations. [Tesla’s FSD (Supervised)](https://www.tesla.com/support/fsd) requires an attentive driver ready to intervene. Camera placement varies by model and equipment. See the owner’s manuals for [Cybertruck](https://www.tesla.com/ownersmanual/cybertruck/en_us/GUID-60A2EFBA-78D7-47BB-BCDE-77582529EB48.html), [Model 3](https://service.tesla.com/docs/Public/OwnersManual/model3/en_us/GUID-682FF4A7-D083-4C95-925A-5EE3752F4865.html), [Model X](https://www.tesla.com/ownersmanual/modelx/en_us/GUID-682FF4A7-D083-4C95-925A-5EE3752F4865.html) and [Model Y](https://www.tesla.com/ownersmanual/modely/en_us/GUID-682FF4A7-D083-4C95-925A-5EE3752F4865.html).
 
 ## Local development
 

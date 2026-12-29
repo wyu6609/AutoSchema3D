@@ -86,8 +86,9 @@ function details(c){
     }
     line(led,t,[[.801,.853],[.86,.774],[1.125,.753]],.033,.008)
     for(let j=0;j<4;j++)line(red,t,[[.715+j*.03,.852],[.761+j*.022,.765]],.037,.008)
-    begin(side+' sill blade and sweeping window surround',[0,.358,s*1.09])
+    begin(side+' sill blade',[0,.358,s*1.09])
     line(trim,wing,[[-1.03,.191],[.443,.195],[.935,.235],[1.028,.291]],.024,.008)
+    begin(side+' sweeping window surround',[0,.903,s*1.09])
     const rail=seq(38,u=>{
       const x=mix(c.base+.146,c.cabinEnd,u)
       return c.sideGlass(s,x,c.top(x)-.012,.019)

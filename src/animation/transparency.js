@@ -1,5 +1,4 @@
-import {visionTime} from './teslaSequence.js'
-import {shot} from '../flux.js'
+import {teslaTransparency} from './teslaSequence.js'
 
 export const defaultTransparency = 75
 
@@ -9,22 +8,24 @@ export function paintedShot(percent, exterior = false) {
   return percent === undefined ? exterior : percent === 0
 }
 
+function ramp(time, a, b) {
+  const t = Math.max(0, Math.min(1, (time - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+
 // Paint, a short return to the moving car, then the final reconstruction.
 export function rav4Reveal(time) {
-  const ramp = (a, b) => {
-    const t = Math.max(0, Math.min(1, (time - a) / (b - a)))
-    return t * t * (3 - 2 * t)
-  }
-  return ramp(4.1, 6) - ramp(146, 147.9) + ramp(149, 150.4) - ramp(158, 160)
+  return ramp(time, 4.1, 6) - ramp(time, 146, 147.9) + ramp(time, 149, 150.4) - ramp(time, 158, 160)
+}
+
+export function mechanicalReveal(time) {
+  return ramp(time, 3.4, 5.6) - ramp(time, 85, 87.3)
 }
 
 // Use the renderer's own shot cues for the readout, including paused seeks.
-// The other tours already show the installed powertrain on their first frame.
 export function automaticTransparency(id, time) {
   if (id === 'rav4') return Math.round(defaultTransparency * rav4Reveal(time))
-  if (visionTime(id,time)!==null) return 0
-  const exterior = id === 'juniper' && shot(time).exterior
-  return exterior ? 0 : defaultTransparency
+  return teslaTransparency(id,time) ?? Math.round(defaultTransparency * mechanicalReveal(time))
 }
 
 // One shared vec2 per viewer. Compute the curve once when the slider moves,

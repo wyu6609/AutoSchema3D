@@ -43,12 +43,13 @@ function details(c){
   const {begin,tail,flank,roofAt,hoodAt,patch,line,strip,skin,
     black,trim,gun,paint,satin,belt,roofStart,roofFinish}=c
   const {blue,badge,roundel}=badges(c)
-  begin('Blue and white roundels',[-.618,.917,0])
+  begin('Hood roundel',[-.618,.917,0])
   roundel((u,v,d)=>{
     const p=hoodAt(.055+v*.721,u/.848)
     p[1]+=.005+d
     return p
   },.041)
+  begin('Trunk roundel',[.618,.917,0])
   roundel((u,v,d)=>{
     const t=(.959+v-c.sill)/.866
     return tail(-u/.879,t-(tail(-u/.879,t)[1]-.959-v)/.866,d+.012)

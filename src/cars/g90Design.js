@@ -27,7 +27,7 @@ function details(c) {
       [[.022,-.014],[.056,-.014],[.062,.002],[.032,.002],[.038,.014],[.071,.014]]])
       strip(ink,path.map(([x,y])=>f(x,y)),.004)
   }
-  begin('M5 roundels and trunk lettering',[-.68,.86,.16])
+  begin('Hood roundel',[-.68,.86,.16])
   roundel((u,v,d)=>{
     const p=hoodAt(.059+v*.689,u/.867)
     p[1]+=.005+d
@@ -37,6 +37,7 @@ function details(c) {
     const t=(y-c.sill)/.888
     return tail(z/.882,t-(tail(z/.882,t)[1]-y)/.888,d)
   }
+  begin('M5 trunk roundel and lettering',[.68,.86,.16])
   roundel((u,v,d)=>rear(-u,.995+v,.014+d),.044)
   badge((u,v)=>rear(-.508-u,1.012+v,.02),black)
   g90Front(c,badge)

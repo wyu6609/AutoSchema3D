@@ -1,9 +1,11 @@
 import {detailSurface,selectionFinishes} from '../model/surfaceDetail.js'
-import {focusMount} from '../animation/focusMount.js'
+import {createDissolve} from '../animation/rav4Dissolve.js'
+import {createTourCamera,createCutaways} from './cinematicTour.js'
+import {createPanelMotion} from './panelMotion.js'
 import {createMechanicalAnnotations} from '../animation/tourAnnotations.js'
 import * as T from 'three'
 import {glassMaterial,wholeCarFade} from '../animation/xray.js'
-import {defaultTransparency,paintedShot} from '../animation/transparency.js'
+import {defaultTransparency,mechanicalReveal} from '../animation/transparency.js'
 import {resolution} from '../renderQuality.js'
 
 const rad=Math.PI/180
@@ -241,9 +243,12 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     animate(engineTime,amount)
     current?.show(null)
     const frameBody=mobile && context && mode==='drive' && !thumbnail
-    layout(mode,amount,{xray,selected,highlight,context,frameBody})
+    // The AI board belongs to the survey overlay. During that cutaway
+    // everything in this model, including the battery, is context.
+    layout(state.compute?'computer':mode,amount,
+      {xray,selected,highlight,context,frameBody,inCar:state.vision&&xray})
     if(xray||highlight||context)shadow.visible=false
-    const fill=thumbnail ? .965 : frameBody || (mobile && mode==='all') ? .98 : .90
+    const fill=thumbnail ? .965 : frameBody || (mobile && mode==='all'&&!state.vision) ? .98 : .90
     // A steeper three-quarter view gives the shaft and rear axle room on phones.
     const angle=frameBody && camera.aspect<1.5
     const radius=pose(orbit.yaw-(angle?8:0),orbit.pitch+(angle?14:0),orbit.zoom,camera.aspect,fill)
@@ -251,6 +256,10 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   }
   const size=resolution(profile)
   const annotate=createMechanicalAnnotations(parts,rearSuspensionView,id)
+  const panels=createPanelMotion(parts,id,chapters)
+  const cutaway=createCutaways(parts)
+  const electricDrive=chapters.includes('battery')
+  let dissolve
   // Frame only the narrated assembly. The rest of the car remains at its
   // installed coordinates. Bounds are static, even while the hardware turns.
   const mounts=new Map()
@@ -258,7 +267,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     if(mounts.has(mode))return mounts.get(mode)
     const span=tourSpans[mode]??{engine:1.35,valves:.98,boost:1.16,blower:1.14,air:1.47,
       intake:1.28,gearbox:1.18,differential:.87,hybrid:1.05,
-      pack:id==='x6'?1:2.65,suspension:1.82,drive:3.18,exhaust:3.26,
+      pack:id==='x6'?1:2.65,suspension:1.82,drive:3.18,exhaust:3.26,brakes:1.04,
       regen:3.12,series:2.65,combined:3.1,direct:2.5,ev:3.1}[mode]
     if(!span)return
     const bounds=new T.Box3()
@@ -268,11 +277,21 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       if(mode==='hybrid'&&(p.system!=='hybrid'||/cables/i.test(p.name)))continue
       if(mode==='pack'&&p.system!=='battery')continue
       if(mode==='suspension' && (p.bounds.getCenter(point).x>0)!==rearSuspensionView)continue
+      if(mode==='brakes'&&!/^(front left|driver front) /i.test(p.name))continue
       if(mode==='boost'&&/cooler|pipe|inlet/i.test(p.name))continue
       bounds.union(p.bounds)
     }
     if(bounds.isEmpty())return
     const shot={target:bounds.getCenter(new T.Vector3()),span}
+    if(mode==='brakes')shot.span=1.04
+    if(mode==='gearbox'&&electricDrive){
+      const gear=parts.find(p=>/^front reduction gear/i.test(p.name))
+      if(gear){
+        shot.target=gear.bounds.getCenter(new T.Vector3())
+        shot.span=.94
+        shot.circuit={target:bounds.getCenter(new T.Vector3()),span}
+      }
+    }
     if(id==='rs3'&&mode==='boost'){
       const circuit=new T.Box3()
       for(const p of parts)if(p.system==='boost')circuit.union(p.bounds)
@@ -287,45 +306,87 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     mounts.set(mode,shot)
     return shot
   }
+  const rail=createTourCamera(chapters,rearSuspensionView,(mode,elapsed)=>{
+    const shot=mount(mode)
+    if(!shot?.circuit)return shot
+    // Start at the component, then trace the connected assembly.
+    const amount=mode==='pack'?T.MathUtils.smootherstep(elapsed,4.1,6.6):
+      mode==='boost'?T.MathUtils.smootherstep(elapsed,4.2,6.5):T.MathUtils.smootherstep(elapsed,5.2,8.6)
+    return {target:shot.target.clone().lerp(shot.circuit.target,amount),
+      span:T.MathUtils.lerp(shot.span,shot.circuit.span,amount)}
+  })
   function renderFilm(time,orbit,dt,markers,labels,follow=true,transparency) {
     fadeCutaway({film:true})
     const {clientWidth:w,clientHeight:h}=renderer.domElement
     const ratio=size(w,h,dt,true)
     if(renderer.domElement.width!==Math.floor(w*ratio)||renderer.domElement.height!==Math.floor(h*ratio))
       renderer.setDrawingBufferSize(w,h,ratio)
+    time=T.MathUtils.clamp(time,0,90)
     const index=Math.min(chapters.length-1,Math.floor(time/10))
     const chapter=chapters[index],elapsed=time-index*10
-    glassTour=!paintedShot(transparency)
+    const reveal=transparency===undefined?mechanicalReveal(time):Number(transparency>0)
+    const open=transparency!==0
+    glassTour=reveal>0
     tourGlass=transparency??defaultTransparency
-    // Keep the chapter's orbit and clock, but release the component camera,
-    // flow overlays and separation while looking at the painted exterior.
-    const mode=glassTour?chapter:'all'
-    rs3BoostContext=id==='rs3'&&mode==='boost'?T.MathUtils.smootherstep(elapsed,4.2,6.5):0
-    rs3HousingOpacity=1-.43*T.MathUtils.smootherstep(elapsed,2.2,3.7)
-    const ease=T.MathUtils.smoothstep(elapsed,0,10)
-    const lift=mode==='lift'?T.MathUtils.smoothstep(elapsed,0,5.6):0
-    const yaw=(isFlow(chapter)?43:[28,25,80,21,20,40,28,29,138][index])+(index===8?-96:66)*ease
-    const pitch=isFlow(chapter)?33:[15,9,24,32,18,29,22,30,17][index]
+    const [yaw,pitch]=rail.angles(time)
     if(!handoff)grid.visible=shadow.visible=false
     else if(grid.visible)grid.material.uniforms.pixelRatio.value=ratio
-    animate(time,0,mode)
-    current?.show(mode,time)
-    layout(mode,lift,glassTour ? {xray:true,inCar:true} : {})
-    const radius=pose(yaw+orbit.yaw,pitch+orbit.pitch,orbit.zoom,w/h,.92)
-    const shot=glassTour && follow && mount(mode)
-    if(shot?.circuit){
-      const reveal=mode==='pack'?T.MathUtils.smootherstep(elapsed,4.1,6.6):rs3BoostContext
-      const target=point.copy(shot.target).lerp(shot.circuit.target,reveal)
-      const span=T.MathUtils.lerp(shot.span,shot.circuit.span,reveal)
-      focusMount(camera,target,span,elapsed,1.65)
-    }else if(shot)focusMount(camera,shot.target,shot.span,elapsed,3.35)
-    frameCamera?.(camera,radius)
+    if(!handoff?.active && shadow.material){
+      shadow.visible=reveal<1
+      shadow.material.opacity=1-reveal
+    }
     renderer.setViewport(0,0,w,h)
-    renderer.render(scene.parent,camera)
-    if(markers&&!markers.hidden)annotate(markers,!glassTour?'exterior':id==='rs3'&&mode==='boost'&&rs3BoostContext>.8?'boostCircuit':mode,camera,w,h)
+    let framed=false
+    function render(i,glass) {
+      const mode=glass?chapters[i]:'all', age=time-i*10
+      rs3BoostContext=id==='rs3'&&mode==='boost'?T.MathUtils.smootherstep(age,4.2,6.5):0
+      rs3HousingOpacity=1-.43*T.MathUtils.smootherstep(age,2.2,3.7)
+      const lift=mode==='lift'?1.15/2.2*(T.MathUtils.smootherstep(age,.65,3.6)-T.MathUtils.smootherstep(age,6.4,9.35)):0
+      // The camera survey starts with stationary wheels at phase zero.
+      // Coast to that exact pose over the final two seconds.
+      const spin=electricDrive?(time<88?time-89:-((90-time)**2)/4):time
+      animate(spin,0,mode)
+      current?.show(mode,time)
+      layout(mode,lift,glass ? {xray:true,inCar:true} : {})
+      if(!framed){
+        const fill=.9*(open?panels.framing(time):1)
+        const radius=pose(yaw+orbit.yaw,pitch+orbit.pitch,orbit.zoom,w/h,fill)
+        if(glassTour && follow)rail.focus(camera,time)
+        frameCamera?.(camera,radius)
+        framed=true
+      }
+      try{
+        if(open)panels.apply(time)
+        if(glass)cutaway(mode,age)
+        renderer.render(scene.parent,camera)
+      }finally{
+        if(open)panels.restore()
+      }
+    }
+    // Dissolve the two finishes at the *same* time and pose. Everywhere
+    // outside these short windows the tour stays a single render pass.
+    const edge=Math.min(elapsed,10-elapsed)
+    const neighbor=index+(elapsed<5?-1:1)
+    const mix=reveal<1?1-reveal:chapters[neighbor] ? .5*(1-T.MathUtils.smoothstep(edge,0,.65)):0
+    try{
+      if(glassTour && mix>0 && renderer.copyFramebufferToTexture){
+        dissolve??=createDissolve(renderer,scene,true)
+        render(reveal<1?index:neighbor,reveal===1)
+        dissolve.capture(mix)
+      }
+      render(index,glassTour)
+    }finally{
+      dissolve?.clear()
+    }
+    if(markers&&!markers.hidden){
+      const view=!open?'exterior':!glassTour?null:rs3BoostContext>.8?'boostCircuit':chapter
+      const opacity=chapters[neighbor]?T.MathUtils.smoothstep(edge,0,.7):1
+      if(markers.style)markers.style.opacity=String(open?reveal*opacity:1)
+      annotate(markers,view,camera,w,h)
+    }
   }
   return {
-    draw,renderFilm,
+    draw,renderFilm,visionCamera:camera,
     pick(x,y) {
       ray.setFromCamera({x,y},camera)
       const hit=ray.intersectObjects(hits,false)[0]
@@ -334,6 +395,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       return {key,name}
     },
     dispose(){
+      dissolve?.dispose()
       current?.dispose()
       finishes.dispose()
       for(const g of geometry)g.dispose()

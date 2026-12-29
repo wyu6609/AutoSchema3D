@@ -64,7 +64,14 @@ export function createDriveDisplay([x,y,z,w,h,tilt]){
         stroke('#ffffff',6,point(d),point(d+3))
       }
     }
-    stroke(blue,11,pix(45),pix(1))
+    stroke(blue,11,pix(gap-2.9),pix(1))
+    const [targetX,targetY]=pix(gap)
+    const size=39*16/(gap+8)
+    const accent=braking?'#de561c':blue
+    for(const side of [-1,1]){
+      const x=targetX+size*side
+      stroke(accent,4,[x-side*10,targetY-size],[x,targetY-size],[x,targetY+4],[x-side*10,targetY+4])
+    }
     vehicle(...pix(gap),16/(gap+8),'#729099',braking)
     for(const [i,x] of adjacent.entries()){
       if(x>-.5 || x< -45)continue
@@ -72,7 +79,10 @@ export function createDriveDisplay([x,y,z,w,h,tilt]){
       vehicle(cx+(i?1:-1)*1570/(8-x),cy,14/(8-x),['#eeeae3','#ba684a','#566478'][i])
     }
     vehicle(...pix(.65),1.55,'#d9e1e9')
-    label(mph,18,61,54)
+    label(mph,18,61,54,speed<16&&speed>8?'#c4491a':black)
+    // Mirror the reduction in speed as the following gap changes.
+    box(18,104,94,7,'#b4bfce',3)
+    box(18,104,94*speed/16,7,accent,3)
     label('MPH',93,58,16)
     label('D',21,90,20)
     label('FSD',145,38,22,blue)

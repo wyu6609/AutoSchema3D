@@ -1,6 +1,10 @@
 export {createTeslaVision} from './animation/teslaVision.js'
 import {detailSurface,selectionFinishes} from './model/surfaceDetail.js'
 import {fitJuniperSection} from './juniperExterior.js'
+import {resolution} from './renderQuality.js'
+import {juniperReveal} from './animation/teslaSequence.js'
+import {createDissolve} from './animation/rav4Dissolve.js'
+import {juniperCamera,openJuniper,doorSection} from './animation/juniperDocumentary.js'
 import {focusMount} from './animation/focusMount.js'
 import {paintedShot} from './animation/transparency.js'
 import {createJuniperAnnotations} from './animation/tourAnnotations.js'
@@ -229,10 +233,12 @@ function planBatches(sections, materials) {
 }
 
 function addSection(root, batch, part, geometry, mat, finish) {
+  const hinge=doorSection(part.key,geometry,finish)
+  if(hinge)part.splitDoor=true
   if(!batch) {
     // Keep transparent surfaces separate for back-to-front sorting.
     const mesh=new T.Mesh(geometry,mat)
-    mesh.userData={key:part.key,finish}
+    mesh.userData={key:part.key,finish,hinge}
     part.node.add(mesh)
     return
   }
@@ -251,7 +257,7 @@ function addSection(root, batch, part, geometry, mat, finish) {
   const instance=mesh.addInstance(mesh.addGeometry(geometry))
   mesh.userData.keys[instance]=part.key
   mesh.setColorAt(instance,mat.userData.base)
-  part.instances.push({mesh,instance})
+  part.instances.push({mesh,instance,hinge})
 }
 
 // Clear the undertray and outer panels before moving the frame through
@@ -268,7 +274,7 @@ export function separationFor({key,id},amount) {
   return s
 }
 
-export async function loadCar({scene,camera,profile,shadow,environment,glassFade,build,progress=()=>{},frameCamera}) {
+export async function loadCar({renderer,scene,camera,profile,shadow,environment,glassFade,build,progress=()=>{},frameCamera}) {
   progress(.12,'Reading component data')
   const [data,bytes]=await Promise.all([
     read('juniper-v2.json').then(r=>r.json()),
@@ -431,44 +437,27 @@ export async function loadCar({scene,camera,profile,shadow,environment,glassFade
   const box=new T.Box3(), center=new T.Vector3(), delta=new T.Vector3()
   const rad=Math.PI/180
   const annotate=createJuniperAnnotations(parts)
-  function followComponent(time,mode) {
-    const elapsed=time%18
-    let key,span,start=0
-    switch(mode) {
-      case 'front': case 'rear':
-        key=mode+'_rotor';span=1.02;break
-      case 'thermal': key='octovalve';span=1.75;break
-      case 'suspension': key='fl_damper';span=1.9;start=5.8;break
-      // The cell sample is off to one corner. Frame the tray so the
-      // isolated battery stays in view as the camera rotates past it.
-      case 'pack': key='packTray';span=3.08;break
-      case 'charging': key='inlet';span=1.68;break
-      case 'cut':
-        if(time<137.7||time>=144)return
-        key='fl_caliper';span=1.08;start=11.7;break
-      case 'sensors': key='cabinCam';span=1.7;start=11.7;break
-      case 'cabin': key='frontTouch';span=2.19;break
-      default:return
-    }
-    const mount=parts.get(key)
-    if(mount)focusMount(camera,mount.center,span,elapsed-start,3.3)
-  }
+  const focus=new T.Vector3(),sectionPose=new T.Matrix4()
+  const size=renderer&&resolution(profile,true)
+  const dissolve=renderer&&createDissolve(renderer,scene,true)
   const fadeCutaway=wholeCarFade(veil)
   function draw(state,orbit) {
     fadeCutaway(state)
-    const {film=false,time,selected}=state
+    const {film=false,time,selected,cue=time}=state
     const xray=!film && !!state.xray
     const pose=film?shot(time):state
     const {angle=0,reversing}=pose
-    const painted=film && paintedShot(state.transparency,pose.exterior)
-    const mode=painted?'all':pose.mode
+    const [azimuth,elevation,fx,fy,fz,span,weight]=film ? juniperCamera(time) : []
+    const panels=film && state.transparency!==0 && (time<144 || time>=174) ? openJuniper(time) : null
+    const painted=film && (state.painted??paintedShot(state.transparency,pose.exterior && juniperReveal(time)===0))
+    const mode=painted?'all':(cue===time?pose.mode:shot(cue).mode)
     const installed=film && !painted
     const inspecting=!film && state.context && (mode!=='all' || !!selected)
     const amount=film ? 0 : pose.amount
     const highlight=(!film && state.highlight) ? mode : undefined
     let regroup=lastXray!==xray || lastHighlight!==highlight
-    const yaw=(orbit.yaw+(pose.yaw||0))*rad
-    const pitch=T.MathUtils.clamp(orbit.pitch+(pose.pitch||0),-82,82)*rad
+    const yaw=(orbit.yaw+(azimuth??pose.yaw??0))*rad
+    const pitch=T.MathUtils.clamp(orbit.pitch+(elevation??pose.pitch??0),-82,82)*rad
     // The inspector already eases its 970 ms transition. Keep the film's
     // original motion curve, and follow the slider directly in the inspector.
     const spread=film ? T.MathUtils.smoothstep(amount,0,1) : amount
@@ -488,7 +477,7 @@ export async function loadCar({scene,camera,profile,shadow,environment,glassFade
     box.makeEmpty()
     visible.length=0
     for(const p of parts.values()) {
-      const match=installed && mode==='all' ? includesPart(p,'cut',0,time) : highlight==='cut' ? powerPart(p) : includesPart(p,mode,amount,film ? time : null)
+      const match=state.compute ? p.key==='aiComputer' : installed && mode==='all' ? includesPart(p,'cut',0,cue) : highlight==='cut' ? powerPart(p) : includesPart(p,mode,amount,film ? cue : null)
       const shell=landmark(p)
       const context=installed ? shell||!match : !!inspecting && (!match || (mode==='all' && p.key!==selected.key))
       p.pickable=!film && match && (!xray||powerPart(p))
@@ -504,29 +493,48 @@ export async function loadCar({scene,camera,profile,shadow,environment,glassFade
       }
       // A system can separate while the rest of the vehicle stays mounted.
       // A pick in Full vehicle never moves parts out of their current pose.
-      const separation=inspecting&&!match ? 0 : mode==='all' ? separationFor(p,spread) : spread
+      const separation=film ? panels?.spread(p)??0 : inspecting&&!match ? 0 : mode==='all' ? separationFor(p,spread) : spread
       delta.copy(p.offset).multiplyScalar(separation)
       // Rewriting even one unchanged instance forces a batch texture upload.
       // A seek or filter can restore visibility without changing the pose.
       const rotation=angle*p.spin
       const steering=p.key==='steerWheel' ? state.steer||0 : 0
-      const moved=p.lastSpread!==separation || p.node.rotation.z!==rotation || p.node.rotation.x!==steering
+      const hinge=panels?.panel(p.key)
+      const activeDoor=p.splitDoor && !!panels?.extension
+      const moved=p.lastSpread!==separation || p.lastSpin!==rotation || p.lastSteer!==steering ||
+        hinge || p.wasHinged || activeDoor || p.wasSplit
       if(moved) {
         p.lastSpread=separation
+        p.lastSpin=rotation
+        p.lastSteer=steering
+        p.wasHinged=!!hinge
+        p.wasSplit=activeDoor
         p.node.position.copy(p.center).add(delta)
         p.node.rotation.set(steering,0,rotation)
+        if(hinge)p.node.applyMatrix4(hinge)
         p.node.updateMatrix()
         transform.makeTranslation(-p.center.x,-p.center.y,-p.center.z).premultiply(p.node.matrix)
       }
-      for(const {mesh,instance} of p.instances) {
+      for(const {mesh,instance,hinge} of p.instances) {
         mesh.setVisibleAt(instance,true)
-        if(moved)mesh.setMatrixAt(instance,transform)
+        if(moved){
+          const post=hinge&&panels?.panel(hinge)
+          mesh.setMatrixAt(instance,post?sectionPose.multiplyMatrices(post,transform):transform)
+        }
       }
       for(const m of p.node.children) {
+        if(moved && m.userData.hinge){
+          const panel=panels?.panel(m.userData.hinge)
+          m.position.set(0,0,0)
+          m.rotation.set(0,0,0)
+          if(panel)m.applyMatrix4(panel)
+          m.position.sub(p.center)
+        }
         if(m!==p.marker) m.material=context ? (shell?skin:hardware) : highlighted?inspection.get(materials[m.userData.finish]):!match||xray&&!powerPart(p)?veil:materials[m.userData.finish]
       }
       if(inspecting&&!framed)continue
       visible.push(p)
+      if(film)delta.set(0,0,0)
       box.expandByPoint(point.copy(p.bounds.min).add(delta))
       box.expandByPoint(point.copy(p.bounds.max).add(delta))
     }
@@ -535,7 +543,7 @@ export async function loadCar({scene,camera,profile,shadow,environment,glassFade
       lastXray=xray
       lastHighlight=highlight
     }
-    updateGuides(mode,amount,film ? time : null,selected,installed)
+    updateGuides(state.compute?'all':mode,amount,film ? time : null,selected,installed)
     const trace=mode==='sensors' && amount<.01
     if(trace) {
       box.expandByPoint(point.set(-2.34,0,-.96))
@@ -548,7 +556,7 @@ export async function loadCar({scene,camera,profile,shadow,environment,glassFade
     let radius=.12
     for(const p of visible) {
       const {min,max}=trace ? box : p.bounds
-      if(trace) delta.copy(center).negate()
+      if(trace||film) delta.copy(center).negate()
       else delta.copy(p.node.position).sub(p.center).sub(center)
       for(let i=0;i<8;i++) {
         point.set(i&1?min.x:max.x,i&2?min.y:max.y,i&4?min.z:max.z).add(delta)
@@ -559,16 +567,50 @@ export async function loadCar({scene,camera,profile,shadow,environment,glassFade
     }
     camera.position.copy(center).addScaledVector(out,radius)
     camera.lookAt(center)
-    camera.zoom=orbit.zoom
-    if(installed && state.follow!==false)followComponent(time,mode)
+    camera.zoom=orbit.zoom/(1+.24*(panels?.extension||0))
+    if(installed && state.follow!==false)focusMount(camera,focus.set(fx,fy,fz),span,weight,1)
     camera.near=.005*radius
     camera.far=4*radius
     camera.updateProjectionMatrix()
     frameCamera?.(camera,radius)
-    if(film&&state.markers&&!state.markers.hidden)annotate(state.markers,mode,camera,time,installed)
+    if(film&&state.markers&&!state.markers.hidden){
+      const boundary=Math.min(time%18,18-time%18)
+      state.markers.style.opacity=String(T.MathUtils.smoothstep(boundary,0,.55))
+      annotate(state.markers,mode,camera,time,installed)
+    }
   }
   return {
-    draw,
+    draw,visionCamera:camera,
+    renderFilm(time,orbit,dt,markers,labels,follow,transparency){
+      const canvas=renderer.domElement
+      const w=canvas.clientWidth,h=canvas.clientHeight
+      const ratio=size(w,h,dt,false,!!dt)
+      if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setDrawingBufferSize(w,h,ratio)
+      camera.aspect=w/h
+      renderer.setViewport(0,0,w,h)
+      const reveal=transparency===undefined ? juniperReveal(time) : +(transparency>0)
+      const frame=(painted,tags,cue=time)=>{
+        draw({film:true,time,cue,follow,transparency,painted,markers:tags},orbit)
+        renderer.render(scene.parent,camera)
+      }
+      // Reuse the same pose in both passes, with no retained frame history.
+      const boundary=18*Math.round(time/18)
+      if(reveal===1&&boundary>=18&&boundary<=126&&Math.abs(time-boundary)<.55){
+        const mix=T.MathUtils.smoothstep(time,boundary-.55,boundary+.55)
+        try{
+          frame(false,mix>=.5?markers:null,boundary+.01)
+          dissolve.capture(mix)
+          frame(false,mix<.5?markers:null,boundary-.01)
+        }finally{dissolve.clear()}
+        return
+      }
+      if(reveal===0||reveal===1)return frame(!reveal,markers)
+      try{
+        frame(false,reveal>=.5?markers:null)
+        dissolve.capture(reveal)
+        frame(true,reveal<.5?markers:null)
+      }finally{dissolve.clear()}
+    },
     pick(x,y,language='en') {
       ray.setFromCamera({x,y},camera)
       // A batch may contain both glass and solid members. Filter hits by
@@ -585,6 +627,7 @@ export async function loadCar({scene,camera,profile,shadow,environment,glassFade
       return null
     },
     dispose() {
+      dissolve?.dispose()
       scene.remove(root)
       disposeTree(root)
       for(const m of Object.values(materials)) m.dispose()

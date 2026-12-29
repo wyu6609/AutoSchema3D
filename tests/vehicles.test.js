@@ -16,9 +16,13 @@ test('the production viewer has exactly one lazy loader per vehicle',()=>{
 
 test('automatic transparency reports the visible shot when playing or seeking',()=>{
   for(const id of ids){
-    const painted=id==='rav4'||id==='juniper'
-    assert.equal(automaticTransparency(id,0),painted?0:75)
+    assert.equal(automaticTransparency(id,0),0)
     assert.equal(automaticTransparency(id,15),75)
+    if(id!=='rav4'&&id!=='juniper'){
+      assert.equal(automaticTransparency(id,4.5),38)
+      assert.equal(automaticTransparency(id,85),75)
+      assert.equal(automaticTransparency(id,88),0)
+    }
   }
   for(const t of [4,148.9,160,169])assert.equal(automaticTransparency('rav4',t),0)
   for(const t of [6,104,143.5,151])assert.equal(automaticTransparency('rav4',t),75)
@@ -142,10 +146,14 @@ for(const [id,model] of Object.entries(models)) {
     }
     const world=new Scene(),scene=new Group(),camera=new PerspectiveCamera(18,1.6)
     world.add(scene)
+    const markers={dataset:{language:'en'},style:{},children:Array.from({length:3},
+      ()=>({style:{},firstElementChild:{style:{}},lastElementChild:{style:{}}}))}
     const renderer={
       domElement:{clientWidth:390,clientHeight:600},autoClear:true,
       setDrawingBufferSize(){},clear(){},setViewport(){},
       render(){
+        world.updateMatrixWorld()
+        camera.updateMatrixWorld()
         assert.ok(scene.children.some(g=>g.visible&&g.name&&g.children.length))
         assert.ok(camera.position.toArray().every(Number.isFinite))
       }
@@ -206,8 +214,17 @@ for(const [id,model] of Object.entries(models)) {
       assert.ok(surroundings.every(g=>!g.visible),mode+' isolation')
     }
     for(let time=0;time<=90;time+=5){
-      for(const installed of [false,true])car.renderFilm(time,{yaw:0,pitch:0,zoom:1},0,null,null,installed)
+      for(const installed of [false,true])car.renderFilm(time,filmOrbit,0,markers,null,installed)
+      if(time%10===5){
+        assert.ok(Number(markers.style.opacity)>.5,id+' '+time+'s invisible callout')
+        assert.ok(markers.children.some(tag=>!tag.hidden&&tag.lastElementChild.textContent),id+' '+time+'s missing callout')
+      }
       for(const g of installedParts)assert.ok(g.visible,id+' '+time+'s missing '+g.name)
+      if(time===0||time===90){
+        for(const [mesh,original] of materials)assert.equal(mesh.material,original)
+        assert.ok(installedParts.every(g=>g.position.length()===0))
+        continue
+      }
       assert.ok([...materials].some(([n,m])=>n.parent.visible && n.material!==m && n.material.transparent))
       const context=new Set([...materials.keys()].map(n=>n.material).filter(m=>m.uniforms?.fade))
       assert.ok(context.size>0,id+' at '+time)

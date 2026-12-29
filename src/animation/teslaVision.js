@@ -1,4 +1,7 @@
 import * as T from 'three'
+import {createDissolve} from './rav4Dissolve.js'
+import {createTeslaCompute} from './teslaCompute.js'
+import {computerReveal,juniperReveal} from './teslaSequence.js'
 import {createLabelLayout} from './labels.js'
 import {createTeslaRoad,teslaDrive} from './teslaRoad.js'
 import {createDriveDisplay} from './teslaDisplay.js'
@@ -89,7 +92,9 @@ function coverage(body) {
     for(const {node,start} of stations){
       node.visible=t>start
       const scale=smoothstep(t,start,start+.85)
-      node.scale.setScalar(.001+scale*.999)
+      node.scale.setScalar((.001+scale*.999)*(1-smoothstep(t,8,8.55)))
+      node.children[2].scale.setScalar(smoothstep(t,0,.85)-smoothstep(t,5.55,6.75))
+      node.children[2].visible=t<6.75
       node.children[1].quaternion.copy(camera.quaternion)
     }
   }
@@ -102,7 +107,7 @@ const localized={
   hi:['सामने का कैमरा','साइड कैमरा','पीछे का कैमरा','केबिन कैमरा','नियोजित मार्ग'],
   'bn-BD':['সামনের ক্যামেরা','পাশের ক্যামেরা','পেছনের ক্যামেরা','কেবিন ক্যামেরা','পরিকল্পিত পথ']
 }
-function callouts(body,group){
+function callouts(body,group,center){
   const names=['Front cameras','Side camera','Rear camera','Cabin camera','Planned path']
   const text=Object.fromEntries(Object.entries(localized).map(([lang,terms])=>[lang,Object.fromEntries(names.map((n,i)=>[n,terms[i]]))]))
   const tag=(label,[x,y,z=0])=>({node:group,label,point:new T.Vector3(x,y,z),screen:new T.Vector3()})
@@ -110,6 +115,7 @@ function callouts(body,group){
     ['front',[tag(names[0],body.windshield)]],
     ['side',[tag(names[1],body.side),tag(names[0],body.windshield)]],
     ['rear',[tag(names[2],body.rear),tag(names[1],body.pillar)]],
+    ['computer',[tag('Computer',center.toArray())]],
     ['attention',[tag(names[3],body.cabin)]],
     ['path',[tag(names[4],[-7,.03,.1])]],
     ['display',[tag('Touchscreen',body.screen)]]
@@ -204,7 +210,12 @@ export function createTeslaVision(id,model){
   const survey=coverage(body)
   group.add(survey.group)
   const camera=new T.PerspectiveCamera()
-  const label=callouts(body,group)
+  const center=id==='juniper' ? new T.Vector3(-.894,.723,-.39)
+    : new T.Vector3(body.screen[0]-.2,body.screen[1]-.19,-.33)
+  const compute=createTeslaCompute(survey.group.children,center,id==='juniper')
+  group.add(compute.group)
+  const label=callouts(body,group,center)
+  const target=new T.Vector3()
   const [sx,sy]=body.screen
   const [ex,ey,ez]=body.eye
   const seats=[]
@@ -222,24 +233,65 @@ export function createTeslaVision(id,model){
       }
     })
   }
-  let road,display,mirror
-  function draw({renderer,scene,car,shadow,state,time:t,w,h}){
-    const {orbit,markers}=state
+  let road,display,mirror,dissolve
+  function draw(args){
+    const {time:t,state,renderer}=args
+    const auto=state.transparency===undefined
+    const follow=state.follow!==false&&auto
+    const face=follow?'cabin':'road'
+    // Both shots are evaluated at this seek time. Never sample a previous
+    // frame, even while scrubbing backwards or exporting offline.
+    function blend(first,second,weight){
+      if(weight<=0)return frame(args,first,true)
+      if(weight>=1)return frame(args,second,true)
+      dissolve??=createDissolve(renderer,group,true)
+      try{
+        frame(args,second,weight>=.5)
+        dissolve.capture(weight)
+        frame(args,first,weight<.5)
+      }finally{dissolve.clear()}
+    }
+    if(t<10.65)return auto ? blend('survey','computer',computerReveal(t)) : frame(args,'survey',true)
+    if(t<11.7)return blend(auto?'computer':'survey',face,1-computerReveal(t))
+    if(!follow && t<=29.2)return frame(args,face,true)
+    if(t<18.45)return blend(face,'road',smoothstep(t,17.55,18.45))
+    if(t<22.55)return blend('road',face,smoothstep(t,21.65,22.55))
+    if(id==='juniper'&&t>29.2)return blend(face,'closing',juniperReveal(144+t))
+    return frame(args,face,true)
+  }
+  function frame({renderer,scene,car,shadow,state,time:t,w,h},view,annotate){
+    const {orbit}=state
+    const markers=annotate?state.markers:null
+    if(markers)markers.style.opacity='1'
+    if(view==='closing'){
+      car.draw({film:true,time:174,follow:state.follow,transparency:state.transparency,markers},orbit)
+      renderer.render(scene,car.visionCamera)
+      return
+    }
     const {yaw,pitch,zoom}=orbit
     const aspect=w/h
+    const computing=view==='computer'
+    const tour=view==='survey'||computing
+    const inside=view==='cabin'
     const driving=t>=18
-    const tour=t<11.7
-    const inside=!tour && state.follow!==false && state.transparency===undefined && (!driving || t>=22.1)
     const seconds=t-18
     const {distance}=teslaDrive(seconds)
     const angle=tour ? 0 : distance/body.radius
     const steer=driving?-.068*smoothstep(seconds,0,2):0
-    const cutaway=!inside && state.transparency>0
-    car.draw({mode:'all',amount:0,xray:cutaway,transparency:state.transparency,mobile:cutaway,
-      engineTime:angle/1.6,angle,steer},{yaw:34,pitch:17,zoom:1})
-    shadow.visible=tour
+    const cutaway=computing||state.transparency>0
+    const approach={yaw:32+yaw,pitch:16+pitch,zoom}
+    if(id==='juniper'&&cutaway&&tour){
+      car.draw({film:true,time:144+t,compute:computing,follow:false,painted:false,
+        transparency:state.transparency},approach)
+    }else{
+      car.draw({vision:true,compute:computing,mode:'all',amount:0,xray:cutaway,transparency:state.transparency,mobile:cutaway,
+        engineTime:angle/1.6,angle,steer},approach)
+    }
+    shadow.visible=tour&&!cutaway
     shadow.material.opacity=1
-    survey.group.visible=tour
+    survey.group.visible=tour&&t<8.55
+    compute.group.visible=computing
+    if(computing)compute.update(t)
     cabin.group.visible=inside
     cabin.highlight.visible=inside && t<15.65
     if(!tour && !road){
@@ -287,18 +339,31 @@ export function createTeslaVision(id,model){
         steering.position.copy(pivot).applyQuaternion(steering.quaternion).negate().add(pivot)
       }
     }else{
-      const azimuth=tour ? 32+50*smoothstep(t,0,6)+62*smoothstep(t,5.7,11.7) : 149+21*smoothstep(seconds,0,5)
-      const elevation=tour ? 26+38*smoothstep(t,1,7) : 25-9*smoothstep(seconds,0,6)
+      const push=tour&&state.follow!==false&&state.transparency===undefined ? smoothstep(t,7.3,9.78) : 0
+      const azimuth=tour ? 32+50*smoothstep(t,0,5)+100*smoothstep(t,4.85,10.45) : 149+21*smoothstep(seconds,0,5)
+      const elevation=tour ? 26+38*smoothstep(t,1,6)+6*smoothstep(t,7.5,11.7) : 25-9*smoothstep(seconds,0,6)
       const a=(azimuth+yaw)*rad,b=clamp(elevation+pitch,driving?3:8,85)*rad
-      const center=tour ? -1.25*(1-smoothstep(t,2.4,6.5)) : -1.65
+      target.set(tour ? -1.25*(1-smoothstep(t,2.4,5.8)) : -1.65,.71,0)
+      target.lerp(center,1-(1-push)**3)
       camera.fov=tour?29:52
-      const radius=tour ? lerp(14,20,smoothstep(t,1,6))*Math.max(1,1.27/aspect) :
+      const wide=(lerp(13.6,19,smoothstep(t,1,5.6))-8*smoothstep(t,5.65,7.35))*Math.max(1,1.28/aspect)
+      const macro=(.73-.10*smoothstep(t,8.8,11.7))*Math.max(1,1.35/aspect)
+      const radius=tour ? wide*(macro/wide)**push :
         (9.4-.95*smoothstep(seconds,0,4))*Math.max(1,1.25/aspect)
-      camera.position.set(center-radius*Math.cos(a)*Math.cos(b),.71+radius*Math.sin(b),radius*Math.sin(a)*Math.cos(b))
-      camera.lookAt(center,.71,0)
+      camera.position.set(-radius*Math.cos(a)*Math.cos(b),radius*Math.sin(b),radius*Math.sin(a)*Math.cos(b)).add(target)
+      camera.lookAt(target)
       if(tour){
-        survey.update(t,camera)
-        shot=t<3?'front':t<7?'side':'rear'
+        const start=car.visionCamera
+        if(start&&t<1.85){
+          const weight=1-smoothstep(t,0,1.85)
+          camera.position.lerp(start.position,weight)
+          camera.quaternion.slerp(start.quaternion,weight)
+          camera.fov=lerp(camera.fov,start.fov,weight)
+          camera.zoom=lerp(camera.zoom,start.zoom,weight)
+        }
+        survey.update(state.transparency===undefined?t:Math.min(t,5.5),camera)
+        if(state.transparency!==undefined)survey.group.visible=true
+        shot=t<2.25?'front':t<4.15?'side':computing?'computer':'rear'
       }else if(driving)shot='path'
     }
     camera.updateProjectionMatrix()
@@ -316,6 +381,7 @@ export function createTeslaVision(id,model){
     }
   }
   return {draw,dispose(){
+    dissolve?.dispose()
     mirror?.dispose()
     road?.dispose()
     display?.panel.removeFromParent()

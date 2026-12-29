@@ -36,6 +36,8 @@ async function film(t,id){
 test('GR Corolla callouts follow the moving piston, switch languages and clear on chapter changes',async t=>{
   const {paint,layer,scene,camera}=await film(t,'grcorolla')
   paint(0)
+  assert.deepEqual(labels(layer),[])
+  paint(6)
   assert.deepEqual(labels(layer),['Engine','Rear axle'])
   paint(0,0)
   assert.deepEqual(labels(layer),['Wheel'])
@@ -91,6 +93,24 @@ test('Juniper updates a batched part anchor before rendering and hides it outsid
   node.position.z=1
   annotate(layer,'cut',camera,140,true)
   assert.deepEqual(labels(layer),[])
+})
+
+test('Juniper moves the pointer from front to rear dampers and from socket to converter',()=>{
+  const camera=new PerspectiveCamera(45,1),layer=markers()
+  const annotate=createJuniperAnnotations(new Map(['fl_damper','rl_damper','inlet','pcs'].map((key,i)=>{
+    const node=new Group()
+    node.position.set(i%2?1:-1,0,-5)
+    return [key,{node}]
+  })))
+  for(const [t,mode,label,right] of [[28,'suspension','Damper',false],[32,'suspension','Damper',true],
+    [58,'charging','Charge port',false],[66,'charging','Converter',true]]){
+    layer.style={opacity:'1'}
+    annotate(layer,mode,camera,t,true)
+    assert.deepEqual(labels(layer),[label])
+    assert.equal(xy(layer.children[0])[0]>195,right)
+  }
+  annotate(layer,'charging',camera,61,true)
+  assert.equal(layer.style.opacity,'0')
 })
 
 for(const id of ['model3','cybertruck'])test(id+' localizes selectable parts and shows callouts for every film chapter',async t=>{

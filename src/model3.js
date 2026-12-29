@@ -1,6 +1,7 @@
 export {createTeslaVision} from './animation/teslaVision.js'
 import * as T from 'three'
 import {mechanicalViewer} from './cars/mechanicalViewer.js'
+import {addWindowPanes} from './cars/panelMotionGlass.js'
 import {highland,highlandMotor,highlandChassis,highlandBrakes} from './cars/model3Systems.js'
 
 // Generated from the credited RBLXSupercars geometry by tools/import-model3.mjs.
@@ -104,7 +105,8 @@ export async function highlandBody({part,rotating=[]}){
       mesh.position.set(x,highland.radius,0)
       rotating.push(mesh)
     }
-    parts.get(key).add(mesh)
+    if(type==='sideGlass')addWindowPanes(parts.get(key),mesh,.367,'front','rear')
+    else parts.get(key).add(mesh)
   }
   // Recessed grille liner behind the two open slats in the artist mesh.
   const grille=new T.PlaneGeometry(1.175,.12,18,1).rotateY(-Math.PI/2)

@@ -74,7 +74,9 @@ function flank(b,dim,mat,shape,truck){
         rod(gasket,at(-1.094,.745,.022),at(-1.089,.745,.025),.009)
         bead(gasket,[p(-1.194,.762),p(-1.126,.767)],.003)
       }
-      if(i<3)skin(gasket,[row(hi),row(hi+.007)])
+      // Batch narrow reveals with the panel's existing dark trim. This
+      // keeps the two articulated roof panels inside the mobile draw budget.
+      if(i<3)skin(!truck&&i>0?black:gasket,[row(hi),row(hi+.007)])
       if(i===1||i===2){
         const x=truck?hi-.14:i===1?hi-.17:lo+.15,y=belt(x)-.085
         if(!truck){box(black,...at(x,y,.009),.164,.026,.016,.009)}
@@ -169,10 +171,11 @@ export function modelXBody({part,profile}){
   patch(roof,-.13,.049)
   patch(roof,.049,1.053,-.21,.21)
   for(const s of S){
-    patch(roof,.049,1.053,.21*s,s)
     bead(black,seq(32,t=>surf(mix(.049,1.053,t),.21*s)),.009)
-    bead(black,seq(42,t=>surf(mix(base,deck,t),s*.969)),.023,8)
-    bead(paint,seq(50,t=>surf(mix(base,deck,t),s)),.014,8)
+    for(const [a,b] of [[base,.049],[1.053,deck]]){
+      bead(black,seq(16,t=>surf(mix(a,b,t),s*.969)),.023,8)
+      bead(paint,seq(19,t=>surf(mix(a,b,t),s)),.014,8)
+    }
   }
   patch(privacy,1.053,deck)
   for(const x of [base,-.13,.049,1.053,deck])bead(black,seq(24,t=>surf(x,2*t-1)),.011)
@@ -182,6 +185,13 @@ export function modelXBody({part,profile}){
     const blade=t=>raised(-1.063+.045*t+.018*s,mix(-.08,.89,t)*s,.012)
     bead(black,seq(24,blade),.007)
     rod(black,raised(-1.11,s*.04,.018),blade(.55),.009)
+  }
+  // The two roof wings rotate around the central fixed glass spine.
+  for(const s of S){
+    begin(side(s)+' falcon wing roof',[.14,1.08,s*.56])
+    patch(roof,.049,1.053,.21*s,s)
+    bead(black,seq(16,t=>surf(mix(.049,1.053,t),s*.969)),.023,8)
+    bead(black,seq(18,t=>surf(mix(.049,1.053,t),s)),.014,8)
   }
   begin('Rear liftgate and swept deck',[.85,.52,0])
   patch(paint,deck,r-.022)
@@ -194,7 +204,7 @@ export function modelXBody({part,profile}){
       for(const x of [lo,hi])bead(black,seq(9,v=>window(x,v)),i===2?.008:.013)
       bead(black,seq(24,t=>window(mix(lo,hi,t),0)),.011)
     }
-    begin(side(s)+' pillars and mirror',[-.32,.37,1.2*s])
+    // The fixed quarter glass and its pillars share the same black surround.
     for(const [lo,hi] of [[-.025,.061],[1.045,1.09]])skin(black,seq(4,t=>seq(8,v=>window(mix(lo,hi,t),v))))
     // The fixed light tapers into the body-colour D pillar below the spoiler.
     skin(paint,seq(24,u=>{
@@ -202,6 +212,7 @@ export function modelXBody({part,profile}){
       return seq(9,v=>window(x,v*Math.pow(u,3.1),.004))
     }))
     bead(black,seq(28,u=>window(mix(1.14,deck,u),Math.pow(u,3.1),.008)),.009)
+    begin(side(s)+' side mirror',[-.28,.38,1.62*s])
     panel(black,[[-1.08,.975],[-.845,.985],[-.862,1.14]],(x,y)=>window(x,clamp((y-belt(x))/(top(x)-.05-belt(x))),.007))
     rod(black,[-.91,1.008,s*.901],[-.785,1.042,s*1.016],.026)
     const shell=(u,v)=>{
@@ -221,7 +232,7 @@ export function modelXBody({part,profile}){
     skin(paint,seq(19,t=>seq(42,v=>face(t,v*2-1))))
     const edge=xside<0?f+.019:r-.022
     skin(paint,seq(42,t=>[face(1,t*2-1),surf(edge,t*2-1)]))
-    bead(gasket,seq(36,t=>{const p=surf(edge,t*2-1);p[1]+=.002;return p}),.0021)
+    bead(cladding,seq(36,t=>{const p=surf(edge,t*2-1);p[1]+=.002;return p}),.0021)
     skin(cladding,seq(11,t=>seq(42,v=>at((v*2-1)*mix(.835,.905,t),mix(.193,xside<0?.32:.47,t),.013))))
     for(const s of S){
       const xx=xside<0?f+.29:r-.235

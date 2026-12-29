@@ -45,6 +45,25 @@ export function useSoundtrack(id,lang){
   },[id,lang,script])
 }
 
+// Keep the computer, the driver and the road individually seekable in
+// both the chapter rail and MP4 metadata. Use each existing voice cue.
+const visionBeats = {
+  en:['Onboard AI computer','Driver attention','Steering & braking','Electric cycle'],
+  cmn:['车载 AI 计算机','驾驶员注意力','转向与制动','电能循环'],
+  zh:['車載 AI 電腦','駕駛者專注度','轉向與制動','電能循環'],
+  hi:['ऑनबोर्ड AI कंप्यूटर','चालक का ध्यान','स्टीयरिंग और ब्रेक','ऊर्जा चक्र'],
+  'bn-BD':['গাড়ির এআই কম্পিউটার','চালকের মনোযোগ','স্টিয়ারিং ও ব্রেক','শক্তির চক্র'],
+}
+
+function cameraChapters(id, lang, cues) {
+  const [coverage, supervision] = visionTitles[lang] ?? visionTitles.en
+  const [computer, attention, controls, cycle] = visionBeats[lang] ?? visionBeats.en
+  const titles = [coverage, computer, attention, controls, supervision]
+  if (id === 'juniper') titles.push(cycle)
+  const offset = visionStart('juniper') - visionStart(id)
+  return titles.map((title, i) => [cues[i].start - offset, title])
+}
+
 export function soundtrack(id, lang, data) {
   const car = cars[id]
   const source = './media/'+id+'-'+lang+'.mp3'
@@ -59,7 +78,6 @@ export function soundtrack(id, lang, data) {
     }
     return {source,captions,chapters,title,labels:copy?.labels}
   }
-  const titles=visionTitles[lang]??visionTitles.en
   if(id!=='juniper') {
     // Numbered placeholders also let the viewer seek while a script loads.
     const tour=id==='f150'?ford:data
@@ -71,19 +89,20 @@ export function soundtrack(id, lang, data) {
     }))
     if(extendedTeslas.has(id)){
       const start=visionStart(id)
-      chapters.push([start,titles[0]],[start+18,titles[1]])
+      const offset=visionStart('juniper')-start
+      const cues=soundtrack('juniper',lang).captions.filter(c=>c.start>=start+offset && c.end<=car.duration+offset)
+      chapters.push(...cameraChapters(id,lang,cues))
       if(tour){
-        const offset=visionStart('juniper')-start
-        const cues=soundtrack('juniper',lang).captions
         for(const {start:a,end:b,text} of cues){
-          if(a>=start+offset && b<=car.duration+offset)captions.push({start:a-offset,end:b-offset,text})
+          captions.push({start:a-offset,end:b-offset,text})
         }
       }
     }
     return {source,chapters,captions,title:time=>chapters.findLast(([start])=>time>=start)?.[1]??chapters[0][1]}
   }
   const script=scripts['./juniper-tour-'+lang+'.json']
-  const chapters=car.chapters.map(([time,name],i)=>[time,titles[i-8]??script?.[i][0]??name])
+  const chapters=car.chapters.filter(([time])=>time<visionStart(id)).map(([time,name],i)=>[time,script?.[i][0]??name])
+  chapters.push(...cameraChapters(id,lang,car.captions.filter(c=>c.start>=visionStart(id))))
   const captions=car.captions.map((c,i)=>({...c,text:script?.[Math.floor(i/3)][1+i%3]??c.text}))
-  return {source,captions,chapters,title: time=>chapters[Math.min(chapters.length-1,Math.floor(time/18))][1]}
+  return {source,captions,chapters,title: time=>chapters.findLast(([start])=>time>=start)?.[1]??chapters[0][1]}
 }

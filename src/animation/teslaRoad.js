@@ -229,6 +229,8 @@ function roadway(travel,traffic){
         float edge=line(abs(z)-width,.045,pixel);
         surface=mix(surface,vec3(.016,.218,.765),ribbon*path*.88);
         surface=mix(surface,vec3(.24,.73,1.),edge*path);
+        float pulse=smoothstep(.84,1.,fract((x+travel*.4)/6.));
+        surface=mix(surface,vec3(.06,.49,1.),ribbon*path*pulse*.54);
         float shade=shadow(vec2(x,z),vec2(3.1,1.24));
         shade+=.21*line(z-6.1,.18,.3);
         shade+=shadow(vec2(x+traffic.x,z),vec2(2.7,1.16));
@@ -293,12 +295,32 @@ function vehicle(color,brake){
   return mesh({brake},'')
 }
 
+// Corner marks stay on the tracked vehicle, including through deceleration.
+// The screen and the road use the same gap, curve, colour and brake clock.
+function trackingFrame(){
+  const positions=[]
+  for(const side of [-1,1])for(const top of [-1,1]){
+    const h=.9+top*.85,z=side*1.16
+    const a=[2.32,h,z],b=[2.32,h-.37*top,z]
+    const c=[2.32,h-.06*top,z-.065*side],d=[2.32,h-.37*top,z-.065*side]
+    const e=[2.32,h,z-.48*side],f=[2.32,h-.06*top,z-.48*side]
+    positions.push(...a,...b,...c,...b,...c,...d,...a,...e,...c,...e,...f,...c)
+  }
+  const geometry=new T.BufferGeometry()
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+  const material=new T.MeshBasicMaterial({side:T.DoubleSide,toneMapped:false,transparent:true,depthWrite:false})
+  const node=new T.Mesh(geometry,material)
+  node.name='Lead vehicle estimate'
+  return node
+}
+
 export function createTeslaRoad(){
   const group=new T.Group()
   group.name='Supervised driving scene'
   const travel={value:0},traffic={value:new T.Vector4()},brake={value:0}
   const cars=[vehicle(0x729099,brake),vehicle(0xefece3,{value:0}),vehicle(0xb26c4e,{value:0}),vehicle(0x495b75,{value:0})]
-  group.add(horizon(),landscape(),roadside(travel),roadway(travel,traffic),...cars)
+  const track=trackingFrame()
+  group.add(horizon(),landscape(),roadside(travel),roadway(travel,traffic),...cars,track)
   function update(seconds){
     const {distance,gap,braking,adjacent}=teslaDrive(seconds)
     travel.value=distance
@@ -310,6 +332,11 @@ export function createTeslaRoad(){
       car.position.set(x,0,x*x/480+[0,3.64,-3.64,-3.64][i])
       car.rotation.y=-Math.atan(x/240)
     })
+    track.position.copy(cars[0].position)
+    track.quaternion.copy(cars[0].quaternion)
+    track.material.color.setHex(braking?0xff7233:0x32eaff)
+    track.material.opacity=T.MathUtils.smoothstep(seconds,-1.4,.6)-T.MathUtils.smoothstep(seconds,9.5,11)
+    track.visible=track.material.opacity>0
   }
   update(0)
   return {group,update,dispose(){

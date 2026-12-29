@@ -30,12 +30,13 @@ function details(c){
       skin(n%2?paint:blue,[0,.687].map(z=>seq(9,t=>pt((n+t)*Math.PI/2,z,.002))))
     }
   }
-  begin('Hood and trunk roundels',[-.35,.87,0])
+  begin('Hood roundel',[-.35,.87,0])
   roundel((u,v,d)=>{
     const p=hoodAt(.05+.69*v,u/.803)
     p[1]+=.005+d
     return p
   },.041)
+  begin('Trunk roundel',[.48,.78,0])
   roundel((u,v,d)=>tail(-u/.838,.906+v*1.12,.016+d),.037)
 
   m3Front(c,badge)

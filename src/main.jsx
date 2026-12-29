@@ -11,8 +11,9 @@ import { createRoot } from 'react-dom/client'
 import {MessageSquare, ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Layers, Play, Pause, Settings2,
   Check, RotateCcw, Plus, Minus, Maximize, Minimize, X, Volume2, VolumeX,
   Captions, Tags, SkipBack, SkipForward, Languages, ListVideo, Rotate3D,
-  Combine, Download, Share2, ScanLine, ScanSearch, Search, Gauge, Ellipsis, Info} from 'lucide-react'
+  Combine, Download, Cpu, Share2, ScanLine, ScanSearch, Search, Gauge, Ellipsis, Info} from 'lucide-react'
 import {Specs} from './specs/Specs.jsx'
+import {visionStart} from './animation/teslaSequence.js'
 import {defaultTransparency} from './animation/transparency.js'
 import {engineLink, parseRoute, routePath} from './routes.js'
 import {cars} from './catalog.js'
@@ -561,6 +562,16 @@ function App(){
         </div>
         {!mobile&&(film||v.inspecting)&&<Transparency v={v}/>}
         <div className="viewTools">
+          {film&&Number.isFinite(visionStart(car.id))&&<button className="icon visionJump"
+            title={t('Cameras & AI')} aria-label={t('Cameras & AI')} disabled={v.loading||!!v.error}
+            onClick={()=>{
+              v.setTransparency(undefined)
+              if(!v.follow)v.toggleFollow()
+              v.seek(visionStart(car.id))
+              if(!v.playing)v.play()
+            }}>
+            <Cpu size={19} aria-hidden="true"/><span>{t('Cameras & AI')}</span>
+          </button>}
           {film&&((vehicles[car.id]||car.electric)
             ? <DirectoryDownload key={car.id+'-'+lang} car={car} lang={lang} v={v}/>
             : <DownloadFilm car={car} lang={lang}/>)}

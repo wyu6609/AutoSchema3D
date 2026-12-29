@@ -176,6 +176,32 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   draw(0,'pack')
   assert.ok(!hood.getVisibleAt(hoodIndex))
   assert.ok(batches.every(m=>m.material===m.userData.finish&&!m.sortObjects))
+  // The painted panels and their separately batched window panes share
+  // hinges. Every absolute seek must restore the exact closed pose.
+  const poseAt=key=>{
+    const mesh=batches.find(b=>b.userData.keys.includes(key))
+    return mesh.getMatrixAt(mesh.userData.keys.indexOf(key),new Matrix4())
+  }
+  const windowPanes=[]
+  scene.traverse(m=>{if(m.userData.hinge)windowPanes.push(m)})
+  assert.equal(windowPanes.length,4)
+  film(9,true)
+  scene.updateMatrixWorld()
+  const door=poseAt('frontDoorL')
+  assert.ok(new Vector3(.12,.66,.82).applyMatrix4(door).z>1.4)
+  assert.ok(new Vector3(-2,.84,0).applyMatrix4(poseAt('hood')).y>1.6)
+  assert.ok(new Vector3(2.34,.95,0).applyMatrix4(poseAt('deck')).y>1.9)
+  for(const pane of windowPanes){
+    const hinge=poseAt(pane.userData.hinge)
+    assert.ok(hinge.elements.every((v,i)=>Math.abs(v-pane.matrixWorld.elements[i])<1e-6))
+  }
+  film(9,true,0)
+  assert.ok(poseAt('frontDoorL').equals(new Matrix4()))
+  film(174,true)
+  assert.ok(poseAt('frontDoorL').equals(door))
+  film(180,true)
+  scene.updateMatrixWorld()
+  for(const pane of windowPanes)assert.ok(pane.matrixWorld.equals(new Matrix4()))
   for(const time of [0,8,180]){
     film(time,true)
     const exterior=camera.position.clone()

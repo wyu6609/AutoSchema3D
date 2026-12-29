@@ -1,4 +1,4 @@
-import {Vector3} from 'three'
+import {MathUtils,Vector3} from 'three'
 import {createLabelLayout} from './labels.js'
 
 function anchor(node,label,point=new Vector3()) {
@@ -53,10 +53,10 @@ function layout(views,beforeRender=false) {
 
 export function createMechanicalAnnotations(parts,rearSuspensionView=false,id) {
   const part=(label,match)=>movingPart(parts,match,label)
-  if(id==='model3'||id==='cybertruck'){
+  if(id==='model3'||id==='cybertruck'||id==='modelx'){
     const battery=part('Battery',/^high[- ]voltage cell/i)
     const front=part('Front motor',/^front (traction )?motor rotor/i)
-    const rear=part('Rear motor',/^rear (traction )?motor rotor/i)
+    const rear=part('Rear motor',/^(?:driver )?rear (traction )?motor rotor/i)
     return layout({
       all:[battery,rear],
       exterior:[part('Wheel',/^(front left|driver front) .*tire/i)],
@@ -71,7 +71,7 @@ export function createMechanicalAnnotations(parts,rearSuspensionView=false,id) {
   }
   const piston=part('Piston',/^Cylinder 1 .*piston/i)
   const engine=part('Engine',/crankshaft/i)
-  const transmission=part('Transmission',/planetary gearset 1|primary CVT pulley|countershaft and driven gears|torque converter impeller/i)
+  const transmission=part('Transmission',/planetary gearset 1|primary CVT pulley|countershaft and driven gears|torque converter impeller|dual-clutch input shaft/i)
   const axle=part('Rear axle',/^Rear (differential carrier|4\.10 final drive|torque splitter input|ring gear)/i)
   const shaft=part('Driveshaft',/rear (AWD )?propeller shaft/i)||part('Driveshaft',/^Front left CV (drive axle|half shaft)/i)
   const rotor=part('Rotor',/traction motor rotor|starter-generator rotor/i)
@@ -84,7 +84,7 @@ export function createMechanicalAnnotations(parts,rearSuspensionView=false,id) {
     boost:[part('Turbocharger',/turbine, shaft and compressor/i)],
     boostCircuit:[part('Turbocharger',/turbine, shaft and compressor/i),part('Intercooler',/^Front charge air cooler/i)],
     blower:[part('Rotor',/^Drive four-lobe TVS rotor/i)],
-    air:[part('Intercooler',/liquid charge cooler|compressor inlet and charge cooler/i)],
+    air:[part('Intercooler',/liquid charge cooler|compressor inlet and charge cooler|charge air (inter)?cooler/i)],
     intake:[part('Intake',/intake plenum|intake manifold/i)],
     gearbox:[transmission],
     drive:[shaft,axle],
@@ -108,7 +108,8 @@ export function createJuniperAnnotations(parts) {
   const position=layout({
     exterior:[part('frontLightbar','Light bar')], tail:[part('rearBar','Light bar')],
     all:[battery,part('rear_rotor','Rear motor')],
-    suspension:[part('fl_damper','Damper')], pack:[battery],
+    suspension:[part('fl_damper','Damper')], rearSuspension:[part('rl_damper','Damper')], pack:[battery],
+    conversion:[part('pcs','Converter')],
     charging:[part('inlet','Charge port')], thermal:[part('octovalve','Octovalve')],
     rear:[part('rear_rotor','Rotor')], front:[part('front_rotor','Rotor')],
     brakes:[part('fl_caliper','Caliper')], sensors:[part('aiComputer','Computer')],
@@ -118,8 +119,16 @@ export function createJuniperAnnotations(parts) {
     let view=mode
     if(mode==='all'&&!installed)view=time<18?'exterior':'tail'
     if(mode==='suspension'&&time<23.8)view='pack'
+    if(mode==='suspension'&&time>=30.5&&time<36)view='rearSuspension'
+    if(mode==='charging'&&time>=61&&time<72)view='conversion'
     if(mode==='cut')view=time>=137.7&&time<144?'brakes':'all'
     if(mode==='sensors'&&time%18>=11.7)view='camera'
+    if(markers.style){
+      const distance=mode==='suspension'?Math.min(Math.abs(time-23.8),Math.abs(time-30.5)):
+        mode==='charging'?Math.abs(time-61):mode==='cut'?Math.abs(time-137.7):Infinity
+      const fade=MathUtils.smoothstep(distance,0,.42)
+      markers.style.opacity=String(Math.min(Number(markers.style.opacity||1),fade))
+    }
     position(markers,view,camera,markers.clientWidth,markers.clientHeight)
   }
 }

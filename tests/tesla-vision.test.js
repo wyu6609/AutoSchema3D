@@ -10,15 +10,19 @@ import {playbackFile} from '../src/playbackFile.js'
 
 const teslas=['juniper',...Object.keys(models).filter(id=>models[id].make==='Tesla')]
 
-test('Tesla camera cues have painted bodies, versioned narration and exact end cuts',()=>{
+test('Tesla camera views dissolve to onboard compute before returning to driving',()=>{
   for(const id of teslas){
     const start=id==='juniper'?144:90
     assert.equal(visionStart(id),start)
     assert.equal(visionTime(id,start-.01),null)
-    for(const t of [0,5.8,11.7,18,23.8,29.9]){
+    for(const t of [0,5.8,11.7,18,23.8,29.2]){
       assert.ok(Math.abs(visionTime(id,start+t)-t)<.00001)
       assert.equal(automaticTransparency(id,start+t),0)
     }
+    assert.equal(automaticTransparency(id,start+29.9),id==='juniper'?72:0)
+    assert.equal(automaticTransparency(id,start+9.6),75)
+    const up=automaticTransparency(id,start+6.55),down=automaticTransparency(id,start+11.1)
+    assert.ok(up>0&&up<75&&down>0&&down<75)
     assert.equal(visionTime(id,start+30),id==='juniper'?null:30)
     for(const lang of ['en','zh','cmn','bn-BD','hi']){
       const path='./media/'+id+'-'+lang+'.mp3'
@@ -41,7 +45,10 @@ test('camera survey scrubs without leaving overlays in the exploded view',async(
         camera.updateMatrixWorld()
         const survey=scene.getObjectByName('Camera coverage')
         assert.ok(survey)
-        result={transform:camera.matrixWorld.toArray(),count:survey.children.filter(n=>n.visible).length}
+        const compute=scene.getObjectByName('Camera signals and AI computer')
+        const [bus,board]=compute.children
+        result={transform:camera.matrixWorld.toArray(),count:survey.children.filter(n=>n.visible).length,
+          signals:compute.visible&&bus.visible?bus.children.length/2:0,board:compute.visible&&board.visible}
       }}
       vision.draw({scene,renderer,shadow,time,car:{draw(){}},state:{orbit:{yaw:0,pitch:0,zoom:1}},w:390,h:520})
       assert.deepEqual(scene.children,[model])
@@ -49,7 +56,13 @@ test('camera survey scrubs without leaving overlays in the exploded view',async(
     }
     const wide=render(7.5)
     assert.equal(wide.count,id==='model3'?7:8)
-    assert.equal(render(0).count,2)
+    assert.equal(wide.signals,wide.count)
+    const macro=render(10)
+    assert.ok(macro.board)
+    assert.equal(macro.signals,0)
+    const entry=render(0)
+    assert.equal(entry.count,2)
+    assert.equal(entry.board,false)
     assert.deepEqual(render(7.5),wide)
     vision.dispose()
   }
@@ -63,7 +76,15 @@ test('the road and instrument display follow one continuous slowdown even after 
     road.update(t)
     return road.group.children.map(node=>node.position.toArray())
   }
+  const track=road.group.getObjectByName('Lead vehicle estimate')
+  pose(6.4)
+  assert.ok(track.visible)
+  assert.equal(track.position.x,-teslaDrive(6.4).gap)
+  const brakingTint=track.material.color.getHex()
+  pose(3.2)
+  assert.notEqual(track.material.color.getHex(),brakingTint)
   const end=pose(11.7)
+  assert.equal(track.visible,false)
   assert.notDeepEqual(pose(0),end)
   assert.deepEqual(pose(11.7),end)
   for(let i=-62;i<=119;i++){

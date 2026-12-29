@@ -1,10 +1,11 @@
-import { FramebufferTexture, Mesh, PlaneGeometry, ShaderMaterial } from 'three'
+import { ConstantAlphaFactor, CustomBlending, FramebufferTexture, Mesh,
+  OneMinusConstantAlphaFactor, PlaneGeometry, ShaderMaterial } from 'three'
 
 // Copy only during a dissolve. Both passes use the same camera, time and
 // panel pose. The captured pixels are already tone-mapped display colours.
 // Capturing the opaque X-ray pass also preserves the transparent page behind
 // the painted car. No render target depth, GPU readback or frame history.
-export function createDissolve(renderer, scene) {
+export function createDissolve(renderer, scene, preserveAlpha = false) {
   const image = { value: null }, opacity = { value: 0 }
   const layer = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
     depthWrite: false, depthTest: false, transparent: true, toneMapped: false,
@@ -20,9 +21,17 @@ export function createDissolve(renderer, scene) {
       uniform float opacity;
       varying vec2 tex;
       void main() {
-        gl_FragColor = vec4(texture2D(image, tex).rgb, opacity);
+        vec4 pixel = texture2D(image, tex);
+        gl_FragColor = ${preserveAlpha ? 'pixel' : 'vec4(pixel.rgb, opacity)'};
       }`,
   }))
+  // The other studios render over transparent backgrounds. Crossfade the
+  // premultiplied RGB and coverage together, including empty sky pixels.
+  if (preserveAlpha) {
+    layer.material.blending = CustomBlending
+    layer.material.blendSrc = ConstantAlphaFactor
+    layer.material.blendDst = OneMinusConstantAlphaFactor
+  }
   layer.name = 'Documentary dissolve'
   layer.visible = layer.frustumCulled = false
   layer.renderOrder = 10000
@@ -37,9 +46,11 @@ export function createDissolve(renderer, scene) {
     }
     renderer.copyFramebufferToTexture(image.value)
     opacity.value = weight
+    if (preserveAlpha) layer.material.blendAlpha = weight
     layer.visible = true
   }
   function dispose() {
+    layer.removeFromParent()
     image.value?.dispose()
     layer.material.dispose()
     layer.geometry.dispose()

@@ -1,0 +1,91 @@
+import {MathUtils, Vector3} from 'three'
+import {cameraCurve} from '../animation/timeline.js'
+import {focusMount} from '../animation/focusMount.js'
+
+const ease=MathUtils.smootherstep
+// Two bearings per subject. The first lets the camera arrive, the second
+// keeps it moving toward the next assembly during a narrated hold.
+const bearings={
+  engine:[38,19,14,12], valves:[59,28,96,37],
+  intake:[29,40,64,52], air:[38,30,19,43], boost:[34,29,24,21],
+  blower:[82,26,51,16], gearbox:[54,18,79,12],
+  drive:[59,42,102,29], differential:[116,17,142,24],
+  suspension:[34,19,65,12], rear:[137,20,111,12],
+  brakes:[73,15,108,9], exhaust:[81,23,123,15],
+  pack:[110,46,74,35], battery:[53,43,89,25], hybrid:[73,16,47,29],
+  charging:[107,18,138,31], ev:[49,33,78,42], series:[71,46,41,33],
+  direct:[53,34,75,23], combined:[73,31,97,38], regen:[112,27,75,45],
+  lift:[49,13,88,17],
+}
+
+export function createTourCamera(chapters,rearSuspensionView,mount) {
+  const keys=[[0,32,16],[4.5,52,19],[7.5,69,29]]
+  for(let i=1;i<chapters.length-1;i++){
+    const mode=chapters[i]
+    const [a,b,c,d]=bearings[mode==='suspension'&&rearSuspensionView?'rear':mode]??[47,20,77,26]
+    keys.push([10*i+2,a,b],[10*i+7.45,c,d])
+  }
+  // End on the exact explorer pose. On Teslas the camera survey picks
+  // up here, on the same frame, before pulling back to show coverage.
+  keys.push([82.5,113,26],[86.3,63,21],[90,32,16])
+  const angles=cameraCurve(keys)
+  const point=new Vector3()
+  function focus(camera,time) {
+    // Interpolate in vehicle space, including on a reverse seek. Ease the
+    // lens wider on long moves so the viewer sees how the parts connect.
+    const from=Math.max(0,Math.min(chapters.length-2,Math.floor((time-2)/10)))
+    const age=time-from*10
+    const a=mount(chapters[from],age), b=mount(chapters[from+1],age-10)
+    if(!a && !b)return
+    const u=MathUtils.clamp((age-8.6)/3.4,0,1)
+    if(!a)return focusMount(camera,b.target,b.span,u,1)
+    if(!b)return focusMount(camera,a.target,a.span,1-u,1)
+    const t=ease(u,0,1)
+    const span=MathUtils.lerp(a.span,b.span,t)+3*t*(1-t)*a.target.distanceTo(b.target)
+    focusMount(camera,point.copy(a.target).lerp(b.target,t),span,1,1)
+  }
+  return {angles,focus}
+}
+
+// Separate only the piece that would obscure a working mechanism.
+// The crank, shafts, gears and electrical connections stay with their
+// assemblies. Moving an entire engine would break those relationships.
+export function createCutaways(parts) {
+  const moves=new Map()
+  const add=(mode,part,y,z=0,delay=0)=>{
+    if(!moves.has(mode))moves.set(mode,[])
+    moves.get(mode).push({group:part.group,y,z,delay})
+  }
+  for(const p of parts){
+    const {name,system,offset}=p
+    if(system==='engine'){
+      if(/oil pan|oil sump/i.test(name))add('engine',p,-.105)
+      if(/(?:valve|cam|acoustic|timing belt) cover/i.test(name)){
+        add('engine',p,.125,0,.28)
+        add('valves',p,.19,0,.22)
+      }
+    }
+    if(system==='blower'&&/intercooler lid/i.test(name))add('blower',p,.145)
+    if(system==='gearbox'&&/case|bellhousing|reduction (?:drive )?housing/i.test(name))
+      add('gearbox',p,-.16)
+    if(system==='battery'){
+      if(/battery enclosure/i.test(name))add('battery',p,-.12)
+      if(/bus bars/i.test(name))add('battery',p,.22,0,.42)
+      if(/cell module/i.test(name))add('battery',p,.064,0,.2)
+      if(/battery tray|battery enclosure/i.test(name))add('pack',p,-.1)
+    }
+    if(system==='hybrid'){
+      if(/traction inverter/i.test(name))add('hybrid',p,.18)
+      if(/motor rotor/i.test(name)&&Math.abs(offset.z)>.7)
+        add('hybrid',p,0,.24*Math.sign(offset.z),.5)
+    }
+    if(system==='wheels'&&/^(?:front left|driver front) /i.test(name))
+      add('brakes',p,0,.39)
+  }
+  return (mode,elapsed)=>{
+    for(const {group,y,z,delay} of moves.get(mode)??[]){
+      const t=ease(elapsed,.65+delay,2.85+delay)-ease(elapsed,6.9-delay,9.35-delay)
+      group.position.set(0,y*t,z*t)
+    }
+  }
+}
