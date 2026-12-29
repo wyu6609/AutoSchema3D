@@ -479,3 +479,47 @@
   .showroom:has(.hero){--strip-height:92px}
   .vehicleStrip button{height:66px}
 }
+
+/* The image and badge share the existing stretched 3D link. */
+.cardWatch .mobileWatch{display:none}
+@media(max-width:830px){
+  .library{padding-inline:clamp(7px,1.8vw,15px)}
+  .libraryTools{padding-inline:2vw}
+  .vehicleGrid{gap:clamp(10px,2.7vw,18px) clamp(8px,2vw,16px)}
+  .carCard{
+    display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;
+    border:1px solid #e2e4e8;border-radius:clamp(10px,2.5vw,16px);background:white;
+  }
+  .cardImage{grid-area:1/1;aspect-ratio:1.52;display:flex;align-items:end;justify-content:center}
+  .cardImage img{width:94%;margin-bottom:1.5%}
+  .cardMeta{grid-area:2/1;align-items:flex-start;padding:clamp(8px,2vw,14px) 5% 2px;gap:4%;overflow-wrap:anywhere}
+  .cardMeta .makeLogo{width:clamp(19px,5.7vw,32px);height:clamp(19px,5.25vw,25px)}
+  .cardMeta strong{font-size:clamp(14px,3.65vw,20px);line-height:1.18}
+  .cardMeta span{font-size:clamp(12px,3.05vw,16px);color:#52555d;line-height:1.2}
+  .cardActions{display:contents}
+  .cardActions .cardExplore{
+    grid-area:1/1;place-self:start end;z-index:1;margin:3.2%;padding:3px 6px;
+    min-height:0;gap:3px;font-size:clamp(11px,2.6vw,14px);line-height:1.2;
+    color:#101114;background:#fff;box-shadow:0 2px 7px #1015211c
+  }
+  .cardExplore svg{width:1.18em;height:1.18em;stroke-width:2.1}
+  .cardExplore b{display:inline;font-weight:800}
+  .cardActions span{display:none}
+  .cardExplore::after{border-radius:10px}
+  .cardExplore:focus-visible{outline:none}
+  .cardExplore:focus-visible::after{outline:2px solid var(--red);outline-offset:-2px}
+  .cardActions .cardWatch{
+    grid-area:3/1;z-index:2;margin:1% 4% 2%;padding:4px;gap:clamp(4px,1.5vw,10px);
+    min-height:44px;background:transparent;border:0;letter-spacing:-.025em;
+    font-size:clamp(12px,3.05vw,16px);font-weight:720
+  }
+  /* Keep a full touch target around the slim pill. */
+  .cardWatch::before{content:'';position:absolute;inset:6px 0;z-index:-1;background:#f0f1f3;border-radius:22px}
+  .cardWatch svg{width:1em;height:1em}
+  .cardWatch time{color:#474a51;font-size:1em;font-weight:500}
+  .cardWatch .mobileWatch{display:inline}
+  .cardWatch time{flex:none}
+  @container (max-width:159px){
+    .cardActions .cardWatch{gap:3px;padding-inline:1px;font-size:11px;letter-spacing:-.035em}
+  }
+}

@@ -284,7 +284,7 @@ function Home(){
             </a>
             <a className="cardWatch" href={destination(car,true,lang)} onClick={e=>launch(e,car,true,t)}
               aria-label={t('Watch animation')+', '+car.name}>
-              <Play size={14} fill="currentColor"/><span>{t('Watch')}</span>
+              <Play size={14} fill="currentColor"/><span>{t('Watch')}</span><span className="mobileWatch">{t('Watch animation')}</span>
               <time dateTime={'PT'+car.duration+'S'}>{Math.floor(car.duration/60)}:{String(car.duration%60).padStart(2,'0')}</time>
             </a>
           </div>
