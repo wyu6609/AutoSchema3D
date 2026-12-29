@@ -4,10 +4,24 @@ import { cars } from './catalog.js'
 import { parseCaptions, shotAt } from './animation/timeline.js'
 import { translations } from './animation/translations.js'
 
-export {languages,langCode} from './languageOptions.js'
+import {languages,langCode} from './languageOptions.js'
+export {languages,langCode}
 const subs = import.meta.glob('./animation/*.srt',{query:'?raw',import:'default',eager:true})
 const tours = import.meta.glob('./cars/*-tour.json',{import:'default'})
 const scripts = import.meta.glob('./juniper-tour-*.json',{import:'default',eager:true})
+
+// Film exports need the complete script before capture. The interactive
+// player can already start while its captions load.
+export async function filmTracks(id){
+  const data=await tours['./cars/'+id+'-tour.json']?.()
+  return Object.fromEntries(Object.keys(languages).map(lang=>{
+    const {source,chapters,captions}=soundtrack(id,lang,data)
+    if(!chapters?.length||!captions?.length||(data&&!data[lang])){
+      throw Error('Missing film script for '+id+' '+lang)
+    }
+    return [lang,{source,chapters,captions}]
+  }))
+}
 
 // The viewer used to parse every caption in the fleet on startup. Load
 // the selected car's five languages together, independently of WebGL.

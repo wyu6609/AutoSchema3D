@@ -28,12 +28,9 @@ try {
   const metadata=await page.evaluate(async({id,width,height,fps})=>{
     const {createViewer}=await import('/src/viewer.js')
     const {cars,home}=await import('/src/catalog.js')
-    const {languages,soundtrack}=await import('/src/languages.js')
+    const {filmTracks}=await import('/src/languages.js')
     const {duration,name}=cars[id]
-    const tracks=Object.fromEntries(Object.keys(languages).map(lang=>{
-      const {source,chapters,captions}=soundtrack(id,lang)
-      return [lang,{source,chapters,captions}]
-    }))
+    const tracks=await filmTracks(id)
     const canvas=document.querySelector('canvas')
     canvas.style.cssText='width:'+width+'px;height:'+height+'px'
     const studio=createViewer(canvas,'High')

@@ -57,25 +57,14 @@ Use Node 22 or 24 with npm. Run `npm ci`, then `npm run dev`. Run `npm test` and
 The export tools run separately from the Pages build. Use Playwright with a WebGL 2 and H.264 WebCodecs capable Chromium browser plus FFmpeg. The optional environment variables `PLAYWRIGHT_PATH`, `CHROME_PATH` and `FFMPEG` select local installations. Run from the project directory.
 
 ```sh
-node tools/render-film.mjs ../AutoSchemaFilms rav4
-node tools/render-film.mjs ../AutoSchemaFilms juniper
-node tools/render-film.mjs ../AutoSchemaFilms f150
-node tools/render-film.mjs ../AutoSchemaFilms crv
-node tools/render-film.mjs ../AutoSchemaFilms camry
-node tools/render-film.mjs ../AutoSchemaFilms f90
-node tools/render-film.mjs ../AutoSchemaFilms g90
-node tools/render-film.mjs ../AutoSchemaFilms x6
-node tools/render-film.mjs ../AutoSchemaFilms m3
-node tools/render-film.mjs ../AutoSchemaFilms rs5
-node tools/render-film.mjs ../AutoSchemaFilms rs3
-node tools/render-film.mjs ../AutoSchemaFilms 4runner
-node tools/render-film.mjs ../AutoSchemaFilms k5
-node tools/render-film.mjs ../AutoSchemaFilms miata
-node tools/render-film.mjs ../AutoSchemaFilms grcorolla
-node tools/mux-films.mjs ../AutoSchemaFilms
+for car in rav4 juniper f150 crv camry f90 g90 x6 m3 rs5 rs3 4runner k5 miata grcorolla
+do
+  node tools/render-film.mjs ../AutoSchemaFilms "$car" || exit 1
+  node tools/mux-films.mjs ../AutoSchemaFilms "$car" || exit 1
+done
 ```
 
-Each render command creates a 24 fps master and exports the vehicle's timeline data. The last command pairs the video with each narration and subtitle track. Publish the `AutoSchema3D-*.mp4` files as release assets and update the release tag in the player when publishing new versions.
+Each render command creates a 24 fps master and exports the vehicle's timeline data. Mux each master with all five scored narrations and subtitle tracks before moving to the next vehicle. Omit the vehicle ID from the mux command only when the directory contains masters and metadata for the entire showroom. The player records other vehicles on demand with the selected mixed audio. See [tour audio checks](../tools/audio/README.md) before publishing. Publish the `AutoSchema3D-*.mp4` files as release assets and update the release tag in the player when publishing new versions.
 
 ## Engineering studies
 
