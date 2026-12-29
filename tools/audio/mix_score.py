@@ -68,9 +68,13 @@ def mix(src, output, beds):
         raise ValueError('The English Model Y narration must cover all 10 chapters')
     if len(dry) < rate or rms(dry) < .001:
         raise ValueError(f'Empty voice: {src}')
+    # The archived English 4Runner voice ends at 89.4 s. Leave every
+    # speech sample in place and let the score finish the final caption.
+    if src.name == '4runner-en.mp3' and len(dry) == 894 * rate // 10:
+        dry = np.pad(dry, ((0, 90 * rate - len(dry)), (0, 0)))
     stem = beds[rate]
     bed = np.resize(stem, len(dry)).reshape(-1, 1)
-    # Some cuts end fractionally before the last frame of a 90 s chapter set.
+    # Fade the score over the final half second of the film.
     fade = rate // 2
     bed[-fade:, 0] *= np.linspace(1, 0, fade)
     ratio = 10 ** (-16 / 20)

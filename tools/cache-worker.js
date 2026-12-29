@@ -3,13 +3,11 @@
 const scope = self.registration.scope
 const prefix = 'autoschema3d-static:' + scope + ':'
 const cacheName = prefix + build.version
-// Match the playback URL in useStudio, including its exact query. Only
-// RAV4 retained its original mixes. Never serve a prior mix for a new URL.
-function playbackFile(file) {
-  return file.startsWith('media/') && file.endsWith('.mp3') && !file.startsWith('media/rav4-')
-    ? file + '?v=pearl2' : file
-}
-const allowed = new Set([...build.shell, ...build.files.map(playbackFile)])
+// The build applies the same media versions as the viewer. Use that exact
+// URL for both foreground range requests and background prefetch.
+const allowed = new Set([...build.shell, ...build.files])
+const audioFiles = new Map(build.files.filter(file => file.startsWith('media/'))
+  .map(file => [file.split('?')[0], file]))
 const fills = new Map()
 let firstInstall = false
 
@@ -62,10 +60,10 @@ async function prime({lang, small, saveData, id}) {
   firstInstall = false
   const geometry = build.files.filter(name => name.startsWith('juniper/'))
   const thumbs = build.files.filter(name => name.startsWith('thumbs/'))
-  const tracks = [playbackFile('media/' + id + '-' + lang + '.mp3')]
+  const track = audioFiles.get('media/' + id + '-' + lang + '.mp3')
   const queue = small || saveData
     ? thumbs.filter(name => name.startsWith('thumbs/'+id+'-'))
-    : [...tracks.filter(name => allowed.has(name)), ...(id==='juniper'?geometry:[]), ...thumbs.filter(name=>name.startsWith('thumbs/'+id+'-'))]
+    : [...(track ? [track] : []), ...(id==='juniper'?geometry:[]), ...thumbs.filter(name=>name.startsWith('thumbs/'+id+'-'))]
   // One low-priority fetch at a time. Stop the old queue on language change.
   for (const file of queue) {
     if (batch !== generation) return

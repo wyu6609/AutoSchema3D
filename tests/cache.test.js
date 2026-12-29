@@ -1,3 +1,4 @@
+import {playbackFile} from '../src/playbackFile.js'
 import {ids} from '../src/cars/models.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -12,10 +13,10 @@ const build = {
   routes:routeDirectories, preload:Object.fromEntries(['main','viewer',...ids].map(id=>[id,'<link rel="modulepreload" href="./'+id+'.js">'])),
   setup:{viewer:['assets/main.js','assets/viewer.js'],...Object.fromEntries(ids.map(id=>[id,['assets/'+id+'.js']]))},
   version:'v2', shell:['index.html','assets/app.js'],
-  files:['media/f150-hi.mp3','thumbs/f150-all.webp','juniper/geometry.dat','thumbs/rav4-all.webp',
+  files:['media/4runner-en.mp3','media/f150-hi.mp3','thumbs/f150-all.webp','juniper/geometry.dat','thumbs/rav4-all.webp',
     'media/rav4-en.mp3','media/juniper-en.mp3','media/rav4-hi.mp3','media/juniper-hi.mp3',
     'showroom/cards/grcorolla.webp','showroom/hero/coupe.webp','showroom/hero/coupe.webm','showroom/hero/coupe.mp4',
-    'assets/main.js','assets/viewer.js',...ids.map(id=>'assets/'+id+'.js')],
+    'assets/main.js','assets/viewer.js',...ids.map(id=>'assets/'+id+'.js')].map(playbackFile),
 }
 
 // Exercise the generated worker's public events with real Request/Response
@@ -196,6 +197,20 @@ test('only the current mix can supply offline audio after an upgrade', async () 
   const seek=await get(current,{Range:'bytes=3-5'})
   assert.equal(seek.status,206)
   assert.equal(await seek.text(),'345')
+})
+
+test('only the full 90-second English 4Runner mix is primed and served offline',async()=>{
+  const {dispatch,get,requests,self}=worker()
+  const path='media/4runner-en.mp3',full=path+'?v=pearl2-90'
+  assert.equal(playbackFile('./'+path),'./'+full)
+  assert.equal(playbackFile('media/4runner-cmn.mp3'),'media/4runner-cmn.mp3?v=pearl2')
+  assert.equal(await get(path+'?v=pearl2'),undefined)
+  await dispatch('message',{data:{type:'prime',id:'4runner',lang:'en'}})
+  assert.deepEqual(requests.filter(file=>file.startsWith('media/')),[full])
+  self.offline=true
+  const seek=await get(full,{Range:'bytes=-3'})
+  assert.equal(seek.status,206)
+  assert.equal(await seek.text(),'789')
 })
 
 test('one complete cached MP3 supports initial metadata, arbitrary seeks and suffix ranges offline', async () => {

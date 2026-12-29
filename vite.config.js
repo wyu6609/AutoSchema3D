@@ -1,3 +1,4 @@
+import {playbackFile} from './src/playbackFile.js'
 import {ids,modelName} from './src/cars/models.js'
 import {defineConfig} from 'vite'
 import react from '@vitejs/plugin-react'
@@ -125,7 +126,7 @@ function offlineAssets() {
           files.push(folder + '/' + entry.name)
         }
       }
-      const metadata = {shell, files:files.sort(), setup:chunks.setup, routes:routeDirectories, preload}
+      const metadata = {shell, files:files.sort().map(playbackFile), setup:chunks.setup, routes:routeDirectories, preload}
       const hash = createHash('sha256').update(worker).update(JSON.stringify(metadata))
       for (const path of [...shell, ...files]) hash.update(path).update(readFileSync(join(dir,path)))
       const version = hash.digest('hex').slice(0,20)

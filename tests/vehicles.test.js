@@ -76,6 +76,22 @@ test('every US trim has sourced specs with the appropriate efficiency units',()=
   assert.equal(specs.f90.hp,617)
 })
 
+// FFmpeg writes a gapless Info/Xing header in these MPEG-1 Layer III
+// exports. Count samples after encoder delay and padding, not file bytes.
+function narrationSeconds(bytes){
+  const start=bytes.toString('ascii',0,3)==='ID3'
+    ? 10+bytes.subarray(6,10).reduce((n,b)=>n*128+(b&127),0) : 0
+  assert.equal(bytes.readUInt16BE(start),0xfffb)
+  const rate=[44100,48000,32000][bytes[start+2]>>2&3]
+  const info=start+4+(bytes[start+3]>>6===3?17:32)
+  assert.match(bytes.toString('ascii',info,info+4),/^(Info|Xing)$/)
+  // All four optional fields (frame count, bytes, seek table and quality)
+  // precede the encoder tag. The two trim values share three bytes.
+  assert.equal(bytes.readUInt32BE(info+4),15)
+  const frames=bytes.readUInt32BE(info+8),trim=bytes.readUIntBE(info+120+21,3)
+  return (frames*1152-(trim>>12)-(trim&4095))/rate
+}
+
 test('every car has five independent narrated soundtracks',()=>{
   for(const id of ids){
     const tracks=new Set()
@@ -86,6 +102,8 @@ test('every car has five independent narrated soundtracks',()=>{
       // music edit on every other voice, including English Juniper.
       if(id!=='rav4')assert.ok(bytes.subarray(0,4096).includes('AutoSchema3D-Pearl-2'),
         id+' '+lang+' missing the Pearl music mix, see tools/audio/README.md')
+      const duration=id==='rav4'?169:id==='juniper'?180:90
+      assert.equal(narrationSeconds(bytes),duration,id+' '+lang+' tour duration')
       tracks.add(createHash('sha256').update(bytes).digest('hex'))
     }
     assert.equal(tracks.size,5,id+' has duplicate audio')

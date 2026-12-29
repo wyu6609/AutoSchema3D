@@ -1,3 +1,4 @@
+import {playbackFile} from '../src/playbackFile.js'
 // Use the same Chromium and Playwright configuration as showroom-cards.mjs.
 // Example: node tools/showroom-check.mjs http://127.0.0.1:4173/
 import assert from 'node:assert/strict'
@@ -61,7 +62,7 @@ try{
   }
   // Test the real loader, rather than importing each model outside the app.
   // Monitor the network so eager downloads of unrelated tours fail this check.
-  for(const [id,lang] of [['wrx','en'],['grandhighlander','zh'],['brz','hi']]){
+  for(const [id,lang] of [['4runner','en'],['wrx','en'],['grandhighlander','zh'],['brz','hi']]){
     await page.goto(new URL(id+'/animation/'+lang+'/',root).href,{waitUntil:'domcontentloaded'})
     await page.locator('.viewport canvas:visible').waitFor({timeout:45000})
     await page.waitForFunction(()=>document.querySelector('.caption')?.innerText.trim()
@@ -70,7 +71,7 @@ try{
       .map(r=>new URL(r.name).pathname.split('/').pop()).filter(x=>/-tour-[^.]+\.js$/.test(x)))
     assert.deepEqual([...new Set(scripts.map(x=>x.split('-tour-')[0]))],[id])
     const audio=await page.locator('audio').evaluate(element=>element.src)
-    assert.equal(audio,new URL('media/'+id+'-'+lang+'.mp3?v=pearl2',root).href)
+    assert.equal(audio,new URL(playbackFile('media/'+id+'-'+lang+'.mp3'),root).href)
     await page.locator('.chapterRail button').nth(4).click()
     await page.waitForSelector('.chapterRail button:nth-child(5)[aria-current=step]')
     await page.click('.modeToggle')

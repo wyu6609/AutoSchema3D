@@ -1,0 +1,8 @@
+// The player and offline manifest must agree on the complete URL. Keep
+// original file paths for local export, and unchanged cache keys for voices
+// whose mix did not change. Both ./media/... and media/... are valid here.
+export function playbackFile(path) {
+  const file=path.replace(/^\.\//,'')
+  if (!file.startsWith('media/') || !file.endsWith('.mp3') || file.startsWith('media/rav4-')) return path
+  return path + (file==='media/4runner-en.mp3' ? '?v=pearl2-90' : '?v=pearl2')
+}

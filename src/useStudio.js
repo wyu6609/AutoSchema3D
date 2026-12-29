@@ -1,3 +1,4 @@
+import {playbackFile} from './playbackFile.js'
 import {models} from './cars/models.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createControls } from './interaction.js'
@@ -11,7 +12,7 @@ import { automaticTransparency, defaultTransparency } from './animation/transpar
 export function useStudio(car, film, lang, track, labels, directEngine=false) {
   // Keep film export paths unchanged. The browser and cache worker use the
   // same URL so an older, still-active worker cannot serve a previous mix.
-  const audioSource=car.id==='rav4'?track.source:track.source+'?v=pearl2'
+  const audioSource=playbackFile(track.source)
   const captureFrame=useRef(null)
   const canvas=useRef(), audio=useRef(), markers=useRef(), glow=useRef()
   const [progress,setProgress]=useState(3)
