@@ -1,5 +1,24 @@
 // US trims. EPA estimates are city, highway and combined, in US mpg.
 export const asia = {
+  // US FWD reference with the 19-inch wheel package.
+  camryhybrid: {
+    body: 'sedan', seats: 5, drive: 'FWD', fuel: 'hybrid',
+    engine: '2.5 L inline-4', transmission: 'eCVT',
+    hp: 225, mpg: [48, 47, 47],
+    sources: [
+      'https://www.toyota.com/content/dam/toyota/brochures/pdf/2025/my25-camry-ebrochure.pdf',
+      'https://fueleconomy.gov/feg/bymodel/2025_Toyota_Camry.shtml',
+    ],
+  },
+  supra: {
+    body: 'coupe', seats: 2, drive: 'RWD', fuel: 'gas',
+    engine: '3.0 L turbo I6', transmission: 'automatic', speeds: 8,
+    hp: 382, torque: 368, mpg: [23,31,26],
+    sources: [
+      'https://pressroom.toyota.com/take-a-victory-lap-in-the-2025-toyota-gr-supra/',
+      'https://fueleconomy.gov/feg/bymodel/2025_Toyota_GR_Supra.shtml',
+    ],
+  },
   // 2024 TRD Pro has two rows and a part-time transfer case.
   '4runner': {
     body: 'suv', seats: 5, drive: '4WD', fuel: 'gas',

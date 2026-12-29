@@ -1,0 +1,8 @@
+2025 Toyota Camry (XV80) Hybrid by Ddiaz Design (https://sketchfab.com/ddiaz-design)
+https://sketchfab.com/3d-models/2025-toyota-camry-xv80-hybrid-53f8cbf2483940fba956f4e740a3a4ae
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+Adapted for AutoSchema3D. Rescaled and reoriented body, left-hand-drive dashboard conversion,
+separated panels, optimized meshes, new materials and use of the original decal atlas.
+The adapted asset and decals are provided under the same CC BY-NC-SA 4.0 license.
+The internal mechanical assemblies are illustrative additions.

@@ -1,0 +1,8 @@
+honda civic by ItsDiyor (https://sketchfab.com/ItsDiyor)
+https://sketchfab.com/3d-models/honda-civic-81317a396a1947d48fa17d1c1cb20108
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+AutoSchema3D adaptation of a regional 11th-generation sedan for the Civic LX viewer.
+Reoriented, scaled, separated and compressed geometry. Removed presentation set,
+regional trim and donor running gear. Refinished roof, body and cabin. Original maps
+retained for doors, lights, seats and cockpit. LX mechanical parts supplied by the app.

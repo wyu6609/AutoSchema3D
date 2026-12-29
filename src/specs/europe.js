@@ -58,13 +58,13 @@ export const europe = {
   },
   // EPA rates the five-door Sportback separately from the coupe.
   rs5: {
-    body: 'fastback', seats: 5, drive: 'AWD', fuel: 'gas',
+    body: 'coupe', seats: 4, drive: 'AWD', fuel: 'gas',
     engine: '2.9 L twin-turbo V6', transmission: 'automatic', speeds: 8,
-    hp: 444, torque: 442, mpg: [18, 25, 20],
+    hp: 444, torque: 442, mpg: [18, 25, 21],
     sources: [
       audi2024,
-      'https://www.caranddriver.com/audi/rs5-sportback/specs/2024/audi_rs5-sportback_audi-rs5-sportback_2024',
-      'https://www.fueleconomy.gov/feg/Find.do?action=sbs&id=46664',
+      'https://www.caranddriver.com/audi/rs5/specs',
+      'https://www.fueleconomy.gov/feg/noframes/46640.shtml',
     ],
   },
 }

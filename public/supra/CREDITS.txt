@@ -1,0 +1,11 @@
+Toyota GR Supra by J5nnym1r™
+https://sketchfab.com/Wekfest23
+https://sketchfab.com/3d-models/toyota-gr-supra-371c9c1ded6440699b7c261c0fb82a2c
+Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)
+https://creativecommons.org/licenses/by-nc/4.0/
+
+body.bin adapts the body, interior and base color maps of the original GLB.
+AutoSchema3D rescaled and regrouped its panels and cabin, adapted the surface
+finishes and omitted the original static engine, wheels and brake hardware.
+The donor asset and adapted geometry may only be used noncommercially under
+the above license. No endorsement by the original creator is implied.

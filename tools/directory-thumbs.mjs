@@ -10,7 +10,7 @@ const server=await createServer({configFile:false,cacheDir:'node_modules/.vite-p
   server:{port:0,host:'127.0.0.1',watch:null,hmr:false}})
 async function capture({id,directory}){
   const T=await import('/node_modules/three/build/three.module.js')
-  const {studioMap}=await import('/src/lights.js')
+  const {studioMap,groundShadow,studioGrid}=await import('/src/lights.js')
   const {createGlassFade}=await import('/src/animation/transparency.js')
   const {renderProfile}=await import('/src/renderQuality.js')
   const {loadCar}=await import('/src/'+id+'.js')
@@ -32,7 +32,7 @@ async function capture({id,directory}){
     world.add(light)
   }
   const build=async iterator=>{let s;do{s=iterator.next()}while(!s.done);return s.value}
-  const car=await loadCar({build,scene,camera,renderer,profile,environment:map.texture,shadow:{material:{}},grid:{},
+  const car=await loadCar({build,scene,camera,renderer,profile,environment:map.texture,shadow:groundShadow(),grid:studioGrid(1),
     glassFade:createGlassFade(),progress(){},prepared:id==='rav4'?{}:undefined})
   // Use the same default paint as the interactive showroom.
   const {bodyFinish,showroomColors}=await import('/src/paint.js')

@@ -256,7 +256,7 @@ export function makePearl(options) {
   return finishBuild(assemblePearl(options))
 }
 
-export function* assemblePearl({ deferEngine = false } = {}) {
+export function* assemblePearl({ deferEngine = false, keepPart } = {}) {
   const kit = { ...makeKit(), front, rear, belt, sill, cowl, side, quarterEnd }
   const optics = smokedOptics(kit.m)
   function build(name, make) {
@@ -271,8 +271,10 @@ export function* assemblePearl({ deferEngine = false } = {}) {
   yield 'cabin'
   const roofEdge = build('roof', () => addCabin(kit, optics))
   yield 'nose'
-  build('nose', () => addNose(kit))
-  build('nose', () => addPlate(kit, 'front'))
+  if (!keepPart) {
+    build('nose', () => addNose(kit))
+    build('nose', () => addPlate(kit, 'front'))
+  }
   // Continue the flank rows through the first three shoulder rows, ending
   // underneath the wraparound lamp. The rear stamping meets this same edge.
   const quarterRows = levels.filter((y) => y >= 0.522)
@@ -285,5 +287,8 @@ export function* assemblePearl({ deferEngine = false } = {}) {
   yield 'seats'
   build('seats', () => addSeats(kit))
   yield 'surfaces'
+  if (keepPart) {
+    for (const part of kit.body.children.slice()) if (!keepPart(part)) kit.body.remove(part)
+  }
   return { body: batchParts(kit.body), updateDashboard, ensureEngine }
 }

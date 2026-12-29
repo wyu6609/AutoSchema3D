@@ -1,0 +1,13 @@
+2023 Audi RS3 Sedan performance by Ddiaz Design
+https://sketchfab.com/ddiaz-design
+https://sketchfab.com/3d-models/2023-audi-rs3-sedan-performance-baeb16a9d4234577a0a2ebea8a9e380e
+
+The source model and this adapted exterior (rs3/geometry.dat, including
+textures) are licensed under Creative Commons Attribution-NonCommercial-
+ShareAlike 4.0 International (CC BY-NC-SA 4.0).
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+AutoSchema3D separated, rescaled, aligned and compressed the exterior panels,
+adapted textures and materials, and added animation. The cabin, wheels,
+powertrain and chassis are separate AutoSchema3D assemblies. Exterior details
+reflect the 2023 Performance edition donor.

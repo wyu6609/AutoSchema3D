@@ -1,0 +1,11 @@
+Audi RS5 by WillisChiejina
+https://sketchfab.com/WillisChiejina
+https://sketchfab.com/3d-models/audi-rs5-75d636ab26b1423ca61ffd0fd758fd0a
+
+Licensed under Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+AutoSchema3D adapted the two-door exterior, separated the moving panels,
+adjusted the scale and alignment, compressed the geometry, resized the
+surface texture, and added materials and animation. The four-seat cabin,
+powertrain, suspension and wheels are separate AutoSchema3D assemblies.

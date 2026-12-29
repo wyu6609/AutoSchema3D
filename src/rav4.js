@@ -1,3 +1,4 @@
+import { loadHybridBody, retainHybridPart, seatHybridHardware } from './model/rav4HybridBody.js'
 import { assemblePearl } from './model/body.js'
 import { indexParts } from './model/indexedParts.js'
 import { assembleExploded } from './model/exploded.js'
@@ -10,6 +11,10 @@ export async function loadCar(studio) {
   const {build,scene,camera,profile,progress}=studio
   // Assemble the painted exterior in parallel with the transferable meshes.
   const prepared=studio.prepared ?? prepareRav4(undefined,profile)
+  const shell=loadHybridBody().catch(error=>{
+    console.warn('Using procedural RAV4 body',error)
+    return null
+  })
   const stages={
     shell:[.1,'Building body panels'],
     cabin:[.21,'Fitting windows and doors'],
@@ -19,9 +24,11 @@ export async function loadCar(studio) {
     seats:[.44,'Fitting seats'],
     surfaces:[.49,'Applying finishes'],
   }
-  const {body}=await build(assemblePearl(),phase=>progress(...stages[phase]))
+  const exterior=await shell
+  const {body}=await build(assemblePearl({keepPart:exterior?retainHybridPart:undefined}),phase=>progress(...stages[phase]))
   progress(.55,'Preparing body geometry')
   indexParts(body)
+  if(exterior)body.add(...exterior)
   const engine=body.getObjectByName('engine-bay')
   if(engine)engine.visible=true
   progress(.61,'Building wheels and brakes')
@@ -35,6 +42,7 @@ export async function loadCar(studio) {
     if(stage==='panels')progress(.72,'Preparing exploded view')
     if(stage==='equipment')progress(.78,'Positioning components')
   })
+  if(exterior)seatHybridHardware(model.root)
   scene.add(model.root)
   // The film and explorer take turns drawing the same meshes. The film filter
   // substitutes only those parts that have an animated counterpart.

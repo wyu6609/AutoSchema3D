@@ -4,6 +4,7 @@
 export function playbackFile(path) {
   const file=path.replace(/^\.\//,'')
   if (!file.startsWith('media/') || !file.endsWith('.mp3') || file.startsWith('media/rav4-')) return path
+  if (file.startsWith('media/rs5-')) return path+'?v=pearl2-coupe'
   if (/^media\/(cybertruck|model3|modelx)-/.test(file)) return path + '?v=pearl2-120'
   return path + (file==='media/4runner-en.mp3' ? '?v=pearl2-90' : '?v=pearl2')
 }

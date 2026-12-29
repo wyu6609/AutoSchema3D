@@ -21,9 +21,10 @@ function quilt(c,at,w,h){
 function seats(c){
   const {part,leather,insert,trim,gun,satin,accent,rod,strip,skin,box,
     frontX,rearX,track,config:{floor},top}=c
-  for(const rear of [false,true])for(const s of rear?[-1,0,1]:signs){
-    const x=rear?rearX:frontX,z=s*(rear?.457:track)
-    const seatWidth=rear?(s?.414:.320):.49
+  const coupe=c.design.coupe
+  for(const rear of [false,true])for(const s of rear&&!coupe?[-1,0,1]:signs){
+    const x=rear?rearX:frontX,z=s*(rear?(coupe?.38:.457):track)
+    const seatWidth=rear?(coupe?.485:s?.414:.320):.49
     const h=floor+(rear?.277:.212),b=x+(rear?.153:.18)
     const name=rear?(s===1?'Left rear':s===-1?'Right rear':'Centre rear'):(s===1?'Driver RS':'Passenger RS')
     part(name+' seat',[rear?.42:-.162,.427,s*(rear?.719:.891)])
@@ -77,6 +78,13 @@ function seats(c){
       box(trim,x+.096,h+.018,z-s*(seatWidth/2+.014),.084,.076,.037,.011)
       box(accent,x+.096,h+.059,z-s*(seatWidth/2+.014),.054,.009,.027,.003)
     }
+  }
+  if(coupe){
+    part('Rear centre console and armrest',[.42,.46,0])
+    box(leather,rearX,floor+.191,0,.467,.298,.245,.039)
+    box(insert,rearX+.059,floor+.352,0,.335,.055,.226,.022)
+    box(leather,rearX+.242,floor+.473,0,.119,.482,.254,.033)
+    for(const sign of signs)strip(accent,[[rearX-.084,floor+.381,.085*sign],[rearX+.175,floor+.381,.085*sign]],.002)
   }
 }
 

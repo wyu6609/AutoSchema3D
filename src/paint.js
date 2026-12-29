@@ -6,6 +6,8 @@ import {read,persist} from './storage.js'
 export const showroomColors={
   model3:0x275697,modelx:0xb71428,cybertruck:0xb2b3b5,
   rav4:0xebebea,juniper:0xb0b6bf,f150:0xca0c1b,crv:0x405a72,camry:0xf3f1ea,
+  camryhybrid:0x536d78,
+  supra:0xc81522,
   f90:0x233f6c,g90:0x496459,x6:0x474d56,m3:0x0754bf,rs5:0xb71a23,
   rs3:0x9ba6ae,'4runner':0x52635c,k5:0x8594a2,miata:0xb50e24,grcorolla:0xeeeff0,
   ...Object.fromEntries(Object.keys(vehicles).map(id=>[id,styleFor(id,vehicles[id]).color])),

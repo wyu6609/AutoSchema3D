@@ -6,17 +6,24 @@ import {specDetails} from './index.js'
 import {Schematic} from '../directory/Schematic.jsx'
 
 const exteriorCredits = {
+  rav4:['2023 RAV4 Hybrid','Ddiaz Design','2023-toyota-rav4-hybrid-ed155ad0cb7d447085a519eaff9aa2df',null,'BY-NC-SA'],
+  camryhybrid:['2025 Camry Hybrid','Ddiaz Design','2025-toyota-camry-xv80-hybrid-53f8cbf2483940fba956f4e740a3a4ae',null,'BY-NC-SA'],
+  supra:['GR Supra','J5nnym1r™','toyota-gr-supra-371c9c1ded6440699b7c261c0fb82a2c',null,'BY-NC'],
+  f90:['M5 CS F90','fvrenbld','bmw-m5-cs-f90-8f74fb3420e24213aaeea33dc99450a3',null,'BY'],
+  rs3:['2023 RS3 Sedan Performance','Ddiaz Design','2023-audi-rs3-sedan-performance-baeb16a9d4234577a0a2ebea8a9e380e',null,'BY-NC-SA'],
+  rs5:['Audi RS5','WillisChiejina','audi-rs5-75d636ab26b1423ca61ffd0fd758fd0a',null,'BY'],
+  civic:['Honda Civic','ItsDiyor','honda-civic-81317a396a1947d48fa17d1c1cb20108',null,'BY'],
   juniper:['Tesla Model Y 2025','joyemeng','tesla-model-y-2025-a66f7673a09d4fcb84d37111433f05a9','model-y'],
   model3:['2024 Tesla Model 3','RBLXSupercars','2024-tesla-model-3-fd22be415215453693d67e33aa7812d0','model-3'],
   cybertruck:['Tesla Cybertruck 2025','Nieve5677','tesla-cybertruck-2025-0fe4980c8cbc441382bfb7d4cf9f092e','cybertruck'],
 }
 function ModelCredits({id}){
   if(!exteriorCredits[id])return null
-  const [model,creator,asset,study]=exteriorCredits[id]
+  const [model,creator,asset,study,license='BY']=exteriorCredits[id]
   return <>
     <a href={'https://sketchfab.com/3d-models/'+asset} target="_blank" rel="noopener noreferrer">{model} · {creator}<ArrowUpRight size={13}/></a>
-    <a href={'https://vision-less.com/'+study+'?lang=en'} target="_blank" rel="noopener noreferrer">Visionless · GLB<ArrowUpRight size={13}/></a>
-    <a href={'./'+id+'/CREDITS.txt'} target="_blank" rel="noopener noreferrer">CC BY 4.0 · AutoSchema3D adaptation<ArrowUpRight size={13}/></a>
+    {study&&<a href={'https://vision-less.com/'+study+'?lang=en'} target="_blank" rel="noopener noreferrer">Visionless · GLB<ArrowUpRight size={13}/></a>}
+    <a href={'./'+id+'/CREDITS.txt'} target="_blank" rel="noopener noreferrer">CC {license} 4.0 · AutoSchema3D adaptation<ArrowUpRight size={13}/></a>
   </>
 }
 

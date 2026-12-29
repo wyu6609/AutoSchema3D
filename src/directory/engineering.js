@@ -292,7 +292,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     floor:id==='venue'?.303:id==='tucson'?.364:id==='sonata'?.235:id==='santafe'?.391:id==='palisade'?.41:id==='pilot'?.445:id==='passport'?.465:floor,clearance,tire,tireRear,drive,motor,running,design,style:v.kind}
 }
 
-export function loadDirectoryCar(studio,id) {
+export function loadDirectoryCar(studio,id,buildExterior=exterior) {
   const vehicle=vehicles[id],config=directoryConfig(id,vehicle)
   return mechanicalViewer(studio,{
     id,chapters:config.motor.parallelHybrid?sonataHybridChapters:
@@ -301,6 +301,6 @@ export function loadDirectoryCar(studio,id) {
     rearSuspensionView:true,
     motor:args=>performanceMotor({...args,config}),
     chassis:args=>articulation(performanceChassis,{...args,config}),
-    exterior:args=>exterior({...args,vehicle,config}),
+    exterior:args=>buildExterior({...args,vehicle,config}),
   })
 }

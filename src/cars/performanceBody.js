@@ -589,6 +589,12 @@ export function performanceBody({part,profile,id,config}){
     return node
   }:part
   const c={...toolsFor(builder(make),profile),...finishes(design),...envelope(config,design),id,config,design,profile}
+  if(design.exterior){
+    design.exterior({part,profile,config,id})
+    cabin(c)
+    c.finish()
+    return
+  }
   flanks(c)
   greenhouse(c)
   endPanels(c)
