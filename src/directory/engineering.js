@@ -1,8 +1,10 @@
 import {explorerWheel,explorerSilencer} from './explorerRunning.js'
+import {grandHighlanderWheel,grandHighlanderSilencer} from './grandHighlanderRunning.js'
 import {edgeWheel,edgeSilencer} from './edgeRunning.js'
 import {bigBendWheel} from './broncoWheel.js'
 import {palisadeWheel} from './palisade.js'
 import {civicWheel} from './civicWheel.js'
+import {corollaWheel} from './corollaWheel.js'
 import {mechanicalViewer} from '../cars/mechanicalViewer.js'
 import {performanceChassis} from '../cars/performanceChassis.js'
 import {performanceMotor} from '../cars/performanceMotor.js'
@@ -107,6 +109,16 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     tower:Math.min(height*.51,tire+.39),seat:tire+.302,
   }
   const design={}
+  if(id==='grandhighlander'&&v.trim==='XLE'){
+    Object.assign(design,{wheel:grandHighlanderWheel,silencer:grandHighlanderSilencer})
+    Object.assign(running,{spokes:10,pattern:'straight',rimWidth:7.5,lugRadius:.06,
+      finish:0xc3c6c8,edge:0xe1e4ea,cap:0x44484b,tips:1,tip:[rear-.273,.308,-.49],tipRadius:.03})
+  }
+  if(id==='corolla'||id==='corollahatch'){
+    design.wheel=args=>corollaWheel({...args,hatch:id==='corollahatch'})
+    running.spokes=10
+    running.tip=[rear-.166,clearance+.084,width*.284]
+  }
   if(id==='explorer'){
     motor.finalDrive=3.58
     Object.assign(design,{wheel:explorerWheel,exhaust:explorerSilencer})

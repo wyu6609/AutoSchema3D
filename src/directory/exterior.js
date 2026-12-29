@@ -1,4 +1,6 @@
 import {explorerBody} from './explorerBody.js'
+import {grandHighlanderBody} from './grandHighlanderBody.js'
+import {corollaBody} from './corollaBody.js'
 import {edgeBody} from './edgeBody.js'
 import {broncoBody} from './broncoBody.js'
 import {continuousTrim} from './continuousTrim.js'
@@ -14,6 +16,8 @@ import {exteriorDetails} from './exteriorDetails.js'
 // All geometry in metres. Front is -X, the left side is +Z. Body dimensions
 // exclude mirrors. Tire apertures follow the measured axle stations.
 export function exterior({part,id,vehicle:v,config,profile}){
+  if(id==='grandhighlander')return grandHighlanderBody({part,config,vehicle:v,profile})
+  if(id==='corolla'||id==='corollahatch')return corollaBody({id,part,config,vehicle:v,profile})
   if(id==='explorer')return explorerBody({part,config,vehicle:v,profile})
   if(id==='edge')return edgeBody({part,config,vehicle:v,profile})
   if(id==='broncosport')return broncoBody({part,config,vehicle:v,profile})

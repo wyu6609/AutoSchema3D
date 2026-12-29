@@ -95,6 +95,9 @@ function builder(part) {
 }
 
 const seq=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n))
+// Closed boundary of a row-major skin, suitable for a matching return wall.
+export const perimeter=rows=>[...rows[0],...rows.slice(1).map(row=>row.at(-1)),
+  ...rows.at(-1).slice(0,-1).reverse(),...rows.slice(0,-1).reverse().map(row=>row[0])]
 const mix=(a,b,t)=>a+(b-a)*t
 const sides=[-1,1]
 const label=s=>s>0?'Driver':'Passenger'
@@ -152,7 +155,7 @@ export function bodyKit({part},spec){
   const fx=front+.248, rx=rear-.232
   const halfBody=suv ? .9215:.9165
   const width=x=>halfBody-(halfBody-.856)*Math.max(clamp((-1.74-x)/(-1.74-fx)),clamp((x-1.78)/(rx-1.78)))**2
-  const corner=(x,dir,range)=>(z,y,d=0)=>[x+dir*(.036+(range-.036)*Math.abs(z/.856)**(suv ? 3.5:3)-d),y,z]
+  const corner=spec.corner??((x,dir,range)=>(z,y,d=0)=>[x+dir*(.036+(range-.036)*Math.abs(z/.856)**(suv ? 3.5:3)-d),y,z])
   const nose=corner(front,1,.248), tail=corner(rear,-1,.232)
   function wrap(mat,path,at,d=0,back=.009,n=8){
     const ring=[]
@@ -208,7 +211,7 @@ export function bodyKit({part},spec){
         const a=sign<0?curve(fx,fx+.22,x):curve(rx,rx-.22,x)
         const h=mix(y,belt(x),f)
         // Roll the bumper corners into the ends of the belt line.
-        return sidePoint(s,x,h,a*d-.029*(1-a)*Math.sin(Math.PI*f)**2)
+        return sidePoint(s,x,h,a*d-(spec.endInset??.029)*(1-a)*Math.sin(Math.PI*f)**2)
       }
       skin(paint,[[0,0],[.19,.002],[.46,-.003],[.68,-.011],[.78,-.006],[.86,.003],[.905,.006],[.96,-.012],[1,-.047]]
         .map(([f,d])=>path.map(([x,y])=>shoulder(x,y,f,d))))
@@ -323,7 +326,8 @@ export function bodyKit({part},spec){
       const z=(t*2-1)*.856
       return at(z,mix(low,height,q),bulge*(1-(z/.856)**4))
     }
-    skin(paint,[[.032,-.035],[.084,-.004],[.205,.006],[.39,.006],[.45,.002],[.62,-.007],[.911,-.003],[1,-.014]]
+    if(spec.cover)spec.cover({ahead,at,skin,paint,low,height})
+    else skin(paint,[[.032,-.035],[.084,-.004],[.205,.006],[.39,.006],[.45,.002],[.62,-.007],[.911,-.003],[1,-.014]]
       .map(([q,d])=>seq(42,t=>lineAt(t,q,d))))
     skin(suv?trim:black,[[-.06,-.003],[-.049,.023],[.021,.018],[.12,.013],[.124,.001]]
       .map(([q,d])=>seq(42,t=>lineAt(t,q,d))))

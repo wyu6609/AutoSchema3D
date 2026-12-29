@@ -56,9 +56,10 @@ function envelope(config,design){
     const swell=(design.flare?? .024)*recess+rearInset*tail
     const shoulder=.819+.052*curve(-axis,axis,x)
     const flute=mix(fluteStart,fluteEnd,curve(first,last,x))
-    return w-inset-swell-.014-.055*(1-curve(0,.18,q))-.061*curve(shoulder+.037,1,q)
+    const section=w-inset-swell-.014-.055*(1-curve(0,.18,q))-.061*curve(shoulder+.037,1,q)
       -crease*bell((q-flute)/.108)*recess+.01*bell((q-shoulder)/.045)
       -.007*bell((q-shoulder+.079)/.086)-.017*bell((q-.504)/.253)
+    return design.sideStamp?.(x,y,axis,tire,section)??section
   }
   const flank=(s,x,y,d=0)=>[x,y,s*(widthAt(x,y)+d)]
   const sideGlass=(s,x,y,d=0)=>{
@@ -78,6 +79,7 @@ function envelope(config,design){
       const y=mix(sill,belt(x),v)+.023*(1-z*z)*curve(.48,1,v)
       const bulge=.037+.038*a*a+.029*(1-curve(.13,.52,v))-.014*bell((v-.398)/.124)
         +(sign<0?(design.noseRake??0)*curve(.54,1,v):0)
+        +(design.endStamp?.(sign,a,v)??0)
       const lon=mix(tip-sign*bulge,x,1-Math.cos(angle))+sign*d*Math.cos(angle)
       return [lon,y,Math.sign(u)*(z*widthAt(x,y)+Math.sin(angle)*d)]
     }
@@ -421,7 +423,7 @@ function endPanels(c){
     const bound=front?fx:rx,edge=front?base:cabinEnd
     begin(front?'Front bumper fascia':'Rear bumper fascia',[sign*1.078,-.114,0])
     const section=v=>range(-1,1,64).map(u=>at(u,v))
-    const rows=c.design.sections?range(.083,1,48):[.083,.12,.18,.272,.339,.411,.52,.66,.78,.87,.931,.976,1]
+    const rows=c.design.sections||c.design.endStamp?range(.083,1,48):[.083,.12,.18,.272,.339,.411,.52,.66,.78,.87,.931,.976,1]
     skin(paint,rows.map(section))
     skin(black,[-.016,.019,.083].map(section))
     for(const s of sides){
@@ -442,7 +444,8 @@ function endPanels(c){
     }
     if(front)c.hoodAt=sheet
     else c.deckAt=sheet
-    skin(paint,seq(27,t=>range(-1,1,64).map(v=>sheet(t,v))))
+    if(front&&c.design.bonnet?.skin)c.design.bonnet.skin(c)
+    else skin(paint,seq(27,t=>range(-1,1,64).map(v=>sheet(t,v))))
     strip(trim,section(1),.0039)
     for(const s of sides){
       const seam=seq(24,t=>sheet(t,s*(front ? c.hoodSplit?.(t)??.782:.776)))
