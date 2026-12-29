@@ -1,3 +1,6 @@
+import {body as crvBody} from '../src/cars/hondaBody.js'
+import {platform} from '../src/cars/platform.js'
+import {powertrain} from '../src/cars/powertrain.js'
 import {exterior} from '../src/directory/exterior.js'
 import {Box3,Group,Vector3,Matrix4,Ray} from 'three'
 import {performanceMotor} from '../src/cars/performanceMotor.js'
@@ -11,7 +14,8 @@ import {vehicles} from '../src/directory/vehicles.js'
 // the static assembled pose and reports their min/max XYZ in mm.
 // This is not a test of contained solids, coplanar overlap or clearance.
 const id=process.argv[2]||'civic'
-if(!Object.hasOwn(vehicles,id))throw Error('Unknown directory vehicle '+id)
+const crv=id==='crv'
+if(!crv&&!Object.hasOwn(vehicles,id))throw Error('Unknown directory vehicle '+id)
 const tiers=process.argv[3]?[process.argv[3]]:['Low','High']
 for(const tier of tiers){
   if(!['Low','Medium','High'].includes(tier))throw Error('Unknown quality tier '+tier)
@@ -19,7 +23,7 @@ for(const tier of tiers){
 }
 
 function check(tier){
-  const config=directoryConfig(id)
+  const config=crv?undefined:directoryConfig(id)
   const scene=new Group(),profile={tier}
   function part(name,system,offset){
       const group=new Group()
@@ -29,12 +33,13 @@ function check(tier){
       return group
   }
   const args={part,id,config,profile}
-  const motor=performanceMotor(args)
-  const drive=articulation(performanceChassis,args)
+  const motor=crv?powertrain(args):performanceMotor(args)
+  const drive=crv?platform(args):articulation(performanceChassis,args)
   motor(0,0,'all')
   drive(0,0,'all')
   const split=scene.children.length
-  exterior({...args,vehicle:vehicles[id]})
+  if(crv)crvBody(args)
+  else exterior({...args,vehicle:vehicles[id]})
   scene.updateMatrixWorld(true)
   const boxes=new Map(scene.children.map(g=>[g,new Box3().setFromObject(g,true)]))
   const pos=([x,y,z])=>[x,y,z].map(n=>Math.round(n*1000)).join(',')

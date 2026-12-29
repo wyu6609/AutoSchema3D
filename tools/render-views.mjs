@@ -41,7 +41,7 @@ async function juniperViews() {
 }
 
 const ids=process.argv.slice(2)
-if(!ids.length||!ids.every(id=>id==='juniper'||id==='f150'||models[id]?.cockpit))throw Error('Expected a vehicle with cockpit views')
+if(!ids.length||!ids.every(id=>id==='juniper'||id==='f150'||id==='crv'||models[id]?.cockpit))throw Error('Expected a vehicle with cockpit views')
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||'playwright')
 const server=await createServer({configFile:false,cacheDir:'node_modules/.vite-views',server:{port:0,host:'127.0.0.1',watch:null,hmr:false}})
 let browser
@@ -66,10 +66,14 @@ try{
       const {directoryConfig}=await import('/src/directory/engineering.js')
       const {exterior}=await import('/src/directory/exterior.js')
       const ford=id==='f150'
+      const crv=id==='crv'
       const truck=ford&&(await import('/src/ford/superCrew.js')).raptor
       const config=ford?{
         ...truck,base:-1.176,width:truck.half*2,
         trackFront:truck.frontTrack,design:{cowlHeight:.708},motor:{origin:[-1.82,.83,0]},
+      }:crv?{
+        ...(await import('/src/cars/crvSections.js')).config,
+        base:-1.076,design:{cowlHeight:.666},motor:{origin:[-1.553,.462,-.182]},
       }:vehicle ? directoryConfig(id) : {
         ...await fetch('/src/cars/'+id+'.json').then(r=>r.json()),
         design:(await import('/src/cars/'+id+'Design.js')).design,
@@ -94,7 +98,15 @@ try{
         return p
       }
       const options={id,part,profile:{tier:'High'},config}
-      if(ford){
+      if(crv){
+        const [{body},{platform},{powertrain}]=await Promise.all([
+          import('/src/cars/hondaBody.js'),import('/src/cars/platform.js'),import('/src/cars/powertrain.js')])
+        body(options)
+        platform(options)(0,0)
+        powertrain(options)(.375,0,'all')
+        const {bodyFinish,showroomColors}=await import('/src/paint.js')
+        bodyFinish(root,id).apply(showroomColors[id])
+      }else if(ford){
         const [{exterior},{cabin},{chassis},{v8}]=await Promise.all([
           import('/src/ford/exterior.js'),import('/src/ford/cabin.js'),
           import('/src/ford/chassis.js'),import('/src/ford/v8.js')])
@@ -137,6 +149,14 @@ try{
           p=>p.userData.system==='cab'&&/seat|bench|selector/i.test(p.name)]
         shots.motor=[[-3.729,1.877,2.154],[-1.263,.878,0],32,
           p=>['engine','blower','gearbox'].includes(p.userData.system)]
+      }
+      if(crv){
+        // Keep the two rear finishers attached to their valance in the underside view.
+        shots.chassis[3]=p=>body(p)||p.name==='Rear valance and finishers'
+        shots.dash=[[.369,1.281,0],[-.833,.974,0],48,p=>cab(p)&&!/mirror|pillar/i.test(p.name)]
+        shots.driver=[[-.132,1.245,.246],[-.702,.967,.129],69,cab]
+        shots.seats=[[-1.493,1.864,2.407],[.284,.877,0],34,shots.seats[3]]
+        shots.motor=[[-3.131,1.716,1.557],[-1.427,.609,.077],30,shots.motor[3]]
       }
       if(id==='civic'){
         shots.dash=[[.294,1.113,0],[-.716,.765,0],47,p=>cab(p)&&p.name!=='Rearview mirror and camera']
