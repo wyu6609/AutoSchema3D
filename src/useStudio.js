@@ -16,6 +16,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
   const [selected,setSelected]=useState(null), [amount,setAmount]=useState(0)
   const [xray,setXray]=useState(false)
   const [highlight,setHighlight]=useState(false)
+  const [filmXray,setFilmXray]=useState(true)
   const [time,setTime]=useState(0), [playing,setPlaying]=useState(false)
   const [audioError,setAudioError]=useState(false)
   const ref=useRef({ready:false,mode:'all',amount:0,orbit:home('all'),time:0,queue:Promise.resolve()})
@@ -217,6 +218,8 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
     }
     paint()
   },[track,lang])
+  // Changing the presentation must not reload the car or restart narration.
+  useLayoutEffect(()=>{s.filmXray=filmXray;paint()},[filmXray])
   useEffect(paint,[labels])
   const audioProps={
     ref:audio,preload:'none',
@@ -227,5 +230,6 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
     onError:()=>{if(audio.current?.hasAttribute('src'))setAudioError(true)}
   }
   return {canvas,audioProps,markers,loading:!!loading,switching:loading==='switch',progress,status,error,mode,spin,selected,amount,time,playing,audioError,
+    filmXray,toggleFilmXray:()=>setFilmXray(on=>!on),
     xray,toggleXray,highlight,toggleHighlight:()=>highlightMode(!s.highlight),select,rotate,system,spread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),reset:()=>s.controls.reset()}
 }

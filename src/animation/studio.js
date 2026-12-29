@@ -11,6 +11,26 @@ export { createRigCache }
 const chassisViews = new Set(['chassis', 'front', 'rear', 'pedal', 'steering', 'hydraulic', 'disc'])
 const rad = Math.PI / 180
 
+// Focus on fixed mounting points in metres, never on a moving piston or rack.
+// The final value controls how far to push in from the full vehicle view.
+const installedShots = {
+  engine: [-1.58,.65,-.08,1.85], shaft: [-1.58,.51,.16,2.65],
+  split: [-1.58,.51,.28,2.85,20.8], transaxle: [-1.45,.5,.3,1.95],
+  battery: [.79,.54,0,1.5], inverter: [-1.58,.83,.25,2.2],
+  motor: [-1.34,.51,.34,2.4], generator: [-1.34,.51,.34,2.4],
+  pedal: [-.67,.55,.27,2.65], steering: [-.94,.64,.25,1.6,95],
+  rearDrive: [1.52,.36,-.08,1.88], hydraulic: [-.95,.59,0,1.84,112],
+  front: [-1.34,.54,.25,1.58], rear: [1.35,.55,.2,1.53], disc: [-1.345,.364,.805,2.3],
+}
+const offset = new T.Vector3()
+function approach(camera, shot, seconds, cue) {
+  const [x,y,z,factor,start=cue.start] = shot
+  const zoom = 1 + (factor - 1) * T.MathUtils.smoothstep(seconds - start, 0, 1.65)
+  camera.position.addScaledVector(offset.set(x,y-.82,z), 1 - 1/zoom)
+  camera.zoom *= zoom
+  camera.updateProjectionMatrix()
+}
+
 // Cache the outlines in car coordinates at an open and a seated pose. Using
 // live bounds every frame would make the camera pulse with the spinning gears.
 function measure(rig, view, cue) {
@@ -99,11 +119,23 @@ export function* buildTour(studio) {
   contact.position.set(0, 0, 0)
   scene.add(contact)
   let power, chassis, glass, labels, pending, ready, complete = false, disposed = false
+  // Keep the live pivots, vertex shading and moving labels in one coordinate
+  // system. Only the selected moving links get the red locator finish.
+  const accent = new T.MeshStandardMaterial({ color: 0xe40920, metalness: .32, roughness: .35, side: T.DoubleSide })
+  const links = []
+  let accented = false
+  function setAccent(enabled) {
+    if (enabled === accented) return
+    accented = enabled
+    for (const [mesh, finish] of links) mesh.material = enabled ? accent : finish
+  }
   function dispose() {
     if (disposed) return
     disposed = true
     pending?.abort()
     ready = null
+    setAccent(false)
+    accent.dispose()
     glass?.dispose()
     cache.release(scene)
     if (!studio.rigCache) cache.dispose()
@@ -115,6 +147,10 @@ export function* buildTour(studio) {
   function* attachMotion(prepared) {
     ;({ power, chassis } = yield* cache.acquire(scene, prepared))
     scene.add(power.root, chassis.root)
+    const moving = /^(Handwheel|Rim and controls|Intermediate shaft|Pinion|Sliding rack|Tie rod|Universal joint|Accelerator tread|Brake pedal|Piston \d+|Crankshaft|Planet \d+|Sun gear|Input shaft|Seated splines|MG[12] rotor|Rear rotor|Battery fan|Coil|Caliper)$/
+    for (const rig of [power, chassis]) rig.root.traverse(node => {
+      if (node.isMesh && moving.test(node.parent.name)) links.push([node,node.material])
+    })
     labels = createLabels(scene)
     shell.root.visible = true
     glass = createGlassCar(renderer, shell, power, chassis, profile)
@@ -131,7 +167,7 @@ export function* buildTour(studio) {
     if (!complete) dispose()
   }
 
-  function render(seconds, orbit, dt, markers, translations) {
+  function render(seconds, orbit, dt, markers, translations, inCar = false) {
     if (disposed || cache.disposed) return
     const { cue, yaw, pitch, spread } = shotAt(seconds)
     const { view } = cue
@@ -160,7 +196,8 @@ export function* buildTour(studio) {
     if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio)) {
       renderer.setDrawingBufferSize(w, h, ratio)
     }
-    const layout = tourLayout(view, w, h)
+    const layout = inCar ? null : tourLayout(view, w, h)
+    setAccent(inCar && !car)
     camera.clearViewOffset()
     camera.aspect = layout ? layout.width / layout.height : w / h
     const a = (yaw + orbit.yaw) * rad
@@ -176,18 +213,26 @@ export function* buildTour(studio) {
       chassis.root.visible = chassisViews.has(view)
     }
     if (car) {
-      shell.frame(camera, a, e, orbit.zoom, { mode: 'all', amount: spread })
+      const amount = inCar ? 0 : spread
+      shell.frame(camera, a, e, orbit.zoom, { mode: 'all', amount })
       if (floor) {
         floor.scale.setScalar(1)
-        floor.position.set(0, -.004 - 1.85 * spread, 0)
+        floor.position.set(0, -.004 - 1.85 * amount, 0)
       }
-      contact.material.opacity = 1 - .87 * spread
-      if (power?.root.visible) power.update('all', seconds)
+      contact.material.opacity = 1 - .87 * amount
+      if (power?.root.visible) {
+        power.update('all', seconds)
+        if (inCar) {
+          shell.root.visible = contact.visible = false
+          glass.backdrop.visible = true
+          glass.draw(view, null, camera, orbit, w, h, seconds)
+        }
+      }
     } else {
       const rig = chassisViews.has(view) ? chassis : power
       const name = view === 'rearDrive' ? 'rear' : view
       if (layout && !outlines.has(cue)) outlines.set(cue, measure(rig, name, cue))
-      rig.update(name, seconds, spread)
+      rig.update(name, seconds, inCar ? 0 : spread, inCar)
       if (view === 'rear') power.update('rear', seconds)
       if (layout) {
         const bounds = outlines.get(cue)
@@ -208,6 +253,7 @@ export function* buildTour(studio) {
         }
       } else {
         shell.frame(camera, a, e, orbit.zoom, { mode: 'all', amount: 0 })
+        if (inCar && installedShots[view]) approach(camera, installedShots[view], seconds, cue)
         if (floor) {
           floor.scale.setScalar(1)
           floor.position.set(0, -.004, 0)

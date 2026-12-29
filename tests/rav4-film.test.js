@@ -155,6 +155,26 @@ test('the landscape X-ray turns smoothly across cuts and full-screen systems sha
   }
 })
 
+test('installed steering animates on the vehicle camera and survives toggles and seeks',t=>{
+  const {tour,renderer}=setup(t,undefined,'High')
+  const draw=(time,on=true)=>tour.render(time,orbit,0,null,null,on)
+  draw(104)
+  assert.equal(renderer.glassCamera,renderer.camera)
+  assert.ok(!renderer.camera.view?.enabled)
+  const wheel=renderer.scene.getObjectByName('Handwheel')
+  const rack=renderer.scene.getObjectByName('Sliding rack')
+  const rotation=wheel.quaternion.clone(), start=rack.position.clone()
+  draw(104.4)
+  assert.ok(wheel.quaternion.angleTo(rotation)>.01)
+  assert.ok(rack.position.distanceTo(start)>0)
+  draw(104,false)
+  assert.notEqual(renderer.glassCamera,renderer.camera)
+  draw(104)
+  assert.equal(renderer.glassCamera,renderer.camera)
+  assert.ok(wheel.quaternion.angleTo(rotation)<1e-6)
+  assert.ok(rack.position.distanceTo(start)<1e-6)
+})
+
 test('switching vehicles during the opening shot cancels film-only work', t=>{
   let signal
   const {tour}=setup(t,s=>{signal=s;return new Promise(()=>{})})

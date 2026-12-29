@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {glassMaterial} from '../animation/xray.js'
 import {resolution} from '../renderQuality.js'
 
 const rad=Math.PI/180
@@ -7,6 +8,7 @@ const electric=['hybrid','gearbox','drive','battery']
 const isFlow=mode=>['ev','regen','series','direct'].includes(mode)
 const shell=new Set(['body','cab'])
 const landmarks=new Set(['body','wheels','frame'])
+const movingPart=/piston|crankshaft|camshaft|rotor|stator|impeller|turbine|drive shaft|drive axle|half-shaft|propeller shaft|coil spring|control arm|clutch|pinion|exhaust tip/i
 function visibleIn(part,mode) {
   if(mode==='all')return true
   if(mode==='headlights')return /head(?:light|lamp)$/i.test(part.name)
@@ -28,6 +30,8 @@ function visibleIn(part,mode) {
 export async function mechanicalViewer({renderer,profile,scene,camera,shadow,grid,progress},
     {id,motor:createEngine,chassis,cabin,exterior,chapters,flow}) {
   const parts=[], materials=new Set(), geometry=new Set(), hits=[]
+  const skin=glassMaterial(.65)
+  const tires=glassMaterial(1.1,.55)
   const focus=new T.MeshStandardMaterial({color:0xe0102d,side:T.DoubleSide,roughness:.34,metalness:.36})
   const glass=(color,opacity)=>new T.MeshPhongMaterial({color,opacity,transparent:true,
     depthWrite:false,side:T.DoubleSide,forceSinglePass:true,shininess:72,specular:0x688198})
@@ -36,7 +40,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   function part(name,system,offset) {
     const group=new T.Group()
     group.name=name
-    const entry={key:parts.length,group,name,system,offset:new T.Vector3(...offset),meshes:[]}
+    const entry={key:parts.length,group,name,system,accent:movingPart.test(name),offset:new T.Vector3(...offset),meshes:[]}
     parts.push(entry)
     scene.add(group)
     return group
@@ -67,17 +71,19 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   const right=new T.Vector3(),up=new T.Vector3(),delta=new T.Vector3(),ray=new T.Raycaster()
   const visible=[]
   const current=flow?.(scene)
-  function layout(mode,amount,xray,selected,locator=false,highlight=false) {
+  function layout(mode,amount,{xray=false,selected,locator=false,highlight=false,inCar=false}) {
     visible.length=hits.length=0
     box.makeEmpty()
     for(const p of parts) {
       const {group,system,meshes,bounds}=p
       const match=visibleIn(p,mode)
-      group.visible=locator||match||(highlight&&landmarks.has(system))
+      group.visible=locator||match||((highlight||inCar)&&landmarks.has(system))
       if(!group.visible||bounds.isEmpty())continue
       // Keep the case translucent and the running gear distinct from the cab.
       let override=null
-      if(highlight) {
+      if(inCar && (!match || system==='body' || system==='cab')) {
+        override=system==='body'?skin:system==='wheels'?tires:ghost
+      } else if(highlight) {
         override=match ? (selected&&p.key!==selected.key ? cast : focus) : system==='body'?veil:ghost
       } else if(locator) {
         const target=mode==='all'?power.has(system):mode==='lift'?system==='frame':match
@@ -95,6 +101,8 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
         else if(system==='intake' && mode==='engine')override=cast
         else if(system==='blower'&&/cooler|intake runners|throttle body/i.test(p.name))override=cast
       }
+      // Highlight moving internals without hiding the charge or hybrid flow cues.
+      if(inCar && !override && p.accent)override=focus
       for(const {mesh,base} of meshes) {
         // The charge animation controls its own color, opacity and visibility.
         if(mesh.name.endsWith(' charge')) {
@@ -102,7 +110,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
           continue
         }
         mesh.material=override||base
-        if(!locator && mesh.visible && (highlight ? match : !override||override===focus))hits.push(mesh)
+        if(!locator && !inCar && mesh.visible && (highlight ? match : !override||override===focus))hits.push(mesh)
       }
       if(mode==='lift')group.position.set(0,shell.has(system)?2.2*amount:0,0)
       else group.position.copy(p.offset).multiplyScalar(amount)
@@ -146,12 +154,12 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   function draw({mode,amount,selected,xray,highlight,engineTime=0,thumbnail},orbit) {
     animate(engineTime,amount)
     current?.show(null)
-    layout(mode,amount,xray,selected,false,highlight)
+    layout(mode,amount,{xray,selected,highlight})
     if(xray||highlight)shadow.visible=false
     pose(orbit.yaw,orbit.pitch,orbit.zoom,camera.aspect,thumbnail ? .965 : .90)
   }
   const size=resolution(profile)
-  function renderFilm(time,orbit,dt) {
+  function renderFilm(time,orbit,dt,markers,labels,inCar=false) {
     const {clientWidth:w,clientHeight:h}=renderer.domElement
     const ratio=size(w,h,dt,true)
     if(renderer.domElement.width!==Math.floor(w*ratio)||renderer.domElement.height!==Math.floor(h*ratio))
@@ -167,6 +175,27 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     const yaw=(isFlow(mode)?43:[28,25,80,21,20,40,28,29,138][index])+(index===8?-96:66)*ease
     const pitch=isFlow(mode)?33:[15,9,24,32,18,29,22,30,17][index]
     grid.visible=shadow.visible=false
+    if(inCar) {
+      // Use installed coordinates. The narrated truck body lift is the only
+      // exception. Keep the chassis in place under the rising cab and bed.
+      animate(time,0,mode)
+      current?.show(mode,time)
+      layout(mode,lift?amount:0,{xray:true,inCar:true})
+      pose(yaw+orbit.yaw,pitch+orbit.pitch,orbit.zoom,w/h,.92)
+      if(['engine','valves','intake','blower','boost','air','gearbox','differential'].includes(mode)){
+        const zoom=1+.78*T.MathUtils.smoothstep(t,0,.25)
+        box.makeEmpty()
+        for(const p of visible)if(visibleIn(p,mode))box.union(p.bounds)
+        if(!box.isEmpty()){
+          camera.position.addScaledVector(box.getCenter(point).sub(center),1-1/zoom)
+          camera.zoom*=zoom
+          camera.updateProjectionMatrix()
+        }
+      }
+      renderer.setViewport(0,0,w,h)
+      renderer.render(scene.parent,camera)
+      return
+    }
     const auto=renderer.autoClear
     renderer.autoClear=false
     try {
@@ -175,13 +204,13 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       renderer.setViewport(0,wide?0:h-top,wide?side:w,wide?h:top)
       current?.show(null)
       animate(time,0,mode)
-      layout(mode,0,false,null,true)
+      layout(mode,0,{locator:true})
       pose(37+time*4,22,1,wide?side/h:w/top,.88)
       renderer.render(scene.parent,camera)
       renderer.setViewport(wide?side:0,0,wide?w-side:w,wide?h:h-top)
       animate(time,lift?0:amount,mode)
       current?.show(mode,time)
-      layout(mode,amount,cut,null)
+      layout(mode,amount,{xray:cut})
       pose(yaw+orbit.yaw,pitch+orbit.pitch,orbit.zoom,wide?(w-side)/h:w/(h-top),.92)
       renderer.render(scene.parent,camera)
     } finally {
@@ -201,7 +230,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     dispose(){
       current?.dispose()
       for(const g of geometry)g.dispose()
-      for(const m of [...materials,focus,veil,cast,ghost,lifting])m.dispose()
+      for(const m of [...materials,focus,veil,cast,ghost,lifting,skin,tires])m.dispose()
       scene.clear()
     }
   }

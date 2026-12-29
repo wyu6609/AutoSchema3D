@@ -39,7 +39,7 @@ try {
     const studio=createViewer(canvas,'High')
     await studio.load(id)
     const gl=canvas.getContext('webgl2')
-    const state={film:true,mode:'all',amount:0,orbit:home('all',true)}
+    const state={film:true,filmXray:true,mode:'all',amount:0,orbit:home('all',true)}
     const out=document.createElement('canvas')
     out.width=width
     out.height=height

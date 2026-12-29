@@ -111,7 +111,7 @@ export function createViewer(canvas,quality) {
       if(!w||!h||!active)return
       const car=active.car
       if(film && car.renderFilm){
-        car.renderFilm(time,orbit,dt,state.markers,state.labels)
+        car.renderFilm(time,orbit,dt,state.markers,state.labels,state.filmXray)
         active.presented=true
         return
       }

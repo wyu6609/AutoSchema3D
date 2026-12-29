@@ -129,6 +129,8 @@ dialog::backdrop{background:#0b12243d;backdrop-filter:blur(5px)}
 .film .stage{background:#fff;color:#191a1d}
 .film .stage .spec{color:#676b74}
 .film .identity{top:15px}
+.film .filmXray{width:auto;padding:0 14px;font-size:13px;gap:6px}
+.film .filmXray[aria-pressed=true]{color:#fff;background:var(--red);border-color:var(--red)}
 .film .identity h1{font-size:23px}
 .film .identity .spec{font-size:13px;margin-top:3px}
 .film .viewport{inset:70px 6% 10px}
@@ -207,6 +209,7 @@ input.timeline::-moz-range-progress{background:transparent}
   .component{height:clamp(89px,12vh,120px);font-size:12px;border-radius:13px;gap:4px}
   .film .viewport,.focus.film .viewport{inset:64px 0 0}
   .film .orbit{display:none}
+  .film .filmXray{flex-direction:column;font-size:10px;gap:1px;line-height:1.1;padding:0}
   .film .identity h1{font-size:20px}
   .film .identity .spec{font-size:12px}
   .markers span{width:105px;font-size:11px}
@@ -256,7 +259,8 @@ input.timeline::-moz-range-progress{background:transparent}
   .player{padding:2px 14px 5px}
   .caption{height:30px;font-size:13px}
   .chapterName{position:absolute;bottom:5px;left:45%;transform:translateX(-30%)}
-  .filmActions{position:fixed;top:60px;right:calc(var(--pad) + 48px);z-index:3}
+  .film .viewTools .filmXray{width:41px;flex-direction:column;padding:0;font-size:10px;gap:1px}
+  .filmActions{position:fixed;top:60px;right:calc(var(--pad) + 98px);z-index:3}
   .focus .filmActions{top:8px}
   .filmActions .copyNote{top:calc(100% + 5px);bottom:auto}
   .chapterName strong{font-size:14px}

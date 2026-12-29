@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {glassMaterial} from './animation/xray.js'
 import {fitGlass,fitSeal,matchGlassEdges} from './juniperGlass.js'
 import {decode, shot, includesPart} from './flux.js'
 import {disposeTree} from './model/renderResources.js'
@@ -112,9 +113,9 @@ function sensorGuides(root, parts) {
     p.node.add(marker)
     p.marker=marker
   }
-  return (mode,amount,filmTime,selected)=>{
+  return (mode,amount,filmTime,selected,installed)=>{
     guides.visible=mode==='sensors'
-    outline.visible=amount<.01
+    outline.visible=!installed && amount<.01
     for(const [i,p] of cameras.entries()) {
       const active=selected?.key && parts.get(selected.key)?.optic ? selected.key===p.key :
         filmTime===null || (filmTime>=155.7)===(p.key==='cabinCam')
@@ -306,7 +307,8 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
   const veil=new T.MeshPhongMaterial({color:0x728ca9,opacity:.05,transparent:true,
     depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
   const batches=root.children.filter(m=>m.isBatchedMesh)
-  let lastXray=false, lastHighlight
+  const skin=glassMaterial(.80), tires=glassMaterial(1.25,.56)
+  let lastXray=false, lastHighlight, lastInstalled
   const visible=[]
   const out=new T.Vector3(), right=new T.Vector3(), up=new T.Vector3(), point=new T.Vector3()
   const box=new T.Box3(), center=new T.Vector3(), delta=new T.Vector3()
@@ -315,13 +317,19 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
     const {film=false,time,selected}=state
     const xray=!film && !!state.xray
     const pose=film?shot(time):state
-    const {mode,amount,angle=0,reversing}=pose
+    const {mode,angle=0,reversing}=pose
+    // The intro and closing body lift retain their original timing. The
+    // intervening X-ray shots show moving hardware at its mounting points.
+    const installed=film && state.filmXray && mode!=='all'
+    const amount=installed ? 0 : pose.amount
     const highlight=(!film && state.highlight) ? mode : undefined
-    if(lastXray!==xray || lastHighlight!==highlight) {
+    if(lastXray!==xray || lastHighlight!==highlight || lastInstalled!==installed) {
+      lastInstalled=installed
       lastXray=xray
       for(const m of batches) {
         const context=highlight && m.userData.landmark && m.userData.landmark!==mode
-        m.material=context||xray&&!m.userData.power ? veil : m.userData.finish
+        m.material=installed && m.userData.landmark ? (m.userData.landmark==='body'?skin:tires)
+          : context||xray&&!m.userData.power ? veil : m.userData.finish
       }
       lastHighlight=highlight
     }
@@ -347,8 +355,10 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
     visible.length=0
     for(const p of parts.values()) {
       const match=highlight==='cut' ? powerPart(p) : includesPart(p,mode,amount,film ? time : null)
-      p.node.visible=match||!!(highlight&&landmark(p))
-      const highlighted=selected ? p.key===selected.key : !!(highlight&&match)
+      const shell=installed && landmark(p)
+      p.node.visible=match||shell||!!(highlight&&landmark(p))
+      const highlighted=selected ? p.key===selected.key : !!(highlight&&match) ||
+        (installed && !shell && match && (p.motion==='rotor' || p.motion==='gear' || /_caliper$/.test(p.key)))
       if(!!p.highlighted!==highlighted) {
         p.highlighted=highlighted
         for(const {mesh,instance} of p.instances) {
@@ -369,13 +379,13 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
         mesh.setMatrixAt(instance,transform)
       }
       for(const m of p.node.children) {
-        if(m!==p.marker) m.material=highlighted?select:!match||xray&&!powerPart(p)?veil:materials[m.userData.finish]
+        if(m!==p.marker) m.material=shell ? skin : highlighted?select:!match||xray&&!powerPart(p)?veil:materials[m.userData.finish]
       }
       visible.push(p)
       box.expandByPoint(point.copy(p.bounds.min).add(delta))
       box.expandByPoint(point.copy(p.bounds.max).add(delta))
     }
-    updateGuides(mode,amount,film ? time : null,selected)
+    updateGuides(mode,amount,film ? time : null,selected,installed)
     const trace=mode==='sensors' && amount<.01
     if(trace) {
       box.expandByPoint(point.set(-2.34,0,-.96))
@@ -400,6 +410,13 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
     camera.position.copy(center).addScaledVector(out,radius)
     camera.lookAt(center)
     camera.zoom=orbit.zoom
+    if(installed && (mode==='rear'||mode==='front')) {
+      // Track the stationary motor mount, independent of the rotor phase.
+      const mount=parts.get(mode+'_rotor')
+      const zoom=1+1.12*T.MathUtils.smoothstep(time%18,0,2.5)
+      camera.position.addScaledVector(point.copy(mount.center).sub(center),1-1/zoom)
+      camera.zoom*=zoom
+    }
     camera.near=.005*radius
     camera.far=4*radius
     camera.updateProjectionMatrix()
@@ -421,6 +438,8 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
       scene.remove(root)
       disposeTree(root)
       for(const m of Object.values(materials)) m.dispose()
+      skin.dispose()
+      tires.dispose()
       veil.dispose()
       select.dispose()
     }

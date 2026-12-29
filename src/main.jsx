@@ -307,6 +307,11 @@ function App(){
           <div className="spec">{car.spec}</div>
         </div>
         <div className="viewTools">
+          {film&&<button type="button" className="icon filmXray" aria-pressed={v.filmXray}
+            title={v.filmXray?'Switch to close-ups':'Show moving parts inside the car'}
+            aria-label="In-car X-ray" onClick={v.toggleFilmXray}>
+            <ScanLine aria-hidden="true" size={18}/>X-ray
+          </button>}
           {!film&&<Share key={car.id+v.mode} car={car} directEngine={models[car.id]&&v.mode==='engine'}/>}
           <Icon label={focus?'Exit expanded view':'Expand view'} icon={focus?Minimize:Maximize} onClick={()=>setFocus(!focus)}/>
         </div>

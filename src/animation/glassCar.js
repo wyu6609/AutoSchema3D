@@ -1,3 +1,4 @@
+import { glassMaterial } from './xray.js'
 import * as T from 'three'
 import { wheelSections } from '../model/mechanics.js'
 
@@ -6,35 +7,6 @@ const replaced = new Set(['suspension', 'strut', 'chassis', 'sparePan', 'brakes'
 const integrated = new Set(['ev', 'awd', 'regen', 'chassis'])
 const rad = Math.PI / 180
 const overviewPeriod = 110 // seconds per revolution
-
-// Leave the center of each panel clear. Stronger grazing angles pick out
-// the hood, roof, wheel arches and the edges of the mechanical assemblies.
-function glassMaterial(weight, brightness = 1) {
-  return new T.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    uniforms: { weight: { value: weight }, brightness: { value: brightness } },
-    vertexShader: `
-      varying float edge;
-      varying float light;
-      void main() {
-        vec4 p = modelViewMatrix * vec4(position, 1.0);
-        vec3 n = normalize(normalMatrix * normal);
-        edge = 1.0 - abs(dot(n, normalize(-p.xyz)));
-        light = 0.5 + 0.5 * dot(n, vec3(-0.36, 0.80, 0.48));
-        gl_Position = projectionMatrix * p;
-      }`,
-    fragmentShader: `
-      uniform float weight, brightness;
-      varying float edge;
-      varying float light;
-      void main() {
-        vec3 tint = mix(vec3(0.008, 0.034, 0.071), vec3(0.24, 0.51, 0.69), light * light);
-        gl_FragColor = vec4(tint * brightness, weight * (0.104 + 0.40 * edge * edge));
-        #include <colorspace_fragment>
-      }`,
-  })
-}
 
 // Keep a detail large enough to read while retaining the whole car.
 // Pixel offsets are in the same CSS coordinate space as the moving labels.
@@ -112,7 +84,7 @@ export function createGlassCar(renderer, shell, power, chassis, profile = {}) {
   backdrop.name = 'Glass vehicle'
   backdrop.frustumCulled = false
   backdrop.renderOrder = -2
-  let previous, previousView
+  let previous, previousView, previousSplit
 
   // Snapshot the installed transforms once, including when resuming cached
   // rigs left on an exploded shot. The garage still owns its mesh buffers.
@@ -167,7 +139,8 @@ export function createGlassCar(renderer, shell, power, chassis, profile = {}) {
     const th = Math.max(1, Math.floor(height * scale))
     const key = layout && [view, w, h, tw, th, time, orbit.yaw, orbit.pitch].join('/')
     if (key && key === previous) return
-    if (view !== previousView) {
+    if (view !== previousView || previousSplit !== !!layout) {
+      previousSplit = !!layout
       for (const { rig, group, parts, brake } of assemblies) {
         const active = (rig.root.visible && group.visible && group.parent.visible) || (brake && view === 'disc')
         for (const part of parts) {

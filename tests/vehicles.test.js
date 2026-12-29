@@ -54,7 +54,10 @@ for(const [id,model] of Object.entries(models)) {
       assert.ok(camera.position.toArray().every(Number.isFinite))
       assert.ok(statSync('public/thumbs/'+id+'-'+mode+'.webp').size>200,mode)
     }
-    for(let time=0;time<=90;time+=5)car.renderFilm(time,{yaw:0,pitch:0,zoom:1},0)
+    for(let time=0;time<=90;time+=5){
+      for(const installed of [false,true])car.renderFilm(time,{yaw:0,pitch:0,zoom:1},0,null,null,installed)
+      assert.ok([...materials].some(([n,m])=>n.parent.visible && n.material!==m && n.material.transparent))
+    }
     draw('all',false)
     for(const [mesh,original] of materials)assert.equal(mesh.material,original)
   })

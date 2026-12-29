@@ -458,14 +458,14 @@ export function createPowertrain(prepared, capture) {
   }
   finish()
 
-  function update(view, seconds, spread = 0) {
+  function update(view, seconds, spread = 0, installed = false) {
     const all = view === 'all'
     const hybrid = all || view === 'awd' || view === 'regen' || view === 'ev'
     const assembled = view === 'transaxle' || hybrid
     engine.visible = all || view === 'engine' || view === 'awd'
     crankshaft.visible = engine.visible || view === 'shaft'
     split.visible = assembled || view === 'split' || view === 'shaft'
-    split.position.z = view === 'shaft' ? exposedLength : 0
+    split.position.z = !installed && view === 'shaft' ? exposedLength : 0
     transmission.visible = mg1.visible = assembled
     const isolatedMotor = view === 'motor' || view === 'generator'
     mg2.visible = assembled || isolatedMotor
@@ -480,7 +480,9 @@ export function createPowertrain(prepared, capture) {
     const crank = electric ? 0 : seconds * 3.4 + 1.5 * (1 - cos(0.75 * seconds))
     const open = hybrid ? 0 : spread
     crankshaft.rotation.z = crank
-    front.shaftPose(view, crank, engine.visible)
+    // Only the close-up pulls the splines apart to expose their teeth.
+    const seated = installed && view === 'shaft'
+    front.shaftPose(seated ? 'all' : view, crank, engine.visible || seated)
     if (engine.visible) combustion.update(crank, open)
     if (split.visible || mg2.visible) front.update(crank, road, open, view)
     if (rear.visible) axle.update(road, open)
