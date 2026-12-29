@@ -18,6 +18,7 @@ import './app.css'
 import './home.css'
 
 const tabs={showroom:'Showroom',vehicles:'Vehicles'}
+const desktopShowroom='(min-width:831px) and (min-height:531px)'
 function currentTab(){
   const key=location.hash.slice(1)
   if(key==='animations')return 'vehicles'
@@ -52,7 +53,7 @@ function VehicleStrip({slides,index,setIndex,rail,handlers}){
     }
     center(true)
     // Desktop changes the number of visible thumbnails as the window resizes.
-    const desktop=matchMedia('(min-width:831px) and (min-height:531px)')
+    const desktop=matchMedia(desktopShowroom)
     function resize(){if(desktop.matches)center(false)}
     window.addEventListener('resize',resize)
     return ()=>window.removeEventListener('resize',resize)
@@ -167,7 +168,7 @@ function savedLanguage(){
 }
 
 const betaKey='autoschema3d-beta-v1'
-function initialSheet(){
+function initialMobileSheet(){
   if(currentTab()!=='showroom'||!matchMedia('(max-width:830px)').matches)return null
   try{if(sessionStorage.getItem(betaKey))return null}catch{}
   return 'beta'
@@ -177,15 +178,25 @@ function Home(){
   const [lang,setLang]=useState(savedLanguage)
   const t=useText(homeText,lang)
   const common=useText(commonText,lang)
-  const [sheet,open]=useState(initialSheet)
+  const [sheet,open]=useState(initialMobileSheet)
   const [query,search]=useState('')
   const [make,setMake]=useState('')
   const [index,setIndex]=useState(()=>Math.max(0,featured.findIndex(item=>item.id===history.state?.showroomCar)))
   const [tab,setTab]=useState(currentTab)
   const results=tab==='showroom'?null:filterCars(cars,query,make)
+  // Include desktop visitors who arrive through a link to the vehicle library.
+  useLayoutEffect(()=>{
+    if(tab!=='showroom'||!matchMedia(desktopShowroom).matches)return
+    try{if(localStorage.getItem(betaKey))return}catch{}
+    try{if(sessionStorage.getItem(betaKey))return}catch{}
+    open('beta')
+  },[tab])
   const close=()=>{
     if(sheet==='beta'){
       try{sessionStorage.setItem(betaKey,'seen')}catch{}
+      if(matchMedia(desktopShowroom).matches){
+        try{localStorage.setItem(betaKey,'seen')}catch{}
+      }
     }
     open(null)
   }
