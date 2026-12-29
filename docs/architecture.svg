@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1100" width="1600" height="1100" role="img" aria-labelledby="title desc"><title id="title">AutoSchema3D high-level architecture</title><desc id="desc">GitHub source code is tested and built by GitHub Actions, then served by GitHub Pages as static assets. The visitor's browser runs React, JavaScript model loaders and the Three.js WebGL renderer using their own GPU. Service workers, IndexedDB and localStorage improve repeat visits. Narration synchronizes animation and optional MP4 downloads are exported separately or recorded locally.</desc><g font-family="Inter, Segoe UI, Arial, sans-serif">
+<rect x="0" y="0" width="1600" height="1100" rx="0" fill="#081323" stroke="none" stroke-width="1.6"/>
+<text x="54" y="47" font-size="18" fill="#5AB8FF" font-weight="700" text-anchor="start">AUTOSCHEMA3D</text>
+<text x="54" y="101" font-size="46" fill="#EDF5FD" font-weight="700" text-anchor="start">How the 3D application works</text>
+<text x="54" y="132" font-size="23" fill="#AEC2D7" font-weight="400" text-anchor="start">Static web hosting • real-time 3D on the visitor’s device • no custom backend server</text>
+<rect x="54" y="166" width="469" height="160" rx="18" fill="#11263B" stroke="#2E4760" stroke-width="1.6"/>
+<rect x="55" y="185" width="5" height="122" rx="2" fill="#5AB8FF" stroke="none" stroke-width="1.6"/>
+<text x="77" y="198" font-size="16" fill="#5AB8FF" font-weight="700" text-anchor="start">SOURCE CONTROL</text>
+<text x="77" y="232" font-size="28" fill="#EDF5FD" font-weight="700" text-anchor="start">GitHub repository</text>
+<text x="77" y="265" font-size="21" fill="#AEC2D7" font-weight="400" text-anchor="start">React + JavaScript, car definitions</text>
+<text x="77" y="292" font-size="21" fill="#AEC2D7" font-weight="400" text-anchor="start">Specifications, audio and geometry</text>
+<rect x="565" y="166" width="469" height="160" rx="18" fill="#11263B" stroke="#2E4760" stroke-width="1.6"/>
+<rect x="566" y="185" width="5" height="122" rx="2" fill="#5AB8FF" stroke="none" stroke-width="1.6"/>
+<text x="588" y="198" font-size="16" fill="#5AB8FF" font-weight="700" text-anchor="start">AUTOMATED BUILD</text>
+<text x="588" y="232" font-size="28" fill="#EDF5FD" font-weight="700" text-anchor="start">GitHub Actions</text>
+<text x="588" y="265" font-size="21" fill="#AEC2D7" font-weight="400" text-anchor="start">Node.js 24: install, test, build</text>
+<text x="588" y="292" font-size="21" fill="#AEC2D7" font-weight="400" text-anchor="start">Vite bundles the app into dist/</text>
+<rect x="1076" y="166" width="470" height="160" rx="18" fill="#11263B" stroke="#2E4760" stroke-width="1.6"/>
+<rect x="1077" y="185" width="5" height="122" rx="2" fill="#5AB8FF" stroke="none" stroke-width="1.6"/>
+<text x="1099" y="198" font-size="16" fill="#5AB8FF" font-weight="700" text-anchor="start">STATIC HOSTING</text>
+<text x="1099" y="232" font-size="28" fill="#EDF5FD" font-weight="700" text-anchor="start">GitHub Pages</text>
+<text x="1099" y="265" font-size="21" fill="#AEC2D7" font-weight="400" text-anchor="start">Hosts HTML, JS, CSS and assets</text>
+<text x="1099" y="292" font-size="21" fill="#AEC2D7" font-weight="400" text-anchor="start">Public HTTPS URL; no server GPU</text>
+<path d="M529 246 L559 246" fill="none" stroke="#5AB8FF" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M559 246 L547 240 L547 252 Z" fill="#5AB8FF"/>
+<path d="M1040 246 L1070 246" fill="none" stroke="#5AB8FF" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M1070 246 L1058 240 L1058 252 Z" fill="#5AB8FF"/>
+<path d="M1311 326 L1311 385" fill="none" stroke="#5AB8FF" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M1311 385 L1317 373 L1305 373 Z" fill="#5AB8FF"/>
+<text x="1330" y="359" font-size="19" fill="#5AB8FF" font-weight="600" text-anchor="start">Static files</text>
+<rect x="54" y="386" width="1492" height="531" rx="23" fill="#0D1D30" stroke="#64E3C2" stroke-width="2.2"/>
+<text x="82" y="426" font-size="20" fill="#64E3C2" font-weight="700" text-anchor="start">VISITOR’S BROWSER</text>
+<text x="82" y="457" font-size="24" fill="#EDF5FD" font-weight="600" text-anchor="start">The actual application runs on their phone or computer.</text>
+<rect x="82" y="484" width="435" height="166" rx="18" fill="#11263B" stroke="#2E4760" stroke-width="1.6"/>
+<rect x="83" y="503" width="5" height="128" rx="2" fill="#64E3C2" stroke="none" stroke-width="1.6"/>
+<text x="105" y="516" font-size="16" fill="#64E3C2" font-weight="700" text-anchor="start">USER INTERFACE</text>
+<text x="105" y="550" font-size="28" fill="#EDF5FD" font-weight="700" text-anchor="start">React UI</text>
+<text x="105" y="583" font-size="21" fill="#AEC2D7" font-weight="400" text-anchor="start">Showroom, vehicle search, specs</text>
+<text x="105" y="610" font-size="21" fill="#AEC2D7" font-weight="400" text-anchor="start">Exploded view and player controls</text>
+<rect x="583" y="484" width="435" height="166" rx="18" fill="#11263B" stroke="#2E4760" stroke-width="1.6"/>
+<rect x="584" y="503" width="5" height="128" rx="2" fill="#64E3C2" stroke="none" stroke-width="1.6"/>
+<text x="606" y="516" font-size="16" fill="#64E3C2" font-weight="700" text-anchor="start">APPLICATION LOGIC</text>
+<text x="606" y="550" font-size="28" fill="#EDF5FD" font-weight="700" text-anchor="start">Viewer + animation</text>
+<text x="606" y="583" font-size="21" fill="#AEC2D7" font-weight="400" text-anchor="start">Loads only the selected vehicle</text>
+<text x="606" y="610" font-size="21" fill="#AEC2D7" font-weight="400" text-anchor="start">Controls gestures, camera and time</text>
+<rect x="1084" y="484" width="434" height="166" rx="18" fill="#11263B" stroke="#2E4760" stroke-width="1.6"/>
+<rect x="1085" y="503" width="5" height="128" rx="2" fill="#64E3C2" stroke="none" stroke-width="1.6"/>
+<text x="1107" y="516" font-size="16" fill="#64E3C2" font-weight="700" text-anchor="start">GRAPHICS ENGINE</text>
+<text x="1107" y="550" font-size="28" fill="#EDF5FD" font-weight="700" text-anchor="start">Three.js + WebGL 2</text>
+<text x="1107" y="583" font-size="21" fill="#AEC2D7" font-weight="400" text-anchor="start">Meshes, lights, materials, camera</text>
+<text x="1107" y="610" font-size="21" fill="#AEC2D7" font-weight="400" text-anchor="start">Visitor’s GPU renders each frame</text>
+<path d="M527 565 L573 565" fill="none" stroke="#64E3C2" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M573 565 L561 559 L561 571 Z" fill="#64E3C2"/>
+<path d="M1028 565 L1074 565" fill="none" stroke="#64E3C2" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M1074 565 L1062 559 L1062 571 Z" fill="#64E3C2"/>
+<rect x="82" y="724" width="435" height="166" rx="18" fill="#11263B" stroke="#2E4760" stroke-width="1.6"/>
+<rect x="83" y="743" width="5" height="128" rx="2" fill="#5AB8FF" stroke="none" stroke-width="1.6"/>
+<text x="105" y="756" font-size="16" fill="#5AB8FF" font-weight="700" text-anchor="start">VEHICLE ASSETS</text>
+<text x="105" y="790" font-size="28" fill="#EDF5FD" font-weight="700" text-anchor="start">Model and media data</text>
+<text x="105" y="823" font-size="21" fill="#AEC2D7" font-weight="400" text-anchor="start">Procedural JS + packed Tesla mesh</text>
+<text x="105" y="850" font-size="21" fill="#AEC2D7" font-weight="400" text-anchor="start">MP3 audio, captions, specifications</text>
+<rect x="583" y="724" width="435" height="166" rx="18" fill="#11263B" stroke="#2E4760" stroke-width="1.6"/>
+<rect x="584" y="743" width="5" height="128" rx="2" fill="#5AB8FF" stroke="none" stroke-width="1.6"/>
+<text x="606" y="756" font-size="16" fill="#5AB8FF" font-weight="700" text-anchor="start">LOCAL PERSISTENCE</text>
+<text x="606" y="790" font-size="28" fill="#EDF5FD" font-weight="700" text-anchor="start">Browser storage</text>
+<text x="606" y="823" font-size="21" fill="#AEC2D7" font-weight="400" text-anchor="start">Service worker and Cache Storage</text>
+<text x="606" y="850" font-size="21" fill="#AEC2D7" font-weight="400" text-anchor="start">IndexedDB meshes; saved preferences</text>
+<rect x="1084" y="724" width="434" height="166" rx="18" fill="#11263B" stroke="#2E4760" stroke-width="1.6"/>
+<rect x="1085" y="743" width="5" height="128" rx="2" fill="#64E3C2" stroke="none" stroke-width="1.6"/>
+<text x="1107" y="756" font-size="16" fill="#64E3C2" font-weight="700" text-anchor="start">VISIBLE RESULTS</text>
+<text x="1107" y="790" font-size="28" fill="#EDF5FD" font-weight="700" text-anchor="start">Interactive 3D scene</text>
+<text x="1107" y="823" font-size="21" fill="#AEC2D7" font-weight="400" text-anchor="start">X-ray, moving parts, paint, orbit</text>
+<text x="1107" y="850" font-size="21" fill="#AEC2D7" font-weight="400" text-anchor="start">Adaptive quality; browser recording</text>
+<path d="M299 714 L299 660" fill="none" stroke="#5AB8FF" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M299 660 L293 672 L305 672 Z" fill="#5AB8FF"/>
+<path d="M800 714 L800 660" fill="none" stroke="#5AB8FF" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="5 7"/>
+<path d="M800 660 L794 672 L806 672 Z" fill="#5AB8FF"/>
+<path d="M1301 660 L1301 714" fill="none" stroke="#64E3C2" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M1301 714 L1307 702 L1295 702 Z" fill="#64E3C2"/>
+<text x="390" y="695" font-size="19" fill="#AEC2D7" font-weight="500" text-anchor="middle">Lazy loading</text>
+<text x="891" y="695" font-size="19" fill="#AEC2D7" font-weight="500" text-anchor="middle">Faster repeat visits</text>
+<text x="1387" y="695" font-size="19" fill="#AEC2D7" font-weight="500" text-anchor="middle">Rendered frames</text>
+<rect x="54" y="945" width="1492" height="106" rx="18" fill="#251F25" stroke="#6E573B" stroke-width="1.6"/>
+<text x="78" y="977" font-size="16" fill="#FFD38B" font-weight="700" text-anchor="start">SEPARATE FILM EXPORT</text>
+<text x="78" y="1010" font-size="24" fill="#EDF5FD" font-weight="700" text-anchor="start">Playwright + FFmpeg</text>
+<text x="335" y="1010" font-size="20" fill="#AEC2D7" font-weight="400" text-anchor="start">Render and mux MP4</text>
+<path d="M568 997 L636 997" fill="none" stroke="#FFD38B" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M636 997 L624 991 L624 1003 Z" fill="#FFD38B"/>
+<text x="663" y="1009" font-size="24" fill="#EDF5FD" font-weight="700" text-anchor="start">GitHub Releases</text>
+<text x="860" y="1009" font-size="20" fill="#AEC2D7" font-weight="400" text-anchor="start">Prebuilt films</text>
+<path d="M1038 997 L1105 997" fill="none" stroke="#FFD38B" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M1105 997 L1093 991 L1093 1003 Z" fill="#FFD38B"/>
+<text x="1134" y="1009" font-size="24" fill="#EDF5FD" font-weight="700" text-anchor="start">Download on demand</text>
+<text x="54" y="1082" font-size="20" fill="#AEC2D7" font-weight="400" text-anchor="start">Independent educational models • no custom database, user account, or cloud rendering service</text>
+</g></svg>
