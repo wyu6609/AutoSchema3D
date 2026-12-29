@@ -1,4 +1,5 @@
 import {ascentWheel} from './ascentWheel.js'
+import {ultimateFrontBrake} from './is500Brake.js'
 import {lexusWheel} from './lexusWheel.js'
 import {sonataBlueWheel} from './sonataBlueWheel.js'
 import {sonataHybridChapters,sonataHybridPower,sonataSilencer,sonataCradle,sonataStabilizer,sonataTank} from './sonataHybridPower.js'
@@ -241,6 +242,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   if(id==='is500'||id==='is350'){
     const v8=id==='is500'
     design.wheel=spec=>lexusWheel(spec,v8)
+    if(v8)design.frontBrakes=ultimateFrontBrake
     // D-4S gas engines, staggered 19-inch wheels, measured IS 500 brakes.
     Object.assign(motor,{dualInjection:true,firing:v8?[1,8,4,3,6,5,7,2]:[1,2,3,4,5,6],finalDrive:3.133,wheelRate:1/3.133,
       exhaust:[-1,1].map(s=>[originX+.31,y-.108,s*.175])})

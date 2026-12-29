@@ -114,6 +114,10 @@ export function lexusRear({id,begin,skin,bead,panel,paint,seal,black,trim,red,me
   }
   const bright=material('Raised rear lettering',0xe3e5e9,.57,.19)
   if(id==='is500'){
+    // Black-chrome IS 500 script below the passenger lamp.
+    const glyphs=['1012','200001212202','200001212202','0002222000','0002222000']
+    glyphs.forEach((glyph,i)=>bead(metal,glyph.match(/../g).map(([u,v])=>
+      face(-.405-i*.034-(i>1?.017:0)-u*.012+.0035*(2-v),.639-.016*v,.007)),.0024))
     const [X,y]=face(0,.949,.019),scale=.119/2400
     const ring=p=>p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1]?p.slice(0,-1):p
     for(const [outer,...holes] of mark){

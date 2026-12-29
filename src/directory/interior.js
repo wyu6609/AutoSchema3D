@@ -1,6 +1,6 @@
 import {material,seq,mix} from '../cars/bodyKit.js'
 
-export function interior({begin,controls,benches,skin,panel,box,rod,bead,black,seal,trim,ground,base,axis,deck,belt,rail,v,suv,coupe,W,H}){
+export function interior({begin,controls,seat,benches,skin,panel,box,rod,bead,black,seal,trim,ground,base,axis,deck,belt,rail,v,suv,coupe,W,H}){
   const fabric=material('Woven fabric',0x30353e,.055,.77)
   const leather=material('Seat leather',v.make==='Lexus'?0x9a2029:0x22242a,.05,.64)
   const lcd=material('Instrument glass',0x142735,.15,.134,0x081321)
@@ -26,6 +26,10 @@ export function interior({begin,controls,benches,skin,panel,box,rod,bead,black,s
       const upholstery=benches?fabric:leather
       begin('Row '+(j+1)+' seat '+(i+1),[j*.43-.17,.79+.35*j,z*1.73],'cab')
       for(const d of [-1,1])box(black,x-.012,floor+.077,z+d*.153,.421,.074,.041,.011)
+      if(seat){
+        seat({box,rod,bead,skin,leather,trim,black,fabric,x,y,z,w,head,j,i})
+        continue
+      }
       box(upholstery,x,y-.062,z,.454,.177,w-.012,.062)
       box(fabric,x-.023,y+.017,z,.373,.048,w*.685,.019)
       box(upholstery,x+.186,(head+y)/2-.061,z,.151,head-y-.116,w-.032,.067)

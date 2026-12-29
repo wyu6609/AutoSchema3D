@@ -898,7 +898,7 @@ export function performanceChassis({part,profile,id,config}) {
       if(s<0)mesh.rotation.y=Math.PI
       tire.add(mesh)
       kit.rotate(mesh,Z,1)
-      const buildBrakes=c.design?.brakes??brakes
+      const buildBrakes=(axle.front&&c.design?.frontBrakes)||c.design?.brakes||brakes
       buildBrakes(c,axle,s,label)
       const buildSuspension=(!axle.front && c.design?.rearSuspension)||suspension
       buildSuspension(c,axle,s,label)

@@ -27,6 +27,7 @@ import {builder,material,seq,mix,clamp,curve} from '../cars/bodyKit.js'
 import {bodySurfaces} from './surfacing.js'
 import {styleFor} from './styles.js'
 import {fascia} from './fascia.js'
+import {ultimateControls,ultimateSeat,ultimateBacklight} from './is500Cabin.js'
 import {lexusGlass,lexusMirror,lexusLiner,lexusHandle,lexusRoof,lexusWipers} from './lexusProfile.js'
 import {lexusSpoiler} from './lexusRear.js'
 import {interior} from './interior.js'
@@ -155,6 +156,12 @@ export function exterior({part,id,vehicle:v,config,profile}){
       const path=d<0?[...run(front,cx-radiusX,16),...boundary,[leftArch,low],...run(leftArch,doorStart,4).slice(1)]:
         [...boundary,...run(cx+radiusX,rear,16)]
       surface(path)
+      if(id==='is500'&&s===1&&d===1){
+        // Left quarter fuel door, following the shoulder over the arch.
+        const rounded=t=>Math.sign(t)*Math.abs(t)**.51
+        bead(seal,seq(40,t=>side(s,cx+.282+.084*rounded(Math.cos(t*2*Math.PI)),
+          .841+.071*rounded(Math.sin(t*2*Math.PI)),.003)),.0021)
+      }
       const ring=(r,h)=>seq(44,t=>lip(s,cx,Math.PI*t,r,h))
       skin(archFinish,[ring(-.003,-.026),ring(0,.003),ring(.012,.005),ring(gap,.001)])
       const inner=ring(-.018,isLexus?-.245:-.316)
@@ -298,6 +305,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
     ['Rear glass',end,deck,tint,[.55,1.36,0]]]){
     begin(label,offset)
     skin(mat,seq(26,t=>seq(32,u=>cabinTop(mix(a,b,t),2*u-1))))
+    if(id==='is500'&&a===end)ultimateBacklight({cabinTop,end,deck,skin,bead,black})
     if(isLexus&&a===base)lexusWipers({cabinTop,base,bead,black,seal})
     if(isLexus&&mat===paint)lexusRoof({skin,cabinTop,top,end,black,seal})
     if(mat!==paint){
@@ -370,7 +378,8 @@ export function exterior({part,id,vehicle:v,config,profile}){
   }
   const args={...kit,...colors,front,rear,axis,W,H,id,v,st,base,low,ground,deck,belt,width,zSide,suv,coupe,lid,short}
   fascia({...args,opening})
-  interior({...args,rail})
+  if(id==='is500')interior({...args,rail,controls:ultimateControls,seat:ultimateSeat})
+  else interior({...args,rail})
   finish()
   formBody(panels,{...args,config,radiusX})
 }
