@@ -16,6 +16,8 @@ Bore and stroke are in millimetres. Power is in US horsepower and torque is in l
 - [Cabin](https://www.cars.com/research/audi-rs_5-2024/) shows the wide selector, passenger-side knob and narrow control strip.
 - [Audi technical data](https://media.audi.com/is/content/audi/nemo/ee/Mudelikataloogid/tehniline_info/Audi_RS_5_Sportback_2_9_TFSI.pdf#page=1) and [US specifications](https://www.caranddriver.com/audi/rs5-sportback/specs/2024/audi_rs5-sportback_audi-rs5-sportback_2024). The 2.9 twin-turbo V6 uses 84.5 × 86.0, delivers 444 hp and 443 lb-ft, and pairs with an eight-speed automatic and quattro.
 
+- [Audi exterior design](https://www.audi.com/en/the-sporty-spearhead-of-the-product-line-with-a-new-look-the-rs-5-coupe-and-rs-5-sportback-2020-12728/exterior-design-12729) and [Sportback brochure rear photograph, p. 5](https://media.audi.com/is/content/audi/nemo/sea/bn/downloads/catalogue/Audi_RS_5_Sportback_Catalogue.pdf#page=5): the diffuser dips across the honeycomb centre, rises around the oval finishers, and integrates the reflectors. Normalized contour and reflector coordinates are photo-inferred, not factory measurements. Existing US dimensions, powertrain, wheels and cabin are unchanged.
+
 ## 2024 Toyota GR Corolla Circuit Edition
 
 - [Toyota 2024 US brochure, design and Circuit Edition photographs](https://www.toyota.com/content/dam/toyota/brochures/pdf/2024/grcorolla_ebrochure.pdf#page=8) confirms the dark rear diffuser/plate pocket and gloss-black rear aero vents surrounding the vertical reflectors. The revised meshes follow the photo silhouettes; their exact edge radii and depth are inferred, not measured. Published body dimensions and exhaust geometry remain unchanged.
