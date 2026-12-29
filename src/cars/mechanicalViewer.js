@@ -93,7 +93,16 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   // mechanism. Ease the actual finishes out before bringing up the glass
   // rims. Copies share textures and never mutate the original materials.
   const fading=new Map()
-  let painted=false, glassTour=false, tourGlass
+  let painted=false, glassTour=false, tourGlass, rs3BoostContext=0, rs3HousingOpacity=1
+  const boostFinishes=new Map(),ductFinishes=new Map()
+  function boostFinish(base,opacity,cache=boostFinishes){
+    if(opacity>=.999)return base
+    if(Array.isArray(base))return base.map(m=>boostFinish(m,opacity,cache))
+    let mat=cache.get(base)
+    if(!mat){mat=base.clone();mat.transparent=true;mat.depthWrite=false;mat.forceSinglePass=true;cache.set(base,mat)}
+    mat.opacity=base.opacity*opacity
+    return mat
+  }
   function softened(base,opacity) {
     if(Array.isArray(base))return base.map(m=>softened(m,opacity))
     let finish=fading.get(base)
@@ -165,7 +174,14 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
           if(highlight || surrounding || (inCar && !match))mesh.visible=false
           continue
         }
-        mesh.material=fade && opacity>0 ? (opacity===1?base:softened(base,opacity)) : override===focus ? finishes.get(base) : override||base
+        // RS3 has one turbo. Its cast compressor and turbine shells should remain
+        // recognizable while the shaft and blades turn inside them. The charge
+        // path fades up as the narration moves from turbine to intercooler.
+        const rs3Boost=inCar&&id==='rs3'&&mode==='boost'&&system==='boost'
+        const casing=rs3Boost&&/turbocharger housings/i.test(p.name)
+        const duct=rs3Boost&&/cooler|pipe|inlet/i.test(p.name)
+        if(id==='rs3'&&/turbocharger housings/i.test(p.name))mesh.renderOrder=casing?12:0
+        mesh.material=casing?boostFinish(base,rs3HousingOpacity):duct?boostFinish(base,.12+.88*rs3BoostContext,ductFinishes):fade && opacity>0 ? (opacity===1?base:softened(base,opacity)) : override===focus ? finishes.get(base) : override||base
         if(pickable && mesh.visible)hits.push(mesh)
       }
       if(context && !match){
@@ -245,6 +261,12 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     }
     if(bounds.isEmpty())return
     const shot={target:bounds.getCenter(new T.Vector3()),span}
+    if(id==='rs3'&&mode==='boost'){
+      const circuit=new T.Box3()
+      for(const p of parts)if(p.system==='boost')circuit.union(p.bounds)
+      shot.span=.48
+      shot.circuit={target:circuit.getCenter(new T.Vector3()),span:Math.max(1.35,circuit.getSize(new T.Vector3()).length()*1.04)}
+    }
     mounts.set(mode,shot)
     return shot
   }
@@ -255,6 +277,8 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       renderer.setDrawingBufferSize(w,h,ratio)
     const index=Math.min(chapters.length-1,Math.floor(time/10))
     const mode=chapters[index],elapsed=time-index*10
+    rs3BoostContext=id==='rs3'&&mode==='boost'?T.MathUtils.smootherstep(elapsed,4.2,6.5):0
+    rs3HousingOpacity=1-.43*T.MathUtils.smootherstep(elapsed,2.2,3.7)
     const ease=T.MathUtils.smoothstep(elapsed,0,10)
     const lift=mode==='lift'?T.MathUtils.smoothstep(elapsed,0,5.6):0
     const yaw=(isFlow(mode)?43:[28,25,80,21,20,40,28,29,138][index])+(index===8?-96:66)*ease
@@ -270,11 +294,15 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     layout(mode,lift,glassTour ? {xray:true,inCar:true} : {})
     const radius=pose(yaw+orbit.yaw,pitch+orbit.pitch,orbit.zoom,w/h,.92)
     const shot=follow && mount(mode)
-    if(shot)focusMount(camera,shot.target,shot.span,elapsed,3.35)
+    if(shot?.circuit){
+      const target=point.copy(shot.target).lerp(shot.circuit.target,rs3BoostContext)
+      const span=T.MathUtils.lerp(shot.span,shot.circuit.span,rs3BoostContext)
+      focusMount(camera,target,span,elapsed,1.65)
+    }else if(shot)focusMount(camera,shot.target,shot.span,elapsed,3.35)
     frameCamera?.(camera,radius)
     renderer.setViewport(0,0,w,h)
     renderer.render(scene.parent,camera)
-    if(markers&&!markers.hidden)annotate(markers,mode==='all'&&transparency===0?'exterior':mode,camera,w,h)
+    if(markers&&!markers.hidden)annotate(markers,mode==='all'&&transparency===0?'exterior':id==='rs3'&&mode==='boost'&&rs3BoostContext>.8?'boostCircuit':mode,camera,w,h)
   }
   return {
     draw,renderFilm,
@@ -289,7 +317,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       current?.dispose()
       finishes.dispose()
       for(const g of geometry)g.dispose()
-      for(const m of [...materials,...fading.values(),veil,cast,ghost,lifting,skin,tires,hardware,structure])m.dispose()
+      for(const m of [...materials,...fading.values(),...boostFinishes.values(),...ductFinishes.values(),veil,cast,ghost,lifting,skin,tires,hardware,structure])m.dispose()
       scene.clear()
     }
   }
