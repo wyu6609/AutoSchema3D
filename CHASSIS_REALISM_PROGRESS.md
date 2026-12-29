@@ -1,0 +1,103 @@
+# Chassis realism progress
+
+The [vehicle index](docs/references/vehicle-index.md) lists 65 distinct US showroom configurations across 11 makes. This checklist covers all 65, including both M5 generations and separate sedan and hatchback models. The order is make, model, year and trim.
+
+Work on one vehicle at a time. Keep its box open until the factory measurements, orthogonal references, individual panels and assembled and exploded views have been verified. Record sources, unresolved discrepancies and checks with each vehicle. Update this file in the same commit as the completed vehicle before starting the next one.
+
+## Audi
+
+- [ ] #01 | Audi | RS 3 Sedan | 2024 | quattro | Status: Pending
+- [ ] #02 | Audi | RS 5 Sportback | 2024 | quattro | Status: Pending
+
+## BMW
+
+- [ ] #03 | BMW | M3 Competition | 2024 | G80 RWD | Status: Pending
+- [ ] #04 | BMW | M5 | 2025 | G90 M Hybrid | Status: Pending
+- [ ] #05 | BMW | M5 Competition | 2023 | F90 M xDrive | Status: Pending
+- [ ] #06 | BMW | X6 | 2024 | M60i xDrive G06 | Status: Pending
+
+## Ford
+
+- [ ] #07 | Ford | Bronco Sport | 2024 | Big Bend AWD | Status: Pending
+- [ ] #08 | Ford | Edge | 2024 | SE AWD | Status: Pending
+- [ ] #09 | Ford | Explorer | 2024 | Base RWD | Status: Pending
+- [ ] #10 | Ford | F-150 | 2026 | Raptor R | Status: Pending
+- [ ] #11 | Ford | Mustang | 2024 | GT Fastback RWD | Status: Pending
+
+## Honda
+
+- [ ] #12 | Honda | Accord | 2024 | LX FWD | Status: Pending
+- [ ] #13 | Honda | Civic | 2024 | LX FWD | Status: Pending
+- [ ] #14 | Honda | CR-V | 2026 | Sport Touring Hybrid AWD | Status: Pending
+- [ ] #15 | Honda | HR-V | 2024 | LX FWD | Status: Pending
+- [ ] #16 | Honda | Passport | 2024 | EX-L AWD | Status: Pending
+- [ ] #17 | Honda | Pilot | 2024 | LX FWD | Status: Pending
+
+## Hyundai
+
+- [ ] #18 | Hyundai | Elantra | 2024 | SE FWD | Status: Pending
+- [ ] #19 | Hyundai | Kona | 2024 | SE FWD | Status: Pending
+- [ ] #20 | Hyundai | Palisade | 2024 | SE FWD | Status: Pending
+- [ ] #21 | Hyundai | Santa Fe | 2024 | SE FWD | Status: Pending
+- [ ] #22 | Hyundai | Sonata | 2024 | SEL FWD | Status: Pending
+- [ ] #23 | Hyundai | Tucson | 2024 | SE FWD | Status: Pending
+- [ ] #24 | Hyundai | Venue | 2024 | SE FWD | Status: Pending
+
+## Kia
+
+- [ ] #25 | Kia | Forte | 2024 | LX FWD | Status: Pending
+- [ ] #26 | Kia | K4 | 2025 | LX FWD | Status: Pending
+- [ ] #27 | Kia | K5 GT | 2026 | GT1 FWD | Status: Pending
+- [ ] #28 | Kia | Seltos | 2024 | LX AWD | Status: Pending
+- [ ] #29 | Kia | Sorento | 2024 | LX FWD | Status: Pending
+- [ ] #30 | Kia | Soul | 2024 | LX FWD | Status: Pending
+- [ ] #31 | Kia | Sportage | 2024 | LX FWD | Status: Pending
+- [ ] #32 | Kia | Telluride | 2024 | LX FWD | Status: Pending
+
+## Mazda
+
+- [ ] #33 | Mazda | 3 Hatchback | 2024 | 2.5 S Select Sport FWD | Status: Pending
+- [ ] #34 | Mazda | 3 Sedan | 2024 | 2.5 S FWD | Status: Pending
+- [ ] #35 | Mazda | CX-30 | 2024 | 2.5 S AWD | Status: Pending
+- [ ] #36 | Mazda | CX-5 | 2024 | 2.5 S Select AWD | Status: Pending
+- [ ] #37 | Mazda | CX-50 | 2024 | 2.5 S Select AWD | Status: Pending
+- [ ] #38 | Mazda | CX-9 | 2023 | Touring AWD | Status: Pending
+- [ ] #39 | Mazda | MX-5 Miata | 2024 | Club 6-speed manual | Status: Pending
+
+## Nissan
+
+- [ ] #40 | Nissan | Altima | 2024 | S FWD | Status: Pending
+- [ ] #41 | Nissan | Kicks | 2024 | S FWD | Status: Pending
+- [ ] #42 | Nissan | Murano | 2024 | SV FWD | Status: Pending
+- [ ] #43 | Nissan | Pathfinder | 2024 | S FWD | Status: Pending
+- [ ] #44 | Nissan | Rogue | 2024 | S FWD | Status: Pending
+- [ ] #45 | Nissan | Sentra | 2024 | S FWD | Status: Pending
+- [ ] #46 | Nissan | Versa | 2024 | S FWD | Status: Pending
+
+## Subaru
+
+- [ ] #47 | Subaru | Ascent | 2024 | Base AWD | Status: Pending
+- [ ] #48 | Subaru | BRZ | 2024 | Premium RWD | Status: Pending
+- [ ] #49 | Subaru | Crosstrek | 2024 | Base AWD | Status: Pending
+- [ ] #50 | Subaru | Forester | 2024 | Base AWD | Status: Pending
+- [ ] #51 | Subaru | Impreza | 2024 | RS AWD | Status: Pending
+- [ ] #52 | Subaru | Legacy | 2024 | Base AWD | Status: Pending
+- [ ] #53 | Subaru | Outback | 2024 | Base AWD | Status: Pending
+- [ ] #54 | Subaru | WRX | 2024 | Base AWD | Status: Pending
+
+## Tesla
+
+- [ ] #55 | Tesla | Model Y | 2026 | Juniper Premium AWD | Status: Pending
+
+## Toyota
+
+- [ ] #56 | Toyota | 4Runner | 2024 | TRD Pro 4WD | Status: Pending
+- [ ] #57 | Toyota | Camry | 2024 | TRD V6 | Status: Pending
+- [ ] #58 | Toyota | Corolla | 2024 | LE FWD | Status: Pending
+- [ ] #59 | Toyota | Corolla Cross | 2024 | L FWD | Status: Pending
+- [ ] #60 | Toyota | Corolla Hatchback | 2024 | SE FWD | Status: Pending
+- [ ] #61 | Toyota | GR Corolla | 2024 | Circuit Edition GR-FOUR | Status: Pending
+- [ ] #62 | Toyota | GR86 | 2024 | Base RWD | Status: Pending
+- [ ] #63 | Toyota | Grand Highlander | 2024 | XLE FWD | Status: Pending
+- [ ] #64 | Toyota | Highlander | 2024 | LE FWD | Status: Pending
+- [ ] #65 | Toyota | RAV4 | 2022 | Hybrid SE AWD | Status: Pending
