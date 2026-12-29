@@ -18,8 +18,7 @@ main{
 .row,header,.tools,.buttons,.arrows,.quality{display:flex;align-items:center}
 .row,header{justify-content:space-between}
 header{height:68px;padding:0 var(--pad);flex:none;border-bottom:1px solid var(--line);position:relative;z-index:3}
-.brand{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:720;letter-spacing:-.045em}
-.brand svg{color:var(--red)}
+.brand{color:var(--red);display:flex;align-items:center;gap:8px;font-size:22px;font-weight:720;letter-spacing:-.045em}
 .brand b{font-weight:720}
 .quality{display:flex;gap:3px;background:var(--fill);padding:4px;border-radius:28px}
 .quality button{padding:0 21px;white-space:nowrap;border-radius:24px;height:37px;color:var(--muted)}
