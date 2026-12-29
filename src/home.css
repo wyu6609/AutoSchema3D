@@ -326,3 +326,64 @@
     content:"";flex:0 0 max(0px,calc((100% - var(--strip-cell))/2 - var(--strip-gap)))
   }
 }
+
+.betaNotice p{font-size:15px;line-height:1.5;color:#474a51}
+.betaNotice .primary{margin-top:6px;height:auto;min-height:46px;white-space:normal}
+.vehicleStrip .railEdge{display:none}
+
+/* Mobile showroom. Keep the short landscape layout and shared library intact. */
+@media (max-width:830px) and ((max-width:639px) or (min-height:531px) or (orientation:portrait)){
+  .showroom:has(.hero) header{grid-template-rows:46px 38px;padding-inline:5vw}
+  .showroom:has(.hero) .tools .icon{background:transparent}
+  .showroom:has(.hero) nav a{font-size:15px;color:#47484c}
+  .showroom:has(.hero) nav [aria-current]{color:#090a0b}
+  .hero{background:radial-gradient(ellipse at 50% 36%,white 4%,transparent 69%),linear-gradient(#e7ebf1,#eff1f5 41%,#d8dfe9 75%)}
+  .hero::before{display:none}
+  .heroLayout{
+    --panel-gap:clamp(10px,calc(7dvh - 32px),24px);
+    --panel-width:min(94vw,540px);
+    grid-template-areas:"copy" "car" "info" "strip" "actions";
+    grid-template-rows:1fr 1fr auto auto auto;
+    row-gap:0;padding:0;justify-items:center;
+  }
+  .heroCopy{padding:clamp(12px,calc(10dvh - 43px),48px) 10px 0}
+  .heroCopy h1{font-size:clamp(30px,min(11.4vw,6.45dvh),60px);margin:.25em 0;font-weight:900;letter-spacing:-.055em}
+  .heroCopy h1 br{display:inline}
+  .heroCopy p{font-size:clamp(14px,4.2vw,19px);color:#414248}
+  .displayCar{width:min(96vw,550px);margin:0 auto;max-width:max(280px,calc(100dvh - 320px))}
+  /* One surface spanning all three control rows, including the safe area. */
+  .heroLayout::before{
+    content:"";grid-area:info-start / 1 / -1 / -1;justify-self:stretch;
+    background:white;border-radius:20px 20px 0 0;z-index:-1;
+  }
+  .heroFooter{
+    width:var(--panel-width);justify-content:space-between;margin:0;
+    padding:var(--panel-gap) 2.5% 0;gap:8px;
+  }
+  .featureName{max-width:none;min-width:0;align-items:flex-start;text-align:left;gap:1px}
+  .modelLabel{max-width:100%}
+  .featureName strong{font-size:clamp(16px,5vw,22px);overflow-wrap:anywhere}
+  .featureName .makeLogo{width:26px;height:26px}
+  .featureName span{text-align:left;padding-left:31px}
+  .heroControls{position:static;width:auto;gap:clamp(6px,2vw,12px)}
+  .heroControls .icon{width:44px;border:1px solid currentColor;box-shadow:none}
+  .vehicleStrip{
+    --strip-gap:4px;--strip-cell:calc((100% - 4 * var(--strip-gap)) / 5);
+    width:var(--panel-width);padding:var(--panel-gap) 0;
+  }
+  .vehicleStrip::before,.vehicleStrip::after{content:none}
+  .vehicleStrip .railEdge{display:inline-flex;scroll-snap-align:none}
+  .vehicleStrip .leading{order:-1}
+  .vehicleStrip button{background:#eff0f2;padding:2px;aspect-ratio:1.4;min-width:0}
+  .vehicleStrip button[aria-current]{background:white}
+  .heroActions{
+    width:var(--panel-width);gap:6px;
+    padding:0 2px max(var(--panel-gap),env(safe-area-inset-bottom));
+  }
+  .heroActions a,:root:not(:lang(en)) .heroActions a{
+    flex:1 1 auto;height:auto;min-height:44px;padding:6px;gap:.4em;
+    font-size:clamp(13px,4vw,17px);white-space:normal;text-align:center;
+  }
+  .heroActions svg{flex:none}
+  .heroActions .watchLink{background:#ebecef;border:0;font-weight:720}
+}

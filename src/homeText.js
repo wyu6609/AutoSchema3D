@@ -1,6 +1,16 @@
 // Each headline and description has a deliberate break for the car artwork.
 // Keep model, trim, engine designation and proprietary system names intact.
 export const homeText={
+  'AutoSchema3D Beta':['AutoSchema3D 测试版','AutoSchema3D बीटा','AutoSchema3D বিটা'],
+  'We’re refining the 3D models. Some parts, dimensions and animations may differ from the actual vehicle.':[
+    '我们正在完善 3D 模型。部分零件、尺寸和动画可能与实车有所不同。',
+    'हम 3D मॉडल बेहतर बना रहे हैं। कुछ पुर्ज़े, माप और एनिमेशन असली गाड़ी से अलग हो सकते हैं।',
+    'আমরা 3D মডেলগুলো আরও নিখুঁত করছি। কিছু যন্ত্রাংশ, মাপ ও অ্যানিমেশন আসল গাড়ি থেকে আলাদা হতে পারে।'],
+  'Use this demo to explore how cars work. For repairs, follow the manufacturer’s service manual.':[
+    '通过本演示了解汽车的工作原理。维修时请遵循厂商的维修手册。',
+    'इस डेमो से जानें कि गाड़ियाँ कैसे काम करती हैं। मरम्मत के लिए निर्माता की सर्विस मैनुअल देखें।',
+    'এই ডেমোতে দেখুন গাড়ি কীভাবে কাজ করে। মেরামতের জন্য নির্মাতার সার্ভিস ম্যানুয়াল অনুসরণ করুন।'],
+  'Enter showroom':['进入展厅','शोरूम में जाएँ','শোরুমে যান'],
   'Showroom':['展厅','शोरूम','শোরুম'],
   'Vehicles':['车型','गाड़ियाँ','গাড়ি'],
   'Animations':['动画','एनिमेशन','অ্যানিমেশন'],

@@ -12,7 +12,7 @@ import {languages} from './languageOptions.js'
 import {routePath} from './routes.js'
 import {read} from './storage.js'
 import {registerCache} from './registerCache.js'
-import {Brand,Icon,Settings,LanguageSheet} from './controls.jsx'
+import {Brand,Icon,Sheet,Settings,LanguageSheet} from './controls.jsx'
 import {MakeFilter,MakeLogo} from './MakeFilter.jsx'
 import './app.css'
 import './home.css'
@@ -64,6 +64,16 @@ function VehicleStrip({slides,index,setIndex,rail,handlers}){
         onLoad={e=>{e.currentTarget.dataset.ready='true'}}
         {...vehiclePreview(id)}/>
     </button>)}
+    {/* Fill the two mobile edge slots on each side. Keep the real buttons
+        first in DOM order for the carousel's index and keyboard handling. */}
+    {[slides.length-2,slides.length-1,0,1].map((i,n)=>{
+      const {id}=slides[i]
+      return <button key={'edge-'+id} className={'railEdge '+(n<2?'leading':'trailing')}
+        tabIndex={-1} aria-label={t('Show {name}',{name:cars[id].name})} onClick={()=>setIndex(i)}>
+        <img alt="" width="240" height="120" draggable="false" loading="lazy" fetchPriority="low"
+          onLoad={e=>{e.currentTarget.dataset.ready='true'}} {...vehiclePreview(id)}/>
+      </button>
+    })}
   </div>
 }
 
@@ -148,17 +158,29 @@ function savedLanguage(){
   return typeof value==='string'&&Object.hasOwn(languages,value)?value:'en'
 }
 
+const betaKey='autoschema3d-beta-v1'
+function initialSheet(){
+  if(currentTab()!=='showroom'||!matchMedia('(max-width:830px)').matches)return null
+  try{if(sessionStorage.getItem(betaKey))return null}catch{}
+  return 'beta'
+}
+
 function Home(){
   const [lang,setLang]=useState(savedLanguage)
   const t=useText(homeText,lang)
   const common=useText(commonText,lang)
-  const [sheet,open]=useState(null)
+  const [sheet,open]=useState(initialSheet)
   const [query,search]=useState('')
   const [make,setMake]=useState('')
   const [index,setIndex]=useState(()=>Math.max(0,featured.findIndex(item=>item.id===history.state?.showroomCar)))
   const [tab,setTab]=useState(currentTab)
   const results=tab==='showroom'?null:filterCars(cars,query,make)
-  const close=()=>open(null)
+  const close=()=>{
+    if(sheet==='beta'){
+      try{sessionStorage.setItem(betaKey,'seen')}catch{}
+    }
+    open(null)
+  }
   function navigate(e,key){
     if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return
     e.preventDefault()
@@ -255,6 +277,13 @@ function Home(){
       </div>}
     </section>}
     {sheet==='settings'&&<Settings close={close}/>}
+    {sheet==='beta'&&tab==='showroom'&&<Sheet title={t('AutoSchema3D Beta')} close={close}>
+      <div className="betaNotice">
+        <p>{t('We’re refining the 3D models. Some parts, dimensions and animations may differ from the actual vehicle.')}</p>
+        <p>{t('Use this demo to explore how cars work. For repairs, follow the manufacturer’s service manual.')}</p>
+        <button className="primary apply" onClick={close}>{t('Enter showroom')} <ArrowRight size={18} aria-hidden="true"/></button>
+      </div>
+    </Sheet>}
     {sheet==='language'&&<LanguageSheet lang={lang} select={setLang} close={close}/>}
   </main></LanguageContext.Provider>
 }
