@@ -74,11 +74,11 @@ export function articulation(build,{part,config,...params}) {
     if(!side)continue
     const front=side[1]==='Front', sign=side[2]==='left'?1:-1
     const damper=/damper and coil|MacPherson/.test(name)
-    const rigid=system==='wheels'||system==='brakes'||/knuckle|hub carrier/.test(name)
+    const rigid=system==='wheels'||system==='brakes'||/knuckle|hub carrier|hub flange/.test(name)
     const shaft=/CV half shaft/.test(name)
     const link=/wishbone|multi-link|integral link|lower ball joint/.test(name)
     const trailing=/trailing arm and hub/.test(name)
-    if(!damper&&!rigid&&!shaft&&!link)continue
+    if(!damper&&!rigid&&!shaft&&!link&&!trailing)continue
     const node=group.children[0],rest=node.position.clone()
     const top=front?config.running.tower:config.running.seat
     const width=(front?config.trackFront:config.trackRear)-config.running.width*.5-.037
