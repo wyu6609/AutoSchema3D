@@ -12,6 +12,7 @@ import {languages} from './languageOptions.js'
 import {routePath} from './routes.js'
 import {read} from './storage.js'
 import {registerCache} from './registerCache.js'
+import {focusVehicle,resetFocus} from './vehicleFocus.js'
 import {Brand,Icon,Sheet,Settings,LanguageSheet} from './controls.jsx'
 import {MakeFilter,MakeLogo} from './MakeFilter.jsx'
 import './app.css'
@@ -30,11 +31,19 @@ const destination=(car,film,lang)=>'./'+routePath(car.id,film,lang)
 function launch(event,car,film,t){
   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return
   const intro=document.getElementById('intro')
+  if(intro.classList.contains('departing')){event.preventDefault();return}
+  const link=event.currentTarget
+  const source=link.closest('.carCard')?.querySelector('.cardImage img') ??
+    document.querySelector('.displayArt:not([aria-hidden=true]) .cutaway')
+  const focus=source?.naturalWidth>0 && !source.hidden && !!source.animate
+    && !matchMedia('(prefers-reduced-motion: reduce)').matches
   intro.querySelector('[role=status]').textContent=t('Loading {name}',{name:car.name})
-  intro.hidden=false
   try{
-    sessionStorage.setItem('showroom-launch',JSON.stringify({path:event.currentTarget.pathname,film,when:Date.now()}))
-  }catch{}
+    sessionStorage.setItem('showroom-launch',JSON.stringify({path:link.pathname,id:car.id,film,focus,when:Date.now()}))
+  }catch{intro.hidden=false;return}
+  if(!focus){intro.hidden=false;return}
+  event.preventDefault()
+  focusVehicle(intro,source,car.id,link.href)
 }
 
 // The selected thumbnail is the only tab stop in the strip.
@@ -196,7 +205,7 @@ function Home(){
   useLayoutEffect(()=>{
     const intro=document.getElementById('intro')
     const reset=event=>{
-      intro.hidden=true
+      resetFocus(intro)
       if(event?.persisted)setLang(savedLanguage())
     }
     const sync=()=>setLang(savedLanguage())
