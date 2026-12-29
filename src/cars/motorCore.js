@@ -121,7 +121,7 @@ export function tooling(low) {
 // transform, cylinder numbering, firing sequence and intake/exhaust layout.
 export function combustionCore({
   surface,unit,intake,moving,block,crank,bore,throwR,rodLength,deck,crankEnd,
-  centers,firing,stride,inline,halfAngle=PI/6,byBank=false,hotV=false,atkinson=false,
+  centers,firing,stride,inline,halfAngle=PI/6,byBank=false,hotV=false,frontExhaust=false,atkinson=false,
   dualInjection=false,portOnly=false,accent=rubber,banksNamed=['Rear','Front'],linkage
 }){
   surface(block,({box,disk})=>{
@@ -264,7 +264,7 @@ export function combustionCore({
     // Cam lobes run at half crank speed. The Atkinson intake stays open
     // into the compression stroke. Each bucket carries two poppets.
     for(const s of sides){
-      const isIntake=inline?s<0:s===(hotV?side:-side)
+      const isIntake=inline?(frontExhaust?s>0:s<0):s===(hotV?side:-side)
       const type=isIntake?'intake':'exhaust'
       const cam=joint(head(type+' camshaft and phaser',.18,.34),s*33,deck+81,0)
       surface(cam,({disk,gear})=>{
@@ -300,7 +300,7 @@ export function combustionCore({
       })
       moving.push(({theta})=>{ cam.rotation.z=theta/2 })
     }
-    const inlet=inline?-1:hotV?side:-side
+    const inlet=inline?(frontExhaust?1:-1):hotV?side:-side
     const rail=joint(intake(bank+(portOnly?' port injection rail':dualInjection?' port and direct injectors':' direct injection rail'),
       [.2*inlet,.32,-.11]),0,0,0,lean)
     surface(rail,({disk,tube,box})=>{

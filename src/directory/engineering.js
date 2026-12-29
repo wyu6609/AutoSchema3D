@@ -3,6 +3,8 @@ import {grandHighlanderWheel,grandHighlanderSilencer} from './grandHighlanderRun
 import {edgeWheel,edgeSilencer} from './edgeRunning.js'
 import {bigBendWheel} from './broncoWheel.js'
 import {palisadeWheel} from './palisade.js'
+import {accordWheel,accordBrakes,accordStabilizer,accordSteering,accordPlumbing,
+  accordExhaust,accordSpare} from './accordRunning.js'
 import {civicWheel} from './civicWheel.js'
 import {corollaWheel} from './corollaWheel.js'
 import {mechanicalViewer} from '../cars/mechanicalViewer.js'
@@ -23,7 +25,7 @@ export const chapters=['all','engine','intake','valves','gearbox','drive','suspe
 // when no front bumper-to-axle measurement is available. Wheel designs and
 // bracket, rail, brake and engine mount details are illustrative.
 const split={
-  civic:.47,accord:.45,altima:.456,sentra:.477,mazda3:.49,
+  civic:.47,altima:.456,sentra:.477,mazda3:.49,
   rogue:.51,forester:.492,
   highlander:.466,telluride:.46,
 }
@@ -34,7 +36,7 @@ const measuredFront={
   pilot:1019,palisade:965,
 }
 const spokes={
-  civic:5,accord:10,corolla:8,altima:10,sentra:6,elantra:10,mazda3:8,rogue:5,tucson:5,
+  civic:5,accord:5,corolla:8,altima:10,sentra:6,elantra:10,mazda3:8,rogue:5,tucson:5,
   sportage:5,cx5:10,cx50:7,forester:5,outback:5,highlander:5,pilot:5,telluride:6,
   palisade:5,explorer:5,mustang:5,
 }
@@ -152,6 +154,18 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   }
   // Kia US 2024 Telluride LX. Convert disc diameters in inches to radii in metres.
   if(id==='telluride')Object.assign(running,{rimWidth:7.5,rotor:13.4*.0127,rotorRear:12*.0127,ventedRear:false})
+  if(id==='accord'){
+    // US LX 1.5T, M-CVT. Keep the existing demonstration pulley sweep.
+    Object.assign(motor,{frontExhaust:true,finalDrive:5.363,wheelRate:1/5.363,
+      exhaust:[[originX-.328,.51,0]],coolant:[[originX-.143,.595,-.281],[originX-.132,.367,-.267]]})
+    Object.assign(design,{wheel:accordWheel,brakes:accordBrakes,stabilizer:accordStabilizer,
+      steering:accordSteering,plumbing:accordPlumbing,exhaust:accordExhaust,auxiliaries:accordSpare})
+    Object.assign(running,{rimWidth:7.5,lugs:5,lugRadius:.05715,wheelOffset:.045,
+      finish:0xbfc5ca,edge:0xe2e6e9,cap:0xb6bec5,
+      rotor:11.5*.0127,rotorRear:11.1*.0127,rotorThickness:.0254,rotorRearThickness:.01016,
+      groundClearance:clearance,radiatorX:-2.195,radiatorY:.52,radiatorWidth:.693,
+      tips:2,tip:[2.295,.245,.585],tipRadius:.027})
+  }
   if(id==='civic'){
     design.wheel=civicWheel
     // Honda US MY24 Civic Sedan, chassis table. Disc diameters in inches.

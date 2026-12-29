@@ -26,7 +26,7 @@ Work on one vehicle at a time. Keep its box open until the factory measurements,
 
 ## Honda
 
-- [ ] #12 | Honda | Accord | 2024 | LX FWD | Status: Pending
+- [x] #12 | Honda | Accord | 2024 | LX FWD | Status: [Verified with traced contours](docs/references/12-accord.md)
 - [ ] #13 | Honda | Civic | 2024 | LX FWD | Status: Pending
 - [ ] #14 | Honda | CR-V | 2026 | Sport Touring Hybrid AWD | Status: Pending
 - [ ] #15 | Honda | HR-V | 2024 | LX FWD | Status: Pending

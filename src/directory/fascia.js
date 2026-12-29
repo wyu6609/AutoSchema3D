@@ -97,7 +97,7 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
         const [mark]=emblems.Kia[0]
         panel(trim,mark,(u,h,d)=>[x0+d,y0+h*size,-u*size],short?0:.003)
       }else for(const q of [-1,1])line(red,q*.755,q*.931,.196,.023,.013)
-      if(['accord','elantra','sportage','tucson'].includes(id))line(red,-.771,.771,.816,.012,.012)
+      if(['elantra','sportage','tucson'].includes(id))line(red,-.771,.771,.816,.012,.012)
       if(['sonata','k4','kona'].includes(id))line(red,-.99,.99,.872,.023,.011)
     }
     for(const q of [-1,1]){

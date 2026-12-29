@@ -84,7 +84,7 @@ export function performanceMotor({part,profile,id,config}){
   const journals=combustionCore({
     surface,unit,intake,moving,block,crank,bore,throwR,rodLength,deck,crankEnd,
     centers,firing,stride,inline,halfAngle,banksNamed,accent,hotV,linkage,
-    byBank:spec.numbering==='bank',dualInjection:spec.dualInjection,portOnly:spec.portOnly,atkinson:spec.atkinson
+    frontExhaust:spec.frontExhaust,byBank:spec.numbering==='bank',dualInjection:spec.dualInjection,portOnly:spec.portOnly,atkinson:spec.atkinson
   })
   const coolant=mounts.coolant.map(local)
   surface(unit('Water pump and thermostat necks',[-.22,.06,-.18]),({disk,tube})=>{
@@ -203,7 +203,7 @@ function plumbing(rig){
   }
 }
 
-function turbocharger({spec,make,moving,surface},label,side,tx,ty,tz){
+export function turbocharger({spec,make,moving,surface},label,side,tx,ty,tz){
   const boost=(n,o,h)=>joint(make('boost',label+n,o,h),tx,ty,tz)
   const body=boost((spec.twinScroll?'Twin-scroll ':'')+'Turbocharger housings',[side*.38,.25,.23],true)
   surface(body,({sleeve,tube,disk,box})=>{

@@ -138,6 +138,12 @@ try{
         shots.motor=[[-3.729,1.877,2.154],[-1.263,.878,0],32,
           p=>['engine','blower','gearbox'].includes(p.userData.system)]
       }
+      if(id==='accord'){
+        shots.dash=[[.335,1.142,.048],[-.799,.783,0],46,p=>cab(p)&&p.name!=='Rearview mirror and camera']
+        shots.driver=[[-.219,1.107,.281],[-.765,.82,.194],69,cab]
+        shots.seats=[[-1.538,1.646,2.289],[.322,.757,0],34,shots.seats[3]]
+        shots.motor=[[-3.328,1.448,1.374],[-1.44,.493,.023],27,shots.motor[3]]
+      }
       if(id==='mustang'){
         shots.dash=[[.538,1.102,.056],[-.545,.756,0],47,cab]
         shots.driver=[[-.052,1.056,.316],[-.493,.776,.219],72,cab]

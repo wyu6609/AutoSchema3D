@@ -66,13 +66,14 @@ function roadWheel({running:r,low,design},{radius:R,rim:B,width:W,rimWidth}) {
   wheel.lathe(color,[0,0,0],Z,[[B-.01,-lip],[B+.005,-lip],[B+.005,-lip+.008],[B,-lip+.016],
     [B,lip-.013],[B+.007,lip-.007],[B+.007,lip],[B-.012,lip],[B-.016,lip-.017],[B-.016,-lip+.017],[B-.01,-lip]],56)
   wheel.lathe(edge,[0,0,lip],Z,[[B-.007,-.002],[B+.003,-.002],[B+.003,.002],[B-.007,.002]],56)
-  wheel.disk(color,[0,0,lip*.53],Z,.078,.041,24)
-  wheel.disk(black,[0,0,lip*.53+.023],Z,.038,.008,24)
-  wheel.disk(r.cap??iron,[0,0,lip*.53+.029],Z,.032,.005,24)
+  const hub=r.wheelOffset===undefined?lip*.53:r.wheelOffset+.0205
+  wheel.disk(color,[0,0,hub],Z,.078,.041,24)
+  wheel.disk(black,[0,0,hub+.023],Z,.038,.008,24)
+  wheel.disk(r.cap??iron,[0,0,hub+.029],Z,.032,.005,24)
   const lugCircle=r.lugRadius??(r.lugs===6 ? .069 : .056)
   circle(r.lugs,a=>{
-    wheel.disk(black,radial(lugCircle,a,.53*lip+.017),Z,.015,.014,12)
-    wheel.disk(silver,radial(lugCircle,a,.53*lip+.026),Z,.01,.018,6)
+    wheel.disk(black,radial(lugCircle,a,hub+.017),Z,.015,.014,12)
+    wheel.disk(silver,radial(lugCircle,a,hub+.026),Z,.01,.018,6)
   })
 
   // Extrude a dished, variable-section spoke. The paired patterns fork at
@@ -106,7 +107,7 @@ function roadWheel({running:r,low,design},{radius:R,rim:B,width:W,rimWidth}) {
       wheel.path(edge,[startP,mid,tipP],.0026,6,5)
     }
   }
-  if(design?.wheel)design.wheel({wheel,low,R,B,W,lip,color,edge,radial,rot,Z})
+  if(design?.wheel)design.wheel({wheel,low,R,B,W,lip,hub,color,edge,radial,rot,Z})
   else if(r.style==='951M'||r.style==='740M')bmwAlloy({wheel,B,lip,color,style:r.style})
   else circle(r.spokes,a=>{
     const orientation=a+angle/2
@@ -380,7 +381,8 @@ function structure(c) {
     cross.box(iron,point(d*.413,.125,0),[.066,.077,r.rail*2])
     if(axle.suspension==='beam')continue
     const bar=item(label+'anti-roll bar and links','suspension',[d*.39,-.075,0])
-    bar.disk(iron,point(d*.253,.04,0),Z,.016,.711)
+    if(c.design?.stabilizer)c.design.stabilizer(bar,axle,r)
+    else bar.disk(iron,point(d*.253,.04,0),Z,.016,.711)
     const solid=axle.suspension==='solid'
     const sub=item(label+(solid?'lateral rod brackets':'suspension cradle and mounts'),'frame',[d*.233,-.211,0])
     if(solid) {
@@ -393,10 +395,12 @@ function structure(c) {
     }
     for(const s of sides) {
       const v=uprightZ(axle)
-      bar.path(iron,[point(.253*d,.04,s*.332),point(.253*d,.04,s*(v-.07)),
-        point(.176*d,.032,s*v),point(.076*d,.017,s*v)],.016)
-      bar.rod(steel,point(.076*d,.017,s*v),point(.033*d,-.076,s*v),.011)
-      bar.disk(black,point(.253*d,.04,s*r.rail),Z,.024,.047)
+      if(!c.design?.stabilizer){
+        bar.path(iron,[point(.253*d,.04,s*.332),point(.253*d,.04,s*(v-.07)),
+          point(.176*d,.032,s*v),point(.076*d,.017,s*v)],.016)
+        bar.rod(steel,point(.076*d,.017,s*v),point(.033*d,-.076,s*v),.011)
+        bar.disk(black,point(.253*d,.04,s*r.rail),Z,.024,.047)
+      }
       if(solid)continue
       sub.box(slate,point(0,-.066,s*.307),[.388,.056,.069],.009)
       for(const t of sides) {

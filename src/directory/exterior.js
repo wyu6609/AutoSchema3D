@@ -1,3 +1,4 @@
+import {accordBody} from './accordBody.js'
 import {explorerBody} from './explorerBody.js'
 import {grandHighlanderBody} from './grandHighlanderBody.js'
 import {corollaBody} from './corollaBody.js'
@@ -16,6 +17,7 @@ import {exteriorDetails} from './exteriorDetails.js'
 // All geometry in metres. Front is -X, the left side is +Z. Body dimensions
 // exclude mirrors. Tire apertures follow the measured axle stations.
 export function exterior({part,id,vehicle:v,config,profile}){
+  if(id==='accord')return accordBody({part,config,vehicle:v,profile})
   if(id==='grandhighlander')return grandHighlanderBody({part,config,vehicle:v,profile})
   if(id==='corolla'||id==='corollahatch')return corollaBody({id,part,config,vehicle:v,profile})
   if(id==='mustang')return mustangBody({part,config,vehicle:v,profile})
@@ -188,7 +190,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
       if(id==='palisade')bead(trim,seq(16,u=>cabinSide(s,C(u)+cWidth,u,.006)),.014)
     }
     strip(paint,D,()=>deck)
-    if(['telluride','accord','cx5','sportage','tucson'].includes(id)){
+    if(['telluride','cx5','sportage','tucson'].includes(id)){
       const radius=id==='telluride'?.025:.011
       bead(trim,seq(24,u=>cabinSide(s,D(u),mix(suv?.18:.28,.94,u),.009)),radius)
       bead(trim,seq(48,t=>cabinSide(s,mix(A(.94),D(.94),t),.94,.012)),radius*.54)
@@ -234,7 +236,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
       }
     }
   }
-  if(['rogue','cx5','cx50','sportage','tucson','telluride','accord','civic',
+  if(['rogue','cx5','cx50','sportage','tucson','telluride','civic',
     'k4','wrx','impreza','brz','gr86','mazda3hatch','sonata','corollahatch','legacy','cx30','cx9',
     'santafe','kona','sorento','crosstrek','hrv','murano','corollacross','grandhighlander'].includes(id)){
     begin('Roof antenna',[.031,1.85,0])

@@ -15,7 +15,8 @@ export const vehicles = {
   },
   accord: {
     make: 'Honda', name: 'Honda Accord', year: 2024, trim: 'LX', kind: 'sedan',
-    length: 4971, width: 1862, height: 1450, wheelbase: 2830, frontTrack: 1600, rearTrack: 1621, clearance: 135,
+    length: 4970.78, width: 1861.82, height: 1450.34, wheelbase: 2829.56, frontTrack: 1600.2, rearTrack: 1620.52, clearance: 134.62,
+    split: 1015/2145, // CY2 overhang ratio applied to US LX length. See docs/references/12-accord.md.
     tire: '225/50R17', drive: 'FWD', engine: '1.5L turbo I4', cc: 1498, bore: 73, stroke: 89.5, hp: 192, torque: 192,
     transmission: 'CVT', frontSuspension: 'MacPherson', rearSuspension: 'Multi-link', seats: 5, mpg: [29,37,32],
     sources: [
