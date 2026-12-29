@@ -1,13 +1,13 @@
 {
   "axis": 1.503,
-  "front": -2.446,
-  "rear": 2.65,
+  "front": -2.437,
+  "rear": 2.659,
   "width": 1.97,
   "height": 1.51,
   "tire": 0.368,
   "tireRear": 0.36995,
   "trackFront": 0.842,
-  "trackRear": 0.8306,
+  "trackRear": 0.83,
   "floor": 0.315,
   "base": -0.899,
   "style": "sedan",
@@ -72,12 +72,13 @@
     "rearSteer": true,
     "tips": 4,
     "tip": [
-      2.617,
-      0.255,
-      0.57
+      2.626,
+      0.344,
+      0.541
     ],
     "tipColor": 4605516,
     "drilled": true,
-    "pistons": 6
+    "pistons": 6,
+    "tipRadius": 0.05
   }
 }

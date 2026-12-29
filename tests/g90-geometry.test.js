@@ -37,6 +37,80 @@ function assemble(tier){
   return {scene,body,find,parts,animate}
 }
 
+// The factory four-view gives millimetres. BMW USA rounds its dimensions
+// to tenths of an inch, so converting those rounded figures back loses detail.
+function dimension(metres,mm,inches){
+  close(metres,mm/1000,.001)
+  assert.equal(Number((metres/.0254).toFixed(1)),inches,mm+' mm in US specifications')
+}
+
+function checkEnvelope(body,parts,find){
+  const mirrors=[find('Driver mirror','body'),find('Passenger mirror','body')]
+  const shell=new Box3()
+  for(const node of body.children)if(!mirrors.includes(node))shell.expandByObject(node,true)
+  dimension(shell.max.x-shell.min.x,5096,200.6)
+  dimension(shell.max.z-shell.min.z,1970,77.6)
+  dimension(shell.max.y,1510,59.4)
+  close(shell.min.z,-.985,.001)
+  close(shell.max.z,.985,.001)
+  close(shell.min.x,-2.437,.001)
+  close(shell.max.x,2.659,.001)
+  close(bounds(mirrors[0]).max.z,1.078,.001)
+  close(bounds(mirrors[1]).min.z,-1.078,.001)
+
+  // US sedan specification is 5.0 inches. Check the lowest installed part,
+  // including any protective plates, with only the wheel assemblies omitted.
+  let lowest=Infinity,part
+  for(const node of parts.values())if(node.userData.system!=='wheels'){
+    const y=bounds(node).min.y
+    if(y<lowest){lowest=y;part=node}
+  }
+  assert.ok(Math.abs(lowest-.127)<.001,part?.name+' ground clearance '+(lowest*1000).toFixed(2)+' mm')
+  return shell
+}
+
+// Cast from the axle to the liner, then back to the outside of the tread.
+// Check the crown and both shoulders of each wheel opening at both LODs.
+function checkArch(arch,hub,tire){
+  for(const angle of [-Math.PI/4,0,Math.PI/4]){
+    const direction=new Vector3(Math.sin(angle),Math.cos(angle),0)
+    const liner=new Raycaster(hub,direction).intersectObject(arch,true)[0]
+    assert.ok(liner,arch.name+' missing liner')
+    const tread=new Raycaster(liner.point,direction.negate()).intersectObject(tire,true)[0]
+    const gap=tread?.distance
+    assert.ok(gap>=.025&&gap<.065,arch.name+' gap '+gap+' at '+angle)
+  }
+}
+
+// Each trim is one merged mesh. Split the two lips at the estimated pair
+// centre from the rear drawing. Include the rolled edge 5 mm behind the face.
+function checkOutlets(find){
+  for(const [side,sign] of [['Left',1],['Right',-1]]){
+    const trim=find(side+' Exhaust outlet trim')
+    const end=bounds(trim).max.x
+    const inner=new Box3(),outer=new Box3(),p=new Vector3()
+    trim.traverse(mesh=>{
+      if(!mesh.isMesh)return
+      const positions=mesh.geometry.attributes.position
+      for(let i=0;i<positions.count;i++){
+        p.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld)
+        if(p.x<end-.010)continue
+        const lip=sign*p.z<.541?inner:outer
+        lip.expandByPoint(p)
+      }
+    })
+    for(const [lip,offset] of [[inner,-.05625],[outer,.05625]]){
+      assert.ok(!lip.isEmpty(),trim.name+' missing outlet')
+      const centre=lip.getCenter(new Vector3())
+      close(lip.max.x,2.626,.002)
+      close(centre.y,.344,.002)
+      close(centre.z,sign*(.541+offset),.002)
+      close(lip.max.z-lip.min.z,.100,.002)
+      close(lip.max.y-lip.min.y,.100,.002)
+    }
+  }
+}
+
 for(const tier of ['Low','High']){
   test('G90 '+tier+' body, mounted 951 M wheels and driver controls fit the chassis',()=>{
     const {scene,body,find,parts}=assemble(tier)
@@ -47,16 +121,45 @@ for(const tier of ['Low','High']){
     const wheels=[...parts.values()].filter(node=>node.userData.system==='wheels')
     assert.equal(wheels.length,4)
     assert.equal(data.running.style,'951M')
+    const shell=checkEnvelope(body,parts,find)
+    const hubs=new Map()
     for(const wheel of wheels){
-      const {x,y,z}=wheel.children[0].position
+      const hub=wheel.children[0],tire=hub.children[0]
+      const position=hub.getWorldPosition(new Vector3())
+      const {x,y,z}=position,front=x<0
+      const side=z>0?'Driver':'Passenger',axle=front?'front':'rear'
+      hubs.set(side+' '+axle,position)
       close(Math.abs(x),1.503)
-      close(Math.abs(z)*2,(x<0?66.3:65.4)*.0254,.0003)
-      close(y,x<0 ? .285*.40+.254:.295*.35+.2667)
+      close(Math.abs(z),front ? .842:.830)
+      close(y,front ? .285*.40+.254:.295*.35+.2667)
+      close(bounds(tire).min.y,0,.001)
+      checkArch(find(side+' '+axle+' wheel arch','body'),position,tire)
     }
+    assert.equal(hubs.size,4)
+    dimension(hubs.get('Driver front').z-hubs.get('Passenger front').z,1684,66.3)
+    dimension(hubs.get('Driver rear').z-hubs.get('Passenger rear').z,1660,65.4)
+    for(const side of ['Driver','Passenger']){
+      const front=hubs.get(side+' front'),rear=hubs.get(side+' rear')
+      dimension(rear.x-front.x,3006,118.3)
+      close(front.x-shell.min.x,.934,.001)
+      close(shell.max.x-rear.x,1.156,.001)
+    }
+    checkOutlets(find)
     for(const side of ['Passenger','Driver']){
       find(side+' twin arrow LED headlamp','body')
       find(side+' L-shaped rear lamp','body')
       find(side+' rear window trim and embossed M5 badge','body')
+    }
+    // Probe the diagonal press line where the lower bolster previously
+    // broke through the concave rear door skin.
+    for(const sign of [-1,1]){
+      const panel=find((sign>0?'Driver':'Passenger')+' rear door','body')
+      const ray=new Raycaster(new Vector3(),new Vector3(0,0,-sign))
+      for(let i=0;i<13;i++)for(let j=0;j<9;j++){
+        ray.ray.origin.set(.405+.038*i,.433+.026*j,1.2*sign)
+        const hit=ray.intersectObject(panel,true)[0]
+        assert.equal(hit?.object.material.name,'Pearl white',panel.name+' trim intrusion')
+      }
     }
     const seats=['Driver','Passenger','Centre rear','Left rear','Right rear']
     const paths=seats.map(s=>find(s+' seat','cab').userData.offset.join())
