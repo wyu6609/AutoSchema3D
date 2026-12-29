@@ -46,8 +46,9 @@ function worker(serveAudio) {
     }
     requests.push(url.slice(scope.length))
     if (self.offline) throw Error('Offline')
-    if (serveAudio && /\.(mp3|mp4|webm)$/.test(url)) return serveAudio(input)
-    return url.endsWith('.mp3')
+    const {pathname} = new URL(url)
+    if (serveAudio && /\.(mp3|mp4|webm)$/.test(pathname)) return serveAudio(input)
+    return pathname.endsWith('.mp3')
       ? new Response('0123456789',{headers:{'Content-Type':'audio/mpeg'}})
       : new Response(url)
   }
@@ -125,9 +126,9 @@ test('small devices skip speculative audio and geometry while capable devices wa
   await warm()
   assert.deepEqual(requests,[...modules,'thumbs/rav4-all.webp','media/rav4-hi.mp3'])
   await warm({id:'juniper'})
-  assert.deepEqual(requests,[...modules,'thumbs/rav4-all.webp','media/rav4-hi.mp3','assets/juniper.js','media/juniper-hi.mp3','juniper/geometry.dat'])
+  assert.deepEqual(requests,[...modules,'thumbs/rav4-all.webp','media/rav4-hi.mp3','assets/juniper.js','media/juniper-hi.mp3?v=pearl2','juniper/geometry.dat'])
   await warm({id:'f150'})
-  assert.deepEqual(requests.slice(-2),['media/f150-hi.mp3','thumbs/f150-all.webp'])
+  assert.deepEqual(requests.slice(-2),['media/f150-hi.mp3?v=pearl2','thumbs/f150-all.webp'])
 })
 
 test('showroom images and viewer modules cache on demand, no vehicle is primed by default', async () => {
@@ -181,9 +182,25 @@ test('a video metadata request never triggers a full speculative download', asyn
   assert.equal(files.size,0)
 })
 
+test('only the current mix can supply offline audio after an upgrade', async () => {
+  const {dispatch,files,get,requests,self}=worker()
+  const old='media/juniper-en.mp3', current=old+'?v=pearl2'
+  files.set(scope+old,new Response('old mix'))
+  for (const file of [old,old+'?v=pearl1',current+'&other=1','media/rav4-en.mp3?v=pearl2']) {
+    assert.equal(await get(file),undefined)
+  }
+  await dispatch('message',{data:{type:'prime',id:'juniper',lang:'en'}})
+  assert.deepEqual(requests.filter(file=>file.startsWith('media/')),[current])
+  self.offline=true
+  assert.equal(await (await get(current)).text(),'0123456789')
+  const seek=await get(current,{Range:'bytes=3-5'})
+  assert.equal(seek.status,206)
+  assert.equal(await seek.text(),'345')
+})
+
 test('one complete cached MP3 supports initial metadata, arbitrary seeks and suffix ranges offline', async () => {
   const {get,requests,self} = worker()
-  const file='media/juniper-hi.mp3'
+  const file='media/juniper-hi.mp3?v=pearl2'
   const seek = range => get(file,{Range:'bytes='+range})
   const first = await seek('0-1')
   assert.equal(await first.text(),'01')

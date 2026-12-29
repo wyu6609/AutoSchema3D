@@ -82,10 +82,9 @@ test('every car has five independent narrated soundtracks',()=>{
     for(const lang of ['en','cmn','zh','hi','bn-BD']){
       const bytes=readFileSync('public/media/'+id+'-'+lang+'.mp3')
       assert.ok(bytes.length>300000,id+' '+lang)
-      // The RAV4 and English Juniper masters shipped with their own scores.
-      // All other tracks are tagged by the offline mixer after voice/score QA.
-      const original=id==='rav4'||(id==='juniper'&&lang==='en')
-      if(!original)assert.ok(bytes.subarray(0,4096).includes('AutoSchema3D-Pearl-1'),
+      // Only the RAV4 retains its original soundtrack. Require the current
+      // music edit on every other voice, including English Juniper.
+      if(id!=='rav4')assert.ok(bytes.subarray(0,4096).includes('AutoSchema3D-Pearl-2'),
         id+' '+lang+' missing the Pearl music mix, see tools/audio/README.md')
       tracks.add(createHash('sha256').update(bytes).digest('hex'))
     }

@@ -3,7 +3,13 @@
 const scope = self.registration.scope
 const prefix = 'autoschema3d-static:' + scope + ':'
 const cacheName = prefix + build.version
-const allowed = new Set([...build.shell, ...build.files])
+// Match the playback URL in useStudio, including its exact query. Only
+// RAV4 retained its original mixes. Never serve a prior mix for a new URL.
+function playbackFile(file) {
+  return file.startsWith('media/') && file.endsWith('.mp3') && !file.startsWith('media/rav4-')
+    ? file + '?v=pearl2' : file
+}
+const allowed = new Set([...build.shell, ...build.files.map(playbackFile)])
 const fills = new Map()
 let firstInstall = false
 
@@ -56,7 +62,7 @@ async function prime({lang, small, saveData, id}) {
   firstInstall = false
   const geometry = build.files.filter(name => name.startsWith('juniper/'))
   const thumbs = build.files.filter(name => name.startsWith('thumbs/'))
-  const tracks = ['media/' + id + '-' + lang + '.mp3']
+  const tracks = [playbackFile('media/' + id + '-' + lang + '.mp3')]
   const queue = small || saveData
     ? thumbs.filter(name => name.startsWith('thumbs/'+id+'-'))
     : [...tracks.filter(name => allowed.has(name)), ...(id==='juniper'?geometry:[]), ...thumbs.filter(name=>name.startsWith('thumbs/'+id+'-'))]
@@ -192,12 +198,12 @@ async function serve(event, file) {
 self.addEventListener('fetch', event => {
   const {request} = event
   if (request.method !== 'GET' || !request.url.startsWith(scope)) return
-  const file = request.url.slice(scope.length).split('?')[0]
+  const file = request.url.slice(scope.length)
   if (request.mode === 'navigate') {
-    const path = file.replace(/(^|\/)index\.html$/, '$1')
+    const path = file.split('?')[0].replace(/(^|\/)index\.html$/, '$1')
     const directory = path && !path.endsWith('/') ? path + '/' : path
     if (!directory || build.routes.includes(directory)) event.respondWith(navigate(request, directory))
-  } else if (allowed.has(file) && request.url === scope + file) {
+  } else if (allowed.has(file)) {
     event.respondWith(serve(event,file).catch(() => fetch(request)))
   }
 })

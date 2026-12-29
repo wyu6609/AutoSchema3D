@@ -2,7 +2,8 @@
 
 Example after generating new dry narration:
     python tools/audio/mix_score.py ./public/media ./review k4-en.mp3
-Supply --catalog to process all dry tracks in an original, unscored checkout.
+Use --catalog for the unscored input archive and --juniper-voice for the
+isolated 180 s English Model Y recording. Never mix over the old soundtrack.
 Requires numpy and ffmpeg (FFMPEG, PATH, or imageio-ffmpeg). The destination
 must be separate. Existing mixes and already scored files are never inputs.
 """
@@ -22,7 +23,7 @@ if not FFMPEG:
     FFMPEG = get_ffmpeg_exe()
 
 SCORE = Path(__file__).with_name('pearl.flac')
-TAG = b'AutoSchema3D-Pearl-1'
+TAG = b'AutoSchema3D-Pearl-2'
 
 
 def ffmpeg(*args, data=None):
@@ -40,7 +41,7 @@ def mp3_format(path):
         head = f.read(10)
         if head[:3] == b'ID3':
             size = sum((b & 127) << (7 * (3-i)) for i, b in enumerate(head[6:10]))
-            if TAG in f.read(size):
+            if b'AutoSchema3D-Pearl-' in f.read(size):
                 raise ValueError(f'Already mixed: {path}')
         else:
             f.seek(0)
@@ -54,13 +55,17 @@ def rms(x):
     return math.sqrt(np.mean(np.square(x), dtype=np.float64))
 
 
-def scored(name):
-    return name.startswith('rav4-') or name == 'juniper-en.mp3'
+def audio_format(src):
+    if src.name == 'juniper-en.flac':
+        return 48000, 2
+    return mp3_format(src)
 
 
 def mix(src, output, beds):
-    rate, channels = mp3_format(src)
+    rate, channels = audio_format(src)
     dry = samples(src, rate, channels)
+    if src.name == 'juniper-en.flac' and len(dry) != 180 * rate:
+        raise ValueError('The English Model Y narration must cover all 10 chapters')
     if len(dry) < rate or rms(dry) < .001:
         raise ValueError(f'Empty voice: {src}')
     stem = beds[rate]
@@ -75,7 +80,7 @@ def mix(src, output, beds):
     gain = min(1., .87 / float(np.max(np.abs(audio))))
     audio *= gain
     temp = output / (src.stem + '.tmp.mp3')
-    dest = output / src.name
+    dest = output / (src.stem + '.mp3')
     if dest.exists():
         raise FileExistsError(dest)
     try:
@@ -95,7 +100,7 @@ def mix(src, output, beds):
         if not (peak < 1 and corr > .97 and music > .81):
             raise ValueError(f'Failed QA {src}: peak {peak}, voice {corr}, music {music}')
         temp.rename(dest)
-        return dict(name=src.name, rate=rate, channels=channels, samples=len(dry),
+        return dict(name=dest.name, rate=rate, channels=channels, samples=len(dry),
                     peak=round(peak, 5), voice=round(corr, 5), score=round(music, 5))
     finally:
         temp.unlink(missing_ok=True)
@@ -108,13 +113,19 @@ def main():
     parser.add_argument('names', nargs='*')
     parser.add_argument('--catalog', action='store_true')
     parser.add_argument('--jobs', type=int, default=4)
+    parser.add_argument('--juniper-voice', type=Path, help='Isolated juniper-en.flac, never a mixed MP3')
     args = parser.parse_args()
     if args.source.resolve() == args.output.resolve() or args.catalog == bool(args.names):
         parser.error('Use a separate output and either --catalog or a list of filenames.')
     args.output.mkdir(parents=True, exist_ok=True)
     tracks = sorted(args.source.glob('*.mp3')) if args.catalog else [args.source / n for n in args.names]
-    tracks = [p for p in tracks if not scored(p.name)]
-    rates = {mp3_format(p)[0] for p in tracks}
+    tracks = [p for p in tracks if not p.name.startswith('rav4-')]
+    for i, path in enumerate(tracks):
+        if path.name == 'juniper-en.mp3':
+            if not args.juniper_voice or args.juniper_voice.name != 'juniper-en.flac':
+                parser.error('Provide --juniper-voice with juniper-en.flac to avoid double scoring')
+            tracks[i] = args.juniper_voice
+    rates = {audio_format(p)[0] for p in tracks}
     beds = {r: samples(SCORE, r, 1)[:, 0] for r in rates}
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         for result in pool.map(lambda p: mix(p, args.output, beds), tracks):

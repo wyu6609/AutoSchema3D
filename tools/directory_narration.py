@@ -24,7 +24,7 @@ def db(a): return 10*math.log10(max(1,sum(v*v for v in a)/max(1,len(a))))-90.309
 def norm(s): return ''.join(c for c in unicodedata.normalize('NFD',s) if c.isalnum()).casefold()
 def verify(path):
     with path.open('rb') as source:
-        mixed=b'AutoSchema3D-Pearl-1' in source.read(1024)
+        mixed=b'AutoSchema3D-Pearl-2' in source.read(1024)
     a=pcm(path)
     assert abs(len(a)/RATE-90)<.015, (path,len(a))
     levels=[]

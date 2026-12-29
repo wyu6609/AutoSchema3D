@@ -9,6 +9,9 @@ import { automaticTransparency, defaultTransparency } from './animation/transpar
 // The renderer owns the frame clock. Idle inspections submit no frames.
 // Narration is the master clock for both playback and frame-accurate seeks.
 export function useStudio(car, film, lang, track, labels, directEngine=false) {
+  // Keep film export paths unchanged. The browser and cache worker use the
+  // same URL so an older, still-active worker cannot serve a previous mix.
+  const audioSource=car.id==='rav4'?track.source:track.source+'?v=pearl2'
   const captureFrame=useRef(null)
   const canvas=useRef(), audio=useRef(), markers=useRef(), glow=useRef()
   const [progress,setProgress]=useState(3)
@@ -88,7 +91,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
   function startFilm() {
     const a=audio.current
     if(!s.ready || s.film || !a)return
-    if(a.getAttribute('src')!==track.source)a.src=track.source
+    if(a.getAttribute('src')!==audioSource)a.src=audioSource
     play()
   }
   function play() {
@@ -252,13 +255,13 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
     s.lang=lang
     s.labels=track.labels
     setAudioError(false)
-    if(a.getAttribute('src')!==track.source) {
-      a.src=track.source
+    if(a.getAttribute('src')!==audioSource) {
+      a.src=audioSource
       if(s.time)a.currentTime=s.time
       if(resume && film)play()
     }
     paint()
-  },[track,lang])
+  },[track,lang,audioSource])
   // Changing the presentation must not reload the car or restart narration.
   useLayoutEffect(()=>{s.follow=follow;paint()},[follow])
   useLayoutEffect(()=>{
