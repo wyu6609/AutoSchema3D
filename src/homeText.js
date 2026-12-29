@@ -1,6 +1,7 @@
 // Each headline and description has a deliberate break for the car artwork.
 // Keep model, trim, engine designation and proprietary system names intact.
 export const homeText={
+  'All vehicles':['全部车型','सभी वाहन','সব গাড়ি'],
   'AutoSchema3D Beta':['AutoSchema3D 测试版','AutoSchema3D बीटा','AutoSchema3D বিটা'],
   'We’re refining the 3D models. Some parts, dimensions and animations may differ from the actual vehicle.':[
     '我们正在完善 3D 模型。部分零件、尺寸和动画可能与实车有所不同。',

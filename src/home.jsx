@@ -1,10 +1,10 @@
 import {vehiclePreview} from './vehiclePreview.js'
 import React,{useEffect,useState,useLayoutEffect} from 'react'
 import {createRoot} from 'react-dom/client'
-import {ArrowRight,Box,ChevronDown,ChevronLeft,ChevronRight,Languages,Play,Search,Settings2,X} from 'lucide-react'
-import {cars,manufacturers,vehiclesForMake} from './catalog.js'
+import {ArrowLeft,ArrowRight,Box,ChevronDown,ChevronLeft,ChevronRight,Languages,LayoutGrid,Play,Search,Settings2,X} from 'lucide-react'
+import {cars} from './catalog.js'
 import {useCarousel} from './useCarousel.js'
-import {featured,filterCars,summary} from './showroom.js'
+import {featured,slides,filterCars,summary} from './showroom.js'
 import {LanguageContext,useText,uiLocale} from './uiText.js'
 import {commonText} from './commonText.js'
 import {homeText} from './homeText.js'
@@ -19,6 +19,7 @@ import './home.css'
 
 const tabs={showroom:'Showroom',vehicles:'Vehicles'}
 const desktopShowroom='(min-width:831px) and (min-height:531px)'
+const tabUrl=key=>location.pathname+location.search+'#'+key
 function currentTab(){
   const key=location.hash.slice(1)
   if(key==='animations')return 'vehicles'
@@ -41,26 +42,11 @@ function launch(event,car,film,t){
 // The selected thumbnail is the only tab stop in the strip.
 function VehicleStrip({slides,index,setIndex,rail,handlers}){
   const t=useText(homeText)
-  useLayoutEffect(()=>{
-    const node=rail.current,button=node.children[index]
-    function center(smooth){
-      if(node.dataset.wheeling||node.dataset.touchscroll||node.dataset.dragging)return
-      const left=button.offsetLeft-(node.clientWidth-button.offsetWidth)/2
-      // Jump directly across long stretches without loading every image in between.
-      const nearby=Math.abs(node.scrollLeft-left)<node.clientWidth
-      const animate=smooth&&nearby&&!matchMedia('(prefers-reduced-motion: reduce)').matches
-      node.scrollTo({left,behavior:animate?'smooth':'instant'})
-    }
-    center(true)
-    // Desktop changes the number of visible thumbnails as the window resizes.
-    const desktop=matchMedia(desktopShowroom)
-    function resize(){if(desktop.matches)center(false)}
-    window.addEventListener('resize',resize)
-    return ()=>window.removeEventListener('resize',resize)
-  },[index,rail])
   function onKey(e){
     const count=slides.length
-    const next={ArrowLeft:(index+count-1)%count,ArrowRight:(index+1)%count,Home:0,End:count-1}[e.key]
+    const focused=Array.prototype.indexOf.call(rail.current.children,e.target)
+    const base=e.repeat&&focused>=0?focused:index
+    const next={ArrowLeft:Math.max(0,base-1),ArrowRight:Math.min(count-1,base+1),Home:0,End:count-1}[e.key]
     if(typeof next!=='number'||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.nativeEvent.isComposing)return
     e.preventDefault()
     rail.current.children[next].focus({preventScroll:true})
@@ -73,21 +59,10 @@ function VehicleStrip({slides,index,setIndex,rail,handlers}){
         onLoad={e=>{e.currentTarget.dataset.ready='true'}}
         {...vehiclePreview(id)}/>
     </button>)}
-    {/* Fill the two mobile edge slots on each side. Keep the real buttons
-        first in DOM order for the carousel's index and keyboard handling. */}
-    {[slides.length-2,slides.length-1,0,1].map((i,n)=>{
-      const {id}=slides[i]
-      return <button key={'edge-'+id} className={'railEdge '+(n<2?'leading':'trailing')}
-        tabIndex={-1} aria-label={t('Show {name}',{name:cars[id].name})} onClick={()=>setIndex(i)}>
-        <img alt="" width="240" height="120" draggable="false" loading="lazy" fetchPriority="low"
-          onLoad={e=>{e.currentTarget.dataset.ready='true'}} {...vehiclePreview(id)}/>
-      </button>
-    })}
   </div>
 }
 
 const nameOf=car=>car.id==='m3'?'BMW M3':car.id==='f90'?'BMW M5':car.name
-const groups=manufacturers.map(make=>({make,items:vehiclesForMake(make)}))
 
 // Warm just the two neighbors at low priority. Conserve data on metered
 // connections and keep outgoing artwork mounted during the slide.
@@ -113,10 +88,10 @@ function Artwork({slide,offset}){
   </div>
 }
 
-function Hero({lang,index,setIndex}){
+function Hero({lang,index,setIndex,navigate}){
   const t=useText(homeText)
-  const car=cars[featured[index].id]
-  const {rail,track,slots,handlers,move,select}=useCarousel(index,setIndex,featured.length)
+  const car=cars[slides[index].id]
+  const {rail,track,slots,handlers,move,select}=useCarousel(index,setIndex,slides.length)
   return <section className="hero" aria-label={t('Featured vehicles')} aria-roledescription={t('carousel')} data-car={car.id}>
     <div className="heroLayout">
       <div className="heroCopy">
@@ -134,30 +109,25 @@ function Hero({lang,index,setIndex}){
       </div>
       <div className="displayCar" {...handlers}>
         <div className="carTrack" ref={track}>
-          {slots.map(({at,offset})=><Artwork key={featured[at].id} slide={featured[at]} offset={offset}/>)}
+          {slots.map(({at,offset})=><Artwork key={slides[at].id} slide={slides[at]} offset={offset}/>)}
         </div>
       </div>
       <div className="heroFooter">
-        <span className="slideNumber" style={{'--progress':(index+1)*100/featured.length+'%'}}>
-          {String(index+1).padStart(2,'0')} <span>/ {featured.length}</span>
-        </span>
         <div className="featureName">
           <div className="modelLabel" aria-live="polite" aria-atomic="true">
-            <MakeLogo make={car.make}/><strong>{nameOf(car)}</strong><ChevronDown aria-hidden="true" size={17}/>
+            <MakeLogo make={car.make}/><strong>{nameOf(car)}</strong>
           </div>
           <span>{summary(car)}</span>
-          <select aria-label={t('Jump to vehicle')} value={car.id} onChange={e=>select(featured.findIndex(s=>s.id===e.target.value))}>
-            {groups.map(({make,items})=><optgroup key={make} label={make}>
-              {items.map(c=><option key={c.id} value={c.id}>{c.name} · {summary(c)}</option>)}
-            </optgroup>)}
-          </select>
         </div>
+        <a className="browseCars" href={tabUrl('vehicles')} onClick={e=>navigate(e,'vehicles')}>
+          <LayoutGrid size={17} strokeWidth={1.95}/>{t('All vehicles')}
+        </a>
         <div className="heroControls">
-          <Icon label={t('Previous featured vehicle')} icon={ChevronLeft} aria-keyshortcuts="ArrowLeft" onClick={()=>move(-1)}/>
-          <Icon label={t('Next featured vehicle')} icon={ChevronRight} aria-keyshortcuts="ArrowRight" onClick={()=>move(1)}/>
+          <Icon label={t('Previous featured vehicle')} icon={ChevronLeft} aria-keyshortcuts="ArrowLeft" disabled={index===0} onClick={()=>move(-1)}/>
+          <Icon label={t('Next featured vehicle')} icon={ChevronRight} aria-keyshortcuts="ArrowRight" disabled={index===slides.length-1} onClick={()=>move(1)}/>
         </div>
       </div>
-      <VehicleStrip rail={rail} handlers={handlers} slides={featured} index={index} setIndex={select}/>
+      <VehicleStrip rail={rail} handlers={handlers} slides={slides} index={index} setIndex={select}/>
     </div>
   </section>
 }
@@ -174,6 +144,10 @@ function initialMobileSheet(){
   return 'beta'
 }
 
+function saveCar(id){
+  if(history.state?.showroomCar!==id)history.replaceState({...history.state,showroomCar:id},'')
+}
+
 function Home(){
   const [lang,setLang]=useState(savedLanguage)
   const t=useText(homeText,lang)
@@ -181,7 +155,10 @@ function Home(){
   const [sheet,open]=useState(initialMobileSheet)
   const [query,search]=useState('')
   const [make,setMake]=useState('')
-  const [index,setIndex]=useState(()=>Math.max(0,featured.findIndex(item=>item.id===history.state?.showroomCar)))
+  const [index,setIndex]=useState(()=>{
+    const saved=slides.findIndex(item=>item.id===history.state?.showroomCar)
+    return saved<0?slides.indexOf(featured[0]):saved
+  })
   const [tab,setTab]=useState(currentTab)
   const results=tab==='showroom'?null:filterCars(cars,query,make)
   // Include desktop visitors who arrive through a link to the vehicle library.
@@ -204,16 +181,24 @@ function Home(){
     if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return
     e.preventDefault()
     if(tab===key)return
-    // Carry the selected vehicle into the new history entry, including on
-    // an immediate reload before a native hashchange would have fired.
-    history.pushState({...history.state,showroomCar:featured[index].id},'',e.currentTarget.href)
+    if(key==='showroom'&&history.state?.fromShowroom){history.back();return}
+    // Save even if the user navigates before the last scroll has settled.
+    if(tab==='showroom')saveCar(slides[index].id)
+    history.pushState({...history.state,showroomCar:slides[index].id,fromShowroom:key==='vehicles'},'',e.currentTarget.href)
     setTab(key)
   }
   useLayoutEffect(()=>{
-    if(tab==='showroom')history.replaceState({...history.state,showroomCar:featured[index].id},'')
+    if(tab!=='showroom')return
+    // Coalesce history writes while coasting through multiple vehicles.
+    const save=()=>saveCar(slides[index].id)
+    const timer=setTimeout(save,140)
+    window.addEventListener('pagehide',save)
+    return ()=>{clearTimeout(timer);window.removeEventListener('pagehide',save)}
+  },[tab,index])
+  useLayoutEffect(()=>{
     document.documentElement.lang=uiLocale(lang)
     document.title='AutoSchema3D | '+t(tabs[tab])
-  },[tab,index,lang,t])
+  },[tab,lang,t])
   useLayoutEffect(()=>{
     const intro=document.getElementById('intro')
     const reset=event=>{
@@ -240,24 +225,32 @@ function Home(){
   useEffect(()=>{registerCache()},[])
   return <LanguageContext.Provider value={lang}><main className="showroom">
     <header>
+      {tab==='vehicles'&&<div className="returnTitle">
+        <a className="returnArrow" aria-label={t('Showroom')} href={tabUrl('showroom')} onClick={e=>navigate(e,'showroom')}><ArrowLeft size={22}/></a>
+        <h1>{t('All vehicles')}</h1>
+        <span aria-live="polite">{results.length}</span>
+      </div>}
       <Brand/>
-      <nav aria-label={t('Browse')}>
-        {Object.entries(tabs).map(([key,name])=><a key={key} href={location.pathname+location.search+'#'+key}
-          onClick={e=>navigate(e,key)} aria-current={key===tab?'page':undefined}>{t(name)}</a>)}
-      </nav>
       <div className="tools">
+        {tab==='showroom'?
+          <a className="wideBrowse" href={tabUrl('vehicles')} onClick={e=>navigate(e,'vehicles')}>
+            <LayoutGrid size={18} strokeWidth={1.9}/>{t('All vehicles')}
+          </a>:
+          <a className="wideBrowse" href={tabUrl('showroom')} onClick={e=>navigate(e,'showroom')}>
+            <ArrowLeft size={18}/>{t('Showroom')}
+          </a>}
         <button className="language" onClick={()=>open('language')} aria-label={common('Language')+', '+languages[lang]}>
           <Languages size={20}/><span>{languages[lang]}</span><ChevronDown size={14}/>
         </button>
         <Icon label={common('Display settings')} icon={Settings2} onClick={()=>open('settings')}/>
       </div>
     </header>
-    {tab==='showroom'?<Hero lang={lang} index={index} setIndex={setIndex}/>:
-    <section key={tab} className="library" aria-labelledby="libraryTitle">
+    {tab==='showroom'?<Hero lang={lang} index={index} setIndex={setIndex} navigate={navigate}/>:
+    <section key={tab} className="library" aria-label={t('All vehicles')}>
       <div className="libraryTools">
         <div className="libraryTitle">
-          <h1 id="libraryTitle">{t('Vehicle library')}</h1>
-          <span role="status">{t(results.length===1?'{n} vehicle':'{n} vehicles',{n:results.length})}</span>
+          <h1 id="libraryTitle">{t('All vehicles')}</h1>
+          <span role="status" aria-label={t(results.length===1?'{n} vehicle':'{n} vehicles',{n:results.length})}>{results.length}</span>
         </div>
         <div className="filters">
           <div className="searchBox">
@@ -280,11 +273,11 @@ function Home(){
           <div className="cardActions">
             <a className="cardExplore" href={destination(car,false,lang)} onClick={e=>launch(e,car,false,t)}
               aria-label={t('Explore in 3D')+', '+car.name}>
-              <Box size={16}/><span>{t('Explore in 3D')}</span><b>3D</b>
+              <Box size={16}/><b>3D</b>
             </a>
             <a className="cardWatch" href={destination(car,true,lang)} onClick={e=>launch(e,car,true,t)}
               aria-label={t('Watch animation')+', '+car.name}>
-              <Play size={14} fill="currentColor"/><span>{t('Watch')}</span><span className="mobileWatch">{t('Watch animation')}</span>
+              <Play size={14} fill="currentColor"/><span>{t('Watch animation')}</span>
               <time dateTime={'PT'+car.duration+'S'}>{Math.floor(car.duration/60)}:{String(car.duration%60).padStart(2,'0')}</time>
             </a>
           </div>

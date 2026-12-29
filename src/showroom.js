@@ -1,6 +1,13 @@
-import {alphabeticalIds} from './cars/models.js'
+import {alphabeticalIds,modelName,models} from './cars/models.js'
 
 export const featured=alphabeticalIds.map(id=>({id}))
+
+// Center the first catalog car between real neighbors. Bring at least
+// four cars forward for the nine-wide rail, keeping each make together.
+const makeOf=({id})=>models[id]?.make??modelName(id).split(' ')[0]
+const firstMake=makeOf(featured.at(-4))
+const start=featured.findIndex(car=>makeOf(car)===firstMake)
+export const slides=[...featured.slice(start),...featured.slice(0,start)]
 
 const normalize=text=>text.toLowerCase().replace(/[^a-z0-9]/g,'')
 export function filterCars(cars,query,make){

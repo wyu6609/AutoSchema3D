@@ -24,14 +24,15 @@ try{
     await one('dialog .option').nth(i).click()
     await one('dialog').waitFor({state:'hidden'})
   }
-  await one('.featureName select').selectOption('k4')
+  await one('.betaNotice button').click()
+  await one('.vehicleStrip button:has(img[src$="/k4.webp"])').click()
   for(const [i,code] of Object.keys(languages).entries()){
     const t=translator(homeText,code)
     await choose(i)
     assert.equal(await one('html').getAttribute('lang'),uiLocale(code))
     assert.equal(await text('.eyebrow'),t('Interactive engineering'))
-    assert.equal(await text('nav a:first-child'),t('Showroom'))
-    assert.equal(await text('nav a[href$="#vehicles"]'),t('Vehicles'))
+    assert.equal(await text('.wideBrowse'),t('All vehicles'))
+    assert.equal(await text('.browseCars'),t('All vehicles'))
     assert.equal(await one('.hero').getAttribute('data-car'),'k4')
     const name=await one('.vehicleStrip button[aria-current]').getAttribute('title')
     assert.equal(await active.locator('.cutaway').getAttribute('alt'),t('{name} engineering cutaway',{name}))
@@ -43,7 +44,7 @@ try{
       await page.setViewportSize({width,height})
       const clipped=await page.evaluate(()=>{
         const edge=s=>document.querySelector(s).getBoundingClientRect()
-        return ['.heroCopy h1 span','.heroActions a','.watchLink','nav','.tools'].filter(s=>{
+        return ['.heroCopy h1 span','.heroActions a','.watchLink','.browseCars','.wideBrowse','.tools'].filter(s=>{
           const r=edge(s)
           return r.left< -1||r.right>innerWidth+1
         })
@@ -51,10 +52,11 @@ try{
       if(clipped.length)errors.push([code,width,clipped])
       if(snaps)await page.screenshot({path:'qa-'+code+width+'.jpg',quality:82})
     }
-    await page.click('nav a[href$="#vehicles"]')
+    await one('.wideBrowse').click()
     await one('.searchBox input').fill('kia k4')
     assert.equal(await one('.carCard').count(),1)
-    assert.equal(await text('#libraryTitle'),t('Vehicle library'))
+    assert.equal(await text('#libraryTitle'),t('All vehicles'))
+    assert.equal(await text('.wideBrowse'),t('Showroom'))
     assert.equal(await one('.carCard a.cardExplore').getAttribute('href'),'./k4/exploded/')
     assert.equal(await one('.carCard a.cardWatch').getAttribute('href'),'./k4/animation/'+code+'/')
     assert.equal(await text('.carCard .cardWatch time'),'1:30')
@@ -62,12 +64,13 @@ try{
     assert.equal(await text('.noResults h3'),t('No vehicles found'))
     await page.click('.noResults button')
     assert.equal(await one('.carCard').count(),featured.length)
-    await page.click('nav a[href$="#showroom"]')
+    await one('.wideBrowse').click()
+    await one('.hero').waitFor()
     await page.reload({waitUntil:'domcontentloaded'})
     await one('.hero').waitFor()
     assert.equal(await text('.eyebrow'),t('Interactive engineering'))
     assert.equal(await one('.hero').getAttribute('data-car'),'k4')
-    console.log(code,'banner, cutaway alt text, routes, tabs, search, reload')
+    console.log(code,'banner, cutaway alt text, routes, catalog, search, reload')
   }
   assert.deepEqual(errors,[])
 }finally{await browser.close()}
