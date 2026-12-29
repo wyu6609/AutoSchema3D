@@ -256,6 +256,20 @@ function flanks(c){
       }
       const band=rows=>rows.map(([b,h])=>range(-Math.PI/2,Math.PI/2,34).map(a=>lip(a,b,h)))
       skin(rubber,band([[0,0],[.001,-.144],[.024,-.238],[.061,-.291]]))
+      // Inner splash shields. The moving upright, driveshaft and damper pass
+      // through the central opening. Tuck the liner inboard of the tire.
+      if(c.config.running){
+        const {running,trackFront,trackRear}=c.config
+        const inner=(cx<0?trackFront:trackRear)-(cx<0?running.width:running.widthRear??running.width)/2-.041
+        const curve=range(-Math.PI/2,Math.PI/2,34)
+        const wall=(a,radius)=>[cx+radius*Math.sin(a),y+radius*Math.cos(a),s*inner]
+        skin(rubber,[curve.map(a=>lip(a,.061,-.291)),curve.map(a=>wall(a,r+.016)),
+          curve.map(a=>wall(a,.174))])
+        for(const j of sides){
+          skin(rubber,[sill,y].map(v=>[flank(s,cx+j*r,v,-.183),
+            [cx+j*r,v,s*inner],[cx+j*.174,v,s*inner]]))
+        }
+      }
       const spread=design.lip??(suv ? .066:.041)
       skin(design.cladding?trim:paint,band([[0,-.01],[0,.003],[.005,.009],
         [spread*.455,.011],[spread*.938,.003],[spread,-.003]]))
@@ -274,7 +288,7 @@ function flanks(c){
     skin(black,[[.001,.021],[.043,.006],[.043,-.014],[-.151,-.019]]
       .map(([d,h])=>edge.map(x=>flank(s,x,sill+h,d))))
     begin(side+' mirror',[-.382,.494,s*1.537])
-    const x=base+.206,y=belt(x),z=w+.049
+    const x=base+.206,y=belt(x),z=design.mirrorHalfSpan!=null?design.mirrorHalfSpan-.116*1.02:w+.049
     strip(black,[flank(s,x-.032,y-.043),[x+.008,y+.049,s*(z-.085)],[x,y+.083,s*z]],.027,10)
     // Loft each mirror housing around an inset, slightly canted lens.
     const shell=(depth,r,t)=>{
@@ -318,7 +332,7 @@ function greenhouse(c){
       skin(black,[t,t ? .944:.085].map(u=>range(-1,1,28).map(v=>at(u,v))))
       strip(open?black:rubber,range(-1,1,28).map(v=>at(t,v)),open ? .019:.007)
     }
-    for(const s of front?sides:tall?[1]:[]){
+    for(const s of front?sides:tall&&!design.noRearWiper?[1]:[]){
       const z=front?s*.448:0
       const path=seq(16,t=>{
         const p=at(.083+.055*t,z+.742*t-.371)
@@ -424,6 +438,9 @@ function cabin(c){
   box(trim,(last+c.rx)/2,boot,0,c.rx-last,.033,w*1.536,.012)
   box(leather,last,(floor+boot)/2,0,.018,boot-floor,w*1.485,.008)
   for(const s of sides)box(trim,first+.308,floor+.008,s*track,.516,.016,.474,.007)
+
+  // An individual cabin owns the entire seating, instrument and pedal package.
+  if(design.interior)return design.interior({...c,part,dash,y,frontX,rearX,track,boot,last})
 
   // Sectioned leather seats, with a curved back and continuous side bolsters.
   for(const rear of open?[false]:[false,true]){
@@ -532,7 +549,7 @@ function cabin(c){
 // treatments. Body dimensions and mechanical datums come from the same config.
 export function performanceBody({part,profile,id,config}){
   const design=config.design??{}
-  const c={...toolsFor(builder(part),profile),...finishes(design),...envelope(config,design),id,config,design}
+  const c={...toolsFor(builder(part),profile),...finishes(design),...envelope(config,design),id,config,design,profile}
   flanks(c)
   greenhouse(c)
   endPanels(c)

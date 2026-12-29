@@ -1,9 +1,9 @@
 {
-  "axis": 1.5024,
+  "axis": 1.503,
   "front": -2.446,
-  "rear": 2.649,
-  "width": 1.971,
-  "height": 1.509,
+  "rear": 2.65,
+  "width": 1.97,
+  "height": 1.51,
   "tire": 0.368,
   "tireRear": 0.36995,
   "trackFront": 0.842,
@@ -50,15 +50,18 @@
       0.445,
       0
     ],
-    "finalDrive": 3.15
+    "finalDrive": 3.31
   },
   "running": {
+    "style": "951M",
     "rim": 20,
     "rimRear": 21,
+    "rimWidth": 10.5,
+    "rimWidthRear": 11,
     "width": 0.285,
     "widthRear": 0.295,
     "spokes": 5,
-    "pattern": "mesh",
+    "pattern": "split",
     "finish": 4277834,
     "caliper": 2315695,
     "rotor": 0.205,
@@ -66,6 +69,7 @@
     "rail": 0.62,
     "frontSuspension": "wishbone",
     "rearSuspension": "multi",
+    "rearSteer": true,
     "tips": 4,
     "tip": [
       2.617,

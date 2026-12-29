@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BMW M5 G90 | AutoSchema3D build plan</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.54 system-ui,sans-serif;color:#1e2634;margin:0}
+main,header{max-width:1020px;margin:auto;padding:22px 5%}header{border-bottom:1px solid #ddd;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+nav{display:flex;gap:1em}a{color:#ad1132;text-underline-offset:.22em}strong,.label{color:#c41131}
+h1{font-size:clamp(2rem,7vw,4.3rem);letter-spacing:-.06em;line-height:1.07;margin:.15em 0}
+h2{font-size:1.6em;letter-spacing:-.035em;margin:1.8em 0 .4em}h3{margin:0 0 .34em}.label{display:block;text-transform:uppercase;font:bold .8em/1.6 monospace;letter-spacing:.09em}
+p{margin:.4em 0 1em}figure{margin:1.8em 0;padding:3%;background:#f1f5f9;border-radius:1em}svg{width:100%;height:auto}figcaption,footer{font-size:.9em;color:#48576b}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1.5rem}article{border-top:2px solid #243348;padding-top:.9em}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #dae0e5;text-align:left;padding:.55em .45em;vertical-align:top}th{background:#f1f5f9}
+@media(max-width:540px){table{font-size:.83em}nav{font-size:.9em}}@media print{article,figure,tr{break-inside:avoid}}
+.render-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}.render-grid figure{margin:0;padding:0;overflow:hidden;border-radius:12px;border:1px solid #dedfe3;background:#fff}.render-grid figure img{display:block;height:auto;width:100%}.render-grid figcaption{font-weight:600;font-size:.9rem;padding:12px;color:#2a333e}
+</style>
+<header><b><strong>Auto</strong>Schema3D</b><nav><a href="#scale">Scale</a><a href="#views">Views</a><a href="#drive">Drivetrain</a><a href="#checks">Checks</a></nav></header>
+<main>
+<span class="label">US launch vehicle · 2025 · engineering plan</span>
+<h1>BMW M5 <strong>G90</strong></h1>
+<p>Four-door M Hybrid sedan with pearl white bodywork, a dark roof, Silverstone and black M multifunction seats and standard 951 M wheels. The paint follows the collection palette. BMW’s press photographs set the proportions and the lighting details.</p>
+<figure>
+<svg viewBox="0 0 600 230" role="img" aria-label="Schematic left profile with the axles 3006 millimetres apart, the battery between them, and the electric motor behind the V8">
+<g stroke="#263849" stroke-width="1.6" stroke-linejoin="round">
+<path fill="white" d="M45 166 45 121 56 104Q88 94 197 88L265 48Q276 42 331 42T393 48L481 90 552 98 555 153 544 168 494 177 58 174Z"/>
+<path fill="#d4e0ed" d="M212 88 272 50 312 49 311 88ZM320 49 383 51 448 88H320Z"/>
+<path fill="none" d="M202 90 200 159H407L446 94M315 90V160M49 124 108 110 507 95M62 178H547"/>
+<g fill="#1b2535"><circle cx="140" cy="154" r="37"/><circle cx="441" cy="154" r="37"/></g>
+<g fill="#d4e0ed"><circle cx="140" cy="154" r="25.4"/><circle cx="441" cy="154" r="26.7"/></g>
+<path fill="#0d7796" d="M233 159H390V174H233Z"/>
+<path fill="#c41131" d="M138 102H183V136H166L159 122H138Z"/>
+<path fill="#f19d35" d="M185 108H202V138H185Z"/>
+<path fill="#a8b8cb" d="M204 112 249 120V137H204Z"/>
+<path fill="none" stroke="#c41131" d="M140 194V211M441 194V211M140 204H249M352 204H441"/>
+</g>
+<g text-anchor="middle" font-weight="bold" font-size="14">
+<text x="300" y="209" fill="#b21b35">3,006 mm</text><text x="160" y="117" fill="white">V8</text>
+<text x="310" y="171" fill="white">HV battery</text><text x="228" y="133">8AT</text>
+<text x="156" y="53">Motor</text><path d="M156 59V71L193 93V106" stroke="#c47721" fill="none"/>
+</g>
+</svg>
+<figcaption>Original side study. The wheelbase and tyre diameters set the scale. Colored blocks indicate component order. Their outlines and the axle-to-bumper split are estimates.</figcaption>
+</figure>
+<h2 id="scale">01 / Hard dimensions</h2>
+<p>Use the <a href="https://newsroom.bmwgroup.com/americas/the-all-new-2025-bmw-m5/">BMW USA launch specification</a> for equipment, output, track and gearing. Use the <a href="https://www.bmw.de/de/neufahrzeuge/m/m5-series/bmw-m5-limousine-technische-daten.html">BMW metric body drawing</a> for the shell and mirrors. Centre the scene between axles, with negative X forward, positive Z to the driver’s left and Y above ground. Model in metres.</p>
+<table><thead><tr><th>Datum</th><th>Front</th><th>Rear</th></tr></thead>
+<tbody><tr><td>Axle X</td><td>−1,503 mm</td><td>+1,503 mm</td></tr>
+<tr><td>Track</td><td>66.3 in</td><td>65.4 in</td></tr>
+<tr><td>Tyre</td><td>285/40 ZR20</td><td>295/35 ZR21</td></tr>
+<tr><td>Nominal radius</td><td>368 mm</td><td>369.95 mm</td></tr>
+<tr><td>Midnight Grey alloys</td><td>10.5J × 20</td><td>11J × 21</td></tr>
+<tr><td>M Compound discs</td><td>16.1 in · 6 pistons</td><td>15.7 in · 1 piston</td></tr></tbody></table>
+<p>The body envelope is 5,096 × 1,970 × 1,510 mm. Mirrors span 2,156 mm. Allow at least 25 mm static clearance around nominal tyres. Compare the tapered forks and recessed hub to the <a href="https://www.werksraeder24.com/1x-vorderachse-bmw-einzelfelge-m5-g90-g99-20-zoll-styling-951-m-doppelspeiche-36107884268ls.html">951 M wheel face</a>.</p>
+<h2 id="views">02 / Photographic checks</h2>
+<div class="grid">
+<article><h3>Front and three-quarter</h3>Use <a href="https://www.press.bmwgroup.com/global/photo/detail/P90575545/the-all-new-bmw-m5-10/2024">BMW’s white launch car</a> for the bonnet ridges, twin arrow lamps and horizontal double bars across the largely closed kidneys. Seat the sensor in a dark centre panel. Split the lower intake and frame the triangular ducts in pearl white.</article>
+<article><h3>Rear and profile</h3>Match the <a href="https://www.roadandtrack.com/photos/g62669123/2025-bmw-m5-photo-gallery/">multi-angle gallery</a> with two narrow red channels in each lamp, raised outer tips, standing reflectors and four dark outlets flanking a painted centre divider. Carry the sill crease rearward. Place the charging door on the left front wing, the fuel door on the right rear and the M5 mark in the rear window surround.</article>
+<article><h3>Roof and glass</h3>Trace the roof taper in the <a href="https://www.dailyrevs.com/cars/2025-bmw-m5-g90-alpine-white">white sedan views</a>. Choose the dark carbon-style roof with twin longitudinal contours, body-colored outer rails and a rear antenna. Keep these details attached when the roof separates.</article>
+<article><h3>Driver’s view</h3>Follow the <a href="https://www.press.bmwgroup.com/deutschland/photo/detail/P90575902/the-all-new-bmw-m5-10/2024">BMW cockpit photo</a> and <a href="https://www.caranddriver.com/photos/g61410452/2025-bmw-m5-drive-interior-gallery/">interior gallery</a>. Loft a common curved panel for the 12.3-inch instrument and 14.9-inch central screens. Put speed to the left and gear to the right. Set a recessed head-up projector above the instruments with shift lights and speed in the driver’s sightline. Readouts are illustrative.</article>
+<article><h3>Controls</h3>Shape a flat-bottom rim with a red centre stripe, cut-out lower spoke, paddles and red M keys. Run the Interaction Bar to both front doors. Keep the red starter, shift toggle, silver-edged controller and volume roller on the centre console. Group the brake and accelerator independently.</article>
+<article><h3>Seats</h3>Use the <a href="https://www.caradisiac.com/bmw-m5-g90-hybride-l-equipement-trop-luxueux-211837.htm">two-tone seat photographs</a> to taper the dark centre inserts inside the Silverstone bolsters. Continue shoulder wings to the neck badge, articulate headrests and preserve three rear positions.</article>
+</div>
+<h2 id="drive">03 / Follow the torque</h2>
+<ol>
+<li><b>S68 hot V.</b> Model the 4,395 cc V8 lengthwise with paired twin-scroll turbos and cross-bank manifolds. The US table reverses the bore and stroke labels. An 89 mm bore and 88.3 mm stroke give 4,394.6 cc across eight cylinders. Reversing them gives only 4,360 cc.</li>
+<li><b>Hybrid input.</b> Couple the 577 hp V8 and 194 hp synchronous motor through the transmission housing. The motor has pre-gearing and supports regeneration. Peak system output is 717 hp and 738 lb-ft. Show the disconnect clutch and eight-speed automatic, using schematic planetary internals.</li>
+<li><b>Energy and cooling.</b> Keep the 347.5 V, 14.8 kWh usable pack below the floor and clear of the prop shaft. Reference the <a href="https://www.realoem.com/bmw/enUS/showparts?diagId=61_8169&amp;id=83FK-USA-08-2024-G90-BMW-M5">US HV housing diagram</a>. Route the inlet to the front-left wing. Stack the low-temperature core, condenser and main radiator in that order, with side radiators behind the triangular ducts.</li>
+<li><b>M xDrive.</b> Use a 3.31 final drive, rear active differential and front take-off. Pair double wishbones with a five-link rear and rear steering. Check the <a href="https://www.realoem.com/bmw/en/partgrp?id=82FK-EUR-01-2025-G90-BMW-M5&amp;mg=33">European rear axle diagrams</a> for assembly relationships only.</li>
+</ol>
+<h2 id="checks">04 / Release gates</h2>
+<p>Check front, rear, side, overhead, driver’s eye and reverse cabin views. Inspect bonnet clearance and underfloor routing in section. Verify all body and cabin meshes are finite, the five seats have independent explode paths, the charge door reveals the socket and the original narration still selects the correct systems.</p>
+<section id="model-views"><h2>Rendered views</h2><p>These views use the model in AutoSchema3D. Select an image to inspect the geometry. The cockpit displays show sample readings.</p><div class="render-grid">
+<figure><a href="g90/angle.webp"><img loading="lazy" width="784" height="441" alt="Front three-quarter" src="g90/angle.webp"></a><figcaption>Front three-quarter</figcaption></figure>
+<figure><a href="g90/front.webp"><img loading="lazy" width="784" height="441" alt="Front fascia" src="g90/front.webp"></a><figcaption>Front fascia</figcaption></figure>
+<figure><a href="g90/back.webp"><img loading="lazy" width="784" height="441" alt="Taillights and rear valance" src="g90/back.webp"></a><figcaption>Taillights and rear valance</figcaption></figure>
+<figure><a href="g90/side.webp"><img loading="lazy" width="784" height="441" alt="Driver side" src="g90/side.webp"></a><figcaption>Driver side</figcaption></figure>
+<figure><a href="g90/passenger.webp"><img loading="lazy" width="784" height="441" alt="Passenger side" src="g90/passenger.webp"></a><figcaption>Passenger side</figcaption></figure>
+<figure><a href="g90/top.webp"><img loading="lazy" width="784" height="441" alt="Roof and glass" src="g90/top.webp"></a><figcaption>Roof and glass</figcaption></figure>
+<figure><a href="g90/dash.webp"><img loading="lazy" width="784" height="441" alt="Dashboard and console" src="g90/dash.webp"></a><figcaption>Dashboard and console</figcaption></figure>
+<figure><a href="g90/driver.webp"><img loading="lazy" width="784" height="441" alt="Driver instruments and head-up display" src="g90/driver.webp"></a><figcaption>Driver instruments and head-up display</figcaption></figure>
+<figure><a href="g90/seats.webp"><img loading="lazy" width="784" height="441" alt="Seats and bolsters" src="g90/seats.webp"></a><figcaption>Seats and bolsters</figcaption></figure>
+<figure><a href="g90/wheel.webp"><img loading="lazy" width="784" height="441" alt="Front wheel and brake" src="g90/wheel.webp"></a><figcaption>Front wheel and brake</figcaption></figure>
+<figure><a href="g90/chassis.webp"><img loading="lazy" width="784" height="441" alt="Underbody and axles" src="g90/chassis.webp"></a><figcaption>Underbody and axles</figcaption></figure>
+<figure><a href="g90/motor.webp"><img loading="lazy" width="784" height="441" alt="Power unit and transmission" src="g90/motor.webp"></a><figcaption>Power unit and transmission</figcaption></figure>
+</div></section>
+<footer>Evidence limits · BMW documents the main dimensions and architecture. The panel curvature, seat sections, cable paths, engine mount coordinates and internal gear geometry are reconstructed from public references. Use this model for visual explanation. Manufacturing tolerances require BMW CAD and measurement data.</footer>
+</main></html>

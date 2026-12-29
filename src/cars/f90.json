@@ -1,13 +1,13 @@
 {
   "axis": 1.491,
-  "front": -2.392,
-  "rear": 2.597,
-  "width": 1.902,
-  "height": 1.468,
-  "tire": 0.3503,
-  "tireRear": 0.3538,
-  "trackFront": 0.8128,
-  "trackRear": 0.7976,
+  "front": -2.379,
+  "rear": 2.604,
+  "width": 1.903,
+  "height": 1.469,
+  "tire": 0.35025,
+  "tireRear": 0.35375,
+  "trackFront": 0.8125,
+  "trackRear": 0.797,
   "floor": 0.268,
   "base": -0.87,
   "style": "sedan",
@@ -38,7 +38,8 @@
     ],
     "gears": 8,
     "transmission": "automatic",
-    "finalDrive": 3.15
+    "finalDrive": 3.15,
+    "engine": "S63B44T4"
   },
   "running": {
     "rim": 20,
@@ -46,7 +47,7 @@
     "widthRear": 0.285,
     "spokes": 5,
     "pattern": "split",
-    "finish": 3158840,
+    "finish": 2370100,
     "caliper": 1592237,
     "rotor": 0.1975,
     "rotorRear": 0.19,
@@ -54,11 +55,17 @@
     "rearSuspension": "multi",
     "tips": 4,
     "tip": [
-      2.562,
+      2.568,
       0.268,
       0.56
     ],
     "drilled": true,
-    "pistons": 6
+    "pistons": 6,
+    "tower": 0.79,
+    "rimWidth": 9.5,
+    "rimWidthRear": 10.5,
+    "edge": 11844290,
+    "cap": 1119517,
+    "tipColor": 3553599
   }
 }

@@ -14,7 +14,7 @@ const fps=24
 const [width,height]=id!=='juniper'?[1080,1350]:[1440,1080]
 const file=resolve(directory,id)
 await mkdir(directory,{recursive:true})
-const server=await createServer({configFile:false,server:{host:'127.0.0.1',port:0,hmr:false,watch:null},optimizeDeps:{include:['three']}})
+const server=await createServer({configFile:false,cacheDir:'node_modules/.vite-film-'+id,server:{host:'127.0.0.1',port:0,hmr:false,watch:null},optimizeDeps:{include:['three']}})
 let browser
 try {
   await server.listen()

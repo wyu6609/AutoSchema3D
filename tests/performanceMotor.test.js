@@ -124,7 +124,7 @@ test('G90 decouples its V8, powers the shaft and reverses energy flow on the sam
   const rotor=local('Traction motor rotor').children[0]
   const crank=local('V8 forged crankshaft')
   const output=local('Output shaft and drive flange').children[0]
-  const pulse=root.getObjectByName('High voltage pulse')
+  const pulse=root.getObjectByName('Energy pulse')
   const battery=parts.get('High-voltage battery enclosure')
   pose(42,0,'ev')
   assert.ok(pulse.visible)

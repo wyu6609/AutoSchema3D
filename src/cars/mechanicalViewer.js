@@ -13,6 +13,8 @@ function visibleIn(part,mode) {
   if(mode==='all')return true
   if(mode==='headlights')return /head(?:light|lamp)$/i.test(part.name)
   if(mode==='taillights')return /(?:tail|rear) (?:light|lamp)$/i.test(part.name)
+  if(mode==='seats')return part.system==='cab'&&/seat/i.test(part.name)
+  if(mode==='cockpit')return part.system==='cab'&&/dashboard|control|cockpit|display|steering wheel|console|selector|projector|instruments/i.test(part.name)
   if(mode==='pack')return part.system==='battery'||part.system==='hybrid'
   if(isFlow(mode))return electric.includes(part.system) || (mode!=='regen'&&mode!=='ev'&&power.has(part.system))
   if(mode==='hybrid')return ['hybrid','gearbox'].includes(part.system)
@@ -107,10 +109,10 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
         else if(system==='blower'&&/cooler|intake runners|throttle body/i.test(p.name))override=cast
       }
       // Highlight moving internals without hiding the charge or hybrid flow cues.
-      if(inCar && !override && p.accent && !(mode==='ev' && power.has(system)) && p.name!=='High-voltage stator windings')override=focus
+      if(inCar && !override && p.accent && !(mode==='ev' && power.has(system)) && !p.name.endsWith('stator windings'))override=focus
       for(const {mesh,base} of meshes) {
         // The charge animation controls its own color, opacity and visibility.
-        if(mesh.name.endsWith(' charge') || mesh.name==='High voltage pulse') {
+        if(mesh.name.endsWith(' charge') || mesh.name==='Energy pulse') {
           if(locator||highlight)mesh.visible=false
           continue
         }
@@ -187,8 +189,9 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       current?.show(mode,time)
       layout(mode,lift?amount:0,{xray:true,inCar:true})
       pose(yaw+orbit.yaw,pitch+orbit.pitch,orbit.zoom,w/h,.92)
-      if(['engine','valves','intake','blower','boost','air','gearbox','differential','hybrid'].includes(mode)){
-        const zoom=1+(mode==='hybrid'?1.94:.78)*T.MathUtils.smoothstep(t,0,.25)
+      const hoodBattery=id==='x6' && mode==='pack'
+      if(hoodBattery || ['engine','valves','intake','blower','boost','air','gearbox','differential','hybrid'].includes(mode)){
+        const zoom=1+(mode==='hybrid'?1.94:hoodBattery?1.35:.78)*T.MathUtils.smoothstep(t,0,.25)
         box.makeEmpty()
         for(const p of visible)if(mode==='hybrid'?p.system==='hybrid' && !/cables/.test(p.name):visibleIn(p,mode))box.union(p.bounds)
         if(!box.isEmpty()){

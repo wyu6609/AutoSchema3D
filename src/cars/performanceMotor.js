@@ -92,7 +92,8 @@ export function performanceMotor({part,profile,id,config}){
     }
   })
   const s63=id==='f90' || spec.engine==='S63B44T4'
-  const rig={spec,mounts,s63,surface,make,local,moving,transverse,inline,hotV,turbos,accent,crankEnd,deck,
+  const crossBank=s63 || id==='g90' || id==='x6'
+  const rig={spec,mounts,s63,crossBank,surface,make,local,moving,transverse,inline,hotV,turbos,accent,crankEnd,deck,
     halfAngle,journals,output,electric,transmission,gears}
   plumbing(rig)
   transmissionRig(rig)
@@ -123,7 +124,7 @@ function plumbing(rig){
     const d=side*(hotV?-76:76)
     return {side,z,inlet:port(-d),exhaust:port(d),number}
   })
-  if(rig.s63)return s63Induction(rig,ports)
+  if(rig.crossBank)return crossBankInduction(rig,ports)
   const plenumX=inline?-157:0,plenumY=inline?deck-46:deck+132
   const inlet=make('intake','Intake plenum and individual runners',[-.09,.48,-.05],true)
   surface(inlet,({tube,disk,box})=>{
@@ -238,7 +239,9 @@ function turbocharger({spec,make,moving,surface},label,side,tx,ty,tz){
 // On this hot V the four runners per turbo cross between banks. Each scroll
 // pairs cylinders 360 crank degrees apart, so a turbine sees a pulse every
 // 180 degrees. Amber represents that firing sequence, not gas temperature.
-function s63Induction(rig,ports){
+// S68 also crosses banks. Individual duct bends and heat shields are schematic.
+// https://newsroom.bmwgroup.com/americas/the-2024-bmw-x5-and-x6
+function crossBankInduction(rig,ports){
   const {make,moving,surface,spec,local,mounts,crankEnd,deck}=rig
   const ty=deck+90, tz=-6
   const byNumber=new Map(ports.map(p=>[p.number,p]))
@@ -353,7 +356,7 @@ function s63Induction(rig,ports){
 
 // Sectioned gearbox. A fixed demonstration gear illustrates meshing and
 // counter-rotation. Gear count describes the unit, not a simulated shift map.
-function transmissionRig({s63,surface,make,moving,crankEnd,transverse,output,transmission,gears,electric}){
+function transmissionRig({s63,crossBank,surface,make,moving,crankEnd,transverse,output,transmission,gears,electric}){
   const [x,y,z]=output
   const start=crankEnd+17, stop=transverse?crankEnd+321:z
   const face=start+(electric?88:0)
@@ -401,7 +404,7 @@ function transmissionRig({s63,surface,make,moving,crankEnd,transverse,output,tra
   if(auto){
     // The F90 uses the four planetary sets and five shift elements of the ZF 8HP.
     // https://www.zf.com/products/en/cars/products_64238.html
-    const stages=s63 || electric==='phev'?4:Math.min(4,Math.ceil(gears/3))
+    const stages=crossBank || electric==='phev'?4:Math.min(4,Math.ceil(gears/3))
     for(let j=0;j<stages;j++){
       const at=first+(last-first)*(j+.5)/stages
       const stage=gear('Planetary gearset '+(j+1),[(j%2-.5)*.48,-.27,.09+j*.16])
@@ -571,10 +574,15 @@ function electrification({mounts,surface,make,local,moving,crankEnd,transverse,e
     box(iron,0,184,67,183,78,160)
     for(let i=-5;i<=5;i++)box(steel,15*i,228,67,7,14,134)
     for(let j=-1;j<=1;j++)tube(orange,7,[[22*j,102,0],[22*j,127,9],[22*j,159,21]])
-    const pack=transverse?[cx-dx/2,cy,cz-rotorZ]:[cx+(plug?259:0),cy,cz-dz/2-rotorZ]
+    const underHood=!plug && !transverse && cz<rotorZ+159
+    const pack=transverse?[cx-dx/2,cy,cz-rotorZ]:[cx+(plug?259:0),cy,cz+(underHood?1:-1)*dz/2-rotorZ]
     for(const s of signs){
       const [x,y,z]=pack
-      lead=[[94,186,92+s*16],[161,120,126+s*16],
+      // Keep the mild hybrid leads outside the powertrain and land them on
+      // the aft edge of the under-hood battery, clear of the cylinder bank.
+      lead=underHood?[[94,186,92+s*16],[202,170,118+s*16],
+        [x*.72,146,146+s*16],[x,y-56,115+s*16],[x,y,z+s*16]]
+        :[[94,186,92+s*16],[161,120,126+s*16],
         [177,-98,169+s*16],[(177+x)/2,y+14,(z+169)/2+s*16],[x,y,z+s*16]]
       tube(plug?orange:rubber,10,lead)
     }
@@ -582,14 +590,14 @@ function electrification({mounts,surface,make,local,moving,crankEnd,transverse,e
   })
   // Use the cable's own spline in millimetres. Reversing its parameter
   // during regeneration keeps the pulses attached when the model rotates.
-  if(plug){
+  if(plug || electric==='48v'){
     const path=new CatmullRomCurve3(lead.map(p=>new Vector3(...p)))
     // A screen-readable overlay keeps energy direction visible from both sides of the tunnel.
     const material=new MeshBasicMaterial({color:0xffab17,toneMapped:false,transparent:true,depthTest:false,depthWrite:false})
     const geometry=new SphereGeometry(28,10,8)
     const pulses=Array.from({length:4},()=>{
       const bead=new Mesh(geometry,material)
-      bead.name='High voltage pulse'
+      bead.name='Energy pulse'
       bead.renderOrder=10
       power.add(bead)
       return bead
@@ -598,7 +606,7 @@ function electrification({mounts,surface,make,local,moving,crankEnd,transverse,e
       const reverse=phase==='regen'
       material.color.setHex(reverse?0x00b47e:0xffab17)
       for(const [i,bead] of pulses.entries()){
-        bead.visible=reverse||phase==='combined'||phase==='ev'||phase==='pack'
+        bead.visible=reverse||phase==='combined'||phase==='ev'||phase==='pack'||(!plug&&phase==='hybrid')
         if(!bead.visible){bead.position.set(0,0,0);continue}
         const t=(i/pulses.length+seconds*.68)%1
         path.getPointAt(reverse?t:1-t,bead.position)

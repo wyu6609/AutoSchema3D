@@ -31,7 +31,8 @@ export const cars = {
     ...m,id,duration:90,systems:[
       ['all','Full vehicle'],...m.systems,['frame','Chassis'],['suspension','Suspension'],
       ['brakes','Brakes'],['wheels','Wheels'],['cooling','Cooling'],['exhaust','Exhaust'],
-      ['cab','Interior'],['body','Body'],...lights,
+      ['cab','Interior'],...(m.cockpit?[['cockpit','Dashboard & HUD'],['seats','Seats']]:[]),
+      ['body','Body'],...lights,
     ],
   }])),
   juniper: {
@@ -54,7 +55,7 @@ export const cars = {
 export function home(mode, film = false) {
   if (film) return {yaw: 0, pitch: 0, zoom: 1}
   const [yaw,pitch] = ({
-    all: [49, 12], frontBrake:[58,17], frontWheel:[58,17], lampLeft:[42,14],
+    all: [49, 12], cockpit:[176,12], seats:[42,16], frontBrake:[58,17], frontWheel:[58,17], lampLeft:[42,14],
     headlights:[24,11], taillights:[156,11],
     frontLeft:[68,15], frame:[47,31], battery:[38,24], pack:[38,24],
     charging:[133,30], rear:[135,22], cut:[45,26], cabin:[55,25],

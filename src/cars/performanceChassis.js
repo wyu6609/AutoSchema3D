@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {bmwAlloy} from './bmwAlloy.js'
 import {motorMounts} from './performanceMotor.js'
 import {castingKit, Casting, tau, X, Y, Z, vec, axis, rot, add, lerp, radial, circle} from './castings.js'
 
@@ -19,7 +20,7 @@ function axleSpec(c,front) {
   const width=front?r.width:r.widthRear??r.width
   const brake=front?r.rotor:r.rotorRear
   return {
-    front, radius, width, rim, z:front?trackFront:trackRear,
+    front, radius, width, rim, rimWidth:front?r.rimWidth:r.rimWidthRear??r.rimWidth, z:front?trackFront:trackRear,
     brake:Math.min(brake,rim-.046), x:front?-a:a, sign:front?-1 : 1,
     suspension:front?r.frontSuspension:r.rearSuspension,
     driven:front?drive!=='rwd':drive!=='fwd',
@@ -30,9 +31,9 @@ function axleSpec(c,front) {
 
 // Wheel geometry is shared across each axle. The outer face is local +Z.
 // Shape the tread right up to the rolling radius, even at low resolution.
-function roadWheel({running:r,low},{radius:R,rim:B,width:W}) {
+function roadWheel({running:r,low,design},{radius:R,rim:B,width:W,rimWidth}) {
   const root=new T.Group(), tire=new Casting(), wheel=new Casting()
-  const half=W*.5, lip=half*.843, H=R-B
+  const half=W*.5, lip=rimWidth?rimWidth*.0127:half*.843, H=R-B
   const profile=[[B,-lip],[B+.065*H,-lip-.006],[B+.24*H,-.967*half],
     [B+.39*H,-half],[B+.45*H,-.987*half],[B+.51*H,-half],
     [B+.67*H,-half*.987],[B+.81*H,-half*.964],[R-.012,-half*.855],[R-.009,0]]
@@ -105,7 +106,9 @@ function roadWheel({running:r,low},{radius:R,rim:B,width:W}) {
       wheel.path(edge,[startP,mid,tipP],.0026,6,5)
     }
   }
-  circle(r.spokes,a=>{
+  if(design?.wheel)design.wheel({wheel,low,R,B,W,lip,color,edge,radial,rot,Z})
+  else if(r.style==='951M'||r.style==='740M')bmwAlloy({wheel,B,lip,color,style:r.style})
+  else circle(r.spokes,a=>{
     const orientation=a+angle/2
     if(forked)for(const sign of sides)blade(orientation,sign)
     else blade(orientation,0)
@@ -212,7 +215,7 @@ function suspension({item,floor,style,running:r,low},{front,x,radius:y,z,width,s
         joints(links,a,X)
       }
       if(multi) {
-        links.rod(steel,p(.159,-.022,.317),p(.076,-.036,pivot),.015)
+        if(front || !r.rearSteer)links.rod(steel,p(.159,-.022,.317),p(.076,-.036,pivot),.015)
         links.bar(slate,p(-.409,-.066,pivot-.116),p(0,-.061,pivot),.045,.044)
         joints(links,p(-.409,-.066,pivot-.116),Z)
       }
@@ -275,7 +278,10 @@ function structure(c) {
     for(const x of [-.627,.08,.642]) {
       sideMembers.bar(slate,[x,railY,z],[x,floor-.015,s*c.width*.387],.047,.053)
       sideMembers.disk(iron,[x,railY,s*r.rail],Y,.029,.062)
-      cross.bar(iron,[x,railY,z],[x,floor-.021,s*.129],.038,.037)
+      if(c.motor.electric==='phev' && Math.abs(x-c.motor.battery[0])<.48){
+        // Carry the brace over the pack instead of passing through the lid.
+        cross.bar(iron,[x,floor-.023,z],[x,floor-.023,s*.129],.018,.026)
+      }else cross.bar(iron,[x,railY,z],[x,floor-.021,s*.129],.038,.037)
     }
   }
   for(const axle of c.axles) {
@@ -309,6 +315,26 @@ function structure(c) {
       sub.path(slate,[point(.18*t,-.062,-.307),point(.18*t,-.072,-.204),point(.18*t,-.122,0),
         point(.18*t,-.072,.204),point(.18*t,-.062,.307)],.026)
     }
+    if(!first && r.rearSteer) {
+      // Rear spindle actuator and toe links share the outer knuckle hard points.
+      // Neutral position. The viewer has no road speed or steering input.
+      const unit=item('Integral Active Steering rear actuator','suspension',[.39,.166,0])
+      unit.disk(slate,point(.159,-.022,0),Z,.041,.497,20)
+      unit.disk(iron,point(.159,-.022,0),Z,.047,.182,20)
+      unit.disk(steel,point(.213,.025,.024),Z,.036,.134,18)
+      unit.box(iron,point(.189,.002,-.067),[.101,.106,.036],.01)
+      for(const s of sides) {
+        const v=uprightZ(axle)
+        unit.box(slate,point(.159,-.04,s*.213),[.071,.071,.044],.008)
+        unit.disk(steel,point(.159,-.022,s*.279),Z,.017,.097)
+        for(let j=0;j<8;j++)unit.disk(black,point(.159,-.022,s*(.25+j*.009)),Z,.031-j*.0016,.006)
+        const link=item('Rear '+side(s).toLowerCase()+'steering toe link','suspension',[.239,-.123,s*.28])
+        const start=point(.159,-.022,s*.317),end=point(.076,-.036,s*v)
+        link.rod(steel,start,end,.014)
+        link.rod(iron,end,point(0,0,s*v),.019)
+        for(const p of [start,end])joints(link,p,Y)
+      }
+    }
     if(first) {
       const rack=item('Steering rack, assist motor and tie rods','suspension',[.057,.026,.29])
       const column=item('Steering intermediate shaft and two universal joints','suspension',[-.061,.17,.37])
@@ -331,7 +357,7 @@ function structure(c) {
     }
   }
   const tank=item('Saddle fuel tank, pump and straps','frame',[.241,-.207,-.293])
-  const ty=floor+.03, tx=a-.698
+  const ty=floor+.03, tx=c.motor.electric==='phev'?a-.487:a-.698
   for(const s of sides) {
     tank.box(slate,[tx,ty,s*.309],[.441,.146,.266],.038)
     tank.disk(steel,[tx,ty+.066,s*.311],Y,.051,.018)
@@ -362,7 +388,8 @@ function shaft(c,label,from,to,speed,offset,radius=.028) {
 // https://bmwtechinfo.bmwgroup.com/tech_training_manual/ST1501%20G12%20Complete%20Vehicle.pdf#page=151
 function mTransfer(c,center,ratio) {
   const {item}=c
-  const clutch=item('M xDrive variable multi-plate transfer clutch','drive',[.145,-.157,.151],
+  const driveName=c.sport?'xDrive ':'M xDrive '
+  const clutch=item(driveName+'variable multi-plate transfer clutch','drive',[.145,-.157,.151],
     {pivot:center,dir:X,speed:ratio})
   clutch.disk(steel,center,X,.023,.207)
   const hub=add(center,X,.014)
@@ -376,7 +403,7 @@ function mTransfer(c,center,ratio) {
   })
 
   const plane=add(center,X,-.058), offset=.16, r=.043
-  const chain=item('M xDrive transfer chain and guides','drive',[-.111,.054,.417])
+  const chain=item(driveName+'transfer chain and guides','drive',[-.111,.054,.417])
   for(const s of sides) {
     const p=add(plane,Y,s*r)
     chain.bar(slate,p,add(p,Z,offset),.019,.007)
@@ -384,7 +411,7 @@ function mTransfer(c,center,ratio) {
   }
   for(const f of [0,1]) {
     const p=add(plane,Z,f*offset)
-    const sprocket=item('M xDrive '+(f?'front output':'input')+' sprocket','drive',[-.204,.087,.047+f*.167],
+    const sprocket=item(driveName+(f?'front output':'input')+' sprocket','drive',[-.204,.087,.047+f*.167],
       {pivot:p,dir:X,speed:ratio})
     sprocket.disk(iron,p,X,.037,.021,24)
     sprocket.disk(copper,p,X,.027,.025,20)
@@ -402,7 +429,7 @@ function mTransfer(c,center,ratio) {
     }
     chain.path(slate,arc,.005,12,6)
   }
-  const actuator=item('M xDrive transfer clutch actuator','drive',[.177,.254,.032])
+  const actuator=item(driveName+'transfer clutch actuator','drive',[.177,.254,.032])
   const drive=add(add(center,Y,.082),Z,.083)
   actuator.disk(slate,drive,X,.034,.102,18)
   actuator.disk(steel,add(drive,X,.047),X,.036,.015)
@@ -412,13 +439,14 @@ function mTransfer(c,center,ratio) {
 }
 
 function mRearLock(c,center) {
-  const lock=c.item('Active M Differential locking clutch','drive',[.143,.102,-.231],{pivot:center,dir:Z})
+  const diffName=c.sport?'M Sport differential ':'Active M Differential '
+  const lock=c.item(diffName+'locking clutch','drive',[.143,.102,-.231],{pivot:center,dir:Z})
   const hub=add(center,Z,.075)
   lock.disk(slate,hub,Z,.033,.106,20)
   for(let j=0;j<8;j++)lock.disk(j%2?steel:copper,add(center,Z,.031+j*.008),Z,j%2 ? .063 : .059,.0058,24)
   for(const z of [.022,.095])lock.disk(iron,add(center,Z,z),Z,.064,.009,24)
 
-  const ramp=c.item('Active M Differential ball ramp and pressure plate','drive',[.247,.223,.27])
+  const ramp=c.item(diffName+'ball ramp and pressure plate','drive',[.247,.223,.27])
   for(const z of [.104,.122])ramp.disk(steel,add(center,Z,z),Z,.058,.007,24)
   circle(6,a=>ramp.put(new T.SphereGeometry(.0061,8,6),gold,
     add(add(add(center,X,.046*Math.cos(a)),Y,.046*Math.sin(a)),Z,.113)))
@@ -426,7 +454,7 @@ function mRearLock(c,center) {
     const p=add(add(add(center,X,.058*Math.cos(a)),Y,.058*Math.sin(a)),Z,.104)
     ramp.box(copper,p,[.006,.008,.006],0,rot(Z,a))
   })
-  const actuator=c.item('Active M Differential electric actuator','drive',[.326,.307,-.038])
+  const actuator=c.item(diffName+'electric actuator','drive',[.326,.307,-.038])
   const p=add(add(center,Y,.088),X,.019)
   actuator.disk(slate,add(p,Z,.045),Z,.033,.104,18)
   actuator.disk(steel,add(p,Z,.083),Z,.036,.014)
@@ -661,7 +689,7 @@ function settings(id,config) {
   Object.assign(motor,motorMounts(motor))
   if(!validPoint(motor.output)||motor.coolant.length!==2||!motor.coolant.every(validPoint)||
     ![1,2].includes(motor.exhaust.length)||!motor.exhaust.every(validPoint))throw new Error('Invalid chassis connection for '+id)
-  return {...config,drive,motor,running,activeM:id==='f90'||id==='g90'}
+  return {...config,drive,motor,running,activeM:['f90','g90','x6'].includes(id),sport:id==='x6'}
 }
 
 export function performanceChassis({part,profile,id,config}) {
@@ -671,7 +699,7 @@ export function performanceChassis({part,profile,id,config}) {
   const templates=new Map()
   for(const axle of c.axles) {
     const {x,z,radius:y,rim,width,sign}=axle
-    const key=[y,rim,width].join('/')
+    const key=[y,rim,width,axle.rimWidth].join('/')
     if(!templates.has(key))templates.set(key,roadWheel(c,axle))
     for(const s of sides) {
       const label=axle.label+side(s).toLowerCase()
@@ -688,6 +716,10 @@ export function performanceChassis({part,profile,id,config}) {
   }
   for(const build of [structure,drivetrain,cooling,exhaust]) {
     build(c)
+    kit.finish()
+  }
+  if(c.design?.auxiliaries){
+    c.design.auxiliaries(c)
     kit.finish()
   }
   const rate=c.motor.wheelRate?? .33

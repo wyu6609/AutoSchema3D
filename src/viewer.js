@@ -7,6 +7,7 @@ const loaders={
   crv:()=>import('./crv.js'), camry:()=>import('./camry.js'),
   f90:()=>import('./f90.js'),
   g90:()=>import('./g90.js'),
+  x6:()=>import('./x6.js'),
 }
 const tick=()=>new Promise(requestAnimationFrame)
 async function build(steps, stepProgress) {

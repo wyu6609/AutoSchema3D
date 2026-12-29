@@ -1,0 +1,106 @@
+// Capture the same meshes as the viewer, without UI or an external image service.
+// Run node tools/render-views.mjs f90 [g90 ...] from the project root.
+import {createServer} from 'vite'
+import {createRequire} from 'node:module'
+import {mkdir,writeFile} from 'node:fs/promises'
+import {models} from '../src/cars/models.js'
+
+const ids=process.argv.slice(2)
+if(!ids.length||!ids.every(id=>models[id]?.cockpit))throw Error('Expected a vehicle with cockpit views')
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||'playwright')
+const server=await createServer({configFile:false,cacheDir:'node_modules/.vite-views',server:{port:0,host:'127.0.0.1',watch:null,hmr:false}})
+let browser
+try{
+  await server.listen()
+  browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,
+    args:['--enable-gpu','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--no-proxy-server']})
+  for(const id of ids){
+    const page=await browser.newPage()
+    const errors=[]
+    page.on('pageerror',e=>errors.push(e.message))
+    page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,200))})
+    await page.route('**/proof.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
+    await page.goto(server.resolvedUrls.local[0]+'proof.html')
+    const pictures=await page.evaluate(async id=>{
+      const T=await import('/node_modules/three/build/three.module.js')
+      const {performanceBody}=await import('/src/cars/performanceBody.js')
+      const {performanceChassis}=await import('/src/cars/performanceChassis.js')
+      const {performanceMotor}=await import('/src/cars/performanceMotor.js')
+      const {design}=await import('/src/cars/'+id+'Design.js')
+      const config={...await fetch('/src/cars/'+id+'.json').then(r=>r.json()),design}
+      const {base,height,axis,tire,trackFront,front,rear,width}=config
+      const world=new T.Scene(),root=new T.Group()
+      world.add(root)
+      const renderer=new T.WebGLRenderer({antialias:true})
+      renderer.setSize(1568,882)
+      renderer.setClearColor(0xf4f6f9)
+      for(const [x,y,z,intensity] of [[-5,9,4,2.1],[5,3,-3,1.8],[1,-5,0,.7]]){
+        const key=new T.DirectionalLight(0xffffff,intensity)
+        key.position.set(x,y,z)
+        world.add(key)
+      }
+      world.add(new T.HemisphereLight(0xffffff,0xc4d4f2,1.7))
+      const part=(name,system)=>{
+        const p=new T.Group()
+        p.name=name
+        p.userData.system=system
+        root.add(p)
+        return p
+      }
+      const options={id,part,profile:{tier:'High'},config}
+      performanceBody(options)
+      performanceMotor(options)(.375,0)
+      performanceChassis(options)(0,0)
+      const y=height/2,x=(front+rear)/2,L=rear-front,driver=width*.209
+      const shoulder=height*(design.cowlHeight??.632)-.024
+      const cab=p=>p.userData.system==='cab'&&!/seat|floor|privacy blind/i.test(p.name)
+      const body=p=>!['body','cab'].includes(p.userData.system)
+      const shots={
+        angle:[[-6.8,3.08,7.6],[x,y,0],20],
+        front:[[-8,y,0],[-1,y,0],height*9.3],
+        back:[[8,y,0],[1,y,0],height*9.3],
+        side:[[x,y,12],[x,y,0],L*3.04],
+        passenger:[[x,y,-12],[x,y,0],L*3.04],
+        top:[[x,12,0],[x,0,0],L*3.08],
+        chassis:[[x,-12,0],[x,0,0],L*3.08,body],
+        dash:[[base+1.54,shoulder+.223,.052],[base+.38,shoulder-.09,0],48,cab],
+        driver:[[base+.943,shoulder+.218,driver],[base+.407,shoulder-.014,driver],76,cab],
+        seats:[[base-.48,shoulder+.45,1.42],[.08,shoulder-.08,0],39,p=>p.userData.system==='cab'&&/seat|selector/i.test(p.name)],
+        wheel:[[-axis,tire,trackFront+1.4],[-axis,tire,trackFront],34*tire/.35,p=>['wheels','brakes'].includes(p.userData.system)&&/front left/i.test(p.name)],
+        motor:[[-axis-1.68,1.56,1.55],[-axis+.21,config.motor.origin[1]+.09,0],34,p=>['engine','boost','intake','gearbox','hybrid'].includes(p.userData.system)]
+      }
+      const temp=document.createElement('canvas')
+      temp.width=784
+      temp.height=441
+      const ctx=temp.getContext('2d')
+      const out={}
+      for(const [name,[eye,target,fov,visible=()=>true]] of Object.entries(shots)){
+        for(const p of root.children)p.visible=visible(p)
+        const camera=new T.PerspectiveCamera(fov,16/9,.005,50)
+        if(['chassis','top'].includes(name))camera.up.set(0,0,name==='top'?-1:1)
+        camera.position.set(...eye)
+        camera.lookAt(...target)
+        renderer.setClearColor(name==='driver'||name==='dash'?0x394554:0xf4f6f9)
+        renderer.render(world,camera)
+        if(renderer.getContext().getError())throw Error('WebGL error on '+name)
+        ctx.drawImage(renderer.domElement,0,0,784,441)
+        const data=ctx.getImageData(0,0,784,441).data
+        let painted=0
+        for(let i=0;i<data.length;i+=4)if(data[i]<195)painted++
+        if(painted<5000)throw Error('Empty view '+name)
+        out[name]=temp.toDataURL('image/webp',.92).split(',')[1]
+      }
+      renderer.dispose()
+      return out
+    },id)
+    if(errors.length)throw Error(errors.join(' '))
+    const dir='docs/vehicles/'+id
+    await mkdir(dir,{recursive:true})
+    for(const [name,data] of Object.entries(pictures))await writeFile(dir+'/'+name+'.webp',Buffer.from(data,'base64'))
+    console.log(id,Object.keys(pictures).length,'views')
+    await page.close()
+  }
+}finally{
+  await browser?.close()
+  await server.close()
+}

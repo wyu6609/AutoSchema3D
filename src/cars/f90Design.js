@@ -1,18 +1,12 @@
+import {auxiliaries} from './f90Chassis.js'
+import {cabin} from './f90Cabin.js'
+import {forgedWheel} from './f90Wheel.js'
 import {material,seq,mix} from './bodyKit.js'
 
-// F90 LCI. The short, joined kidney surrounds and twin L light guides are
-// modeled in bumper coordinates so their edges wrap continuously into the wings.
-function details(c){
-  const {begin,nose,tail,flank,roofAt,hoodAt,deckAt,patch,line,oval,strip,mesh,skin,rod,box,
-    rubber,black,trim,gun,satin,alloy,lens,paint,daylight,red,led,amber,fx,rx}=c
+function badges({skin,strip,oval,black,alloy,satin,paint}){
   const blue=material('Bavarian blue',0x197bba,.46,.237)
   const navy=material('Motorsport blue',0x173573,.32,.257)
   const crimson=material('Motorsport red',0xdb1722,.31,.225)
-  const clearLens=material('Headlamp cover',0xb7d0df,.08,.045,0,.107)
-  daylight.toneMapped=false
-  const silver=material('Brushed titanium',0x858e9b,.52,.29)
-  const mirror=(at,s)=>(u,v,d=0)=>at(u*s,v,d)
-  const close=path=>[...path,path[0]]
   const badge=(at,scale,light)=>{
     const ink=light?alloy:black
     const pt=(u,v)=>at(u*scale,v*scale)
@@ -38,6 +32,23 @@ function details(c){
     }
   }
 
+  return {blue,indigo:navy,badge,roundel}
+}
+
+// F90 LCI. The short, joined kidney surrounds and twin L light guides are
+// modeled in bumper coordinates so their edges wrap continuously into the wings.
+function details(c){
+  const {begin,nose:bumper,tail,flank,roofAt,hoodAt,deckAt,patch,line,oval,strip,mesh,skin,rod,box,
+    rubber,black,trim,gun,satin,alloy,lens,paint,daylight,red,led,amber,fx,rx}=c
+  // Recess the inserts into the bumper surface to keep the most forward
+  // point at the dimensioned front overhang, including the slat bevels.
+  const nose=(u,v,d=0)=>bumper(u,v,d*.612)
+  const {blue,badge,roundel}=badges(c)
+  const clearLens=material('Headlamp cover',0xb7d0df,.08,.045,0,.107)
+  daylight.toneMapped=false
+  const silver=material('Brushed titanium',0x858e9b,.52,.29)
+  const mirror=(at,s)=>(u,v,d=0)=>at(u*s,v,d)
+  const close=path=>[...path,path[0]]
   begin('Twin kidney grille and double slats',[-1.29,.269,0])
   const kidney=[[.014,.921],[.046,.957],[.129,.971],[.341,.974],[.408,.959],[.453,.931],
     [.483,.881],[.488,.816],[.465,.714],[.403,.624],[.367,.596],[.314,.585],
@@ -45,7 +56,7 @@ function details(c){
   for(const s of [-1,1]){
     const f=mirror(nose,s)
     patch(rubber,f,kidney,.014,.027)
-    line(black,f,close(kidney),.034,.018)
+    line(black,f,close(kidney),.034,.0175)
     line(gun,f,close(kidney.map(([x,y])=>[.25+(x-.25)*.953,.786+(y-.786)*.931])),.041,.004)
     for(let i=0;i<7;i++){
       const x=.069+.058*i
@@ -69,7 +80,7 @@ function details(c){
     p[1]+=.006+d
     return p
   },.041)
-  roundel((x,y,d)=>tail(-x,.883+y*1.23,.022+d),.043)
+  roundel((x,y,d)=>tail(-x,.883+y*1.06,.022+d),.036)
 
   begin('M lower intake and corner scoops',[-1.327,-.309,0])
   const center=[[-.367,.388],[.367,.388],[.389,.37],[.447,.197],[.439,.151],[.376,.091],
@@ -93,6 +104,10 @@ function details(c){
     oval(gun,(x,y)=>f(x,y,.018),.404,.493,.012,.018,.0017)
     line(black,f,[[.477,.025],[.769,.023],[.873,.059]],.019,.011)
   }
+  // Central driver assistance sensor and its inset surround.
+  patch(black,nose,[[-.094,.35],[.094,.35],[.091,.196],[-.091,.196]],.044)
+  patch(gun,nose,[[-.076,.331],[.076,.331],[.075,.214],[-.075,.214]],.047)
+  patch(black,nose,[[-.069,.322],[.069,.322],[.068,.224],[-.068,.224]],.05)
   rod(lens,nose(0,.815,.031),nose(0,.815,.049),.012)
 
   for(const s of [-1,1]){
@@ -103,18 +118,18 @@ function details(c){
     const lamp=[[.458,.918],[.653,.958],[.913,.982],[1,.977],[1,.77],[.887,.721],
       [.755,.707],[.479,.737],[.459,.787]]
     patch(black,f,lamp,.018,.022)
-    line(trim,f,close(lamp),.021,.006)
+    line(trim,f,close(lamp),.021,.004)
     for(const [u,v] of [[.565,.824],[.768,.808]]){
       patch(gun,f,[[u-.081,v+.081],[u+.099,v+.104],[u+.052,v-.057],[u-.074,v-.046]],.022)
       line(lens,f,[[u-.033,v+.018],[u+.034,v+.022]],.023,.025)
       line(silver,f,[[u-.036,v+.048],[u+.038,v+.051]],.034,.005)
       line(daylight,f,[[u-.079,v-.042],[u+.038,v-.047],[u+.058,v-.041],
-        [u+.069,v-.025],[u+.104,v+.090]],.045,.011)
-      line(daylight,f,[[u-.074,v-.038],[u+.035,v-.043],[u+.059,v-.035],[u+.101,v+.09]],.052,.004)
+        [u+.069,v-.025],[u+.104,v+.090]],.042,.008)
+      line(daylight,f,[[u-.074,v-.038],[u+.035,v-.043],[u+.059,v-.035],[u+.101,v+.09]],.046,.0035)
       line(blue,f,[[u+.028,v+.105],[u+.099,v+.108]],.033,.0035)
     }
     line(satin,f,[[.479,.917],[.688,.944],[.916,.96],[.995,.949]],.023,.004)
-    patch(clearLens,f,lamp,.057,0)
+    patch(clearLens,f,lamp,.062,0)
     const h=c.belt(fx)
     patch(black,wing,[[fx-.021,h-.001],[fx+.164,h+.031],[fx+.216,h+.01],[fx+.141,h-.069],[fx-.023,h-.139]],.01)
     line(lens,wing,[[fx-.015,h-.054],[fx+.163,h+.005]],.018,.014)
@@ -131,8 +146,8 @@ function details(c){
     patch(black,t,back,.015)
     patch(red,t,[[.353,.744],[.606,.768],[.742,.856],[.906,.826],[1,.79],[1,.715],[.958,.663],
       [.819,.61],[.335,.602]],.021)
-    const light=[[.354,.655],[.701,.674],[.814,.69],[.884,.734],[.854,.774],[.781,.793],[.707,.777]]
-    line(led,t,light,.031,.022)
+    const light=[[.354,.655],[.701,.674],[.814,.69],[.863,.734],[.854,.774],[.781,.793],[.707,.777]]
+    line(led,t,light,.029,.014)
     line(red,t,[[.34,.589],[.702,.603],[.883,.635]],.027,.006)
     line(trim,t,[[.581,.783],[.595,.568]],.041,.005)
     const y=c.belt(rx)
@@ -151,7 +166,7 @@ function details(c){
   })))
   line(trim,tail,[[-.59,.577],[-.536,.427],[-.49,.406],[.487,.405],[.539,.433],[.593,.585]],.013,.004)
   patch(trim,tail,[[-.227,.741],[.227,.741],[.193,.513],[-.193,.513]],.017)
-  box(black,2.577,.68,0,.012,.146,.323,.006)
+  patch(black,tail,[[-.182,.718],[.182,.718],[.182,.531],[-.182,.531]],.023)
   line(alloy,tail,[[-.185,.769],[.185,.769]],.021,.005)
   badge((u,v)=>tail(-.416-u,.881+v,.026),1.021,false)
   begin('Gloss black quad exhaust diffuser',[1.237,-.277,0])
@@ -165,8 +180,21 @@ function details(c){
     line(red,t,[[.778,.05],[.768,.245]],.021,.012)
     oval(trim,(u,v)=>t(u,v,.008),.492,.354,.011,.012,.002)
   }
+  begin('Roof aerial',[.462,1.413,0])
+  skin(black,[[.094,.037,0],[.079,.03,.008],[.038,.016,.029],[.009,.005,.038]].map(([d,b,h])=>
+    seq(24,t=>{
+      const x=.769+d*Math.cos(t*Math.PI*2)+h*1.32
+      const p=roofAt(x,b*Math.sin(t*Math.PI*2))
+      p[1]+=h+.001
+      return p
+    })))
   begin('Carbon roof edge channels',[.071,1.447,0])
   for(const s of [-1,1]){
+    skin(black,[.395,.424,.448].map((v,i)=>seq(26,t=>{
+      const p=roofAt(mix(c.roofStart,c.roofFinish,t),s*(v+.113*(1-t)))
+      p[1]+=.002+(i===1?.009:.003)*Math.sin(Math.PI*t)
+      return p
+    })))
     strip(paint,seq(26,t=>roofAt(mix(c.roofStart,c.roofFinish,t),s*.954)),.014)
   }
 }
@@ -178,5 +206,6 @@ export const design={
   sideEnd:1.356,rake:.312,noseHeight:.536,hoodHeight:.607,cowlHeight:.656,
   waistHeight:.667,quarterHeight:.692,tailHeight:.67,
   leather:0x221f25,insert:0x433237,accent:0x4981b5,
-  details,
+  details,auxiliaries,mirrorHalfSpan:1.063,wheel:forgedWheel,
+  interior:c=>cabin({...c,...badges(c)}),
 }

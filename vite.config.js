@@ -2,7 +2,7 @@ import {ids,modelName} from './src/cars/models.js'
 import {defineConfig} from 'vite'
 import react from '@vitejs/plugin-react'
 import {createHash} from 'node:crypto'
-import {mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
+import {cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {parseRoute, routeDirectories} from './src/routes.js'
 
@@ -59,6 +59,17 @@ function offlineAssets() {
         const folder = join(dir, directory)
         mkdirSync(folder, {recursive:true})
         writeFileSync(join(folder, 'index.html'), routeDocument(template, directory, preload))
+      }
+
+      // Publish the reviewed studies separately from the offline app shell.
+      // Gallery downloads are opt-in and do not compete with vehicle loading.
+      for(const id of ids){
+        const input=join('docs','vehicles',id)
+        if(!existsSync(input+'.html'))continue
+        const out=join(dir,'docs','vehicles')
+        mkdirSync(out,{recursive:true})
+        cpSync(input+'.html',join(out,id+'.html'))
+        if(existsSync(input))cpSync(input,join(out,id),{recursive:true})
       }
 
       // Include copied public files and route metadata so changes to model

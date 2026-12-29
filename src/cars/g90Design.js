@@ -1,9 +1,14 @@
 import {material,seq,mix} from './bodyKit.js'
+import {interior} from './g90Interior.js'
+import {auxiliaries} from './g90Auxiliaries.js'
 
 // Broad, closed horizontal kidneys and narrow twin arrow light signatures.
 function details(c) {
-  const {begin,nose,tail,flank,hoodAt,deckAt,patch,line,strip,skin,oval,mesh,
+  const {begin,tail,flank,hoodAt,deckAt,patch,line,strip,skin,oval,mesh,
     black,rubber,trim,gun,satin,paint,lens,red,led,daylight,fx,rx}=c
+  // Surface relief is shallower than the radius of the lower apron piping.
+  // Leave enough depth for each layer without extending the front overhang.
+  const nose=(u,v,d=0)=>c.nose(u,v,d*.591)
   const blue=material('Roundel blue',0x166fb2,.31,.2)
   const clear=material('Lens covers',0xc7dde8,.26,.11,0,.152)
   const close=p=>[...p,p[0]]
@@ -33,7 +38,7 @@ function details(c) {
     p[1]+=.005+d
     return p
   },.043)
-  roundel((u,v,d)=>tail(-u,.852+v*1.19,.018+d),.044)
+  roundel((u,v,d)=>tail(-u,.852+v*.93,.018+d),.044)
   badge((u,v)=>tail(-.455-u,.915+v*1.21,.024),black)
   begin('Horizontal kidney grille and center radar',[-1.31,.22,0])
   const kidney=[[.002,.956],[.314,.962],[.381,.948],[.446,.896],[.451,.796],[.377,.647],
@@ -48,6 +53,7 @@ function details(c) {
       line(gun,f,[[.064,y+.008],[.375,y+.032]],.045,.003)
     }
     patch(trim,f,[[.065,.915],[.312,.919],[.39,.865],[.391,.837],[.065,.819]],.024)
+    patch(rubber,f,[[.086,.677],[.351,.683],[.32,.633],[.122,.605]],.027)
   }
   patch(rubber,nose,[[-.078,.891],[.078,.891],[.078,.583],[-.078,.583]],.035)
   patch(lens,nose,[[-.054,.853],[.054,.853],[.054,.733],[-.054,.733]],.039)
@@ -56,13 +62,15 @@ function details(c) {
   const inlet=[[-.581,.045],[-.392,.484],[-.355,.502],[.355,.502],[.392,.484],[.581,.045]]
   patch(rubber,nose,inlet,.016)
   mesh(trim,nose,[[-.433,.098],[-.325,.421],[.325,.421],[.433,.098]],.067,.024)
-  line(black,nose,close(inlet),.036,.023)
+  line(black,nose,close(inlet),.036,.011)
+  patch(black,nose,[[-.025,.028],[.025,.028],[.012,.485],[-.012,.485]],.044,.032)
   for(const s of [-1,1]){
     const f=at(nose,s)
     patch(black,f,[[.433,.476],[.48,.426],[.633,.04],[.554,.034],[.371,.47]],.037)
     patch(black,f,[[.758,.473],[.784,.493],[.831,.114],[.808,.071],[.529,.213]],.022)
     patch(trim,f,[[.75,.411],[.793,.143],[.607,.219]],.029)
     line(gun,f,[[.528,.21],[.762,.467]],.028,.006)
+    patch(paint,f,[[.437,.47],[.747,.491],[.538,.236]],.031,.023)
     line(black,f,[[.544,.032],[.759,.024],[.858,.056]],.028,.017)
     line(satin,f,[[.355,.438],[.494,.129]],.04,.005)
   }
@@ -71,37 +79,46 @@ function details(c) {
     const side=s>0?'Driver':'Passenger'
     const wing=(u,v,d=0)=>flank(s,u,v,d)
     begin(side+' twin arrow LED headlamp',[-.95,.48,s*.804])
-    const lamp=[[.441,.927],[.701,.946],[.979,.985],[.997,.841],[.814,.716],[.53,.736],[.452,.82]]
+    const lamp=[[.436,.914],[.701,.958],[.979,.994],[.997,.841],[.814,.724],[.53,.745],[.452,.82]]
     patch(black,f,lamp,.017,.02)
     line(gun,f,close(lamp),.023,.006)
-    for(const x of [.567,.745]){
-      line(lens,f,[[x-.045,.854],[x+.051,.857]],.022,.031)
-      line(trim,f,[[x-.035,.908],[x+.069,.92]],.031,.008)
-      line(daylight,f,[[x-.024,.761],[x-.065,.837],[x-.043,.905]],.041,.009)
-      line(daylight,f,[[x-.018,.761],[x+.053,.765]],.042,.008)
+    for(const x of [.625,.77]){
+      patch(trim,f,[[x-.106,.897],[x-.03,.907],[x-.027,.774],[x-.094,.776]],.024,.008)
+      line(lens,f,[[x-.095,.841],[x-.045,.843]],.029,.017)
+      line(gun,f,[[x-.087,.793],[x-.031,.797]],.032,.005)
+      line(daylight,f,[[x-.026,.925],[x-.005,.899],[x+.001,.861],[x+.007,.769]],.039,.0085)
     }
     patch(clear,f,lamp,.046,0)
     const h=c.belt(fx)
-    patch(black,wing,[[fx,h],[fx+.216,h+.036],[fx+.109,h-.054],[fx,h-.118]],.009)
-    line(gun,wing,[[fx,h-.046],[fx+.162,h+.006]],.017,.016)
+    patch(black,wing,[[fx,h],[fx+.216,h+.025],[fx+.109,h-.054],[fx,h-.108]],.007)
+    line(gun,wing,[[fx,h-.046],[fx+.162,h+.006]],.014,.012)
     begin(side+' L-shaped rear lamp',[.92,.378,s*.766])
     const lensShape=[[.131,.779],[.505,.847],[.808,.868],[.987,.816],[.996,.673],[.608,.649],[.157,.682]]
     patch(black,t,lensShape,.017)
-    line(red,t,[[.156,.734],[.517,.798],[.819,.808],[.977,.78]],.028,.017)
-    line(led,t,[[.169,.735],[.534,.801],[.818,.817],[.975,.78]],.037,.006)
-    line(led,t,[[.205,.695],[.686,.69],[.83,.727],[.882,.774]],.028,.012)
+    for(const h of [0,.054]){
+      const channel=[[.178,.708+h*.64],[.511,.724+h],[.685,.728+h],[.81,.774+h],[.976,.722+h]]
+      line(red,t,channel,.024,.013)
+      line(led,t,channel,.033,.006)
+    }
     line(trim,t,[[.594,.844],[.598,.65]],.038,.004)
-    const y=t(1,.8)[1]
-    patch(black,wing,[[rx,y+.027],[rx-.323,y+.016],[rx-.236,y-.052],[rx,y-.112]],.016)
-    line(led,wing,[[rx,y],[rx-.303,y+.012]],.027,.009)
-    line(led,wing,[[rx,y-.046],[rx-.213,y-.039],[rx-.246,y-.027]],.024,.007)
+    const y=t(1,.776)[1]
+    patch(black,wing,[[rx,y+.039],[rx-.301,y+.005],[rx-.236,y-.062],[rx,y-.1]],.017)
+    line(led,wing,[[rx,y],[rx-.272,y+.001]],.032,.007)
+    line(led,wing,[[rx,y-.049],[rx-.213,y-.041],[rx-.246,y-.028]],.03,.006)
     begin(side+' rocker extension',[.07,-.34,s*1.154])
     const lengths=seq(25,t=>mix(-1.062,1.061,t))
-    skin(black,[0,.013,.024].map(d=>lengths.map(x=>wing(x,.181+d+.086*Math.max(0,x)**4,.015+d))))
+    skin(paint,[0,.013,.024].map(d=>lengths.map(x=>wing(x,.181+d+.086*Math.max(0,x)**4,.015+d))))
+    begin(side+' rear window trim and embossed M5 badge',[.46,.71,s*1.119])
+    const quarter=(x,v,d=0)=>c.sideGlass(s,x,c.belt(x)+v,d)
+    patch(black,quarter,[[1.256,.064],[1.372,.197],[1.407,.202],[1.42,.04],[1.316,.027]],.011,.009)
+    badge((a,b)=>quarter(1.361+s*a*.575,.101+b*.77,.018),gun)
     if(s>0){
       begin('Left front charging flap',[-.779,.24,1.231])
-      oval(trim,(x,y)=>wing(x,y,.006),-1.021,.839,.096,.086,.003,.51)
-      line(black,wing,[[-1.084,.839],[-.974,.839]],.01,.008)
+      const flap=[[-1.112,.906],[-1.095,.927],[-.949,.927],[-.932,.906],
+        [-.932,.78],[-.949,.759],[-1.095,.759],[-1.112,.78]]
+      patch(paint,wing,flap,.006,.009)
+      line(trim,wing,close(flap),.008,.0025)
+      line(black,wing,[[-1.084,.839],[-.974,.839]],.01,.006)
     }
   }
   begin('Trunk lip and rear bumper',[1.178,.624,0])
@@ -112,18 +129,31 @@ function details(c) {
   })))
   patch(trim,tail,[[-.23,.614],[.23,.614],[.206,.4],[-.206,.4]],.015)
   patch(black,tail,[[-.216,.591],[.216,.591],[.216,.419],[-.216,.419]],.022)
+  patch(paint,tail,[[-.154,.015],[.154,.015],[.236,.329],[-.236,.329]],.023,.02)
+  line(gun,tail,[[-.069,.062],[.069,.062]],.03,.008)
   for(const s of [-1,1]){
     const f=at(tail,s)
     patch(black,f,[[.141,.032],[.243,.331],[.729,.361],[.819,.084],[.676,.019]],.019,.022)
     patch(rubber,f,[[.368,.071],[.404,.235],[.688,.252],[.77,.088]],.026)
-    for(const x of [.226,.293,.36])line(gun,f,[[x,.022],[x+.05,.275]],.049,.014)
-    line(red,f,[[.796,.284],[.822,.524]],.025,.009)
+    for(const x of [.226,.293,.36])line(gun,f,[[x,.022],[x+.05,.275]],.042,.014)
+    line(black,f,[[.843,.301],[.858,.578]],.021,.022)
+    line(red,f,[[.843,.301],[.858,.578]],.038,.011)
   }
+  begin('Roof contours and shark fin antenna',[0,1.345,0])
+  for(const s of [-1,1]){
+    skin(black,seq(25,t=>seq(6,i=>{
+      const p=c.roofAt(mix(c.roofStart,c.roofFinish,t),s*(.325+.113*i+.036*t))
+      p[1]+=.001+.009*Math.sin(i*Math.PI)*Math.sin(t*Math.PI)
+      return p
+    })))
+  }
+  skin(black,[[.748,.001,.001],[.814,.019,.021],[.885,.023,.039],[.915,.012,.034],[.927,.003,.005]]
+    .map(([x,w,h])=>seq(10,t=>[x,c.roofAt(x,0)[1]-.002+h*Math.sin(t*Math.PI),w*Math.cos(t*Math.PI)])))
 }
 export const design={
-  details,wingMirrors:true,flushHandles:true,smoke:true,darkRoof:true,lightPillars:true,
+  details,interior,auxiliaries,mirrorHalfSpan:1.078,wingMirrors:true,flushHandles:true,smoke:true,darkRoof:true,lightPillars:true,
   hoodCreases:true,sill:.164,gap:.045,lip:.034,flare:.036,crease:.047,
   firstDoor:-.88,division:.263,roofStart:-.206,roofFinish:1.029,deck:1.99,sideEnd:1.392,
   rake:.289,noseHeight:.556,hoodHeight:.615,cowlHeight:.668,waistHeight:.689,quarterHeight:.715,
-  tailHeight:.71,leather:0x212329,insert:0x403d40,accent:0x5276cf,fuelSide:-1
+  tailHeight:.71,leather:0x24262d,insert:0xbdbfc4,accent:0x4386d0,fuelSide:-1
 }
