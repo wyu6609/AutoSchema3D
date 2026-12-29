@@ -1,3 +1,4 @@
+import {ascentWheel} from './ascentWheel.js'
 import {lexusWheel} from './lexusWheel.js'
 import {sonataBlueWheel} from './sonataBlueWheel.js'
 import {sonataHybridChapters,sonataHybridPower,sonataSilencer,sonataCradle,sonataStabilizer,sonataTank} from './sonataHybridPower.js'
@@ -243,6 +244,13 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
       finish:v8?0x26272a:0x37393d,edge:v8?0x404246:0x747980,pattern:'split',discFinish:0x666970,
       rotor:v8?.19:.1675,rotorRear:v8?.1615:.1485,pistons:v8?6:4,caliper:0xb71922,ventedRear:v8,
       tips:v8?4:2,tip:[rear-.032,.277,width*.35],tipRadius:.036,tipStack:v8,groundClearance:clearance})
+  }
+  if(id==='ascent'){
+    design.wheel=ascentWheel
+    Object.assign(motor,{compression:10.6,finalDrive:4.444,wheelRate:1/4.444})
+    Object.assign(running,{rimWidth:7.5,lugs:5,lugRadius:.05715,finish:0xc1c6cc,edge:0xe2e4e7,
+      rotor:13.1*.0127,rotorRear:13*.0127,ventedRear:true,groundClearance:clearance,
+      tip:[rear-.041,.344,.578],tipRadius:.043,radiatorX:-2.206,radiatorY:.561,radiatorWidth:.729})
   }
   if(id==='rogue')design.linkage=compressionLinkage
   if(cvt)design.transmission=variator

@@ -125,7 +125,7 @@ export const additions={
       "https://s3.amazonaws.com/subarumedia.iconicweb.com/mediasite/attachments/2024_Ascent_Specs_-FINAL.pdf",
       "https://www.fueleconomy.gov/feg/bymodel/2024_Subaru_Ascent.shtml",
     ],
-    split: 0.465, spokes: 5,
+    frontOverhang: 1034, spokes: 5,
     style: [0xb8bec6,0.262,0.42,0.527,0.729,0.87,0.83,0.964,0.612,0.577,"six","swept",0.148,0.092,0.029,0.247,0.9,0.044],
   },
   kona: {

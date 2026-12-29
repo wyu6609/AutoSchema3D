@@ -1,6 +1,7 @@
 import {tucsonBody} from './tucsonBody.js'
 import {cx5Body} from './cx5Body.js'
 import {cx30Body} from './cx30Body.js'
+import {ascentBody} from './ascentBody.js'
 import {sonataBody} from './sonataBody.js'
 import {santafeBody} from './santafeBody.js'
 import {palisadeBody} from './palisadeBody.js'
@@ -35,6 +36,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
   if(id==='tucson')return tucsonBody({part,config,vehicle:v,profile})
   if(id==='cx5')return cx5Body({part,config,vehicle:v,profile})
   if(id==='cx30')return cx30Body({part,config,vehicle:v,profile})
+  if(id==='ascent')return ascentBody({part,config,vehicle:v,profile})
   if(id==='sonata')return sonataBody({part,config,vehicle:v,profile})
   if(id==='santafe')return santafeBody({part,config,vehicle:v,profile})
   if(id==='palisade')return palisadeBody({part,config,vehicle:v,profile})
