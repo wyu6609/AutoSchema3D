@@ -172,6 +172,12 @@ dialog::backdrop{background:#0b12243d;backdrop-filter:blur(5px)}
 .film .byline{margin-top:1px}
 .film .viewport{inset:70px 6% 10px}
 .film .orbit{right:1.3%}
+.transparency{pointer-events:auto;display:flex;align-items:center;gap:10px;height:41px;border-radius:24px;border:1px solid var(--line);background:var(--floating);padding:0 4px 0 15px;margin:0 12px 0 auto;font-size:13px;font-weight:600;box-shadow:var(--lift)}
+.transparency input[type=range]{width:clamp(104px,12vw,180px);height:38px}
+.transparency span{width:36px;font-variant-numeric:tabular-nums;text-align:right}
+.transparency button{width:34px;height:34px;border-radius:50%;color:var(--red)}
+.transparency button:hover:not(:disabled){background:var(--tint)}
+.transparency button:disabled{color:var(--muted);opacity:.55}
 
 .markers{pointer-events:none}
 .markers>div,.markers i,.markers span{position:absolute;left:0;top:0}
@@ -209,6 +215,11 @@ input.timeline::-moz-range-progress{background:transparent}
   .viewport{inset:11% 2% 18%}
 }
 @media(max-width:860px){
+  .film .identity{flex-wrap:wrap}
+  .film .vehicleName{flex:1}
+  .transparency{order:1;margin:4px auto 0;width:100%;justify-content:center;border:none;box-shadow:none;background:transparent;height:36px;padding:0;gap:8px}
+  .transparency input[type=range]{flex:1;max-width:220px;height:36px}
+  .film .viewport,.focus.film .viewport{inset:106px 6% 10px}
   .rail{grid-auto-columns:calc((100% - 4 * 13px)/5)}
   .tools{gap:10px}
   nav button{padding:0 14px}
@@ -249,7 +260,7 @@ input.timeline::-moz-range-progress{background:transparent}
   .arrows{gap:5px}
   .rail{gap:10px;margin-top:10px;grid-auto-columns:clamp(110px,28vw,145px);padding:0 var(--pad);scroll-padding:var(--pad)}
   .component{height:clamp(89px,12vh,120px);font-size:12px;border-radius:13px;gap:4px}
-  .film .viewport,.focus.film .viewport{inset:64px 0 0}
+  .film .viewport,.focus.film .viewport{inset:102px 0 0}
   .film .orbit{display:none}
   .film .followPart{flex-direction:column;font-size:10px;gap:1px;line-height:1.1;padding:0}
   .film .identity h1{font-size:20px}
@@ -292,6 +303,11 @@ input.timeline::-moz-range-progress{background:transparent}
   .caption{font-size:13px;height:55px}
 }
 @media(max-height:600px) and (orientation:landscape){
+  .film .identity{flex-wrap:nowrap}
+  .film .viewport,.focus.film .viewport{inset:10% 10% 0}
+  .start{left:max(50%,390px);bottom:10px}
+  .transparency{position:fixed;left:14px;bottom:116px;height:38px;width:auto;background:var(--floating);box-shadow:var(--lift);border:1px solid var(--line);padding:0 3px 0 12px;gap:6px;font-size:12px}
+  .transparency input[type=range]{width:clamp(80px,12vw,150px);flex:none;height:36px}
   .sheet:has(.vehicleFilter){padding-block:10px 4px}
   .sheet:has(.vehicleFilter) .row{margin-bottom:6px}
   .vehicleFilter{padding-bottom:8px}
@@ -323,7 +339,10 @@ input.timeline::-moz-range-progress{background:transparent}
   .focus .filmActions{top:8px}
   .filmActions .copyNote{top:calc(100% + 5px);bottom:auto}
   .chapterName strong{font-size:14px}
-  .film .viewport{inset:10% 10% 0}
   .chapterTrack{height:24px}
   .part{max-width:230px;max-height:100px;overflow:auto}
+}
+@media(max-height:600px) and (orientation:landscape) and (max-width:670px){
+  .brand span{display:none}
+  .start{left:auto;right:14px;translate:none}
 }

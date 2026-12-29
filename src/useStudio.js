@@ -4,6 +4,7 @@ import { createControls } from './interaction.js'
 import { home } from './catalog.js'
 import { deviceProfile, graphicsSettings } from './renderQuality.js'
 import { prepareRav4 } from './prepareRav4.js'
+import { defaultTransparency } from './animation/transparency.js'
 
 // The renderer owns the frame clock. Idle inspections submit no frames.
 // Narration is the master clock for both playback and frame-accurate seeks.
@@ -17,6 +18,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
   const [xray,setXray]=useState(false)
   const [highlight,setHighlight]=useState(false)
   const [follow,setFollow]=useState(true)
+  const [transparency,setTransparency]=useState(defaultTransparency)
   const [time,setTime]=useState(0), [playing,setPlaying]=useState(false)
   const [audioError,setAudioError]=useState(false)
   const ref=useRef({ready:false,mode:'all',amount:0,orbit:home('all'),time:0,queue:Promise.resolve()})
@@ -220,6 +222,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
   },[track,lang])
   // Changing the presentation must not reload the car or restart narration.
   useLayoutEffect(()=>{s.follow=follow;paint()},[follow])
+  useLayoutEffect(()=>{s.transparency=transparency;paint()},[transparency])
   useEffect(paint,[labels])
   const audioProps={
     ref:audio,preload:'none',
@@ -230,6 +233,6 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
     onError:()=>{if(audio.current?.hasAttribute('src'))setAudioError(true)}
   }
   return {canvas,audioProps,markers,loading:!!loading,switching:loading==='switch',progress,status,error,mode,spin,selected,amount,time,playing,audioError,
-    follow,toggleFollow:()=>setFollow(on=>!on),
+    follow,toggleFollow:()=>setFollow(on=>!on),transparency,setTransparency,
     xray,toggleXray,highlight,toggleHighlight:()=>highlightMode(!s.highlight),select,rotate,system,spread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),reset:()=>s.controls.reset()}
 }

@@ -97,7 +97,7 @@ export function* buildTour(studio) {
     })
     labels = createLabels(scene)
     shell.root.visible = true
-    glass = createGlassCar(renderer, shell, power, chassis, profile)
+    glass = createGlassCar(renderer, shell, power, chassis, profile, studio.glassFade)
     scene.add(glass.backdrop)
   }
   try {

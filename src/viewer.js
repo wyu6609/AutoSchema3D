@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {deviceProfile, resolution} from './renderQuality.js'
 import {studioMap, groundShadow, studioGrid} from './lights.js'
+import {createGlassFade} from './animation/transparency.js'
 
 const loaders={
   rav4:()=>import('./rav4.js'), juniper:()=>import('./juniper.js'), f150:()=>import('./f150.js'),
@@ -58,6 +59,7 @@ export function createViewer(canvas,quality) {
   camera.layers.enable(1)
   const size=resolution(profile,true)
   const slots=new Map()
+  const glassFade=createGlassFade()
   const constrained=profile.tier==='Low'||profile.recommended==='Low'
   let active
 
@@ -83,7 +85,7 @@ export function createViewer(canvas,quality) {
         const mod=await loaders[id]()
         progress(.06,'Preparing components')
         shadow.scale.set(1,1,1)
-        job.car=await mod.loadCar({renderer,profile,shadow,grid,environment:map.texture,scene:group,camera,build,progress,prepared})
+        job.car=await mod.loadCar({renderer,profile,shadow,grid,glassFade,environment:map.texture,scene:group,camera,build,progress,prepared})
         progress(.97,'Rendering vehicle')
         job.report=null
         return job
@@ -120,6 +122,7 @@ export function createViewer(canvas,quality) {
       const w=canvas.clientWidth,h=canvas.clientHeight
       if(!w||!h||!active)return
       const car=active.car
+      if(film)glassFade.set(state.transparency)
       if(film && car.renderFilm){
         car.renderFilm(time,orbit,dt,state.markers,state.labels,state.follow)
         active.presented=true

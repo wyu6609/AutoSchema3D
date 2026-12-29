@@ -42,7 +42,7 @@ export async function loadCar(studio) {
   const rigCache=createRigCache(motion)
   const tour=await build(buildTour({
     renderer:studio.renderer,environment:studio.environment,grid:studio.grid,
-    shadow:studio.shadow,profile,model,adaptive:true,rigCache,
+    shadow:studio.shadow,profile,model,adaptive:true,rigCache,glassFade:studio.glassFade,
     prepareMotion:motion ? null : signal=>prepareRav4(undefined,{...profile,motionOnly:true,signal})
   }),step=>{if(Array.isArray(step))progress(.8+step[0]*.0016)})
   const rad=Math.PI/180

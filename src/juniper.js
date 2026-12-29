@@ -233,7 +233,7 @@ function addSection(root, batch, part, geometry, mat, finish) {
   part.instances.push({mesh,instance})
 }
 
-export async function loadCar({scene,camera,shadow,environment,build,progress=()=>{}}) {
+export async function loadCar({scene,camera,shadow,environment,glassFade,build,progress=()=>{}}) {
   progress(.12,'Reading component data')
   const [data,bytes]=await Promise.all([
     read('assemblies.json').then(r=>r.json()),
@@ -363,7 +363,7 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
   const veil=new T.MeshPhongMaterial({color:0x728ca9,opacity:.05,transparent:true,
     depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
   const batches=root.children.filter(m=>m.isBatchedMesh)
-  const skin=glassMaterial(.86), tires=glassMaterial(.92,.56), hardware=glassMaterial(.7,.55)
+  const skin=glassMaterial(.86,1,glassFade), tires=glassMaterial(.92,.56,glassFade), hardware=glassMaterial(.7,.55,glassFade)
   const filmBatches=batches.filter(m=>!m.userData.landmark).map(m=>filmBatch(m,parts,hardware))
   let lastXray=false, lastHighlight, lastInstalled, lastChapter
   const visible=[]

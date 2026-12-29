@@ -2,11 +2,11 @@ import * as T from 'three'
 
 // Keep flat surfaces almost clear. Compute the rim per pixel so even large
 // panels show the silhouette without tinting everything behind the panel.
-export function glassMaterial(weight, brightness = 1) {
+export function glassMaterial(weight, brightness = 1, fade = { value: [1, 0] }) {
   return new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { weight: { value: weight }, brightness: { value: brightness } },
+    uniforms: { weight: { value: weight }, brightness: { value: brightness }, fade },
     vertexShader: `
       #include <batching_pars_vertex>
       varying vec3 viewNormal, toEye;
@@ -24,6 +24,7 @@ export function glassMaterial(weight, brightness = 1) {
       }`,
     fragmentShader: `
       uniform float weight, brightness;
+      uniform vec2 fade;
       varying vec3 viewNormal, toEye;
       void main() {
         vec3 n = normalize(viewNormal);
@@ -31,7 +32,8 @@ export function glassMaterial(weight, brightness = 1) {
         float light = 0.5 + 0.5 * dot(n, vec3(-0.36, 0.80, 0.48));
         vec3 tint = mix(vec3(0.024, 0.062, 0.108), vec3(0.54, 0.72, 0.83), light * light);
         float rim = edge * edge * edge;
-        gl_FragColor = vec4(tint * brightness, weight * (0.032 + 0.41 * rim));
+        float alpha = weight * (0.032 + 0.41 * rim);
+        gl_FragColor = vec4(tint * brightness, min(1.0, alpha * fade.x + fade.y));
         #include <colorspace_fragment>
       }`,
   })

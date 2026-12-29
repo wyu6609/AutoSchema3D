@@ -28,12 +28,12 @@ export function glassSampling(renderer, requested) {
   }
 }
 
-export function createGlassCar(renderer, shell, power, chassis, profile = {}) {
+export function createGlassCar(renderer, shell, power, chassis, profile = {}, glassFade) {
   const scene = new T.Scene()
   scene.background = new T.Color(0xffffff)
-  const panels = glassMaterial(.38)
-  const wheels = glassMaterial(1.12, .48)
-  const systems = glassMaterial(.85, .47)
+  const panels = glassMaterial(.38, 1, glassFade)
+  const wheels = glassMaterial(1.12, .48, glassFade)
+  const systems = glassMaterial(.85, .47, glassFade)
   const instances = []
   const assemblies = []
   // The offscreen glass pass does not inherit canvas MSAA.

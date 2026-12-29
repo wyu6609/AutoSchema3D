@@ -33,13 +33,13 @@ function visibleIn(part,mode) {
 
 // A single hierarchy drives picking, component separation and the film camera.
 // Keep original finishes by reference so a cutaway never changes stored colors.
-export async function mechanicalViewer({renderer,profile,scene,camera,shadow,grid,progress},
+export async function mechanicalViewer({renderer,profile,scene,camera,shadow,grid,progress,glassFade},
     {id,motor:createEngine,chassis,cabin,exterior,chapters,flow}) {
   const parts=[], materials=new Set(), geometry=new Set(), hits=[]
-  const skin=glassMaterial(.84)
-  const tires=glassMaterial(1.03,.58)
-  const hardware=glassMaterial(.78,.47)
-  const structure=glassMaterial(.52,.83)
+  const skin=glassMaterial(.84,1,glassFade)
+  const tires=glassMaterial(1.03,.58,glassFade)
+  const hardware=glassMaterial(.78,.47,glassFade)
+  const structure=glassMaterial(.52,.83,glassFade)
   const focus=new T.MeshStandardMaterial({color:0xe0102d,side:T.DoubleSide,roughness:.34,metalness:.36})
   const glass=(color,opacity)=>new T.MeshPhongMaterial({color,opacity,transparent:true,
     depthWrite:false,side:T.DoubleSide,forceSinglePass:true,shininess:72,specular:0x688198})

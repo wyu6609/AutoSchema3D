@@ -9,6 +9,7 @@ import {prepareMechanics} from '../src/model/mechanics.js'
 import {makeWheels} from '../src/pearlWheels.js'
 import {renderProfile} from '../src/renderQuality.js'
 import {finishBuild} from '../src/viewerLoading.js'
+import {createGlassFade} from '../src/animation/transparency.js'
 
 const prepared=prepareMechanics()
 const wheels=makeWheels()
@@ -37,9 +38,10 @@ function setup(t,prepareMotion,tier) {
     },
   }
   const profile=renderProfile({mobile:true,dpr:2,memory:3},tier)
-  const tour=finishBuild(buildTour({profile,renderer,model,shadow:new Mesh(),prepareMotion}))
+  const glassFade=createGlassFade()
+  const tour=finishBuild(buildTour({profile,renderer,model,glassFade,shadow:new Mesh(),prepareMotion}))
   t.after(()=>{tour.dispose();model.dispose()})
-  return {group,model,tour,renderer}
+  return {group,model,tour,renderer,glassFade}
 }
 
 test('RAV4 highlights the battery in place and restores isolated materials',t=>{
@@ -95,7 +97,7 @@ test('Low starts with the explorer shell, then attaches moving rigs at the same 
 
 test('direct seek cancels outstanding preparation and draws a complete glass car', t=>{
   let signal
-  const {model,tour,renderer}=setup(t,s=>{signal=s;return new Promise(()=>{})})
+  const {model,tour,renderer,glassFade}=setup(t,s=>{signal=s;return new Promise(()=>{})})
   tour.render(0,orbit,0)
   assert.equal(signal.aborted,false)
   tour.render(98,orbit,0)
@@ -105,6 +107,7 @@ test('direct seek cancels outstanding preparation and draws a complete glass car
   const shared=new Set(model.root.children.filter(m=>!m.userData.internal).map(m=>m.geometry))
   const replaced=new Set(model.root.children.filter(m=>m.userData.internal).map(m=>m.geometry))
   const refs=renderer.glass.children.map(m=>m.geometry)
+  for(const part of renderer.glass.children)assert.equal(part.material.uniforms.fade,glassFade)
   assert.ok(refs.some(g=>shared.has(g)))
   assert.ok(refs.every(g=>!replaced.has(g)))
   tour.render(0,orbit,0)

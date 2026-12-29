@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {Box3, Color, Group, Matrix4, PerspectiveCamera, Vector3} from 'three'
 import {loadCar} from '../src/juniper.js'
 import {renderProfile, resolution} from '../src/renderQuality.js'
+import {createGlassFade} from '../src/animation/transparency.js'
 
 test('Juniper uploads the shell with the assembled car and reuses its buffers for every pose', async t=>{
   const scene=new Group()
@@ -12,7 +13,8 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   const read=path=>readFileSync(new URL('../public/'+path,import.meta.url))
   t.mock.method(globalThis,'fetch',async path=>new Response(read(path)))
   const steps=[]
-  const car=await loadCar({scene,camera,shadow,build:it=>{while(!it.next().done){}},
+  const glassFade=createGlassFade()
+  const car=await loadCar({scene,camera,shadow,glassFade,build:it=>{while(!it.next().done){}},
     progress:f=>steps.push(f)})
   t.after(()=>car.dispose())
   assert.ok(steps.at(-1)>.9 && steps.every((x,i)=>!i||x>=steps[i-1]))
@@ -116,9 +118,12 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   assert.equal(installedFinish('rear_rotor').transparent,true)
   film(99,true)
   assert.equal(installedFinish('rear_rotor').transparent,false)
+  assert.equal(installedFinish('rear_rotor').uniforms?.fade,undefined)
+  assert.equal(hood.material.uniforms.fade,glassFade)
   for(const key of ['front_rotor','cells','fl_damper','packLid']){
     const material=installedFinish(key)
     assert.ok(material.transparent&&!material.depthWrite,key)
+    assert.equal(material.uniforms.fade,glassFade)
   }
   assert.ok(hood.getVisibleAt(hood.userData.keys.indexOf('hood')) && hood.material.transparent)
   assert.ok(rear.getVisibleAt(rotor))

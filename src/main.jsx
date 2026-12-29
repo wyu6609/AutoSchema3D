@@ -6,6 +6,7 @@ import {Box, ChevronDown, ChevronLeft, ChevronRight, Layers, Play, Pause, Settin
   Captions, Tags, SkipBack, SkipForward, Languages, ListVideo, Rotate3D,
   Combine, Download, Share2, ScanLine, ScanSearch, Gauge, ListFilter} from 'lucide-react'
 import {Specs} from './specs/Specs.jsx'
+import {defaultTransparency} from './animation/transparency.js'
 import {engineLink, parseRoute, routePath} from './routes.js'
 import {cars,manufacturers,vehiclesForMake} from './catalog.js'
 import {soundtrack,languages,langCode} from './languages.js'
@@ -211,6 +212,20 @@ function ChapterTrack({chapters,duration,index,time,seek,lang}){
   </div>
 }
 
+function Transparency({value,change}){
+  return <div className="transparency">
+    <label htmlFor="glassFade">Transparency</label>
+    <input type="range" id="glassFade" min="0" max="100" value={value}
+      aria-valuetext={value+'% transparent'} title="Transparency of surrounding components"
+      style={{'--progress':value+'%'}} onChange={e=>change(e.target.valueAsNumber)}/>
+    <span aria-hidden="true">{value}%</span>
+    <button type="button" aria-label="Reset transparency" title={'Reset transparency to '+defaultTransparency+'%'}
+      disabled={value===defaultTransparency} onClick={()=>change(defaultTransparency)}>
+      <RotateCcw size={16} aria-hidden="true"/>
+    </button>
+  </div>
+}
+
 function Player({car,v,track,lang,open,labels,setLabels}){
   const [cc,setCC]=useState(true), [muted,setMuted]=useState(false)
   const description=languages[lang]
@@ -348,6 +363,7 @@ function App(){
             </button>
           </div>
         </div>
+        {film&&<Transparency value={v.transparency} change={v.setTransparency}/>}
         <div className="viewTools">
           {film&&<button type="button" className="icon followPart" aria-pressed={v.follow}
             title={v.follow?'Show whole car':'Follow the narrated part'}

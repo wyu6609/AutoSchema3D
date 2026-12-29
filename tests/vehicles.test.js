@@ -6,6 +6,28 @@ import {Scene, Group, PerspectiveCamera} from 'three'
 import {ids,models} from '../src/cars/models.js'
 import {renderProfile} from '../src/renderQuality.js'
 import {specs,specDetails} from '../src/specs/index.js'
+import {createGlassFade,defaultTransparency} from '../src/animation/transparency.js'
+
+test('X-ray transparency fades both faces and edges and resets to the original glass',()=>{
+  const fade=createGlassFade()
+  const coefficients=fade.value
+  for(const alpha of [.012,.032,.21,.495]){
+    let previous=1
+    for(let percent=0;percent<=100;percent++){
+      fade.set(percent)
+      const [scale,fill]=fade.value
+      const opacity=Math.min(1,scale*alpha+fill)
+      assert.ok(opacity>=0 && opacity<=previous)
+      if(percent===0)assert.equal(opacity,1)
+      if(percent===defaultTransparency)assert.equal(opacity,alpha)
+      if(percent===100)assert.equal(opacity,0)
+      previous=opacity
+    }
+  }
+  fade.set()
+  assert.equal(fade.value,coefficients)
+  assert.deepEqual(fade.value,[1,0])
+})
 
 test('every US trim has sourced specs with the appropriate efficiency units',()=>{
   assert.deepEqual(Object.keys(specs).sort(),[...ids].sort())
@@ -80,7 +102,8 @@ for(const [id,model] of Object.entries(models)) {
     t.after(()=>{if(previous)globalThis.requestAnimationFrame=previous
       else delete globalThis.requestAnimationFrame})
     const profile=renderProfile({dpr:1,cores:4,memory:4},'Low')
-    const car=await loadCar({renderer,profile,scene,camera,grid:{},shadow:{},progress(){}})
+    const glassFade=createGlassFade()
+    const car=await loadCar({renderer,profile,scene,camera,glassFade,grid:{},shadow:{},progress(){}})
     t.after(()=>car.dispose())
     const orbit={yaw:48,pitch:18,zoom:1}
     const draw=(mode,xray,amount=0)=>car.draw({mode,xray,amount,engineTime:.4},orbit)
@@ -100,6 +123,9 @@ for(const [id,model] of Object.entries(models)) {
       for(const installed of [false,true])car.renderFilm(time,{yaw:0,pitch:0,zoom:1},0,null,null,installed)
       for(const g of installedParts)assert.ok(g.visible,id+' '+time+'s missing '+g.name)
       assert.ok([...materials].some(([n,m])=>n.parent.visible && n.material!==m && n.material.transparent))
+      const context=new Set([...materials.keys()].map(n=>n.material).filter(m=>m.uniforms?.fade))
+      assert.ok(context.size>0,id+' at '+time)
+      for(const material of context)assert.equal(material.uniforms.fade,glassFade)
       if((id==='camry'&&time===25)||(id==='4runner'&&time===35)){
         const intake=scene.children.find(g=>/intake manifold|intake plenum/i.test(g.name))
         assert.ok(intake?.visible)
