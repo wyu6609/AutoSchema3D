@@ -54,6 +54,7 @@
   content:'';position:absolute;inset:76% 1% 4% 4%;transform:rotate(-5deg);z-index:-1;
   background:radial-gradient(ellipse,#23262f52,transparent 71%);filter:blur(5px);
 }
+.draftCutaway{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:blur(2px);pointer-events:none;z-index:-1}
 .cutaway{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
 .callout,.callout svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .callout polyline{stroke:#191a1d;stroke-width:1.7;vector-effect:non-scaling-stroke;fill:none;filter:drop-shadow(0 0 1px white)}
@@ -94,6 +95,7 @@
   border-radius:12px;border:1px solid #fff9;background:#ffffff75;
 }
 .vehicleStrip img{display:block;width:100%;height:auto;pointer-events:none}
+.vehicleStrip img:not([data-ready]){visibility:hidden}
 .vehicleStrip button:hover{background:#fff}
 .vehicleStrip button[aria-current]{border-color:var(--red);background:white;box-shadow:inset 0 0 0 1px var(--red)}
 .vehicleStrip button:focus-visible{outline-offset:-4px}

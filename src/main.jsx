@@ -2,7 +2,7 @@ import {PaintPicker} from './PaintPicker.jsx'
 import {DirectoryDownload} from './directory/Download.jsx'
 import {vehicles} from './directory/vehicles.js'
 import {models} from './cars/models.js'
-import React,{useState,useEffect,useLayoutEffect,useMemo,useRef} from 'react'
+import React,{useState,useEffect,useLayoutEffect,useRef} from 'react'
 import { createRoot } from 'react-dom/client'
 import {ChevronDown, ChevronLeft, ChevronRight, Layers, Play, Pause, Settings2,
   Check, RotateCcw, Plus, Minus, Maximize, Minimize, X, Volume2, VolumeX,
@@ -12,7 +12,7 @@ import {Specs} from './specs/Specs.jsx'
 import {defaultTransparency} from './animation/transparency.js'
 import {engineLink, parseRoute, routePath} from './routes.js'
 import {cars,vehiclesForMake} from './catalog.js'
-import {soundtrack,languages,langCode} from './languages.js'
+import {useSoundtrack,languages,langCode} from './languages.js'
 import {read} from './storage.js'
 import {Brand,Icon,Sheet,Settings,LanguageSheet} from './controls.jsx'
 import {MakeFilter,MakeLogo} from './MakeFilter.jsx'
@@ -72,7 +72,7 @@ function VehiclePicker({car,choose,close}){
     <div className="vehicleList" key={make}>
       {results.map(c=><button key={c.id} className="option vehicle" aria-current={car===c?'true':undefined}
         onClick={()=>{choose(c);close()}}>
-        <img alt="" src={image(c.id)}/><span><span className="makeName"><MakeLogo make={c.make}/><span>{c.name}</span></span><small>{c.spec}</small></span>{car===c&&<Check/>}
+        <img alt="" loading="lazy" decoding="async" src={image(c.id)}/><span><span className="makeName"><MakeLogo make={c.make}/><span>{c.name}</span></span><small>{c.spec}</small></span>{car===c&&<Check/>}
       </button>)}
     </div>
   </Sheet>
@@ -249,7 +249,7 @@ function Chapters({v,track,lang,index,film,cc,focus}){
   return <section className="player" aria-label="Animation chapters" inert={!film}>
     <div className="row chapter">
       <h2><ListVideo size={20}/>Chapters <small>{index+1} / {track.chapters.length}</small></h2>
-      <div className="caption" lang={langCode[lang]} aria-live="off">{cue?.text}</div>
+      <div className="caption" lang={langCode[lang]} aria-live="off">{track.retry?<button onClick={track.retry}>Retry captions</button>:cue?.text}</div>
       <div className="arrows">
         <Icon label="Earlier chapters" icon={ChevronLeft} onClick={()=>move(-1)}/>
         <Icon label="More chapters" icon={ChevronRight} onClick={()=>move(1)}/>
@@ -298,7 +298,7 @@ function App(){
   const [view,setView]=useState(readView)
   const {car,film,lang}=view
   const [sheet,open]=useState(null), [focus,setFocus]=useState(false), [labels,setLabels]=useState(true)
-  const track=useMemo(()=>soundtrack(car.id,lang),[car,lang])
+  const track=useSoundtrack(car.id,lang)
   const v=useStudio(car,film,lang,track,labels,view.directEngine)
   const [cc,setCC]=useState(true)
   const index=track.chapters.findLastIndex(([start])=>v.time>=start)

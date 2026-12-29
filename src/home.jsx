@@ -51,9 +51,26 @@ function VehicleStrip({slides,index,setIndex}){
   useLayoutEffect(()=>{
     const node=rail.current,button=node.children[index]
     const left=button.offsetLeft-(node.clientWidth-button.offsetWidth)/2
-    const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches
+    // Jump directly across long stretches without loading every image in between.
+    const nearby=Math.abs(node.scrollLeft-left)<node.clientWidth
+    const animate=nearby&&!matchMedia('(prefers-reduced-motion: reduce)').matches
     node.scrollTo({left,behavior:animate?'smooth':'instant'})
   },[index])
+  useEffect(()=>{
+    const node=rail.current
+    // A conventional mouse wheel can browse the rail. Release it at
+    // either end, and leave trackpad swipes and pinch zoom to the browser.
+    function wheel(e){
+      if(e.ctrlKey||e.metaKey||e.shiftKey||e.deltaX||!e.deltaY||!e.cancelable)return
+      const max=node.scrollWidth-node.clientWidth
+      if(e.deltaY<0?node.scrollLeft<1:node.scrollLeft>=max-1)return
+      const unit=e.deltaMode===1?24:e.deltaMode===2?node.clientWidth:1
+      e.preventDefault()
+      node.scrollBy({left:e.deltaY*unit,behavior:'instant'})
+    }
+    node.addEventListener('wheel',wheel,{passive:false})
+    return ()=>node.removeEventListener('wheel',wheel)
+  },[])
   function onKey(e){
     const count=slides.length
     const next={ArrowLeft:(index+count-1)%count,ArrowRight:(index+1)%count,Home:0,End:count-1}[e.key]
@@ -84,7 +101,13 @@ function VehicleStrip({slides,index,setIndex}){
     onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop}>
     {slides.map(({id,front},i)=><button key={id} aria-label={'Show '+cars[id].name} title={cars[id].name}
       tabIndex={i===index?0:-1} aria-current={i===index||undefined} onClick={()=>setIndex(i)}>
-      <img alt="" width="192" height="96" draggable="false" loading="lazy" fetchPriority="low"
+      <img alt="" width="192" height="96" draggable="false" loading={Math.abs(i-index)<=3?'eager':'lazy'} fetchPriority={i===index?'auto':'low'}
+        onLoad={e=>{e.currentTarget.dataset.ready='true'}}
+        onError={e=>{
+          const img=e.currentTarget
+          if(img.src.includes('/hero/'))img.src='./showroom/cards/'+id+'.webp'
+          else if(img.src.includes('/cards/'))img.src='./thumbs/'+id+'-all.webp'
+        }}
         src={front?'./showroom/hero/'+id+'-small.webp':'./showroom/cards/'+id+'.webp'}/>
     </button>)}
   </div>
@@ -122,9 +145,10 @@ function Hero({lang,index,setIndex}){
       </div>
       <div className="displayCar" onTouchStart={e=>touch.current=e.touches.length===1?e.touches[0]:null} onTouchEnd={swipe} onTouchCancel={()=>touch.current=null}>
         <div className="displayArt" key={car.id}>
+          {slide.front&&loaded!==car.id&&loaded!=='fallback-'+car.id&&<img alt="" className="draftCutaway" onError={e=>{e.currentTarget.hidden=true}} src={'./showroom/hero/'+car.id+'-small.webp'}/>}
           <img className="cutaway" width="1600" height="800" fetchPriority="high"
             alt={car.name+(slide.front?' engineering cutaway':'')} src={slide.front?'./showroom/hero/'+car.id+'.webp':'./showroom/cards/'+car.id+'.webp'}
-            onLoad={e=>setLoaded(e.currentTarget.src.includes('/hero/')?car.id:'')} onError={e=>{
+            onLoad={e=>setLoaded(e.currentTarget.src.includes('/hero/')?car.id:'fallback-'+car.id)} onError={e=>{
               const img=e.currentTarget
               if(!img.src.endsWith('-all.webp')){
                 img.alt=car.name

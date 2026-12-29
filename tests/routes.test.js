@@ -79,13 +79,14 @@ test('only static showroom dependencies install on the landing page', () => {
     chunk('home',['shared.js'],['home.css']),chunk('shared'),
     chunk('main',['shared.js'],['viewer.css']),chunk('viewer',['three.js']),chunk('three'),
     chunk('rav4',['three.js']),chunk('grcorolla',['mechanical.js']),chunk('mechanical',['three.js']),
+    chunk('grcorolla-tour'),chunk('brz-tour'),
   ].map(item=>[item.fileName,item]))
   for(const file of ['index.html','home.css','viewer.css','assets/prepareRav4.worker-hash.js'])bundle[file]={type:'asset'}
   const {shell,files,setup}=offlineChunks(bundle)
   assert.deepEqual(shell.sort(),['bootstrap.js','home.css','home.js','index.html','shared.js'])
   assert.deepEqual(setup.viewer,['main.js','three.js','viewer.css','viewer.js'])
   assert.deepEqual(setup.rav4,['assets/prepareRav4.worker-hash.js','rav4.js','three.js'])
-  assert.deepEqual(setup.grcorolla,['grcorolla.js','mechanical.js','three.js'])
+  assert.deepEqual(setup.grcorolla,['grcorolla-tour.js','grcorolla.js','mechanical.js','three.js'])
   assert.deepEqual([...shell,...files].sort(),Object.keys(bundle).sort())
 })
 

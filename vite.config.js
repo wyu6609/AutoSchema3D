@@ -66,7 +66,7 @@ export function offlineChunks(bundle) {
   for (const name of ['viewer', ...ids]) {
     const files = new Set()
     for (const chunk of chunks) {
-      if (chunk.name === name || (name === 'viewer' && chunk.name === 'main')) include(files, chunk.fileName)
+      if (chunk.name === name || chunk.name === name+'-tour' || (name === 'viewer' && chunk.name === 'main')) include(files, chunk.fileName)
     }
     if (name === 'rav4') {
       for (const file of code) if (file.startsWith('assets/prepareRav4.worker-')) files.add(file)
@@ -83,8 +83,11 @@ function offlineAssets() {
     writeBundle({dir}, bundle) {
       const preload = {}
       for (const chunk of Object.values(bundle)) {
-        if (chunk.type === 'chunk' && ['main','viewer',...ids].includes(chunk.name)) {
-          preload[chunk.name] = '<link rel="modulepreload" crossorigin href="./' + chunk.fileName + '">'
+        if (chunk.type !== 'chunk') continue
+        // Keep only the selected model and its captions in deep-link hints.
+        const entry=chunk.name.replace(/-tour$/,'')
+        if (['main','viewer',...ids].includes(entry)) {
+          preload[entry] = (preload[entry] || '') + '<link rel="modulepreload" crossorigin href="./' + chunk.fileName + '">'
         }
       }
       const template = readFileSync(join(dir, 'index.html'), 'utf8')

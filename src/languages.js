@@ -1,3 +1,4 @@
+import {useEffect,useMemo,useState} from 'react'
 import ford from './ford/tour.json'
 import { cars } from './catalog.js'
 import { parseCaptions, shotAt } from './animation/timeline.js'
@@ -5,10 +6,31 @@ import { translations } from './animation/translations.js'
 
 export {languages,langCode} from './languageOptions.js'
 const subs = import.meta.glob('./animation/*.srt',{query:'?raw',import:'default',eager:true})
-const tours = import.meta.glob('./cars/*-tour.json',{import:'default',eager:true})
+const tours = import.meta.glob('./cars/*-tour.json',{import:'default'})
 const scripts = import.meta.glob('./juniper-tour-*.json',{import:'default',eager:true})
 
-export function soundtrack(id, lang) {
+// The viewer used to parse every caption in the fleet on startup. Load
+// the selected car's five languages together, independently of WebGL.
+export function useSoundtrack(id,lang){
+  const load=tours['./cars/'+id+'-tour.json']
+  const [script,setScript]=useState(null)
+  const [attempt,retry]=useState(0)
+  useEffect(()=>{
+    if(!load)return
+    let active=true
+    load().then(data=>{if(active)setScript({id,data})},
+      ()=>{if(active)setScript({id,failed:true})})
+    return ()=>{active=false}
+  },[load,id,attempt])
+  return useMemo(()=>{
+    const current=script?.id===id?script:null
+    const track=soundtrack(id,lang,current?.data)
+    if(current?.failed)track.retry=()=>{setScript(null);retry(i=>i+1)}
+    return track
+  },[id,lang,script])
+}
+
+export function soundtrack(id, lang, data) {
   const car = cars[id]
   const source = './media/'+id+'-'+lang+'.mp3'
   if (id === 'rav4') {
@@ -22,7 +44,13 @@ export function soundtrack(id, lang) {
     }
     return {source,captions,chapters,title,labels:copy?.labels}
   }
-  const tour=id==='f150'?ford:tours['./cars/'+id+'-tour.json']
+  // Keep playback and chapter seeking available even during a slow fetch.
+  // All standard tours have nine 10-second chapters. Juniper is separate.
+  if(id!=='f150'&&id!=='juniper'&&!data){
+    const chapters=Array.from({length:9},(_,i)=>[i*10,'Chapter '+(i+1)])
+    return {source,chapters,captions:[],title:t=>chapters[Math.min(8,Math.floor(t/10))][1]}
+  }
+  const tour=id==='f150'?ford:data
   if(tour) {
     const lines=tour[lang]??tour.en
     const chapters=lines.map(([name],i)=>[i*10,name])
