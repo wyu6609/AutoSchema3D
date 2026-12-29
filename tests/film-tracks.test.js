@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createServer} from 'vite'
 import {ids,models} from '../src/cars/models.js'
+import {filmDownload} from '../src/filmDownloads.js'
+import {vehicles} from '../src/directory/vehicles.js'
 import {languages} from '../src/languageOptions.js'
 
 test('film exports pair every narration with complete timed scripts before rendering',async t=>{
@@ -46,4 +48,18 @@ test('film exports pair every narration with complete timed scripts before rende
       }
     }
   }
+})
+
+test('prebuilt films link to a localized asset and the remaining cars record on demand',()=>{
+  for(const id of ids){
+    for(const lang of Object.keys(languages)){
+      const url=filmDownload(id,lang)
+      if(vehicles[id])assert.equal(url,undefined,id)
+      else{
+        const release=id==='rav4'?'films-rav4-v8':models[id]?.make==='Tesla'||id==='juniper'?'films-tesla-v10':'films-pearl-v9'
+        assert.equal(url,'https://github.com/wyu6609/AutoSchema3D/releases/download/'+release+'/AutoSchema3D-'+id+'-'+lang+'.mp4')
+      }
+    }
+  }
+  assert.equal(filmDownload('unpublished','en'),undefined)
 })

@@ -48,7 +48,13 @@ Use **Share** in the viewer toolbar. Animation links include the language select
 
 The final animation path segment uses the project's existing audio keys. English uses `en`, Mandarin `cmn`, Cantonese `zh`, Hindi `hi` and Bengali `bn-BD`. The short animation link without a language uses the visitor's saved preference.
 
-The download icon saves the complete film with its selected narration, chapters and optional subtitles. The [updated RAV4 films](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-rav4-v8) and [other localized films](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-pearl-v9) use the scripted cameras and omit the browser controls and interactive markers. Prebuilt downloads require a connection and never run during viewer startup. Newer directory models may instead use the browser's on-demand MP4 recording feature on compatible desktop browsers.
+Use **MP4** to download a narrated film with chapters and optional subtitles. Choose the language first. Downloads include the guided camera moves and omit interactive controls and pointers.
+
+- [RAV4 Hybrid](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-rav4-v8)
+- [Model Y Juniper, Model 3 Highland, Model X Plaid and Cybertruck](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-tesla-v10)
+- [13 other mechanical tours](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-pearl-v9)
+
+If a car shows **Record MP4**, use a compatible desktop browser and keep the tab visible until playback ends. The recording uses the same animated tour and the selected narration.
 
 ### Tesla camera and driving chapters
 
@@ -72,14 +78,14 @@ Use Node 22 or 24 with npm. Run `npm ci`, then `npm run dev`. Run `npm test` and
 The export tools run separately from the Pages build. Use Playwright with a WebGL 2 and H.264 WebCodecs capable Chromium browser plus FFmpeg. The optional environment variables `PLAYWRIGHT_PATH`, `CHROME_PATH` and `FFMPEG` select local installations. Run from the project directory.
 
 ```sh
-for car in rav4 juniper f150 crv camry f90 g90 x6 m3 rs5 rs3 4runner k5 miata grcorolla
+for car in rav4 juniper model3 modelx cybertruck f150 crv camry f90 g90 x6 m3 rs5 rs3 4runner k5 miata grcorolla
 do
   node tools/render-film.mjs ../AutoSchemaFilms "$car" || exit 1
   node tools/mux-films.mjs ../AutoSchemaFilms "$car" || exit 1
 done
 ```
 
-Each render command creates a 24 fps master and exports the vehicle's timeline data. Mux each master with all five scored narrations and subtitle tracks before moving to the next vehicle. Omit the vehicle ID from the mux command only when the directory contains masters and metadata for the entire showroom. The player records other vehicles on demand with the selected mixed audio. See [tour audio checks](../tools/audio/README.md) before publishing. Publish the `AutoSchema3D-*.mp4` files as release assets and update the release tag in the player when publishing new versions.
+Each render command creates a 24 fps master and exports the vehicle's timeline data. Mux each master with all five scored narrations and subtitle tracks before moving to the next vehicle. Omit the vehicle ID from the mux command only when the directory contains masters and metadata for the entire showroom. The player records other vehicles on demand with the selected mixed audio. See [tour audio checks](../tools/audio/README.md) before publishing. Publish the `AutoSchema3D-*.mp4` files as release assets and update the release mapping in [filmDownloads.js](../src/filmDownloads.js) when publishing new versions.
 
 ## Engineering studies
 

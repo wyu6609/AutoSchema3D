@@ -4,7 +4,7 @@ import {vehiclePreview} from './vehiclePreview.js'
 import {localizedPart} from './partText.js'
 import {PaintPicker} from './PaintPicker.jsx'
 import {DirectoryDownload} from './directory/Download.jsx'
-import {vehicles} from './directory/vehicles.js'
+import {filmDownload} from './filmDownloads.js'
 import {models} from './cars/models.js'
 import React,{useState,useEffect,useLayoutEffect,useRef} from 'react'
 import { createRoot } from 'react-dom/client'
@@ -247,11 +247,12 @@ function Transparency({v}){
   </div>
 }
 
-function DownloadFilm({car,lang}){
+function DownloadFilm({car,lang,v}){
   const t=useText(viewerText)
-  const release=car.id==='rav4'?'films-rav4-v8':'films-pearl-v9'
+  const href=filmDownload(car.id,lang)
+  if(!href)return <DirectoryDownload key={car.id+'-'+lang} car={car} lang={lang} v={v}/>
   const label=t('Download MP4, {language}',{language:languages[lang]})
-  return <a className="icon download" download href={'https://github.com/wyu6609/AutoSchema3D/releases/download/'+release+'/AutoSchema3D-'+car.id+'-'+lang+'.mp4'}
+  return <a className="icon download" download href={href}
     aria-label={label} title={label}><Download size={19} strokeWidth={1.85}/><span>MP4</span></a>
 }
 
@@ -572,9 +573,7 @@ function App(){
             }}>
             <Cpu size={19} aria-hidden="true"/><span>{t('Cameras & AI')}</span>
           </button>}
-          {film&&((vehicles[car.id]||car.electric)
-            ? <DirectoryDownload key={car.id+'-'+lang} car={car} lang={lang} v={v}/>
-            : <DownloadFilm car={car} lang={lang}/>)}
+          {film&&<DownloadFilm car={car} lang={lang} v={v}/>}
           {!mobile&&<Share key={car.id+(film?lang:v.mode)} car={car} lang={film?lang:undefined} directEngine={models[car.id]&&v.mode===(car.electric?'hybrid':'engine')}/>}
           <Icon label={t(focus?'Exit expanded view':'Expand view')} icon={focus?Minimize:Maximize} onClick={()=>setFocus(!focus)}/>
         </div>
