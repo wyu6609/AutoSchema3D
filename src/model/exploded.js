@@ -4,7 +4,7 @@ import { mergeAttributes } from 'three/addons/utils/BufferGeometryUtils.js'
 import { casing, mechanicalBatches, prepareMotionBounds, wheelSections } from './mechanics.js'
 import { bodySources, cachedBody } from './bodyCache.js'
 import { finishBuild } from '../viewerLoading.js'
-import { glassMaterial } from '../animation/xray.js'
+import { glassMaterial, wholeCarFade } from '../animation/xray.js'
 import { brakeMotion } from '../pearlWheels.js'
 import { headlampMotion } from './headlamps.js'
 import { trekComponents } from './trek.js'
@@ -869,7 +869,10 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     lastAspect = camera.aspect
     lastUp.copy(camera.up)
   }
-  function frame(camera, a, e, zoom, { mode, amount, part, film, xray, highlight = false, context = false }, bike, roof, kind = 'box') {
+  const fadeCutaway = wholeCarFade(veil)
+  function frame(camera, a, e, zoom, state, bike, roof, kind = 'box') {
+    const { mode, amount, part, film, xray, highlight = false, context = false } = state
+    fadeCutaway(state)
     const box = roof && kind === 'box'
     const tent = roof && kind === 'tent'
     // The tour temporarily borrows the same assembly. Keep the exact picked

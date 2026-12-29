@@ -2,7 +2,7 @@ import {detailSurface,selectionFinishes} from '../model/surfaceDetail.js'
 import {focusMount} from '../animation/focusMount.js'
 import {createMechanicalAnnotations} from '../animation/tourAnnotations.js'
 import * as T from 'three'
-import {glassMaterial} from '../animation/xray.js'
+import {glassMaterial,wholeCarFade} from '../animation/xray.js'
 import {defaultTransparency} from '../animation/transparency.js'
 import {resolution} from '../renderQuality.js'
 
@@ -48,6 +48,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     depthWrite:false,side:T.DoubleSide,forceSinglePass:true,shininess:72,specular:0x688198})
   const lifting=glass(0x768ca2,1)
   const veil=glass(0x7994ae,.074), cast=glass(0x456b90,.028), ghost=glass(0x617994,.041)
+  const fadeCutaway=wholeCarFade(veil,cast,ghost)
   function part(name,system,offset) {
     const group=new T.Group()
     group.name=name
@@ -233,7 +234,9 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     motor(t,spread,phase)
     runningGear?.(t,spread,phase)
   }
-  function draw({mode,amount,selected,xray,highlight,context,engineTime=0,thumbnail,mobile},orbit) {
+  function draw(state,orbit) {
+    const {mode,amount,selected,xray,highlight,context,engineTime=0,thumbnail,mobile}=state
+    fadeCutaway(state)
     painted=mode==='all' && !xray && !highlight && !context && !selected
     animate(engineTime,amount)
     current?.show(null)
@@ -285,6 +288,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     return shot
   }
   function renderFilm(time,orbit,dt,markers,labels,follow=true,transparency) {
+    fadeCutaway({film:true})
     const {clientWidth:w,clientHeight:h}=renderer.domElement
     const ratio=size(w,h,dt,true)
     if(renderer.domElement.width!==Math.floor(w*ratio)||renderer.domElement.height!==Math.floor(h*ratio))

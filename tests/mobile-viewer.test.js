@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {wholeCarFade} from '../src/animation/xray.js'
 import assert from 'node:assert/strict'
 import {Group,PerspectiveCamera,Scene,Vector3} from 'three'
 import {loadCar} from '../src/is350.js'
@@ -37,4 +38,22 @@ test('mobile drivetrain framing fits the Lexus body without changing desktop or 
   car.draw(state,orbit)
   assert.deepEqual(camera.position,desktop)
   assert.equal(camera.zoom,1)
+})
+
+test('mobile whole-car X-ray adjusts each finish and resets outside the mobile cutaway',()=>{
+  const shell={opacity:.074}, trim={opacity:.028}
+  const fade=wholeCarFade(shell,trim)
+  const mobile={mode:'all',mobile:true,xray:true}
+  for(const reset of [{mobile:false},{film:true},{context:true},{mode:'drive'},{xray:false},{transparency:undefined}]){
+    fade({...mobile,transparency:35})
+    assert.ok(shell.opacity>.074 && shell.opacity<1 && trim.opacity<shell.opacity)
+    fade({...mobile,transparency:75})
+    assert.equal(shell.opacity,.074)
+    fade({...mobile,transparency:100})
+    assert.equal(shell.opacity,0)
+    assert.equal(trim.opacity,0)
+    fade({...mobile,transparency:100,...reset})
+    assert.equal(shell.opacity,.074)
+    assert.equal(trim.opacity,.028)
+  }
 })

@@ -3,7 +3,7 @@ import {fitJuniperSection} from './juniperExterior.js'
 import {focusMount} from './animation/focusMount.js'
 import {createJuniperAnnotations} from './animation/tourAnnotations.js'
 import * as T from 'three'
-import {glassMaterial} from './animation/xray.js'
+import {glassMaterial,wholeCarFade} from './animation/xray.js'
 import {fitGlass,fitSeal,matchGlassEdges} from './juniperGlass.js'
 import {decode, shot, includesPart} from './flux.js'
 import {disposeTree} from './model/renderResources.js'
@@ -413,7 +413,9 @@ export async function loadCar({scene,camera,profile,shadow,environment,glassFade
     const mount=parts.get(key)
     if(mount)focusMount(camera,mount.center,span,elapsed-start,3.3)
   }
+  const fadeCutaway=wholeCarFade(veil)
   function draw(state,orbit) {
+    fadeCutaway(state)
     const {film=false,time,selected}=state
     const xray=!film && !!state.xray
     const pose=film?shot(time):state
