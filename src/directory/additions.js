@@ -170,7 +170,7 @@ export const additions={
   },
   cx9: {
     make: "Mazda", name: "Mazda CX-9", year: 2023, trim: "Touring", kind: "suv",
-    length: 5065, width: 1969, height: 1717, wheelbase: 2929, frontTrack: 1659, rearTrack: 1656, clearance: 224,
+    length: 5065, width: 1969, height: 1752, frontOverhang: 1029, wheelbase: 2929, frontTrack: 1659, rearTrack: 1656, clearance: 224,
     tire: "255/60R18", drive: "AWD", engine: "2.5L turbo I4", cc: 2488, bore: 89, stroke: 100, hp: 227, torque: 310,
     transmission: "6-speed automatic", frontSuspension: "MacPherson", rearSuspension: "Multi-link", seats: 6, mpg: [20,26,23],
     sources: [

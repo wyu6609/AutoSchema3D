@@ -70,7 +70,7 @@ Each worker handles one vehicle at a time within its range. Check the latest mai
 - [x] #35 | Mazda | CX-30 | 2024 | 2.5 S AWD | Status: [Verified with traced contours](docs/references/35-cx30.md)
 - [x] #36 | Mazda | CX-5 | 2024 | 2.5 S Select AWD | Status: [Verified with traced contours](docs/references/36-cx5.md)
 - [x] #37 | Mazda | CX-50 | 2024 | 2.5 S Select AWD | Status: [Verified with traced contours](docs/references/37-cx50.md)
-- [ ] #38 | Mazda | CX-9 | 2023 | Touring AWD | Status: Pending
+- [x] #38 | Mazda | CX-9 | 2023 | Touring AWD | Status: [Verified with traced contours](docs/references/38-cx9.md)
 - [ ] #39 | Mazda | MX-5 Miata | 2024 | Club 6-speed manual | Status: Pending
 
 ## Nissan
