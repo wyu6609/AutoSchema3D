@@ -161,6 +161,34 @@ function landmark(p) {
   return (p.id==='body' && !includesPart(p,'headlights',0) && !includesPart(p,'taillights',0)) ||
     (p.id==='wheels' && /_(tire|rim|cover)$/.test(p.key))
 }
+
+// A steel batch can contain the active rotor and unrelated suspension.
+// For mixed batches, filter Three's culled draw list by material group.
+// Both groups share the uploaded buffers and each instance draws once.
+function filmBatch(mesh,parts,glass) {
+  const {keys,finish}=mesh.userData
+  const members=keys.map(key=>parts.get(key))
+  const pair=[finish,glass]
+  const prepare=mesh.onBeforeRender
+  let drawingGlass=false
+  for(let i=0;i<2;i++)mesh.geometry.addGroup(0,mesh.geometry.index.count,i)
+  mesh.onBeforeRender=function(renderer,scene,camera,geometry,material,group) {
+    drawingGlass=material===glass
+    prepare.call(this,renderer,scene,camera,geometry,material,group)
+  }
+  mesh.setCustomSort(list=>{
+    let count=0
+    for(const item of list) {
+      if(members[item.index].context===drawingGlass)list[count++]=item
+    }
+    list.length=count
+  })
+  return installed=>{
+    const mixed=installed && members.some(p=>p.context) && members.some(p=>!p.context)
+    mesh.sortObjects=mixed
+    if(installed)mesh.material=mixed?pair:members[0].context?glass:finish
+  }
+}
 function planBatches(sections, materials) {
   const byFinish=new Map()
   return sections.map(section=>{
@@ -313,6 +341,7 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
   }
   for(const p of parts.values()) {
     p.center=p.bounds.getCenter(new T.Vector3())
+    p.spin=({rotor:9,gear:-3,wheel:1}[p.motion]||0)
     for(const m of p.node.children) m.position.copy(p.center).negate()
   }
   const updateGuides=sensorGuides(root,parts)
@@ -334,8 +363,9 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
   const veil=new T.MeshPhongMaterial({color:0x728ca9,opacity:.05,transparent:true,
     depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
   const batches=root.children.filter(m=>m.isBatchedMesh)
-  const skin=glassMaterial(.80), tires=glassMaterial(1.25,.56)
-  let lastXray=false, lastHighlight, lastInstalled
+  const skin=glassMaterial(.86), tires=glassMaterial(.92,.56), hardware=glassMaterial(.7,.55)
+  const filmBatches=batches.filter(m=>!m.userData.landmark).map(m=>filmBatch(m,parts,hardware))
+  let lastXray=false, lastHighlight, lastInstalled, lastChapter
   const visible=[]
   const out=new T.Vector3(), right=new T.Vector3(), up=new T.Vector3(), point=new T.Vector3()
   const box=new T.Box3(), center=new T.Vector3(), delta=new T.Vector3()
@@ -366,6 +396,7 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
     const pose=film?shot(time):state
     const {mode,angle=0,reversing}=pose
     const installed=film && (mode!=='all' || pose.amount>.01)
+    const chapter=installed && (mode==='suspension' && time<23.8?'packAndSuspension':mode)
     const amount=film ? 0 : pose.amount
     const highlight=(!film && state.highlight) ? mode : undefined
     if(lastXray!==xray || lastHighlight!==highlight || lastInstalled!==installed) {
@@ -401,7 +432,8 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
     for(const p of parts.values()) {
       const match=installed && mode==='all' ? includesPart(p,'cut',0,time) : highlight==='cut' ? powerPart(p) : includesPart(p,mode,amount,film ? time : null)
       const shell=installed && landmark(p)
-      p.node.visible=match||shell||!!(highlight&&landmark(p))
+      p.context=installed && !match
+      p.node.visible=installed ? !p.key.startsWith('shell_') : match||!!(highlight&&landmark(p))
       const highlighted=selected ? p.key===selected.key : !!(highlight&&match) ||
         (installed && !shell && match && (p.motion==='rotor' || p.motion==='gear' || /_caliper$/.test(p.key)))
       if(!!p.highlighted!==highlighted) {
@@ -415,20 +447,31 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
         continue
       }
       delta.copy(p.offset).multiplyScalar(spread)
-      p.node.position.copy(p.center).add(delta)
-      p.node.rotation.z=angle*({rotor:9,gear:-3,wheel:1}[p.motion]||0)
-      p.node.updateMatrix()
-      transform.makeTranslation(-p.center.x,-p.center.y,-p.center.z).premultiply(p.node.matrix)
+      // Rewriting even one unchanged instance forces a batch texture upload.
+      // A seek or filter can restore visibility without changing the pose.
+      const rotation=angle*p.spin
+      const moved=p.lastSpread!==spread || p.node.rotation.z!==rotation
+      if(moved) {
+        p.lastSpread=spread
+        p.node.position.copy(p.center).add(delta)
+        p.node.rotation.z=rotation
+        p.node.updateMatrix()
+        transform.makeTranslation(-p.center.x,-p.center.y,-p.center.z).premultiply(p.node.matrix)
+      }
       for(const {mesh,instance} of p.instances) {
         mesh.setVisibleAt(instance,true)
-        mesh.setMatrixAt(instance,transform)
+        if(moved)mesh.setMatrixAt(instance,transform)
       }
       for(const m of p.node.children) {
-        if(m!==p.marker) m.material=shell ? skin : highlighted?select:!match||xray&&!powerPart(p)?veil:materials[m.userData.finish]
+        if(m!==p.marker) m.material=shell ? skin : p.context ? hardware : highlighted?select:!match||xray&&!powerPart(p)?veil:materials[m.userData.finish]
       }
       visible.push(p)
       box.expandByPoint(point.copy(p.bounds.min).add(delta))
       box.expandByPoint(point.copy(p.bounds.max).add(delta))
+    }
+    if(chapter!==lastChapter) {
+      for(const update of filmBatches)update(installed)
+      lastChapter=chapter
     }
     updateGuides(mode,amount,film ? time : null,selected,installed)
     const trace=mode==='sensors' && amount<.01
@@ -479,6 +522,7 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
       for(const m of Object.values(materials)) m.dispose()
       skin.dispose()
       tires.dispose()
+      hardware.dispose()
       veil.dispose()
       select.dispose()
     }

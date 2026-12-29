@@ -31,9 +31,10 @@ export function glassSampling(renderer, requested) {
 export function createGlassCar(renderer, shell, power, chassis, profile = {}) {
   const scene = new T.Scene()
   scene.background = new T.Color(0xffffff)
-  const panels = glassMaterial(.47)
-  const wheels = glassMaterial(1.36, .48)
-  const systems = glassMaterial(.62, .72)
+  const panels = glassMaterial(.38)
+  const wheels = glassMaterial(1.12, .48)
+  const systems = glassMaterial(.85, .47)
+  const instances = []
   const assemblies = []
   // The offscreen glass pass does not inherit canvas MSAA.
   const samplesFor = glassSampling(renderer, profile.glassSamples)
@@ -64,7 +65,13 @@ export function createGlassCar(renderer, shell, power, chassis, profile = {}) {
   // Snapshot the installed transforms once, including when resuming cached
   // rigs left on an exploded shot. The garage still owns its mesh buffers.
   function borrow(source, material) {
-    const mesh = new T.Mesh(source.geometry, material)
+    const mesh = source.isInstancedMesh
+      ? new T.InstancedMesh(source.geometry, material, source.count)
+      : new T.Mesh(source.geometry, material)
+    if (source.isInstancedMesh) {
+      mesh.instanceMatrix.copy(source.instanceMatrix)
+      instances.push(mesh)
+    }
     mesh.name = source.name
     mesh.matrixAutoUpdate = false
     mesh.matrix.copy(source.matrixWorld)
@@ -81,7 +88,9 @@ export function createGlassCar(renderer, shell, power, chassis, profile = {}) {
   function assembly(rig, group, brake = false) {
     const parts = []
     group.traverseVisible(node => {
-      if (node.isMesh && !node.isInstancedMesh) parts.push(borrow(node, systems))
+      // Keep the chain rollers in place. Animated flow pulses are hidden
+      // by the 'all' pose and must never be frozen into the backdrop.
+      if (node.isMesh) parts.push(borrow(node, systems))
     })
     assemblies.push({ rig, group, parts, brake })
   }
@@ -127,6 +136,7 @@ export function createGlassCar(renderer, shell, power, chassis, profile = {}) {
     backdrop.geometry.dispose()
     backdrop.material.dispose()
     target.dispose()
+    for (const mesh of instances) mesh.dispose()
     for (const material of [panels, wheels, systems]) material.dispose()
     scene.clear()
   }

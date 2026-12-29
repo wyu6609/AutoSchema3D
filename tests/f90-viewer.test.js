@@ -28,6 +28,13 @@ test('F90 uses one full viewport for both focused and whole-car X-rays',async t=
   assert.ok(overviewBody.length)
   const clutch='Active M Differential locking clutch'
   const pipe='Charge cooler pressure balance pipe'
+  const isGlass=name=>{
+    const group=scene.getObjectByName(name)
+    const meshes=[]
+    group.traverseVisible(m=>{if(m.isMesh)meshes.push(m)})
+    assert.ok(group.visible && meshes.length>0,name)
+    return meshes.every(m=>m.material.transparent && !m.material.depthWrite)
+  }
   const orbit={yaw:0,pitch:0,zoom:1}
   for(let chapter=0;chapter<9;chapter++){
     car.renderFilm(chapter*10+5,orbit,0)
@@ -42,11 +49,14 @@ test('F90 uses one full viewport for both focused and whole-car X-rays',async t=
     assert.equal(camera.zoom,1)
     if(chapter===2||chapter===3){
       assert.ok(detail.includes(pipe)&&zoom>1)
-      assert.ok(!detail.includes(clutch))
+      assert.ok(isGlass(clutch))
+      assert.ok(!isGlass(pipe))
     }
     if(chapter===6){
       assert.ok(detail.includes(clutch)&&zoom>2)
-      assert.ok(!detail.some(name=>/transfer case|charge cooler/i.test(name)))
+      assert.ok(!isGlass(clutch))
+      assert.ok(isGlass(pipe))
+      assert.ok(detail.filter(name=>/transfer case/i.test(name)).every(isGlass))
     }
   }
 })

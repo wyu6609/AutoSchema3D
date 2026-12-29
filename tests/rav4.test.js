@@ -1,12 +1,38 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {Vector3} from 'three'
+import {Group,PerspectiveCamera,Vector3} from 'three'
 import {createChassis} from '../src/animation/chassis.js'
 import {chapters, duration, parseCaptions, shotAt} from '../src/animation/timeline.js'
 import {smokedPane,rearSideTint} from '../src/model/glazing.js'
 import {renderProfile, resolution} from '../src/renderQuality.js'
-import {glassSampling} from '../src/animation/glassCar.js'
+import {createGlassCar,glassSampling} from '../src/animation/glassCar.js'
+import {createPowertrain} from '../src/animation/powertrain.js'
+
+test('RAV4 X-ray includes the installed chain but never copies a moving power pulse',()=>{
+  let backdrop
+  const renderer={
+    capabilities:{},domElement:{width:480},getRenderTarget(){},setRenderTarget(){},
+    render(scene){backdrop=scene},
+  }
+  const power=createPowertrain(), chassis=createChassis()
+  const glass=createGlassCar(renderer,{root:new Group(),frame(){}},power,chassis)
+  const camera=new PerspectiveCamera()
+  power.root.visible=false
+  glass.draw('steering',camera,480,320)
+  const chain=backdrop.getObjectByName('Timing chain')
+  const installed=power.root.getObjectByName('Timing chain')
+  assert.ok(chain.visible && chain.material.transparent && chain.isInstancedMesh)
+  assert.equal(chain.geometry,installed.geometry)
+  assert.notEqual(chain.instanceMatrix,installed.instanceMatrix)
+  assert.deepEqual(chain.instanceMatrix.array,installed.instanceMatrix.array)
+  assert.equal(backdrop.getObjectByName('Battery power flow'),undefined)
+  power.root.visible=true
+  power.update('engine',15)
+  glass.draw('engine',camera,480,320)
+  assert.equal(chain.visible,false)
+  glass.dispose()
+})
 
 const near = (a,b) => assert.ok(Math.abs(a-b) < 1e-6, a + ' != ' + b)
 

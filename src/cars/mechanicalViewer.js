@@ -36,8 +36,10 @@ function visibleIn(part,mode) {
 export async function mechanicalViewer({renderer,profile,scene,camera,shadow,grid,progress},
     {id,motor:createEngine,chassis,cabin,exterior,chapters,flow}) {
   const parts=[], materials=new Set(), geometry=new Set(), hits=[]
-  const skin=glassMaterial(.65)
-  const tires=glassMaterial(1.1,.55)
+  const skin=glassMaterial(.84)
+  const tires=glassMaterial(1.03,.58)
+  const hardware=glassMaterial(.78,.47)
+  const structure=glassMaterial(.52,.83)
   const focus=new T.MeshStandardMaterial({color:0xe0102d,side:T.DoubleSide,roughness:.34,metalness:.36})
   const glass=(color,opacity)=>new T.MeshPhongMaterial({color,opacity,transparent:true,
     depthWrite:false,side:T.DoubleSide,forceSinglePass:true,shininess:72,specular:0x688198})
@@ -82,15 +84,24 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     box.makeEmpty()
     for(const p of parts) {
       const {group,system,meshes,bounds}=p
-      const match=visibleIn(p,mode) || (id==='g90' && mode==='ev' && power.has(system))
-      group.visible=match||((highlight||inCar)&&landmarks.has(system))
+      const match=visibleIn(p,mode)
+      group.visible=inCar||match||(highlight&&landmarks.has(system))
       if(!group.visible||bounds.isEmpty())continue
       // Keep the case translucent and the running gear distinct from the cab.
       let override=null
-      if(inCar && (!match || system==='body' || system==='cab')) {
-        override=system==='body'?skin:system==='wheels'?tires:ghost
-      } else if(id==='g90' && mode==='ev' && power.has(system)) {
-        override=group.userData.housing||system!=='engine'?cast:null
+      if(inCar && mode==='all' && id==='4runner' && /^(Boxed ladder frame rails|Frame crossmembers)$/.test(p.name)) {
+        // The first and last shots explicitly trace the two frame rails.
+        override=null
+      } else if(inCar && (!match || shell.has(system) || (mode==='all' && landmarks.has(system)))) {
+        // Keep the full stack installed, including the parts behind the
+        // camera target. Large housings need less weight than narrow links.
+        if(system==='body')override=skin
+        else if(system==='wheels')override=tires
+        else if(system==='cab'||system==='frame'||group.userData.housing)override=structure
+        else override=hardware
+      } else if(inCar && system==='intake' && (mode==='intake'||mode==='air')) {
+        // Air ducts are covers in engine shots but the subject here.
+        override=null
       } else if(highlight) {
         override=match ? (selected&&p.key!==selected.key ? cast : focus) : system==='body'?veil:ghost
       } else if(mode==='lift'&&shell.has(system)) {
@@ -105,12 +116,13 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
         else if(system==='intake' && mode==='engine')override=cast
         else if(system==='blower'&&/cooler|intake runners|throttle body/i.test(p.name))override=cast
       }
+      if(inCar && (override===cast || override===ghost))override=structure
       // Highlight moving internals without hiding the charge or hybrid flow cues.
       if(inCar && !override && p.accent && !(mode==='ev' && power.has(system)) && !p.name.endsWith('stator windings'))override=focus
       for(const {mesh,base} of meshes) {
         // The charge animation controls its own color, opacity and visibility.
         if(mesh.name.endsWith(' charge') || mesh.name==='Energy pulse') {
-          if(highlight)mesh.visible=false
+          if(highlight || (inCar && !match))mesh.visible=false
           continue
         }
         mesh.material=override||base
@@ -221,7 +233,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     dispose(){
       current?.dispose()
       for(const g of geometry)g.dispose()
-      for(const m of [...materials,focus,veil,cast,ghost,lifting,skin,tires])m.dispose()
+      for(const m of [...materials,focus,veil,cast,ghost,lifting,skin,tires,hardware,structure])m.dispose()
       scene.clear()
     }
   }

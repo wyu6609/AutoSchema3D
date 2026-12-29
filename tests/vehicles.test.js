@@ -5,6 +5,35 @@ import {readFileSync,statSync} from 'node:fs'
 import {Scene, Group, PerspectiveCamera} from 'three'
 import {ids,models} from '../src/cars/models.js'
 import {renderProfile} from '../src/renderQuality.js'
+import {specs,specDetails} from '../src/specs/index.js'
+
+test('every US trim has sourced specs with the appropriate efficiency units',()=>{
+  assert.deepEqual(Object.keys(specs).sort(),[...ids].sort())
+  for(const id of ids){
+    const {metrics,rows,sources}=specDetails(id)
+    const {mpg,mpge,seats,hp,fuel}=specs[id]
+    assert.equal(metrics.length,3)
+    assert.equal(metrics[2][1],seats)
+    assert.ok(seats>=2 && seats<=7)
+    assert.ok(metrics.every(([,value])=>value>0))
+    assert.ok(rows.every(([,value])=>value&&!value.includes('undefined')),id)
+    assert.ok(sources.length>=2 && sources.every(url=>new URL(url).protocol==='https:'))
+    for(const ratings of [mpg,mpge].filter(Boolean)){
+      assert.equal(ratings.length,3)
+      assert.ok(ratings.every(n=>Number.isFinite(n)&&n>0))
+    }
+    if(fuel==='ev'){
+      assert.equal(mpg,undefined)
+      assert.equal(metrics[0][2],'mi')
+    }else assert.equal(metrics[0][1],hp)
+    assert.equal(metrics[1][2],['ev','phev'].includes(fuel)?'MPGe':'MPG')
+    if(fuel==='phev')assert.ok(rows.some(([,v])=>v===mpg[2]+' MPG combined'))
+  }
+  assert.deepEqual(specs['4runner'].mpg,[16,19,17])
+  assert.equal(specs.miata.seats,2)
+  assert.equal(specs.g90.hp,717)
+  assert.equal(specs.f90.hp,617)
+})
 
 test('every car has five independent narrated soundtracks',()=>{
   for(const id of ids){
@@ -56,6 +85,7 @@ for(const [id,model] of Object.entries(models)) {
     const orbit={yaw:48,pitch:18,zoom:1}
     const draw=(mode,xray,amount=0)=>car.draw({mode,xray,amount,engineTime:.4},orbit)
     draw('all',false)
+    const installedParts=scene.children.filter(g=>g.visible && g.name && g.children.length)
     const materials=new Map()
     scene.traverse(n=>{if(n.isMesh)materials.set(n,n.material)})
     draw('all',true)
@@ -68,7 +98,13 @@ for(const [id,model] of Object.entries(models)) {
     }
     for(let time=0;time<=90;time+=5){
       for(const installed of [false,true])car.renderFilm(time,{yaw:0,pitch:0,zoom:1},0,null,null,installed)
+      for(const g of installedParts)assert.ok(g.visible,id+' '+time+'s missing '+g.name)
       assert.ok([...materials].some(([n,m])=>n.parent.visible && n.material!==m && n.material.transparent))
+      if((id==='camry'&&time===25)||(id==='4runner'&&time===35)){
+        const intake=scene.children.find(g=>/intake manifold|intake plenum/i.test(g.name))
+        assert.ok(intake?.visible)
+        intake.traverseVisible(m=>{if(m.isMesh)assert.ok(!m.material.transparent)})
+      }
     }
     draw('all',false)
     for(const [mesh,original] of materials)assert.equal(mesh.material,original)

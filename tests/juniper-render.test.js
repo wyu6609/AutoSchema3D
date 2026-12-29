@@ -91,11 +91,45 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   const rear=batches.find(m=>m.userData.keys.includes('rear_rotor'))
   const rotor=rear.userData.keys.indexOf('rear_rotor')
   const film=(time,follow)=>car.draw({time,film:true,follow},{yaw:0,pitch:0,zoom:1})
+  // Multi-material batches share a single index buffer. Verify the
+  // renderer draws each instance exactly once with the correct finish.
+  function installedFinish(key) {
+    const mesh=batches.find(m=>m.userData.keys.includes(key))
+    const index=mesh.userData.keys.indexOf(key)
+    assert.ok(mesh.getVisibleAt(index),key)
+    if(!Array.isArray(mesh.material))return mesh.material
+    const matches=mesh.material.filter(mat=>{
+      mesh.onBeforeRender(null,null,camera,mesh.geometry,mat)
+      const list=[{index}]
+      mesh.customSort(list)
+      return list.length
+    })
+    assert.equal(matches.length,1,key)
+    return matches[0]
+  }
+  film(20,true)
+  assert.equal(installedFinish('cells').transparent,false)
+  film(25,true)
+  assert.equal(installedFinish('cells').transparent,true)
+  film(41,true)
+  assert.equal(installedFinish('cells').transparent,false)
+  assert.equal(installedFinish('rear_rotor').transparent,true)
   film(99,true)
+  assert.equal(installedFinish('rear_rotor').transparent,false)
+  for(const key of ['front_rotor','cells','fl_damper','packLid']){
+    const material=installedFinish(key)
+    assert.ok(material.transparent&&!material.depthWrite,key)
+  }
   assert.ok(hood.getVisibleAt(hood.userData.keys.indexOf('hood')) && hood.material.transparent)
   assert.ok(rear.getVisibleAt(rotor))
   const start=rear.getMatrixAt(rotor,new Matrix4())
+  const writes=batches.map(mesh=>t.mock.method(mesh,'setMatrixAt'))
+  const writeCount=()=>writes.reduce((total,write)=>total+write.mock.callCount(),0)
+  film(99,true)
+  assert.equal(writeCount(),0)
   film(99.5,true)
+  assert.ok(writeCount()>0 && writeCount()<batches.reduce((n,m)=>n+m.userData.keys.length,0)/2)
+  assert.equal(writes[batches.indexOf(hood)].mock.callCount(),0)
   assert.ok(!rear.getMatrixAt(rotor,transform).equals(start))
   film(99,false)
   assert.ok(hood.getVisibleAt(hood.userData.keys.indexOf('hood')) && hood.material.transparent)
@@ -103,6 +137,7 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   assert.ok(rear.getMatrixAt(rotor,transform).equals(start))
   draw(0)
   assert.equal(hood.material,paint)
+  assert.ok(batches.every(m=>m.material===m.userData.finish&&!m.sortObjects))
   assert.ok(batches.every((m,i)=>m.geometry.index.array===buffers[i]))
 })
 

@@ -4,7 +4,8 @@ import { createRoot } from 'react-dom/client'
 import {Box, ChevronDown, ChevronLeft, ChevronRight, Layers, Play, Pause, Settings2,
   Check, RotateCcw, Plus, Minus, CarFront, Maximize, Minimize, X, Volume2, VolumeX,
   Captions, Tags, SkipBack, SkipForward, Languages, ListVideo, Rotate3D,
-  Combine, Download, Share2, ScanLine, ScanSearch} from 'lucide-react'
+  Combine, Download, Share2, ScanLine, ScanSearch, Gauge} from 'lucide-react'
+import {Specs} from './specs/Specs.jsx'
 import {engineLink, parseRoute, routePath} from './routes.js'
 import {cars} from './catalog.js'
 import {soundtrack,languages,langCode} from './languages.js'
@@ -190,7 +191,7 @@ function ChapterTrack({chapters,duration,index,time,seek,lang}){
 function Player({car,v,track,lang,open,labels,setLabels}){
   const [cc,setCC]=useState(true), [muted,setMuted]=useState(false)
   const description=languages[lang]
-  const release=car.films??(car.id==='juniper'?'films-juniper':'films-v4')
+  const release='films-v6'
   const index=track.chapters.findLastIndex(([t])=>v.time>=t)
   const cue=cc?track.captions.find(c=>v.time>=c.start&&v.time<c.end):null
   const chapter=i=>v.seek(track.chapters[i]?.[0]??0)
@@ -246,6 +247,17 @@ function App(){
   const [sheet,open]=useState(null), [focus,setFocus]=useState(false), [labels,setLabels]=useState(true)
   const track=useMemo(()=>soundtrack(car.id,lang),[car,lang])
   const v=useStudio(car,film,lang,track,labels,view.directEngine)
+  const resumeFilm=useRef(false)
+  function showSpecs(){
+    resumeFilm.current=film && v.playing
+    if(resumeFilm.current)v.audioProps.ref.current.pause()
+    open('specs')
+  }
+  function closeSpecs(){
+    open(null)
+    if(resumeFilm.current && v.audioProps.ref.current.paused)v.play()
+    resumeFilm.current=false
+  }
   function choosePart(name) {
     if(models[car.id]){
       const url=new URL(location.href)
@@ -304,9 +316,14 @@ function App(){
     </header>
     <section className="stage" aria-label="3D vehicle viewer">
       <div className="row identity">
-        <div>
+        <div className="vehicleName">
           <h1><button onClick={()=>open('cars')} aria-haspopup="dialog">{car.name}<ChevronDown/></button></h1>
-          <div className="spec">{car.spec}</div>
+          <div className="byline">
+            <span className="spec">{car.spec}</span>
+            <button type="button" className="specButton" onClick={showSpecs} aria-haspopup="dialog">
+              <Gauge size={15} aria-hidden="true"/>Specs
+            </button>
+          </div>
         </div>
         <div className="viewTools">
           {film&&<button type="button" className="icon followPart" aria-pressed={v.follow}
@@ -352,6 +369,9 @@ function App(){
     </section>
     {film?<Player {...{car,v,track,lang,open,labels,setLabels}}/>:<Components key={car.id} car={car} v={v} choosePart={choosePart}/>}
     <audio {...v.audioProps}/>
+    {sheet==='specs'&&<Sheet title="Vehicle specs" close={closeSpecs}>
+      <Specs car={car} image={image(car.id)}/>
+    </Sheet>}
     {sheet==='cars'&&<Sheet title="Select vehicle" close={close}>
       {values.map(c=><button key={c.id} className="option vehicle" onClick={()=>{navigate({car:c});close()}}>
         <img alt="" src={image(c.id)}/><span>{c.name}<small>{c.spec}</small></span>{car===c&&<Check/>}
