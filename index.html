@@ -28,37 +28,6 @@
       font-size:clamp(24px,8vw,36px);line-height:1;font-weight:720;letter-spacing:-.045em}
     .introBrand svg{width:1.28em;height:1.28em;flex:none}
     #intro .loadMeter{height:5px}
-    /* Keep a matching studio and cutaway across the two HTML documents.
-       These rules must be available before the viewer bundle is parsed. */
-    #intro:not(.launchFocus) .launchArt{display:none}
-    #intro.launchFocus{background:transparent;overflow:hidden}
-    .launchFocus::before{
-      content:"";position:absolute;inset:0;
-      background:radial-gradient(ellipse at 50% 45%,#fff 20%,#f4f6f9 62%,#e6eaf0 100%);
-    }
-    .launchFocus .launchArt{
-      grid-area:1/1;position:relative;width:min(90vw,132vh,1660px);aspect-ratio:2;
-      transform:translateY(-4vh);pointer-events:none;
-    }
-    .launchArt::before{
-      content:"";position:absolute;inset:77% 2% 2% 4%;transform:rotate(-5deg);
-      background:radial-gradient(ellipse,#23262f50,transparent 70%);filter:blur(5px);
-    }
-    .launchArt img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-    .launchFocus:not(.departing) .launchArt img{animation:slowApproach 3.6s ease-out both}
-    @keyframes slowApproach{from{transform:scale(1)}to{transform:scale(1.035)}}
-    .launchFocus .introBrand{display:none}
-    #intro.launchFocus .loadPanel{
-      position:absolute;bottom:max(9vh,env(safe-area-inset-bottom));width:min(205px,54vw);
-      animation:launchProgress .32s .38s both;
-    }
-    #intro.launchFocus .loadMeter{height:3px;background:#191a1d14}
-    #intro.launchFocus .loadInfo{font-size:12px;margin-top:9px}
-    .launchFocus.departing::before{animation:clearRoom .35s ease-out both}
-    .launchFocus.departing .loadPanel{visibility:hidden}
-    @keyframes clearRoom{from{opacity:0}to{opacity:1}}
-    @keyframes launchProgress{from{opacity:0}to{opacity:1}}
-    @media(max-width:700px){.launchFocus .launchArt{width:min(97vw,132vh)}}
     @media(prefers-reduced-motion:no-preference){
       .introBrand svg :is(rect,path:first-child){stroke-dasharray:1;animation:trace .65s ease-out both}
       .introBrand span{animation:arrive .45s .1s cubic-bezier(.2,.7,.25,1) both}
@@ -74,7 +43,6 @@
 </head>
 <body>
   <div id="intro" class="loader">
-    <div class="launchArt" aria-hidden="true"><img alt="" fetchpriority="high"></div>
     <div class="loadPanel">
       <div class="introBrand">
         <!-- Lucide CarFront, matching the header. Normalized paths let the outline draw once. -->
@@ -92,22 +60,6 @@
     </div>
   </div>
   <div id="root"></div>
-  <script>
-    // Only the matching same-tab navigation can replace the regular loader.
-    // A reload, shared URL or history traversal should boot normally.
-    try {
-      const entry=JSON.parse(sessionStorage.getItem('showroom-launch'))
-      if(entry?.focus && entry.path===location.pathname && /^[a-z0-9_-]+$/.test(entry.id)
-        && Date.now()-entry.when<15000 && performance.getEntriesByType('navigation')[0]?.type==='navigate'
-        && !matchMedia('(prefers-reduced-motion: reduce)').matches){
-        const intro=document.getElementById('intro')
-        const art=intro.querySelector('.launchArt img')
-        art.onerror=()=>intro.classList.remove('launchFocus')
-        art.src='./showroom/hero/'+entry.id+'.webp'
-        intro.classList.add('launchFocus')
-      }
-    } catch {}
-  </script>
   <script type="module" src="/src/bootstrap.js"></script>
 </body>
 </html>

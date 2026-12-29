@@ -27,7 +27,6 @@ if(home)document.getElementById('intro').hidden=true
   console.error(error)
   const intro=document.getElementById('intro')
   if(!intro)return
-  intro.classList.remove('launchFocus')
   intro.hidden=false
   intro.querySelector('progress')?.remove()
   intro.querySelector('b')?.remove()

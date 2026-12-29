@@ -20,7 +20,6 @@ import {Brand,Icon,Sheet,Settings,LanguageSheet} from './controls.jsx'
 import {MakeFilter,MakeLogo} from './MakeFilter.jsx'
 import {registerCache,primeCache} from './registerCache.js'
 import {useStudio} from './useStudio.js'
-import {revealVehicle} from './vehicleFocus.js'
 import {LanguageContext,useText,uiLocale} from './uiText.js'
 import {viewerText} from './viewerText.js'
 import './app.css'
@@ -289,27 +288,21 @@ function Chapters({v,track,lang,index,film,cc,focus}){
 // Keep the initial markup mounted through the first model download. React
 // only updates the meter, so bootstrapping never restarts the drawing.
 function useIntro(startup,progress,status,error,label) {
-  const [revealing,setRevealing]=useState(()=>!!document.querySelector('#intro.launchFocus'))
   useLayoutEffect(()=>{
     const intro=document.getElementById('intro')
     if(!intro)return
-    if(error){intro.remove();setRevealing(false);return}
+    if(error){intro.remove();return}
     const meter=intro.querySelector('progress')
     meter.value=progress
     meter.setAttribute('aria-label',label)
     intro.querySelector('b').textContent=progress+'%'
     intro.querySelector('[role=status]').textContent=status
     if(startup)return
-    if(intro.classList.contains('launchFocus')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-      return revealVehicle(intro,()=>setRevealing(false))
-    }
-    setRevealing(false)
     intro.classList.add('ready')
     intro.setAttribute('aria-hidden','true')
     const timer=setTimeout(()=>intro.remove(),200)
     return ()=>clearTimeout(timer)
   },[startup,progress,status,error,label])
-  return revealing
 }
 
 function VehicleLoading({progress,status}){
@@ -395,9 +388,9 @@ function App(){
   const selection=v.selected?.displayText?.(lang)??v.selected
   const percentage=Math.round(v.amount*100)
   const startup=v.loading&&!v.switching
-  const revealing=useIntro(startup,v.progress,t(v.status),v.error,t('Loading AutoSchema3D'))
+  useIntro(startup,v.progress,t(v.status),v.error,t('Loading AutoSchema3D'))
   useEffect(()=>{
-    if(startup||revealing)return
+    if(startup)return
     let entry
     try{
       entry=JSON.parse(sessionStorage.getItem('showroom-launch'))
@@ -405,9 +398,9 @@ function App(){
     }catch{return}
     if(!v.error && film && entry?.film && entry.path===location.pathname && Date.now()-entry.when<60000
       && v.audioProps.ref.current?.paused)v.play()
-  },[startup,revealing])
+  },[startup])
   return <LanguageContext.Provider value={lang}>
-  <main inert={startup||revealing} aria-busy={startup} className={[film?'film':'',focus?'focus':'',v.switching?'switching':''].join(' ')}>
+  <main inert={startup} aria-busy={startup} className={[film?'film':'',focus?'focus':'',v.switching?'switching':''].join(' ')}>
     <header>
       <Brand/>
       <div className="tools">
