@@ -55,9 +55,9 @@
     "rearSuspension": "multi",
     "tips": 4,
     "tip": [
-      2.568,
-      0.268,
-      0.56
+      2.56,
+      0.34,
+      0.54
     ],
     "drilled": true,
     "pistons": 6,
@@ -66,6 +66,7 @@
     "rimWidthRear": 10.5,
     "edge": 11844290,
     "cap": 1119517,
-    "tipColor": 3553599
+    "tipColor": 3553599,
+    "tipRadius": 0.0425
   }
 }

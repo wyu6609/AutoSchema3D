@@ -57,7 +57,12 @@ async function measure(id){
 
 test('model silhouettes preserve the differences in roof, wings and wheel openings',async()=>{
   const f90=await measure('f90'),g90=await measure('g90'),m3=await measure('m3')
-  assert.ok(g90.peak<f90.peak&&f90.peak<m3.peak)
+  // F90 Competition drawing p. 21. Measured side-view roof stations
+  // (px) are 1261 at the front header, about 1440 at the crown and
+  // 1611 at the backlight. This places the peak just aft of the G80.
+  const f90Peak=(1440-1261)/(1611-1261)
+  assert.ok(Math.abs(f90.peak-f90Peak)<.018&&Math.abs(f90.drop-.065)<.009)
+  assert.ok(g90.peak<m3.peak&&m3.peak<f90.peak)
   assert.ok(g90.rear-g90.door>f90.rear-f90.door)
   const x6=await measure('x6'),truck=await measure('4runner')
   assert.ok(x6.drop>.075&&truck.drop<.018)
