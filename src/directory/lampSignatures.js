@@ -62,6 +62,7 @@ function guides({skin,bead,at},q){
 
 export function frontDesign(ctx){
   const {id,st,black,shadow,trim,metal,light,crystal,indicator,skin,bead,rod,at,short}=ctx
+  if(id==="is500"||id==="is350")return lexusFront(ctx)
   const profile=profiles[id]
   if(!profile)return
   const [sill,header,base,mid,top,badgeY,lattice,frame]=profile
@@ -263,4 +264,40 @@ export function frontDesign(ctx){
     brz:[.251,.848,.916],gr86:[.273,.847,.914]
   }[id]??[.301,.847,.932]
   return {grille,lamp,badgeY,side}
+}
+
+function lexusFront(ctx){
+  const {id,black,shadow,trim,metal,light,crystal,indicator,skin,bead,at,short}=ctx
+  const old=id==='is500',sill=.105,header=old?.873:.704,badgeY=old?.746:.826
+  const width=t=>old?(t<.53?mix(.84,.452,t/.53):mix(.452,.568,(t-.53)/.47)):
+    (t<.24?mix(.848,.875,t/.24):mix(.875,.552,(t-.24)/.76))
+  const map=(u,t,d)=>at(u*width(t),mix(sill,header,t),d)
+  function grille(){
+    skin(shadow,seq(30,t=>seq(32,u=>map(2*u-1,t,.019))))
+    const r=old?11:8,c=short?14:27
+    for(let j=0;j<r;j++)for(let i=0;i<c;i++){
+      const u=(i+.5)*2/c-1,t=(j+.5)/r
+      bead(metal,[[0,-1],[1,0],[0,1],[-1,0],[0,-1]].map(([a,b])=>map(u+a/c,t+b*.48/r,.024)),.0037,4)
+    }
+    for(const q of [-1,1]){
+      bead(old?trim:black,seq(30,t=>map(q,t,.027)),.011)
+      const {band,track}=guides(ctx,q)
+      band(black,[[.75,.145,.20],[.785,.14,.39],[.95,.118,.47],[.99,.158,.35]],.024)
+      track(metal,[[.813,.20],[.92,.28]],.007)
+    }
+    for(const t of [0,1])bead(black,seq(20,u=>map(2*u-1,t,.027)),.01)
+    // 2026 badge sits on the painted upper nose rather than a tall grille.
+  }
+  function lamp(q){
+    const {band,rect,track}=guides(ctx,q)
+    band(black,[[old?.527:.485,.776,.836],[.65,.738,.873],[.861,.788,.929],[.995,.88,.98]],.029)
+    for(const u of [.655,.746,.834]){
+      const t=.816+(u-.655)*.3
+      rect(crystal,u-.029,u+.029,t-.032,t+.033,.036)
+      rect(light,u-.018,u+.018,t-.013,t+.015,.040)
+    }
+    track(light,[[old?.55:.51,.79],[.654,.762],[.89,.846],[.971,.94]],.009,.041)
+    track(indicator,[[.939,.892],[.969,.933]],.006,.041)
+  }
+  return {grille,lamp,badgeY,side:[.275,.85,.94]}
 }

@@ -62,7 +62,9 @@ export function exterior({part,id,vehicle:v,config,profile}){
   const side=(s,x,y,d=0)=>[x,y,s*(zSide(x,clamp((y-low)/(belt(x)-low)))+d)]
   const sill=(s,x)=>side(s,x,belt(x))
   const crown=x=>.044+.025*curve((front+base)/2,base,x)*(1-curve(deck,rear,x))
-  const lid=(x,u)=>[x,belt(x)+crown(x)*(1-u*u)+.016*Math.sin(Math.PI*u)**2,
+  // Raised hood of the V8 IS 500 fades into the panel seams.
+  const lexusRise=(x,u)=>id==="is500"?.045*Math.sin(Math.PI*clamp((x-front)/(base-front)))**1.4*Math.max(0,1-(u/.65)**4):0
+  const lid=(x,u)=>[x,belt(x)+crown(x)*(1-u*u)+.016*Math.sin(Math.PI*u)**2+lexusRise(x,u),
     sill(1,x)[2]*u]
   const cabinSide=(s,x,u,d=0)=>{
     const y=mix(belt(x),rail(x),u)

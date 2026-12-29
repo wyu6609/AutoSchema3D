@@ -200,4 +200,6 @@ export const links={
     "label": "Mazda 3 rear beam and suspension components",
     "url": "https://www.mazdapartsnow.com/parts-list/2024-mazda-3/suspension/rear-suspension-components"
   },
+  "Lexus IS 500": {"label":"IS 500 rear suspension assembly","url":"https://www.lexusoeparts.com/v-2025-lexus-is500--f-sport-performance--5-0l-v8-gas/suspension--rear-suspension"},
+  "Lexus IS 350": {"label":"IS 350 rear dampers and suspension","url":"https://lexus.oempartsonline.com/v-2026-lexus-is350--f-sport--3-5l-v6-gas/suspension--rear-suspension"},
 }

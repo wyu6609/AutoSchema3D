@@ -43,8 +43,8 @@ test('CVT pulleys change ratio without changing belt length or drifting on seek'
   }
 })
 
-test('the 50 installations preserve axle, wheel, bore, and bumper measurements',()=>{
-  assert.equal(Object.keys(vehicles).length,50)
+test('the 52 installations preserve axle, wheel, bore, and bumper measurements',()=>{
+  assert.equal(Object.keys(vehicles).length,52)
   const geometry=new Map()
   for(const [id,v] of Object.entries(vehicles)){
     const c=directoryConfig(id)
@@ -119,7 +119,7 @@ test('all directory cars restore their real wheel stations, animate engine and s
     const hub=wheel.children[0]
     close(hub.position.x,c.axis)
     close(hub.position.z,c.trackRear)
-    close(hub.position.y,c.tire)
+    close(hub.position.y,c.tireRear)
     const crank=find(/crankshaft/).children[0]
     const slider=find(/^Cylinder 1 piston/).children[0].children[0]
     const start=slider.getWorldPosition(new Vector3())
@@ -161,7 +161,7 @@ test('all directory cars restore their real wheel stations, animate engine and s
       scene.traverse(node=>assert.ok(node.matrixWorld.elements.every(Number.isFinite),id+' '+node.name))
     }
     draw()
-    close(hub.position.y,c.tire)
+    close(hub.position.y,c.tireRear)
     close(wheel.position.length(),0)
     close(slider.getWorldPosition(new Vector3()).distanceTo(start),0)
     const bounds=new Box3().setFromObject(scene)
@@ -169,4 +169,28 @@ test('all directory cars restore their real wheel stations, animate engine and s
     car.dispose()
     assert.equal(scene.children.length,0)
   }
+})
+
+
+test('Lexus IS variants preserve distinct V8 and V6 layouts, staggered tires, and brakes',()=>{
+  const ultimate=directoryConfig('is500'),sport=directoryConfig('is350')
+  assert.equal(ultimate.motor.layout,'V8')
+  assert.equal(sport.motor.layout,'V6')
+  for(const c of [ultimate,sport]){
+    assert.equal(c.drive,'rwd')
+    assert.equal(c.motor.transmission,'automatic')
+    assert.equal(c.motor.gears,8)
+    assert.equal(c.motor.turbos,0)
+    assert.equal(c.motor.dualInjection,true)
+    assert.equal(c.running.frontSuspension,'wishbone')
+    close(c.running.width,.235)
+    close(c.running.widthRear,.265)
+    close(c.tireRear,19*.0127+.265*.35)
+  }
+  assert.equal(ultimate.running.pistons,6)
+  close(ultimate.running.rotor,.19)
+  assert.equal(ultimate.running.tipStack,true)
+  assert.equal(ultimate.running.tips,4)
+  assert.equal(sport.running.tips,2)
+  assert.notEqual(ultimate.front,sport.front)
 })

@@ -4,6 +4,7 @@ import {curve,mix,seq} from '../cars/bodyKit.js'
 // the engineering stations, wheel openings and outer dimensional envelope.
 // Each entry specifies rocker height, rear quarter glass kick and C-pillar rake.
 const profiles={
+  is500:[.066,.25,.13], is350:[.073,.25,.13],
   hrv:[.092,.265,.175], passport:[.067,.095,.118], corollacross:[.113,.21,.135],
   grandhighlander:[.092,.106,.081], cx30:[.153,.298,.193], kicks:[.128,.24,.157],
   murano:[.056,.319,.196], pathfinder:[.094,.073,.102], crosstrek:[.122,.223,.15],
@@ -80,7 +81,7 @@ export function exteriorDetails(id,{skin,rod,bead,paint,seal,trim,black,liner}){
       const rise=sillHeight*(.74+.26*taper)+crest
       return side(s,x,low+rise*h,d)
     })
-    skin(twins||id==='impreza'?paint:seal,[line(.041,.023),line(.45,.025),line(.93,.017),line(1,.008)])
+    skin(twins||id==='impreza'||id==='is350'?paint:seal,[line(.041,.023),line(.45,.025),line(.93,.017),line(1,.008)])
     if(['cx9','murano','passport','grandhighlander'].includes(id))bead(trim,line(.728,.024),.012)
     if(twins||id==='impreza'||id==='wrx')bead(black,line(0,.025),.012)
   }

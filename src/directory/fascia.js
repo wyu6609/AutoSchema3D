@@ -97,6 +97,7 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
       }else for(const q of [-1,1])line(red,q*.755,q*.931,.196,.023,.013)
       if(['elantra','sportage','tucson'].includes(id))line(red,-.771,.771,.816,.012,.012)
       if(['sonata','k4','kona'].includes(id))line(red,-.99,.99,.872,.023,.011)
+      if(id==='is500'||id==='is350')line(red,-.955,.955,.854,.025,.013)
     }
     for(const q of [-1,1]){
       begin((q===1?'Left':'Right')+(head?' headlamp':' tail lamp'),[1.45*s,.52,.675*q])

@@ -2,7 +2,7 @@ import {material,seq,mix} from '../cars/bodyKit.js'
 
 export function interior({begin,controls,benches,skin,panel,box,rod,bead,black,seal,trim,ground,base,axis,deck,belt,rail,v,suv,coupe,W,H}){
   const fabric=material('Woven fabric',0x30353e,.055,.77)
-  const leather=material('Seat leather',0x22242a,.05,.64)
+  const leather=material('Seat leather',v.make==='Lexus'?0x9a2029:0x22242a,.05,.64)
   const lcd=material('Instrument glass',0x142735,.15,.134,0x081321)
   const ink=material('Instrument graphics',0xdcefff,.03,.14,0x516983)
   const floor=ground+.125
@@ -42,12 +42,15 @@ export function interior({begin,controls,benches,skin,panel,box,rod,bead,black,s
   box(fabric,dash-.08,h-.127,0,.349,.26,W*1.603,.062)
   box(black,dash+.077,h-.096,0,.087,.08,W*1.492,.02)
   for(let i=0;i<4;i++)box(trim,dash+.121,h-.115+i*.012,0,.008,.003,W*1.467)
-  const screen=v.make==='Ford'?.36:.279
+  const screen=v.name==='Lexus IS 350'?.43:v.make==='Ford'?.36:.279
   box(black,dash+.078,h+.011,0,.062,.176,screen,.017)
   box(lcd,dash+.11,h+.013,0,.004,.151,screen-.018)
   for(let i=0;i<5;i++)box(ink,dash+.114,h+.062-i*.023,-.043,.004,.004,.117-i*.012)
-  box(black,dash+.106,h-.025,.38,.082,.131,.314,.025)
-  for(const z of [.319,.445]){
+  box(black,dash+.106,h-.025,.38,.082,.131,v.name==='Lexus IS 350'?.38:.314,.025)
+  if(v.name==='Lexus IS 350'){
+    box(lcd,dash+.15,h-.025,.38,.005,.115,.347,.009)
+    for(const z of [.29,.47])rod(ink,[dash+.154,h-.03,z],[dash+.157,h+.013,z+.019],.003)
+  }else for(const z of [.319,.445]){
     rod(lcd,[dash+.146,h-.016,z],[dash+.15,h-.016,z],.056,24)
     rod(ink,[dash+.153,h-.016,z],[dash+.153,h+.022,z+.022],.002)
   }

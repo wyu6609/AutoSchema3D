@@ -51,6 +51,9 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   const front=-axis-.001*(v.frontOverhang??measuredFront[id]??(v.length-v.wheelbase)*(v.split??split[id]??.48))
   const rear=front+length,trackFront=v.frontTrack*.0005,trackRear=v.rearTrack*.0005
   const section=tireCode[1]*.001,rim=Number(tireCode[3]),tire=rim*.0127+section*tireCode[2]*.01
+  const rearCode=v.rearTire?/^(\d+)\/(\d+)R(\d+)$/i.exec(v.rearTire):tireCode
+  if(!rearCode)throw Error("Unknown rear tire specification for "+id)
+  const sectionRear=Number(rearCode[1])*.001,rimRear=Number(rearCode[3]),tireRear=rimRear*.0127+sectionRear*rearCode[2]*.01
   // Missing clearances use the exterior's illustration estimate.
   // Keep the measurements null in the catalog.
   const clearance=(v.clearance??(id==='mustang'?130:id==='civic'?134:145))*.001,floor=clearance+.125
@@ -102,7 +105,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   const twinTips=large||coupeBoxer||['cx5','cx50','cx30','cx9','mazda3','mazda3hatch','explorer','edge','murano'].includes(id)
   const spokeCount=v.spokes??spokes[id]??5
   const running={
-    width:section,rim,spokes:spokeCount,pattern:spokeCount>6?'straight':'split',
+    width:section,rim,widthRear:sectionRear,rimRear,spokes:spokeCount,pattern:spokeCount>6?'straight':'split',
     rail:width*.234,finish:0x9ba3ab,edge:0xcad0d5,
     frontSuspension:'strut',rearSuspension,
     doubleJoint:/double-ball/i.test(v.frontSuspension),integralLink:/integral/i.test(v.rearSuspension),
@@ -191,13 +194,23 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
       pistonRadius:.023,pistonRearRadius:.0225,caliper:0x323539,groundClearance:clearance,
       tips:2,tip:[rear-.055,.302,.675],tipRadius:.04445,radiatorX:-1.929,radiatorY:.439,radiatorWidth:.694})
   }
+  if(id==='is500'||id==='is350'){
+    const v8=id==='is500'
+    // D-4S gas engines, staggered 19-inch wheels, measured IS 500 brakes.
+    Object.assign(motor,{dualInjection:true,firing:v8?[1,8,4,3,6,5,7,2]:[1,2,3,4,5,6],finalDrive:3.133,wheelRate:1/3.133,
+      exhaust:[-1,1].map(s=>[originX+.31,y-.108,s*.175])})
+    Object.assign(running,{frontSuspension:'wishbone',rearSuspension:'multi',rimWidth:8.5,rimWidthRear:9.5,
+      finish:v8?0x222428:0x34383e,edge:v8?0x35383d:0x535963,pattern:v8?'mesh':'split',
+      rotor:v8?.19:.1675,rotorRear:v8?.1615:.1485,pistons:v8?6:4,caliper:0xb71922,ventedRear:v8,
+      tips:v8?4:2,tip:[rear-.032,.277,width*.35],tipRadius:.036,tipStack:v8,groundClearance:clearance})
+  }
   if(id==='rogue')design.linkage=compressionLinkage
   if(cvt)design.transmission=variator
   if(boxer)design.plumbing=boxerManifolds
   if(boxer&&drive==='awd'&&transmission==='manual')design.transfer=manualCentreDrive
   if(beam)design.rearSuspension=torsionBeam
   return {id,front,rear,axis,length,width,height,base:-axis+tire+.11,trackFront,trackRear,
-    floor,clearance,tire,tireRear:tire,drive,motor,running,design,style:v.kind}
+    floor,clearance,tire,tireRear,drive,motor,running,design,style:v.kind}
 }
 
 export function loadDirectoryCar(studio,id) {

@@ -407,4 +407,20 @@ export const additions={
     split: 0.545, spokes: 10,
     style: [0x1f3448,0.294,0.487,0.599,0.733,0.778,0.755,0.937,0.672,0.595,"shield","round",0.173,0.106,0.041,0.379,0.996,0.017],
   },
+  is500: {
+    make: "Lexus", name: "Lexus IS 500", year: 2025, trim: "Ultimate Edition", kind: "sedan",
+    length: 4758, width: 1840, height: 1435, wheelbase: 2800, frontTrack: 1580, rearTrack: 1575, clearance: 140, frontOverhang: 923,
+    tire: "235/40R19", rearTire: "265/35R19", drive: "RWD", engine: "5.0L V8", cc: 4969, bore: 94, stroke: 89.5, hp: 472, torque: 395,
+    transmission: "8-speed automatic", frontSuspension: "Double wishbone", rearSuspension: "Multi-link", seats: 5, mpg: [17,25,20],
+    sources: ["https://pressroom.lexus.com/2025-lexus-is-500-ultimate-edition-the-culmination-of-greatness/", "https://toyotacanada.scene7.com/is/content/toyotacanada/2025%20Lexus%20IS%20specifications%20TCI%20ENpdf", "https://www.lexus.com/content/dam/lexus/documents/brochures/models/2025/MY25-Lexus-IS-Brochure.pdf"],
+    spokes: 10, style: [0xa8a9ab,.348,.473,.575,.728,.809,.666,.851,.658,.84,"shield","hook",.182,.05,.035,.41,1,.016],
+  },
+  is350: {
+    make: "Lexus", name: "Lexus IS 350", year: 2026, trim: "F SPORT", kind: "sedan",
+    length: 4720, width: 1840, height: 1435, wheelbase: 2800, frontTrack: 1580, rearTrack: 1605, clearance: 140, frontOverhang: 885,
+    tire: "235/40R19", rearTire: "265/35R19", drive: "RWD", engine: "3.5L V6", cc: 3456, bore: 94, stroke: 83, hp: 311, torque: 280,
+    transmission: "8-speed automatic", frontSuspension: "Double wishbone", rearSuspension: "Multi-link", seats: 5, mpg: [19,27,22],
+    sources: ["https://pressroom.lexus.com/2026-lexus-is-350-makes-public-debut-at-petit-le-mans-imsa-race/", "https://toyotacanada.scene7.com/is/content/toyotacanada/2026%20Lexus%20IS%20Product%20Information%20ENpdf", "https://www.edmunds.com/lexus/is/2026/st-402097683/features-specs/", "https://www.caranddriver.com/lexus/is/specs/2026/lexus_is_lexus-is350_2026"],
+    spokes: 5, style: [0x9b1425,.34,.469,.574,.732,.81,.666,.856,.665,.86,"shield","hook",.188,.05,.035,.415,.99,.019],
+  },
 }
