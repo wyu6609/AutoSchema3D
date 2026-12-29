@@ -52,14 +52,14 @@ test('the landing page and malformed or unrelated URLs are not vehicle routes', 
 
 test('all static entries resolve project assets, only vehicle pages preload the viewer', () => {
   const html = '<html><head><script src="./assets/index.js"></script></head></html>'
-  const preload = Object.fromEntries([...ids,'main','viewer'].map(id=>[id,id+'.js']))
+  const preload = Object.fromEntries([...ids,'main','viewer'].map(id=>[id,'<link rel="modulepreload" href="./'+id+'.js">']))
   for (const directory of ['',...routeDirectories]) {
     const page = routeDocument(html,directory,preload)
     const base = page.match(/<base href="([^"]+)">/)[1]
     assert.ok(page.indexOf('<base') < page.indexOf('<script'))
-    assert.equal(page.includes('main.js'),!!directory)
-    assert.equal(page.includes('viewer.js'),!!directory)
-    for(const id of ids)assert.equal(page.includes(id+'.js'),directory.startsWith(id+'/'))
+    assert.equal(page.includes(preload.main),!!directory)
+    assert.equal(page.includes(preload.viewer),!!directory)
+    for(const id of ids)assert.equal(page.includes(preload[id]),directory.startsWith(id+'/'))
     for (const path of [project,'/']) {
       const root = new URL(path,'https://example.org')
       const entry = new URL(directory,root)

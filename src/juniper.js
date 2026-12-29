@@ -291,6 +291,7 @@ export async function loadCar({scene,camera,profile,shadow,environment,glassFade
   // Painted returns follow the hood, rails and hatch when separated.
   // Black edge bands stay attached to their own glass.
   materials.surround=material('paint')
+  materials.paint.userData.bodyPaint=materials.surround.userData.bodyPaint=true
   materials.frit=new T.MeshStandardMaterial({color:0x080a0e,metalness:.18,roughness:.18,
     envMap:environment,envMapIntensity:.16,side:T.DoubleSide})
   for(const name of ['paint','surround','leather','fabric','rubber']){

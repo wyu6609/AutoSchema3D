@@ -199,12 +199,19 @@ function suspension({item,floor,style,running:r,low},{front,x,radius:y,z,width,s
   if(!fixed) {
     knuckle.rod(steel,p(.003,-.087,pivot),p(.003,.111,pivot),.027,.033)
     knuckle.disk(slate,p(0,-.09,pivot),Y,.034,.042)
-    const arm=item(label+'lower wishbone and bushings','suspension',[d*.104,-.206,.255*s])
+    const split=front && r.doubleJoint
+    const arm=split?null:item(label+'lower wishbone and bushings','suspension',[d*.104,-.206,.255*s])
     for(const sign of sides) {
       const a=p(sign*(front ? .155 : .077),-.053,.308)
-      arm.bar(iron,a,p(0,-.092,pivot),.042,.041)
-      arm.rod(steel,add(a,Y,.017),p(0,-.074,pivot),.009)
-      joints(arm,a,Y)
+      const link=arm??item(label+(sign<0?'forward':'aft')+' lower ball joint and link','suspension',[sign*.174,-.206,.255*s])
+      const offset=split?sign*.037:0
+      link.bar(iron,a,p(offset,-.092,pivot),.042,.041)
+      link.rod(steel,add(a,Y,.017),p(offset,-.074,pivot),.009)
+      joints(link,a,Y)
+      if(split){
+        joints(link,p(offset,-.092,pivot),Y)
+        knuckle.bar(slate,p(offset,-.076,pivot),p(0,-.064,pivot),.025,.039)
+      }
     }
     if(!strut) {
       const multi=type==='multi'
@@ -216,8 +223,17 @@ function suspension({item,floor,style,running:r,low},{front,x,radius:y,z,width,s
       }
       if(multi) {
         if(front || !r.rearSteer)links.rod(steel,p(.159,-.022,.317),p(.076,-.036,pivot),.015)
-        links.bar(slate,p(-.409,-.066,pivot-.116),p(0,-.061,pivot),.045,.044)
-        joints(links,p(-.409,-.066,pivot-.116),Z)
+        if(!front&&r.integralLink){
+          const vertical=item(label+'integral link and lower arm','suspension',[.11,.06,s*.277])
+          const foot=p(-.095,-.073,pivot),head=p(-.095,.031,pivot)
+          vertical.bar(slate,foot,head,.041,.046)
+          vertical.bar(steel,p(-.167,-.056,.333),foot,.053,.039)
+          knuckle.bar(steel,head,p(0,.031,pivot),.049,.035)
+          for(const end of [head,foot])joints(vertical,end,Z)
+        }else{
+          links.bar(slate,p(-.409,-.066,pivot-.116),p(0,-.061,pivot),.045,.044)
+          joints(links,p(-.409,-.066,pivot-.116),Z)
+        }
       }
     }
   } else {
@@ -362,6 +378,7 @@ function structure(c) {
     const {x,radius:y,front:first,label,sign:d}=axle
     const point=(dx,dy,w)=>[x+dx,y+dy,w]
     cross.box(iron,point(d*.413,.125,0),[.066,.077,r.rail*2])
+    if(axle.suspension==='beam')continue
     const bar=item(label+'anti-roll bar and links','suspension',[d*.39,-.075,0])
     bar.disk(iron,point(d*.253,.04,0),Z,.016,.711)
     const solid=axle.suspension==='solid'
@@ -608,7 +625,7 @@ function drivetrain(c) {
   if(awd) {
     const box=item(r.torqueSplitter?'Angle drive housing':r.quattroCenter?'Self-locking centre differential case':drive==='4wd'?'Two-speed transfer case':'All-wheel-drive transfer case','drive',[-.018,.22,.241],{housing:true})
     box.disk(iron,transfer,X,.094,.181,22)
-    const z=m.transverse?0 : .16
+    const z=m.transverse||m.frontOutput?0 : .16
     box.box(steel,add(transfer,Z,z/2),[.141,.134,z+.064],.023)
     if(r.torqueSplitter) {
       const bevel=item('Angle drive bevel gears','drive',[.083,.193,.16],{pivot:origin,dir:Z})
@@ -639,7 +656,7 @@ function drivetrain(c) {
       const clutch=item('Transfer shaft and clutch pack','drive',[.111,-.153,.157],{pivot:origin,dir:X,speed:ratio})
       clutch.disk(steel,transfer,X,.027,.207)
       for(let j=0;j<9;j++)clutch.disk(j%2?iron:copper,add(transfer,X,(j-4)*.013),X,.064,.01,18)
-      if(!m.transverse) {
+      if(!m.transverse&&!m.frontOutput) {
         box.disk(iron,add(transfer,Z,z),X,.057,.161)
         for(const sign of sides)clutch.disk(gold,add(transfer,X,.067*sign),X,.066,.01,20)
       }
@@ -648,8 +665,8 @@ function drivetrain(c) {
   for(const axle of axles) {
     if(!axle.driven)continue
     const {front,x,radius:y,z,sign:d,label,suspension}=axle
-    const internal=front&&m.transverse
-    const diff=internal?origin:[x,y,front ? .16 : 0]
+    const internal=front&&(m.transverse||m.frontOutput)
+    const diff=internal?(m.frontOutput??origin):[x,y,front ? .16 : 0]
     if(!internal) {
       const nose=differential(c,axle,diff,ratio)
       if(front) {
@@ -827,7 +844,8 @@ function settings(id,config) {
     front>=-a||rear<=a||!['rwd','awd','fwd','4wd'].includes(drive)||
     ![1,2,3,4].includes(running.tips)||!validPoint(running.tip)||
     !['wishbone','strut','multi'].includes(running.frontSuspension)||
-    !['wishbone','multi','solid','strut'].includes(running.rearSuspension)||
+    !(['wishbone','multi','solid','strut'].includes(running.rearSuspension)||
+      (running.rearSuspension==='beam' && config.design?.rearSuspension))||
     !['split','straight','mesh','blade'].includes(running.pattern)||
     !validPoint(motor.origin))throw new Error('Invalid chassis settings for '+id)
   Object.assign(motor,motorMounts(motor))
@@ -855,7 +873,8 @@ export function performanceChassis({part,profile,id,config}) {
       tire.add(mesh)
       kit.rotate(mesh,Z,1)
       brakes(c,axle,s,label)
-      suspension(c,axle,s,label)
+      const buildSuspension=(!axle.front && c.design?.rearSuspension)||suspension
+      buildSuspension(c,axle,s,label)
       kit.finish()
     }
   }

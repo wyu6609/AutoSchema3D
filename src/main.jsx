@@ -1,3 +1,6 @@
+import {PaintPicker} from './PaintPicker.jsx'
+import {DirectoryDownload} from './directory/Download.jsx'
+import {vehicles} from './directory/vehicles.js'
 import {models} from './cars/models.js'
 import React,{useState,useEffect,useLayoutEffect,useMemo,useRef} from 'react'
 import { createRoot } from 'react-dom/client'
@@ -388,11 +391,14 @@ function App(){
             <button type="button" className="specButton" onClick={showSpecs} aria-haspopup="dialog">
               <Gauge size={15} aria-hidden="true"/>Specs
             </button>
+            <PaintPicker key={car.id} id={car.id} v={v}/>
           </div>
         </div>
         {(film||v.inspecting)&&<Transparency v={v}/>}
         <div className="viewTools">
-          {film&&<DownloadFilm car={car} lang={lang}/>}
+          {film&&(vehicles[car.id]
+            ? <DirectoryDownload key={car.id+'-'+lang} car={car} lang={lang} v={v}/>
+            : <DownloadFilm car={car} lang={lang}/>)}
           <Share key={car.id+(film?lang:v.mode)} car={car} lang={film?lang:undefined} directEngine={models[car.id]&&v.mode==='engine'}/>
           <Icon label={focus?'Exit expanded view':'Expand view'} icon={focus?Minimize:Maximize} onClick={()=>setFocus(!focus)}/>
         </div>

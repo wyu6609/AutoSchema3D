@@ -36,7 +36,7 @@ function visibleIn(part,mode) {
 // A single hierarchy drives picking, component separation and the film camera.
 // Keep original finishes by reference so a cutaway never changes stored colors.
 export async function mechanicalViewer({renderer,profile,scene,camera,shadow,grid,progress,glassFade,frameCamera,handoff},
-    {id,motor:createEngine,chassis,cabin,exterior,chapters,flow}) {
+    {id,motor:createEngine,chassis,cabin,exterior,chapters,flow,rearSuspensionView=false}) {
   const parts=[], materials=new Set(), geometry=new Set(), hits=[]
   const skin=glassMaterial(.84,1,glassFade)
   const tires=glassMaterial(1.03,.58,glassFade)
@@ -99,6 +99,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     let finish=fading.get(base)
     if(!finish) {
       finish=base.clone()
+      if(base.color)finish.color=base.color
       finish.transparent=true
       finish.forceSinglePass=true
       fading.set(base,finish)
@@ -221,7 +222,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     frameCamera?.(camera,radius)
   }
   const size=resolution(profile)
-  const annotate=createMechanicalAnnotations(parts)
+  const annotate=createMechanicalAnnotations(parts,rearSuspensionView)
   // Frame only the narrated assembly. The rest of the car remains at its
   // installed coordinates. Bounds are static, even while the hardware turns.
   const mounts=new Map()
@@ -238,7 +239,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       if(mode==='engine'&&p.system!=='engine')continue
       if(mode==='hybrid'&&(p.system!=='hybrid'||/cables/i.test(p.name)))continue
       if(mode==='pack'&&p.system!=='battery')continue
-      if(mode==='suspension' && p.bounds.getCenter(point).x>0)continue
+      if(mode==='suspension' && (p.bounds.getCenter(point).x>0)!==rearSuspensionView)continue
       if(mode==='boost'&&/cooler|pipe|inlet/i.test(p.name))continue
       bounds.union(p.bounds)
     }

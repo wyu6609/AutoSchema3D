@@ -9,6 +9,7 @@ import { automaticTransparency, defaultTransparency } from './animation/transpar
 // The renderer owns the frame clock. Idle inspections submit no frames.
 // Narration is the master clock for both playback and frame-accurate seeks.
 export function useStudio(car, film, lang, track, labels, directEngine=false) {
+  const captureFrame=useRef(null)
   const canvas=useRef(), audio=useRef(), markers=useRef(), glow=useRef()
   const [progress,setProgress]=useState(3)
   const [status,setStatus]=useState('Starting viewer')
@@ -142,6 +143,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
     s.markers=markers.current
     let transitioning
     try {transitioning=s.viewer.draw(s,dt)} catch(e){fail(e);return}
+    captureFrame.current?.()
     if(transitioning||s.spin||s.transition||running||live)paint()
     else if(dt) {
       // Recover full idle resolution after an orbit or drag.
@@ -273,7 +275,12 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
     onSeeked:paint,
     onError:()=>{if(audio.current?.hasAttribute('src'))setAudioError(true)}
   }
-  return {canvas,audioProps,markers,glow,loading:!!loading,switching:loading==='switch',progress,status,error,mode,spin,selected,amount,time,playing,audioError,
+  function repaint(rgb){
+    if(!s.ready)return
+    s.viewer.repaint(rgb)
+    paint()
+  }
+  return {canvas,audioProps,repaint,captureFrame,markers,glow,loading:!!loading,switching:loading==='switch',progress,status,error,mode,spin,selected,amount,time,playing,audioError,
     inspectionMode:s.inspection?.mode,follow,toggleFollow:()=>setFollow(on=>!on),inspecting,transparency,setTransparency,automatic:override===undefined,
     xray,toggleXray,highlight,toggleHighlight:()=>highlightMode(!s.highlight),select,rotate,system,spread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),reset:()=>s.controls.reset()}
 }

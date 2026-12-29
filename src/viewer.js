@@ -1,3 +1,4 @@
+import {bodyFinish,savedPaint} from './paint.js'
 import * as T from 'three'
 import {deviceProfile, resolution} from './renderQuality.js'
 import {studioMap, groundShadow, studioGrid} from './lights.js'
@@ -5,6 +6,26 @@ import {createGlassFade} from './animation/transparency.js'
 import {createViewTransition} from './animation/viewTransition.js'
 
 const loaders={
+  accord:()=>import('./accord.js'),
+  altima:()=>import('./altima.js'),
+  civic:()=>import('./civic.js'),
+  corolla:()=>import('./corolla.js'),
+  cx5:()=>import('./cx5.js'),
+  cx50:()=>import('./cx50.js'),
+  elantra:()=>import('./elantra.js'),
+  explorer:()=>import('./explorer.js'),
+  forester:()=>import('./forester.js'),
+  highlander:()=>import('./highlander.js'),
+  mazda3:()=>import('./mazda3.js'),
+  mustang:()=>import('./mustang.js'),
+  outback:()=>import('./outback.js'),
+  palisade:()=>import('./palisade.js'),
+  pilot:()=>import('./pilot.js'),
+  rogue:()=>import('./rogue.js'),
+  sentra:()=>import('./sentra.js'),
+  sportage:()=>import('./sportage.js'),
+  telluride:()=>import('./telluride.js'),
+  tucson:()=>import('./tucson.js'),
   rav4:()=>import('./rav4.js'), juniper:()=>import('./juniper.js'), f150:()=>import('./f150.js'),
   crv:()=>import('./crv.js'), camry:()=>import('./camry.js'),
   f90:()=>import('./f90.js'),
@@ -63,14 +84,28 @@ export function createViewer(canvas,quality) {
   const glassFade=createGlassFade()
   const handoff=createViewTransition()
   const constrained=profile.tier==='Low'||profile.recommended==='Low'
+  // A tour and an exploded view share a slot. Keep only the most recently
+  // viewed vehicles resident, releasing GPU buffers before building another.
+  const capacity=constrained?1:profile.mobile?2:3
   let active
 
   function acquire(id,report,prepared) {
     // A vehicle is assembled only when selected. Reuse it on later visits.
     const found=slots.get(id)
     if(found) {
+      slots.delete(id)
+      slots.set(id,found)
       if(report) {if(!found.car)found.report=report; report(found.fraction)}
       return found.done
+    }
+    // useStudio serializes loads, so the oldest slot is fully constructed.
+    if(slots.size>=capacity){
+      const oldest=slots.values().next().value
+      slots.delete(oldest.id)
+      oldest.group.removeFromParent()
+      oldest.car.dispose()
+      renderer.renderLists.dispose()
+      if(active===oldest)active=null
     }
     const job={id,fraction:0,report}
     slots.set(id,job)
@@ -89,6 +124,8 @@ export function createViewer(canvas,quality) {
         shadow.scale.set(1,1,1)
         job.car=await mod.loadCar({renderer,profile,shadow,grid,glassFade,environment:map.texture,scene:group,camera,build,progress,prepared,
           frameCamera:handoff.frameCamera,handoff})
+        job.finish=bodyFinish(group,id)
+        job.finish.apply(savedPaint(id))
         progress(.97,'Rendering vehicle')
         job.report=null
         return job
@@ -106,17 +143,7 @@ export function createViewer(canvas,quality) {
     ready(vehicle){return !!slots.get(vehicle)?.presented},
     async load(vehicle,report,prepared) {
       handoff.reset()
-      if(active && active!==slots.get(vehicle)) {
-        active.group.visible=false
-        if(constrained) {
-          // Avoid keeping two complete CPU + GPU models on a low-memory phone.
-          active.car.dispose()
-          active.group.removeFromParent()
-          renderer.renderLists.dispose()
-          for(const [id,job] of slots)if(job===active)slots.delete(id)
-          active=null
-        }
-      }
+      if(active && active!==slots.get(vehicle))active.group.visible=false
       active=await acquire(vehicle,report,prepared)
       active.group.visible=true
       if(!active.presented)await tick()
@@ -157,6 +184,7 @@ export function createViewer(canvas,quality) {
       active.presented=true
       return handoff.active
     },
+    repaint(rgb){active?.finish?.apply(rgb)},
     pick(x,y,language){return active.car.pick(x,y,language)},
   }
 }

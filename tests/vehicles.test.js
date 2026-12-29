@@ -48,7 +48,8 @@ test('every US trim has sourced specs with the appropriate efficiency units',()=
     const {mpg,mpge,seats,hp,fuel}=specs[id]
     assert.equal(metrics.length,3)
     assert.equal(metrics[2][1],seats)
-    assert.ok(seats>=2 && seats<=7)
+    if(['highlander','pilot','telluride','palisade'].includes(id))assert.equal(seats,8)
+    else assert.ok(seats>=2 && seats<=7)
     assert.ok(metrics.every(([,value])=>value>0))
     assert.ok(rows.every(([,value])=>value&&!value.includes('undefined')),id)
     assert.ok(sources.length>=2 && sources.every(url=>new URL(url).protocol==='https:'))

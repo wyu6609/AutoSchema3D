@@ -1,4 +1,5 @@
 const keys = {
+  paint: 'autoschema3d-paint-v1',
   language: 'autoschema3d-language-v1',
   graphics: 'autoschema3d-graphics-v1',
 }

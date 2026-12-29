@@ -1,0 +1,38 @@
+.finishPicker{pointer-events:auto}
+.finishToggle{display:flex;align-items:center;justify-content:center;width:34px;height:27px;position:relative}
+.finishToggle::after{content:'';position:absolute;inset:-6px -3px}
+.finishToggle i{display:block;width:19px;height:19px;border-radius:50%;box-shadow:inset 0 0 0 1px #14161b24,0 0 0 2px #fff,0 0 0 3px #1719222b;background-image:linear-gradient(152deg,#ffffff72,transparent 50%,#0003)}
+.finishToggle:is([aria-expanded=true],:hover) i{outline:2px solid var(--red);outline-offset:2px}
+.finishPanel{position:absolute;left:0;top:calc(100% + 8px);z-index:9;width:min(287px,100%);padding:12px 16px 14px;
+  max-height:calc(100dvh - 180px);overflow:auto;overscroll-behavior:contain;border-radius:17px;border:1px solid #e1e3e7;
+  background:#fff;box-shadow:0 12px 34px #12182622;line-height:1.25;color:var(--ink);font-size:15px}
+.finishPanel button{height:32px;min-width:32px;gap:6px;border-radius:9px}
+.finishPanel button:hover{background:var(--fill)}
+.finishTools,.rgbChannel{display:grid;align-items:center;gap:12px}
+.finishTools{grid-template-columns:40px 1fr auto;margin:8px 0 12px}
+.finishTools input{cursor:pointer;width:40px;height:37px;padding:0;border:none;background:none}
+.finishTools input::-webkit-color-swatch{border-radius:8px;border:1px solid #17192222}
+.finishTools output{font-size:14px;font-variant-numeric:tabular-nums}
+.finishTools .resetPaint{font-size:13px;color:var(--red);padding:0 6px}
+.rgbChannel{grid-template-columns:14px 1fr 49px;min-height:39px}
+.rgbChannel>span{font-weight:700;font-size:13px;color:#545861}
+.finishPanel .rgbChannel input[type=range]{width:100%;height:31px;appearance:none;cursor:pointer;background:transparent;min-width:0;margin:0}
+.rgbChannel input[type=number]{appearance:textfield;width:100%;padding:5px 2px;border-radius:8px;text-align:center;background:var(--fill);border:1px solid var(--line);font-size:16px}
+.rgbChannel input::-webkit-inner-spin-button,.rgbChannel input::-webkit-outer-spin-button{appearance:none}
+@media(max-width:550px){.finishToggle{width:28px}.finishToggle i{width:16px;height:16px}}
+@media(max-height:500px){.finishPanel{max-height:calc(100dvh - 109px);top:calc(100% + 1px)}}
+/* Anchor to the bottom of the viewer on phones, keeping the paint in view. */
+@media(max-width:720px) and (orientation:portrait){
+  .identity:has(.finishPanel){bottom:0;align-content:flex-start}
+  .finishPanel{top:auto;bottom:10px;left:50%;transform:translateX(-50%);width:min(100%,370px);padding:8px 14px 10px}
+  .finishPanel .row{height:34px}
+  .finishPanel .finishTools{position:absolute;top:7px;right:56px;left:120px;grid-template-columns:30px 1fr auto;margin:0;gap:6px}
+  .finishTools input{width:30px;height:32px}
+  .finishTools output{font-size:12px}
+  .finishTools .resetPaint{padding:0 3px}
+  .rgbChannel{min-height:37px}
+}
+@media(max-width:400px) and (orientation:portrait){
+  .finishPanel .finishTools{grid-template-columns:30px auto;justify-content:end;left:100px}
+  .finishTools output{display:none}
+}

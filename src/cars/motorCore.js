@@ -122,7 +122,7 @@ export function tooling(low) {
 export function combustionCore({
   surface,unit,intake,moving,block,crank,bore,throwR,rodLength,deck,crankEnd,
   centers,firing,stride,inline,halfAngle=PI/6,byBank=false,hotV=false,atkinson=false,
-  dualInjection=false,portOnly=false,accent=rubber,banksNamed=['Rear','Front']
+  dualInjection=false,portOnly=false,accent=rubber,banksNamed=['Rear','Front'],linkage
 }){
   surface(block,({box,disk})=>{
     box(cast,0,-69,0,198,24,2*crankEnd+24)
@@ -225,6 +225,7 @@ export function combustionCore({
       })
       const rod=unit('Cylinder '+number+' connecting rod',[.21*lateral,.12,.001*z])
       const link=joint(rod,0,0,z)
+      const rocker=linkage?.build({number,unit,surface,z})
       surface(link,({disk,box,sleeve})=>{
         sleeve(steel,0,0,0,29,21,18)
         box(iron,0,rodLength/2,0,21,rodLength-27,6)
@@ -240,10 +241,12 @@ export function combustionCore({
       gas.name='Cylinder '+number+' charge'
       piston.add(gas)
       gas.rotation.z=lean
-      moving.push(({theta,spread,running})=>{
-        const a=theta+angle, dx=-throwR*sin(a), dy=throwR*cos(a)
-        const cross=throwR*sin(a-lean)
-        const reach=throwR*cos(a-lean)+sqrt(rodLength**2-cross**2)
+      moving.push(({theta,spread,running,seconds})=>{
+        const a=theta+angle
+        let dx=-throwR*sin(a), dy=throwR*cos(a)
+        if(rocker)({x:dx,y:dy}=rocker(dx,dy,seconds))
+        const cross=rocker?dx:throwR*sin(a-lean)
+        const reach=(rocker?dy:throwR*cos(a-lean))+sqrt(rodLength**2-cross**2)
         const x=-sin(lean)*reach, y=cos(lean)*reach
         slider.position.set(x,y,z)
         link.position.set(dx,dy,z)

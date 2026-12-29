@@ -98,7 +98,7 @@ test('offline deep links reuse the installed release and resolve assets from the
       assert.ok(html.includes('<base href="'+scope+'">'))
       assert.ok(html.includes(build.preload.main))
       assert.ok(html.includes(build.preload.viewer))
-      for(const id of ids)assert.equal(html.includes(id+'.js'),directory.startsWith(id+'/'))
+      for(const id of ids)assert.equal(html.includes(build.preload[id]),directory.startsWith(id+'/'))
     }
   }
   assert.equal(await navigate('rav4/animation/xx/'),undefined)

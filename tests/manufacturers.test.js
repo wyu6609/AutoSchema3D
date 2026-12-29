@@ -11,7 +11,7 @@ test('manufacturer filter covers the full picker and preserves vehicle identity'
   const {cars,manufacturers,vehiclesForMake}=await vite.ssrLoadModule('/src/catalog.js')
   const all=vehiclesForMake('')
   assert.deepEqual(all,Object.values(cars))
-  assert.deepEqual(manufacturers,['Audi','BMW','Ford','Honda','Kia','Mazda','Tesla','Toyota'])
+  assert.deepEqual(manufacturers,['Audi','BMW','Ford','Honda','Hyundai','Kia','Mazda','Nissan','Subaru','Tesla','Toyota'])
   const rav4=Object.fromEntries(cars.rav4.systems)
   assert.equal(rav4.frontBrake,'Brake')
   assert.equal(rav4.frontLeft,undefined)

@@ -85,11 +85,11 @@ function layout(views,beforeRender=false) {
   }
 }
 
-export function createMechanicalAnnotations(parts) {
+export function createMechanicalAnnotations(parts,rearSuspensionView=false) {
   const part=(label,match)=>movingPart(parts,match,label)
   const piston=part('Piston',/^Cylinder 1 .*piston/i)
   const engine=part('Engine',/crankshaft/i)
-  const transmission=part('Transmission',/planetary gearset 1|countershaft and driven gears|torque converter impeller/i)
+  const transmission=part('Transmission',/planetary gearset 1|primary CVT pulley|countershaft and driven gears|torque converter impeller/i)
   const axle=part('Rear axle',/^Rear (differential carrier|4\.10 final drive|torque splitter input|ring gear)/i)
   const shaft=part('Driveshaft',/rear (AWD )?propeller shaft/i)||part('Driveshaft',/^Front left CV (drive axle|half shaft)/i)
   const rotor=part('Rotor',/traction motor rotor|starter-generator rotor/i)
@@ -106,7 +106,7 @@ export function createMechanicalAnnotations(parts) {
     gearbox:[transmission],
     drive:[shaft,axle],
     differential:[part('Differential',/^Rear differential carrier/i)||part('Torque splitter',/^Rear torque splitter input/i)],
-    suspension:[part('Damper',/^Front left (damper|MacPherson)|^Left front FOX/i)],
+    suspension:[part('Damper',rearSuspensionView?/^Rear left damper/i:/^Front left (damper|MacPherson)|^Left front FOX/i)],
     brakes:[part('Caliper',/^Front left .*caliper/i)],
     exhaust:[part('Exhaust pipe',/centre pipe/i),part('Muffler',/TRD cat-back muffler|rear silencer and tailpipe/i)],
     lift:[part('Frame rail',/^Left boxed frame rail/i)],

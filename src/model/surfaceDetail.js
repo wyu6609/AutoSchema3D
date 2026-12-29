@@ -49,6 +49,7 @@ export function selectionFinishes() {
       return group
     }
     const rim=base.clone()
+    if(base.color)rim.color=base.color
     rim.userData.inspected=true
     rim.customProgramCacheKey=()=>base.customProgramCacheKey()+'-inspection'
     rim.onBeforeCompile=(shader,renderer)=>{

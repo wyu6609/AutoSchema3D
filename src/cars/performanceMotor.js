@@ -7,6 +7,7 @@ const black=0x191c22, rubber=0x363b43, bronze=0xb27445, brass=0xe0b269
 const orange=0xf76824, blue=0x2681be, red=0xcc2631, copper=0xd28a44
 const signs=[-1,1]
 const orders={
+  H4:[1,3,2,4],
   I3:[1,3,2], I4:[1,3,4,2], I5:[1,2,4,5,3], I6:[1,5,3,6,2,4],
   V6:[1,2,3,4,5,6], V8:[1,2,6,3,4,5,7,8]
 }
@@ -39,19 +40,21 @@ export function performanceMotor({part,profile,id,config}){
   const validOrder=orders[layout] && Array.isArray(firing) &&
     firing.length===orders[layout].length && orders[layout].every(n=>firing.includes(n))
   if(!validOrder || !validPoint(origin) || ![bore,stroke].every(n=>Number.isFinite(n)&&n>0) ||
-    ![0,1,2].includes(turbos) || !['manual','dct','automatic'].includes(transmission) ||
+    ![0,1,2].includes(turbos) || !(['manual','dct','automatic'].includes(transmission) ||
+      (transmission==='cvt' && config.design?.transmission)) ||
     !Number.isInteger(gears) || gears<1 || gears>12 ||
     (electric && !['48v','phev'].includes(electric)) ||
     (spec.output && !validPoint(spec.output)) || (spec.battery && !validPoint(spec.battery)))
     throw Error('Invalid powertrain dimensions or layout for '+id)
   const inline=layout[0]==='I'
-  const throwR=stroke/2, rodLength=spec.rod??Math.max(125,throwR*3.4)
+  const linkage=config.design?.linkage
+  const throwR=linkage?.throwR??stroke/2, rodLength=spec.rod??Math.max(125,throwR*3.4)
   const stride=spec.spacing??bore+10, rows=firing.length/(inline?1:2)
-  const halfAngle=inline?0:(spec.angle??(layout==='V8'?90:60))*PI/360
-  if(!(rodLength>throwR && stride>bore && halfAngle>=0 && halfAngle<PI/2))
+  const halfAngle=inline?0:layout==='H4'?PI/2:(spec.angle??(layout==='V8'?90:60))*PI/360
+  if(!(rodLength>throwR && stride>bore && halfAngle>=0 && (halfAngle<PI/2 || layout==='H4')))
     throw Error('Invalid bank angle, rod length or bore spacing for '+id)
   const mounts=motorMounts(spec)
-  const {crankEnd}=mounts, deck=rodLength+throwR+31
+  const {crankEnd}=mounts, deck=linkage?.deck??rodLength+throwR+31
   const output=local(mounts.output)
   const [x,y,z]=output
   if((transverse?Math.hypot(x,y)<88:z<crankEnd+(electric?310:220)) ||
@@ -80,7 +83,7 @@ export function performanceMotor({part,profile,id,config}){
   const banksNamed=transverse?['Rear','Front']:['Right','Left']
   const journals=combustionCore({
     surface,unit,intake,moving,block,crank,bore,throwR,rodLength,deck,crankEnd,
-    centers,firing,stride,inline,halfAngle,banksNamed,accent,hotV,
+    centers,firing,stride,inline,halfAngle,banksNamed,accent,hotV,linkage,
     byBank:spec.numbering==='bank',dualInjection:spec.dualInjection,portOnly:spec.portOnly,atkinson:spec.atkinson
   })
   const coolant=mounts.coolant.map(local)
@@ -95,8 +98,10 @@ export function performanceMotor({part,profile,id,config}){
   const crossBank=s63 || id==='g90' || id==='x6'
   const rig={spec,mounts,s63,crossBank,surface,make,local,moving,transverse,inline,hotV,turbos,accent,crankEnd,deck,
     halfAngle,journals,output,electric,transmission,gears}
-  plumbing(rig)
-  transmissionRig(rig)
+  const manifolds=config.design?.plumbing??plumbing
+  const gearbox=config.design?.transmission??transmissionRig
+  manifolds(rig)
+  gearbox(rig)
   if(electric)electrification(rig)
   // Fixed demonstration speeds. No integration step, so seeking, reversing
   // and switching chapters reproduce exactly the same physical pose.

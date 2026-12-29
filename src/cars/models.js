@@ -1,3 +1,4 @@
+import {directoryModels} from '../directory/catalog.js'
 // Only metadata is resident at startup. Geometry is imported per vehicle.
 export const models={
   f150:{make:'Ford',name:'Ford F-150',title:'Ford F-150 Raptor R',part:'v8'},
@@ -13,6 +14,7 @@ export const models={
   "k5":{make:'Kia',"cockpit":true,"hud":false,"name":"Kia K5 GT","spec":"2026  \u00b7  GT1  \u00b7  Front-wheel drive","title":"Kia K5 GT","part":"i4","systems":[["engine","2.5L four-cylinder"],["boost","Turbocharger"],["intake","Intake"],["gearbox","8-speed wet DCT"],["drive","Drivetrain"]]},
   "miata":{make:'Mazda',"cockpit":true,"hud":false,"name":"Mazda MX-5 Miata","spec":"2024  \u00b7  Club  \u00b7  6-speed manual","title":"Mazda MX-5 Miata Club","part":"i4","systems":[["engine","SKYACTIV-G 2.0"],["intake","Intake"],["gearbox","6-speed manual"],["drive","Drivetrain"],["differential","Asymmetric LSD"]]},
   "grcorolla":{make:'Toyota',"cockpit":true,"hud":false,"name":"Toyota GR Corolla","spec":"2024  \u00b7  Circuit Edition  \u00b7  GR-FOUR","title":"Toyota GR Corolla Circuit Edition","part":"i3","systems":[["engine","G16E-GTS three-cylinder"],["boost","Turbocharger"],["intake","Intake"],["gearbox","6-speed manual"],["drive","GR-FOUR"],["differential","Differential"]]},
+  ...directoryModels,
 }
 export const ids=['rav4','juniper',...Object.keys(models)]
 export const modelName=id=>models[id]?.title??(id==='juniper'?'Tesla Model Y Juniper':'Toyota RAV4 Hybrid')

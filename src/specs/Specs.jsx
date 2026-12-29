@@ -1,6 +1,7 @@
 import React from 'react'
 import {ArrowUpRight} from 'lucide-react'
 import {specDetails} from './index.js'
+import {Schematic} from '../directory/Schematic.jsx'
 
 const publishers = {
   'fueleconomy.gov':'EPA', 'vpic.nhtsa.dot.gov':'NHTSA', 'edmunds.com':'Edmunds',
@@ -21,6 +22,7 @@ export function Specs({car,image}) {
         <dt>{label}</dt><dd>{value} <span>{unit}</span></dd>
       </div>)}
     </dl>
+    <Schematic id={car.id}/>
     <dl className="specRows">
       {rows.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
     </dl>
