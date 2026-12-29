@@ -209,6 +209,12 @@ try{
         shots.seats=[[-1.437,1.706,2.351],[.321,.751,0],33,shots.seats[3]]
         shots.motor=[[-3.038,1.328,1.284],[-1.562,.459,.007],26,p=>['engine','intake','gearbox'].includes(p.userData.system)&&!/battery|fuse/i.test(p.name)]
       }
+      if(id==='crosstrek'){
+        shots.dash=[[.446,1.229,.005],[-.662,.866,.009],45,p=>cab(p)&&!/camera/i.test(p.name)]
+        shots.driver=[[.054,1.147,.369],[-.637,.816,.204],65,cab]
+        shots.seats=[[-1.572,1.923,2.72],[.428,.932,.004],31,shots.seats[3]]
+        shots.motor=[[-3.215,1.412,1.263],[-1.508,.481,.017],27,shots.motor[3]]
+      }
       if(id==='brz'){
         shots.dash=[[.584,1.071,.005],[-.425,.67,.009],47,p=>cab(p)&&!/camera/i.test(p.name)]
         shots.driver=[[.223,1.041,.364],[-.42,.641,.197],65,cab]

@@ -113,7 +113,7 @@ export const additions={
       "https://www.sube.net/media/wysiwyg/landing_pages/crosstrek/2024_Crosstrek_Specifications.pdf",
       "https://www.fueleconomy.gov/feg/bymodel/2024_Subaru_Crosstrek.shtml",
     ],
-    split: 0.498, spokes: 5,
+    split: 975/1811, spokes: 5,
     style: [0x395e88,0.278,0.445,0.567,0.756,0.843,0.806,0.952,0.623,0.577,"six","hook",0.169,0.115,0.047,0.287,0.785,0.066],
   },
   ascent: {

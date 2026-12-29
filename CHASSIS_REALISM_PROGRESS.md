@@ -91,7 +91,7 @@ Each worker handles one vehicle at a time within its range. Check the latest mai
 
 - [x] #47 | Subaru | Ascent | 2024 | Base AWD | Status: [Verified with traced contours](docs/references/47-ascent.md)
 - [x] #48 | Subaru | BRZ | 2024 | Premium RWD | Status: [Verified with traced contours](docs/references/48-brz.md)
-- [ ] #49 | Subaru | Crosstrek | 2024 | Base AWD | Status: Pending
+- [x] #49 | Subaru | Crosstrek | 2024 | Base AWD | Status: [Verified with traced contours](docs/references/49-crosstrek.md)
 - [ ] #50 | Subaru | Forester | 2024 | Base AWD | Status: Pending
 - [ ] #51 | Subaru | Impreza | 2024 | RS AWD | Status: Pending
 - [ ] #52 | Subaru | Legacy | 2024 | Base AWD | Status: Pending

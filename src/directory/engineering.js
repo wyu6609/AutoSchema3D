@@ -254,6 +254,12 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
       rotor:v8?.19:.167,rotorRear:v8?.1615:.1485,pistons:v8?6:4,caliper:0xb71922,ventedRear:true,
       tips:v8?4:2,tip:[rear-.032,.277,width*.35],tipRadius:.036,tipStack:v8,groundClearance:clearance})
   }
+  if(id==='crosstrek'){
+    Object.assign(motor,{compression:12.5,finalDrive:3.9,wheelRate:1/3.9})
+    Object.assign(running,{rimWidth:7,lugs:5,lugRadius:.05715,finish:0x50535b,edge:0x73777d,
+      rotor:12.4*.0127,rotorRear:11.2*.0127,ventedRear:true,pistons:2,groundClearance:clearance,
+      tip:[rear-.131,.286,.503],tipRadius:.031,radiatorX:-2.094,radiatorY:.489,radiatorWidth:.688})
+  }
   if(id==='brz'){
     Object.assign(motor,{compression:12.5,finalDrive:4.1,wheelRate:1/4.1,ratios:[3.63,2.19,1.54,1.21,1,.77]})
     Object.assign(running,{rimWidth:7.5,lugs:5,lugRadius:.05,finish:0x737881,edge:0xa6acb3,
