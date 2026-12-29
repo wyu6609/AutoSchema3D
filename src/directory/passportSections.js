@@ -52,12 +52,15 @@ function tailAt(x){
     return [bez(h,h-.034,rx+.197,rx,k),y,Math.sign(z)*bez(.753,.864,w-.004,w,k)]
   }
 }
+// The cowl and header both wrap forward at the centreline. A light
+// longitudinal crown keeps the glass nearly straight in side elevation.
+// Hood, roof, posts and firewall all meet these same boundary stations.
 function screen(t,v){
   const k=v*v,u=Math.sin(Math.PI*t)
-  const base=[-.982-.158*k,1.223-.034*k,v*width(cowl,belt(cowl))]
+  const base=[cowl-.108*(1-k),1.205-.016*k,v*width(cowl,belt(cowl))]
   const frame=[-.47+.131*k,1.718-.064*k,v*.756]
   const [x,y,z]=blend(base,frame,t)
-  return [x-(.016+.022*k)*u,y+(.031+.041*t)*u,z+.024*v*u]
+  return [x-.009*u,y+(.01+.018*t)*u,z+.015*v*u]
 }
 function glassAt(tail){
   return (t,v)=>{

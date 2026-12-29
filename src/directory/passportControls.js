@@ -34,7 +34,8 @@ export function passportControls(c){
   panel(trim,[[-.77,.515],[.77,.515],[.809,1.203],[-.809,1.203]],wall,-.009,[port(.036,.041)])
   skin(seal,[[.036,.041,.001],[.033,.037,.006],[.023,.027,.009],[.021,.026,.002]].map(
     ([w,h,d])=>ring(port(w,h)).map(([z,y])=>wall(z,y,d))))
-  skin(black,[seq(32,t=>wall((2*t-1)*.809,1.203)),seq(32,t=>screen(0,2*t-1))])
+  // Keep the dash extension under the glass matte across the full cowl.
+  skin(seal,[seq(48,t=>wall((2*t-1)*.809,1.203)),seq(48,t=>screen(0,2*t-1))])
 
   begin('Dashboard and climate controls',[-.42,1.068,0],'cab')
   // Twin brows over the cluster and centre stack, with a brushed

@@ -207,9 +207,29 @@ function upperBody(c){
     skin(paint,curveSteps.map(t=>run(edge(t),1,24).map(v=>hood(t,v*s))))
   }
   begin('Windshield',[-.541,1.129,0])
-  const face=(t,a,b)=>run(a,b,steps*2).map(v=>screen(t,v))
+  // Positive depth moves inboard from the inclined glass. The frit stays
+  // on the glass when the wipers and camera separate in exploded view.
+  const pane=(t,v,d=0)=>{
+    const [x,y,z]=screen(t,v)
+    return [x+.526*d,y-.85*d,z]
+  }
+  const face=(t,a,b,d=0)=>run(a,b,steps*2).map(v=>pane(t,v,d))
   skin(glass,curveSteps.map(t=>face(t,-.938,.938)))
-  for(const t of [0,1])bead(seal,face(t,-.938,.938),t?.007:.017)
+  const frit=material('Windshield ceramic border',0x0d1015,.068,.421)
+  const band=(a,b)=>skin(frit,run(a,b,4).map(t=>face(t,-.938,.938,.0018)))
+  band(0,.097)
+  band(.976,1)
+  for(const t of [0,1])bead(seal,face(t,-.938,.938),t?.007:.009)
+  // Round the corners of the visible opening without changing the posts.
+  const opening=spline([[.097,.866],[.104,.889],[.12,.902],[.15,.912],[.187,.916],
+    [.76,.917],[.859,.912],[.916,.895],[.948,.866],[.967,.823],[.976,.762]])
+  const rim=[.097,.104,.12,...run(.15,.916,steps),.948,.967,.976]
+  for(const s of [-1,1]){
+    skin(frit,rim.map(t=>run(opening(t),.938,5).map(v=>pane(t,s*v,.0018))))
+  }
+  // Tapered camera shade bonded to the inside of the header.
+  const shade=[[.75,.128],[.753,.148],[.768,.163],[.944,.229],[.966,.254],[.976,.302]]
+  skin(frit,shade.map(([t,w])=>run(-w,w,24).map(v=>pane(t,v,.0018))))
   for(const s of [-1,1]){
     begin(label(s)+' A pillar',[-.49,.836,s*.957])
     skin(paint,curveSteps.map(t=>run(.938,1,12).map(v=>screen(t,s*v))))
@@ -346,20 +366,30 @@ function upperBody(c){
     }))
   }
   begin('Camera pod and rearview mirror',[-.263,.979,0],'cab')
-  const pads=[[.729,.013],[.807,.052],[.936,.068],[1,.022]]
-  skin(black,pads.map(([t,d])=>run(-.139,.139,26).map(v=>{
-    const [x,y,z]=screen(t,v)
-    return [x+.54*d,y-d,z]
-  })))
-  rod(black,[-.491,1.59,0],[-.386,1.511,0],.014)
+  const housing=[[.764,.095,.013],[.783,.112,.031],[.897,.145,.067],
+    [.95,.162,.062],[.994,.166,.033]]
+  const shell=housing.map(([t,w,d])=>[
+    pane(t,-w,.004),pane(t,-w*.96,d*.7),pane(t,-w*.84,d),
+    pane(t,w*.84,d),pane(t,w*.96,d*.7),pane(t,w,.004),pane(t,-w,.004)])
+  skin(trim,shell)
+  for(const [a,b,r,d,e,f] of [shell[0],shell.at(-1)])skin(trim,[[a,b,r],[f,e,d]])
+  const mount=pane(.897,0,.063)
+  rod(black,mount,[-.398,1.516,0],.012)
   box(black,-.38,1.51,0,.038,.084,.263,.018)
   box(silver,-.361,1.51,0,.005,.066,.248,.002)
+
   begin('Cowl screen and wipers',[-.738,.721,0])
-  skin(trim,seq(7,t=>face(.044*t,-.934,.934).map(([x,y,z])=>[x+.008,y-.019,z])))
-  for(const s of [-1,1]){
-    const blade=seq(29,t=>screen(.03+.038*t,s*mix(.067,.866,t)))
-    bead(black,blade,.008)
-    bead(trim,[screen(.009,.553*s),blade[7]],.01)
+  skin(trim,seq(5,t=>face(.037*t,-.934,.934,-.003)))
+  // Park the longer driver blade above the passenger blade. Sample each
+  // arm along the glass rather than cutting a chord through its centre.
+  for(const [start,end,level,pivot] of [[.086,.8,.072,-.028],[-.689,-.033,.053,-.756]]){
+    const blade=t=>pane(level+.012*t,mix(start,end,t),-.007)
+    bead(seal,seq(28,blade),.006)
+    const hub=pane(.02,pivot,-.012)
+    rod(black,pane(.02,pivot),hub,.016,12)
+    const arm=seq(16,t=>pane(mix(.02,level+.006,t*t),mix(pivot,(start+end)/2,t),-.016))
+    bead(trim,arm,.005)
+    rod(black,arm.at(-1),blade(.5),.012,12)
   }
 }
 

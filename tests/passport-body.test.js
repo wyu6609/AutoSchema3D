@@ -31,6 +31,26 @@ test('YF8 bumper corners, cowl and liftgate share continuous side boundaries',()
   near(config.clearance,.20574)
 })
 
+test('Passport windshield bows toward the hood from cowl to header, with an even rake',()=>{
+  const {screen}=surfaces(config)
+  const run=v=>screen(1,v)[0]-screen(0,v)[0]
+  // The YF8 profile places the centre of the cowl forward of the outer posts.
+  const [x]=screen(0,0)
+  assert.ok(x> -1.28&&x< -1.21,'cowl centre at '+x)
+  assert.ok(Math.abs(run(0)/run(.938)-1)<.07,'pinched centre')
+  for(let i=0;i<=24;i++){
+    const t=i/24,centre=screen(t,0)
+    let prev=centre
+    for(let j=1;j<=24;j++){
+      const v=j/24,[x,y,z]=screen(t,v)
+      assert.ok(x>prev[0]&&z>prev[2],'reversed curve at '+[t,v])
+      screen(t,-v).forEach((p,k)=>near(p,[x,y,-z][k],1e-9))
+      if(i)assert.ok(x>screen((i-1)/24,v)[0]&&y>screen((i-1)/24,v)[1])
+      prev=[x,y,z]
+    }
+  }
+})
+
 test('One camshaft per Passport bank operates both valve rows and repeats on a seek',()=>{
   const nodes=new Map()
   const animate=performanceMotor({id,config,profile:{tier:'High'},part(name){
@@ -115,6 +135,20 @@ for(const tier of ['Low','High'])test(tier+' Passport EX-L shell, moonroof openi
   near(b.max.z-b.min.z,1.99644)
   near(m.max.z-m.min.z,2.279,.0003)
   assert.ok(b.min.y>=config.clearance)
+  const windshield=material('Windshield','Clear front glass')
+  const frit=material('Windshield','Windshield ceramic border')
+  const camera=get('Camera pod and rearview mirror')
+  for(const z of [-.54,0,.54]){
+    const eye=[-3,1.44,z],ray=[1,0,0]
+    assert.ok(hit(windshield,eye,ray).length)
+    assert.equal(hit(frit,eye,ray).length,0,'clear central sightline')
+  }
+  const aim=[-3,1.655,0],ray=[1,0,0]
+  const pane=hit(windshield,aim,ray)[0].distance
+  const mask=hit(frit,aim,ray)[0].distance
+  const pod=hit(camera,aim,ray)[0].distance
+  assert.ok(mask>pane&&mask-pane<.008,'frit on the inside face of the glass')
+  assert.ok(pod>mask&&pod-mask<.012,'camera housing against the mask')
   const roof=material('Stamped roof and drain channels','Metallic pearl')
   const moon=material('Power moonroof','Solar glass')
   for(const z of [-.32,0,.32]){
