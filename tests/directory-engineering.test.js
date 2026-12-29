@@ -17,7 +17,9 @@ test('assembled shells meet the listed exterior datums without mirrors and have 
     function part(name,system){
       const g=new Group()
       g.name=name
-      if(system==='body'&&!/mirror/i.test(name))body.add(g)
+      // The QX drawing gives the roof panel height below its flexible aerial.
+      const mast=id==='venue'&&name==='Flexible roof antenna'
+      if(system==='body'&&!mast&&!/mirror/i.test(name))body.add(g)
       return g
     }
     exterior({id,part,vehicle,config,profile:{tier:'Low'}})

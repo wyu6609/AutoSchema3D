@@ -50,7 +50,7 @@ Each worker handles one vehicle at a time within its range. Check the latest mai
 - [x] #21 | Hyundai | Santa Fe | 2024 | SE FWD | Status: [Verified with traced contours](docs/references/21-santafe.md)
 - [x] #22 | Hyundai | Sonata | 2024 | SEL FWD | Status: [Verified with traced contours](docs/references/22-sonata.md)
 - [x] #23 | Hyundai | Tucson | 2024 | SE FWD | Status: [Verified with traced contours](docs/references/23-tucson.md)
-- [ ] #24 | Hyundai | Venue | 2024 | SE FWD | Status: Pending
+- [x] #24 | Hyundai | Venue | 2024 | SE FWD | Status: [Verified with traced contours](docs/references/24-venue.md)
 
 ## Kia
 

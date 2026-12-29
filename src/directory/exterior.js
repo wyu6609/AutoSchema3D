@@ -1,3 +1,4 @@
+import {venueBody} from './venueBody.js'
 import {tucsonBody} from './tucsonBody.js'
 import {cx5Body} from './cx5Body.js'
 import {cx50Body} from './cx50Body.js'
@@ -37,6 +38,7 @@ import {exteriorDetails} from './exteriorDetails.js'
 // All geometry in metres. Front is -X, the left side is +Z. Body dimensions
 // exclude mirrors. Tire apertures follow the measured axle stations.
 export function exterior({part,id,vehicle:v,config,profile}){
+  if(id==='venue')return venueBody({part,config,vehicle:v,profile})
   if(id==='tucson')return tucsonBody({part,config,vehicle:v,profile})
   if(id==='cx5')return cx5Body({part,config,vehicle:v,profile})
   if(id==='cx50')return cx50Body({part,config,vehicle:v,profile})

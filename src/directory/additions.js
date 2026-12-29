@@ -194,16 +194,18 @@ export const additions={
     style: [0xc82432,0.262,0.415,0.585,0.751,0.871,0.896,0.978,0.605,0.732,"low","blade",0.145,0.05,0.025,0.192,0.938,0.028],
   },
   venue: {
-    make: "Hyundai", name: "Hyundai Venue", year: 2024, trim: "SE", kind: "suv",
+    make: "Hyundai", name: "Hyundai Venue", year: 2024, trim: "SE", kind: "suv", cockpit: true,
     length: 4040, width: 1770, height: 1565, wheelbase: 2520, frontTrack: 1555, rearTrack: 1565, clearance: 170,
     tire: "185/65R15", drive: "FWD", engine: "1.6L I4", cc: 1598, bore: 75.6, stroke: 89, hp: 121, torque: 113,
     transmission: "CVT", frontSuspension: "MacPherson", rearSuspension: "Torsion beam", seats: 5, mpg: [29,33,31],
     sources: [
       "https://cdn.dealereprocess.org/cdn/servicemanuals/hyundai/2024-venue.pdf#page=23",
       "https://www.caranddriver.com/hyundai/venue/specs/2024/hyundai_venue_hyundai-venue_2024",
-      "https://www.new-cars.com/hyundai/venue/2024/specs.html",
+      "https://manuals.plus/m/0f0f08a66ea4a5c7701d0f9d213c78389e5cacc666ef482f56babe5fbdccb70b.pdf#page=7",
+      "https://www.hyundai.rs/upload/document/hyundai_cenovnik_venue.pdf#page=2",
+      "https://www.garveyhyundai.com/static/dealer-25674/pdfs/2024-venue__1_.pdf#page=4",
     ],
-    split: 0.52, spokes: 5,
+    spokes: 10,
     style: [0x374a68,0.258,0.423,0.571,0.76,0.818,0.843,0.965,0.62,0.557,"six","split",0.123,0.084,0.021,0.23,0.858,0.047],
   },
   edge: {

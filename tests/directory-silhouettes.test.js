@@ -11,7 +11,7 @@ import {bodySurfaces} from '../src/directory/surfacing.js'
 const close=(a,b,msg)=>assert.ok(Math.abs(a-b)<.0005,msg+' '+a+' vs '+b)
 
 test('Directory axle stations use the measured bumper offsets where available',()=>{
-  for(const [id,mm] of Object.entries({corolla:935,elantra:920,kona:860,tucson:895,sportage:904,
+  for(const [id,mm] of Object.entries({corolla:935,elantra:920,kona:860,tucson:895,venue:790,sportage:904,
     cx5:965,cx50:960,outback:1021,pilot:1018.54,palisade:965,santafe:915,sonata:950,explorer:856})){
     const c=directoryConfig(id)
     close(-c.axis-c.front,mm*.001,id)
@@ -71,7 +71,7 @@ test('Assembled directory skins preserve overall dimensions, door count and pain
     exterior({id,part,config,vehicle,profile:{tier:'Low'}})
     const bounds=new Box3()
     for(const group of parts){
-      if(group.userData.system==='body'&&!group.name.includes('mirror'))bounds.expandByObject(group)
+      if(group.userData.system==='body'&&!group.name.includes('mirror')&&!(id==='venue'&&group.name==='Flexible roof antenna'))bounds.expandByObject(group)
       for(const child of group.children){
         assert.ok(child.geometry.attributes.position.array.every(Number.isFinite),id+' '+group.name)
         child.geometry.dispose()
@@ -82,7 +82,7 @@ test('Assembled directory skins preserve overall dimensions, door count and pain
     for(const s of [-1,1]){
       const fender=parts.find(p=>p.name===(s<0?'Left front fender':'Left rear quarter panel'))
       // Some stamped wheel openings have distinct front and rear radii.
-      const openings={edge:[.446,.451],pilot:[.458,.465],elantra:[.374,.371],kona:[.402,.408],palisade:[.448,.477],santafe:[.439,.455],sonata:[.392,.398],tucson:[.426,.438]}
+      const openings={edge:[.446,.451],pilot:[.458,.465],elantra:[.374,.371],kona:[.402,.408],palisade:[.448,.477],santafe:[.439,.455],sonata:[.392,.398],tucson:[.426,.438],venue:[.371,.379]}
       const opening=openings[id]?.[s<0?0:1]??radius
       const x=s*(config.axis+opening)
       const hit=fender.children.some(({geometry})=>{

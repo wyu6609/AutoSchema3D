@@ -13,6 +13,7 @@ The baseline US measurements and tire codes are in [directory-references.md](dir
 | [Mazda3 sedan 2.5 S](https://www.cars.com/research/mazda-mazda3-2024/) | Long front fender and a rolled door highlight |
 | [Nissan Rogue S](https://www.graingernissanofanderson.com/used-Anderson-2024-Nissan-Rogue-S-5N1BT3AA6RC736831) | Blunt rear quarter window, floating roof and squared arches |
 | [Hyundai Tucson SE](https://www.libertyautohouston.com/vehicle-details/used-2024-hyundai-tucson-se-houston-tx-id-64304817) | Wedge-shaped rear quarter glass and angular door pressings |
+| [Hyundai Venue SE](references/24-venue.md) | Flared arches with a recessed shoulder, separate triangular rear door pane and rising lower door guards |
 | [Kia Sportage LX](https://www.burnskia.com/used-Orangeburg-2024-Kia-Sportage-LX-KNDPUCDF9R7279956) | Forward header, dark wheel trims and tapering rear side glass |
 | [Mazda CX-5 2.5 S Select](https://www.lutherauto.com/inventory/used-2024-mazda-cx-5-2-5-s-select-package-awd-sport-utility-jm3kfbbl4r0502461/) | Rear-set windshield and an arched rear window |
 | [Mazda CX-50 2.5 S Select](https://www.capitalone.com/cars/new-mazda-cx-50/2-5-s-select-package-black-in-sacramento-ca) | Wider-looking haunches and deep, flattened arch cladding |
@@ -35,6 +36,7 @@ The rear overhang equals the catalog length minus the wheelbase and front overha
 | CX-5 | 965 mm | [Mazda US 2024](https://filecache.mediaroom.com/mr5mr_mazdausa2/223242/download/24MY%20CX5%20Spec%20Deck%20UPDATED%2010.6.23.pdf#page=10) gives 38.0 in |
 | CX-50 | 960 mm | [Mazda US 2024](https://filecache.mediaroom.com/mr5mr_mazdausa2/223265/download/2024_CX-50_Spec_Deck.pdf#page=10) gives 37.8 in |
 | Tucson | 895 mm | [Hyundai metric table](https://cdn.hyundai.co.za/E_NX4_Tucson_Spec_sheet_20230222_pdf_1677050854.pdf#page=2) gives 895 / 980 mm for the 4630 mm body, matching [US figures](references/23-tucson.md) rounded to tenths of an inch |
+| Venue | 790 mm | [Hyundai metric sheet](https://www.hyundai.rs/upload/document/hyundai_cenovnik_venue.pdf#page=2) 790 / 730 mm for the 4040 mm QX. Matches the [US specification](references/24-venue.md) within inch rounding |
 | Elantra | 920 mm | [Hyundai Canada 2024 product guide](https://tadvantagegroupprod-com.cdn-convertus.com/uploads/sites/274/2023/12/2024-Elantra.pdf#page=63) for the same 4,710 mm body and 2,720 mm wheelbase |
 | Palisade | 965 mm | [Hyundai 2024 Thai-market drawing](https://www.hyundai.com/content/dam/hyundai/th/en/data/marketing/brochure/product/palisade/PALISADE_BROCHURE_Nov2024.pdf#page=4) with matching body, tracks and wheelbase |
 | Corolla | 935 mm | [Toyota Adria 2022 sedan](https://www.toyotaadria.com/ks/pdf/katalogjet/COROLLA_SEDAN_MY_2022.pdf#page=21) proxy with matching length and wheelbase |

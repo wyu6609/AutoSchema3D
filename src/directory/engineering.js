@@ -13,6 +13,7 @@ import {palisadeHardware} from './palisadeRunning.js'
 import {santafeHardware} from './santafeRunning.js'
 import {sonataHardware} from './sonataRunning.js'
 import {tucsonHardware} from './tucsonRunning.js'
+import {venueHardware} from './venueRunning.js'
 import {accordWheel,accordBrakes,accordStabilizer,accordSteering,accordPlumbing,
   accordExhaust,accordSpare} from './accordRunning.js'
 import {hrvDesign} from './hrvRunning.js'
@@ -47,7 +48,7 @@ const split={
 // Front hub to bumper, mm. Same-generation references used where noted
 // in docs/directory-silhouettes.md. Rear overhang is always the remainder.
 const measuredFront={
-  corolla:935,elantra:920,tucson:895,sportage:904,cx5:965,cx50:960,outback:1021,
+  corolla:935,elantra:920,tucson:895,venue:790,sportage:904,cx5:965,cx50:960,outback:1021,
   pilot:1018.54,palisade:965,santafe:915,sonata:950,
 }
 const spokes={
@@ -271,8 +272,9 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   if(beam)design.rearSuspension=torsionBeam
   if(id==='elantra'&&v.trim==='SE')elantraHardware(motor,running,design,clearance)
   if(id==='kona'&&v.trim==='SE'&&drive==='fwd')konaHardware(motor,running,design,clearance)
+  if(id==='venue'&&v.trim==='SE'&&drive==='fwd')venueHardware(motor,running,design,axis,tire,clearance)
   return {id,front,rear,axis,length,width,height,base:-axis+tire+.11,trackFront,trackRear,
-    floor:id==='tucson'?.364:id==='sonata'?.235:id==='santafe'?.391:id==='palisade'?.41:id==='pilot'?.445:id==='passport'?.465:floor,clearance,tire,tireRear,drive,motor,running,design,style:v.kind}
+    floor:id==='venue'?.303:id==='tucson'?.364:id==='sonata'?.235:id==='santafe'?.391:id==='palisade'?.41:id==='pilot'?.445:id==='passport'?.465:floor,clearance,tire,tireRear,drive,motor,running,design,style:v.kind}
 }
 
 export function loadDirectoryCar(studio,id) {
