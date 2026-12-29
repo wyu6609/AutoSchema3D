@@ -1,3 +1,4 @@
+import {fitJuniperSection} from './juniperExterior.js'
 import {focusMount} from './animation/focusMount.js'
 import * as T from 'three'
 import {glassMaterial} from './animation/xray.js'
@@ -25,6 +26,8 @@ function partLabel({key,name,description},language) {
 // under one name. Exclude optics and the windshield from the privacy tint.
 export function surface({key,id,finish}) {
   if (finish==='black' && ['screenFront','screenRear','sunroof'].includes(key))return 'frit'
+  if (/^[fr][lr]_cover$/.test(key) && finish==='satin')return 'graphite'
+  if (key==='frontLightbar' && (finish==='led' || finish==='white'))return 'runningLight'
   if (finish === 'roof') {
     if(key==='screenRear') return 'smoke'
     return key === 'sunroof' ? 'panorama' : 'lens'
@@ -35,6 +38,9 @@ export function surface({key,id,finish}) {
 }
 
 const finishes = {
+  graphite:[0x52575e,.68,.26],
+  runningLight:[0xffffff,.03,.16,0xffffff],
+  diffuser:[0xffffff,.06,.2,0xffffff],
   panorama:[0x07090c,.25,.115], smoke:[0x0b1016,.22,.10],
   paint:[0xedeeef,.34,.24], black:[0x17191c,.34,.28], satin:[0x41454d,.52,.36],
   rubber:[0x191a1c,.03,.74], cast:[0x676d75,.52,.48], steel:[0xabb3b8,.72,.28],
@@ -56,9 +62,17 @@ export function material(name) {
     pane.forceSinglePass = true
     return pane
   }
-  const transparent=name==='glass' || name==='lens'
+  if(name==='diffuser'||name==='runningLight')return new T.MeshStandardMaterial({
+    name,color,metalness,roughness,emissive,emissiveIntensity:1.35,side:T.DoubleSide,toneMapped:false,
+  })
+  if(name==='glass')return new T.MeshPhysicalMaterial({
+    name:'Laminated windshield',color:0x34404c,roughness:.115,metalness:.18,
+    clearcoat:1,clearcoatRoughness:.085,transparent:true,opacity:.38,
+    side:T.DoubleSide,forceSinglePass:true,depthWrite:false,
+  })
+  const transparent=name==='lens'
   const m=new T.MeshStandardMaterial({color,metalness,roughness,emissive,
-    side:T.DoubleSide, transparent, opacity:name==='glass' ? .16 : name==='lens' ? .31 : 1,
+    side:T.DoubleSide, transparent, opacity:transparent ? .31 : 1,
     depthWrite:!transparent})
   m.forceSinglePass=true
   return m
@@ -222,8 +236,10 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
   // instead of the brighter studio setting used for the white bodywork.
   materials.panorama.envMap=materials.smoke.envMap=environment
   materials.panorama.envMapIntensity=.30
+  materials.glass.envMap=environment
+  materials.glass.envMapIntensity=.46
   for(const mat of Object.values(materials)) {
-    if(mat.transparent) continue
+    if(mat.name==='diffuser'||mat.transparent) continue
     mat.userData.base=mat.color.clone()
     mat.color.setHex(0xffffff)
   }
@@ -242,6 +258,7 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
     let next=0
     for(const s of data.sections) {
       const raw=unpack(s)
+      fitJuniperSection(s,raw)
       const finish=surface(s)
       let fitted
       if(finish==='frit') fitted=fitSeal(s.key,raw,glazing[s.key])
@@ -262,6 +279,15 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
         root.add(part.node)
       }
       part.bounds.union(g.boundingBox)
+      if(finish==='lens' && /^headlight[LR]$/.test(s.key) && s.length===2499) {
+        const panel=new T.BufferGeometry()
+        panel.setAttribute('position',g.attributes.position)
+        panel.setAttribute('normal',g.attributes.normal)
+        const count=48*8*6
+        panel.setIndex(new T.BufferAttribute(index.subarray(0,count),1))
+        g.setIndex(new T.BufferAttribute(index.subarray(count),1))
+        addSection(root,null,part,panel,materials.diffuser,'diffuser')
+      }
       addSection(root,batches[next],part,g,materials[finish],finish)
       if(fitted) for(const r of fitted.regions) {
         if(r.region==='pane')continue

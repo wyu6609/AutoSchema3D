@@ -191,7 +191,7 @@ function Player({car,v,track,lang,open,labels,setLabels}){
   const [cc,setCC]=useState(true), [muted,setMuted]=useState(false)
   const translated=car.audio && car.audio!==lang
   const description=translated ? languages[car.audio]+' audio, '+languages[lang]+' subtitles' : languages[lang]
-  const release='films-v4'
+  const release=car.id==='juniper'?'films-juniper':'films-v4'
   const index=track.chapters.findLastIndex(([t])=>v.time>=t)
   const cue=cc?track.captions.find(c=>v.time>=c.start&&v.time<c.end):null
   const chapter=i=>v.seek(track.chapters[i]?.[0]??0)

@@ -47,7 +47,19 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
     const hidden=data.sections.filter(s=>s.key.startsWith('shell_') && amount<=.18)
     assert.equal(triangles,(data.indices-hidden.reduce((n,s)=>n+s.count,0))/3)
   }
+  // The two white lamp faces are part of the moving headlight assemblies.
+  const panels=[]
+  scene.traverse(m=>{if(m.userData.finish==='diffuser')panels.push(m)})
+  assert.deepEqual(panels.map(m=>m.userData.key).sort(),['headlightL','headlightR'])
+  draw(1,'headlights')
+  for(const m of panels) {
+    assert.equal(m.geometry.index.count,48*8*6)
+    assert.ok(m.material.emissiveIntensity>1 && m.parent.visible)
+    const offset=data.sections.find(s=>s.key===m.userData.key).offset
+    assert.ok(m.parent.position.clone().add(m.position).distanceTo(new Vector3(...offset).multiplyScalar(.001))<1e-5)
+  }
   draw(0,'pack')
+  assert.ok(panels.every(m=>!m.parent.visible))
   const part=car.pick(0,0)
   assert.ok(part?.key)
   const batch=batches.find(m=>m.userData.keys.includes(part.key))
