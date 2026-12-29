@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RS 5 Sportback | AutoSchema3D engineering plan</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1120px;padding:30px clamp(18px,4vw,60px);font:16px/1.55 system-ui,sans-serif;color:#1d232b}header,footer,.row{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}header,footer{font-size:.85rem;font-weight:650;padding:16px 0;border-block:1px solid #ddd}h1,h2,h3{line-height:1.1;letter-spacing:-.04em}h1{font-size:clamp(40px,6vw,74px);margin:.16em 0 .35em}h2{font-size:2rem;margin:42px 0 18px}h3{font-size:1.15rem}p{max-width:75ch}b,a{color:#ba0024}small{letter-spacing:.13em;font-weight:700;color:#b50025;display:block;margin-top:2.5rem}.row>div{flex:1 1 200px;padding:10px 0;border-top:2px solid #242933}.row strong{font-size:1.8rem;display:block;letter-spacing:-.05em}figure{margin:20px 0;background:#f4f6f9;border-radius:18px;padding:16px}svg{width:100%;height:auto}figcaption,li,footer{font-size:.9rem;color:#4e5864}li{margin:.58rem 0}a{text-underline-offset:4px}ol{padding-left:1.3rem}footer{margin-top:2rem}@media print{figure,.row,li{break-inside:avoid}}
+.render-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}.render-grid figure{margin:0;padding:0;overflow:hidden;border-radius:12px;border:1px solid #dedfe3;background:#fff}.render-grid figure img{display:block;height:auto;width:100%}.render-grid figcaption{font-weight:600;font-size:.9rem;padding:12px;color:#2a333e}
+</style>
+</head>
+<body>
+<header><span>AutoSchema3D / Vehicle engineering</span><a href="../../rs5/exploded/">Open model</a></header>
+<main>
+<small>2024 &nbsp; / &nbsp; U.S. SPECIFICATION &nbsp; / &nbsp; B9 FACELIFT</small>
+<h1>Audi RS 5 Sportback</h1>
+<p>Build the five-door liftback with a pearl white finish, forged 19-inch wheels and the optional head-up display. Follow the path from two turbochargers inside the V to four driven wheels.</p>
+<figure>
+<svg viewBox="0 0 820 310" role="img" aria-label="RS 5 Sportback estimated side silhouette over the US length and axle datums">
+<defs><pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M15 0H0V15" fill="none" stroke="#dde3e9"/></pattern>
+<g id="tyre"><circle r="50.1" fill="#1d232b"/><circle r="36" fill="#abb5c2"/><circle r="30" fill="#566171"/><circle r="9" fill="#eef1f4"/></g></defs>
+<rect width="820" height="260" fill="url(#grid)"/>
+<g stroke="#273545" stroke-width="2" fill="#fff">
+<path d="M51 213L57 152Q66 132 109 125L256 101Q330 31 382 27Q491 12 583 54L726 102L760 107L768 138L762 203L690 212A56 56 0 0 0 535 212H244A56 56 0 0 0 132 212Z"/>
+<path fill="#384656" d="M275 101Q347 34 390 35Q496 20 610 89L415 97Z"/>
+<path d="M421 31L414 98M553 57L561 91M414 100L411 191M280 107L270 191H539M278 118L740 106" fill="none"/>
+</g>
+<use href="#tyre" x="188" y="185"/><use href="#tyre" x="612" y="185"/>
+<g fill="none" stroke="#bd0023" stroke-width="1.5"><path d="M51 240V294M768 240V294M188 185V270M612 185V270M188 260H612M51 287H768"/><circle cx="188" cy="185" r="3"/><circle cx="612" cy="185" r="3"/></g>
+<g font-size="17" fill="#b50025" text-anchor="middle"><rect x="316" y="248" width="166" height="22" fill="#f4f6f9"/><text x="399" y="266">2,827 mm axles</text><rect x="326" y="276" width="166" height="22" fill="#f4f6f9"/><text x="409" y="293">4,783 mm overall</text></g>
+</svg>
+<figcaption>Side registration at 150 drawing units per metre. Place the front axle about 914 mm aft of the nose. Audi’s side drawing sets the roof arc and overhang ratio. The outline is an interpretation. [1, 2]</figcaption>
+</figure>
+<div class="row"><div><strong>1,867 mm</strong>Body width</div><div><strong>1,400 mm</strong>Height</div><div><strong>1,598 / 1,588</strong>Front / rear track in mm</div><div><strong>334 mm</strong>Nominal tyre radius</div></div>
+<h2>Body and cabin</h2>
+<div class="row"><div><h3>Front and side</h3>Trace the low Singleframe hexagon, split cheek vents, short slots beneath the hood and segmented light guides. Keep the four door cuts separate. Put a narrow black trim blade behind each front arch. [1, 4, 6]</div>
+<div><h3>Top and rear</h3>Pull the roof past the B-pillar and taper the quarter glass. Continue the hatch down to a shallow lip. Wrap the red segmented lamps onto the shoulders, then pair two oval outlets with a black diffuser. [1, 4, 6]</div>
+<div><h3>Driver view</h3>Place a separate 10.1-inch touchscreen above the vent strip, a hooded 12.3-inch cluster behind the three-spoke wheel, and HUD optics above it. Add paddles, metal pedals and two bolstered, honeycomb-stitched front seats. [5, 6]</div></div>
+<h3>Body structure</h3>
+<p>Use Audi’s top and side rescue drawings [10] to locate the central pillar bases, diagonal door beams and saddle tank ahead of the rear axle. Tie both reinforced sills to the floor braces. Model the conventional 12 V battery beneath the luggage floor. The drawing also covers mild hybrids, so exclude their second battery. Member profiles and attachment points remain estimates.</p>
+<h2>Power path</h2>
+<figure><svg viewBox="0 0 830 290" role="img" aria-label="Top view, front to left, twin turbo V6 and mechanical quattro power flow">
+<rect x="12" y="9" width="804" height="272" rx="80" fill="white" stroke="#bec8d2"/>
+<path d="M251 47V242M676 47V242M108 144H676M423 144V179H251V144" stroke="#b60025" fill="none" stroke-width="8"/>
+<g fill="#202831"><rect x="204" y="11" width="94" height="43" rx="10"/><rect x="204" y="235" width="94" height="43" rx="10"/><rect x="629" y="11" width="94" height="43" rx="10"/><rect x="629" y="235" width="94" height="43" rx="10"/>
+<path d="M64 81H211V208H64Z"/><rect x="272" y="107" width="126" height="73" rx="20"/>
+<rect x="637" y="103" width="78" height="82" rx="25"/></g>
+<g fill="#b60025"><circle cx="251" cy="144" r="16"/><circle cx="423" cy="144" r="19"/><circle cx="112" cy="145" r="20"/><circle cx="162" cy="145" r="20"/></g>
+<g text-anchor="middle" font-size="17" fill="white"><text x="137" y="109">V6</text><text x="137" y="194">Two turbos</text><text x="335" y="139">8-speed</text><text x="335" y="161">tiptronic</text><text x="676" y="140">Sport</text><text x="676" y="161">diff</text></g>
+<g text-anchor="middle" fill="#a30021" font-size="18"><text x="387" y="212">40% front</text><text x="510" y="90">Self-locking centre</text><path d="M423 121L458 96" stroke="#a30021"/><text x="524" y="131">60% rear</text></g></svg>
+<figcaption>Mechanical routing, front at left. The centre differential changes the nominal split when traction changes. The rear sport differential can vary torque across the axle. This diagram separates functions for clarity. [3, 4]</figcaption></figure>
+<div class="row"><div><h3>Engine and charge air</h3>Model the longitudinal 2,894 cc 90° V6 with an 84.5 mm bore and 86 mm stroke. Feed one turbine per bank from the inside of the V. Show compressor plumbing, charge cooling and return to the outer intake ports. [3, 4]</div>
+<div><h3>Gearbox and chassis</h3>Represent a lock-up torque converter and eight forward ratios. Use permanent AWD, a 3.204 final drive and five-link suspension at both ends. Pair 265/35 R19 tyres with 9J wheels and 375 / 330 mm steel rotors. [3, 5, 7]</div>
+<div><h3>Verification</h3>Check axle centres, shell envelope, wheel clearance, four lights, two banks, piston motion, both turbines and finite transforms at Low and High. Review nose, tail, both sides, roof, cockpit, wheels, underside and engine in the viewer.</div></div>
+<p><b>Accuracy boundary.</b> Dimensions use the rounded U.S. listing [2]. Audi Japan lists 4,775 mm length and a 2,825 mm wheelbase [1]. Use its Sportback drawing for proportions only. Mirror span comes from that drawing. Surface sections, hardpoints, pipe routing, HUD projection and upholstery geometry are estimated. The educational animation does not reproduce production CAD or calibrated vehicle dynamics.</p>
+<h2>Reference register</h2>
+<ol>
+<li><a href="https://www.productinfo.audi.co.jp/related_link/81/top/195/pdf/RS5_Product_Information_241010.pdf#page=12">Audi Japan product drawing</a> · Sportback on printed page 22, four elevations.</li>
+<li><a href="https://www.caranddriver.com/audi/rs5-sportback/specs/2024/audi_rs5-sportback_audi-rs5-sportback_2024">Car and Driver U.S. 2024 specifications</a> · exterior and track measurements.</li>
+<li><a href="https://uploads.audi-mediacenter.com/system/production/car_motorizations/840/file_en/28a2c4df950ecdd748b53a712a21858d393d20b3/eTD-Audi-RS5-Sportback-TFSI-331kW_241018.pdf">Audi technical data</a> · 331 kW Sportback mechanical specification, October 2024.</li>
+<li><a href="https://uploads.audi-mediacenter.com/system/production/uploaded_files/16690/file/b6992f5100845cdcaeeb75349744429acdc83c82/enBasisInfo_Audi_RS_5.pdf">Audi Sport technical briefing</a> · B9 facelift air path, torque distribution, running gear and design.</li>
+<li><a href="https://www.exclusiveautomotivegroup.com/galleria_images/4444/window_sticker.pdf">U.S. equipment label</a> and <a href="https://www.motortrend.com/cars/audi/rs5/2024">MotorTrend 2024 model guide</a> · standard wheel choice, controls and optional display.</li>
+<li><a href="https://www.cargurus.com/Cars/l-Used-2024-Audi-RS-5-Sportback-c32952">Front views</a> · <a href="https://www.autoscout24.be/nl/auto/audi/audi-rs/audi-rs5/">rear three-quarter</a> · <a href="https://www.audi.fr/fr/gamme/a5/rs-5-sportback/">Audi interior</a> · <a href="https://paultan.org/2019/12/13/2020-audi-rs5-coupe-sportback-facelift-debut-2-9l-v6-tfsi-450-hp-minor-upgrades-overall/audi-rs-5-sportback-28/">quilted seats</a>. Reference photos include different option packages.</li>
+<li><a href="https://www.oemrimshop.com/products/audi-rs5-oem-19x9-inch-2019-2024-8w0601025-8w0601025ch-factory-rim-alloy-original">19 × 9 forged wheel photograph</a> · ten-spoke star and five fastening points.</li>
+<li><a href="https://www.audi-technology-portal.de/en/drivetrain/quattro_en/sport-differential">Audi sport differential</a> · eccentric internal gears, a wet clutch per side and a 10% speed increase. Tooth counts are illustrative.</li>
+<li><a href="https://www.ifixit.com/Document/jmdhDCYBKNUkACxi/Audi-EA839-series.pdf">Audi EA839 family training material</a> · 93 mm bore spacing and 1-4-3-6-2-5 firing order are family-based assumptions from the related 3.0 engine. The 2.9 bore and stroke come from [3].</li>
+<li><a href="https://media.audi.com/is/content/audi/microsites/audi-com/en/rescue/rescue-data-sheets/datenblaetter/a5/Audi_A5__Hatchback_2016-2024_5d_GD_DE.pdf#page=1">Audi A5 / S5 / RS 5 Sportback rescue sheet</a> · reinforcement paths, tank and battery location in plan and elevation.</li>
+</ol>
+</main>
+<section id="model-views"><h2>Rendered views</h2><p>These views use the model in AutoSchema3D. Select an image to inspect the geometry. The cockpit displays show sample readings.</p><div class="render-grid">
+<figure><a href="rs5/angle.webp"><img loading="lazy" width="784" height="441" alt="Front three-quarter" src="rs5/angle.webp"></a><figcaption>Front three-quarter</figcaption></figure>
+<figure><a href="rs5/front.webp"><img loading="lazy" width="784" height="441" alt="Front fascia" src="rs5/front.webp"></a><figcaption>Front fascia</figcaption></figure>
+<figure><a href="rs5/back.webp"><img loading="lazy" width="784" height="441" alt="Taillights and rear valance" src="rs5/back.webp"></a><figcaption>Taillights and rear valance</figcaption></figure>
+<figure><a href="rs5/side.webp"><img loading="lazy" width="784" height="441" alt="Driver side" src="rs5/side.webp"></a><figcaption>Driver side</figcaption></figure>
+<figure><a href="rs5/passenger.webp"><img loading="lazy" width="784" height="441" alt="Passenger side" src="rs5/passenger.webp"></a><figcaption>Passenger side</figcaption></figure>
+<figure><a href="rs5/top.webp"><img loading="lazy" width="784" height="441" alt="Roof and glass" src="rs5/top.webp"></a><figcaption>Roof and glass</figcaption></figure>
+<figure><a href="rs5/dash.webp"><img loading="lazy" width="784" height="441" alt="Dashboard and console" src="rs5/dash.webp"></a><figcaption>Dashboard and console</figcaption></figure>
+<figure><a href="rs5/driver.webp"><img loading="lazy" width="784" height="441" alt="Driver instruments and head-up display" src="rs5/driver.webp"></a><figcaption>Driver instruments and head-up display</figcaption></figure>
+<figure><a href="rs5/seats.webp"><img loading="lazy" width="784" height="441" alt="Seats and bolsters" src="rs5/seats.webp"></a><figcaption>Seats and bolsters</figcaption></figure>
+<figure><a href="rs5/wheel.webp"><img loading="lazy" width="784" height="441" alt="Front wheel and brake" src="rs5/wheel.webp"></a><figcaption>Front wheel and brake</figcaption></figure>
+<figure><a href="rs5/chassis.webp"><img loading="lazy" width="784" height="441" alt="Underbody and axles" src="rs5/chassis.webp"></a><figcaption>Underbody and axles</figcaption></figure>
+<figure><a href="rs5/motor.webp"><img loading="lazy" width="784" height="441" alt="Power unit and transmission" src="rs5/motor.webp"></a><figcaption>Power unit and transmission</figcaption></figure>
+</div></section>
+<!-- render-proof -->
+<footer><span>AutoSchema3D / RS 5 Sportback</span><span>Dimensions in millimetres unless indicated</span></footer>
+</body>
+</html>

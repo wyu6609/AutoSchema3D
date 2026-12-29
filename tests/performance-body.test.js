@@ -18,7 +18,7 @@ function assemble(config) {
   const scene=new T.Group(), parts=new Map()
   function part(name,system,offset) {
     assert.ok(!parts.has(name),name)
-    assert.ok(['body','cab'].includes(system))
+    assert.ok(['body','cab','frame'].includes(system),system)
     assert.equal(offset.length,3)
     assert.ok(offset.every(Number.isFinite))
     const node=new T.Group()
@@ -142,7 +142,7 @@ function checkTire(scene,x,radius,z,width,clearance){
   })
 }
 
-for(const [id,clearance] of [['f90',.025],['g90',.025],['x6',.025],['m3',.025]]){
+for(const [id,clearance] of [['f90',.025],['g90',.025],['x6',.025],['m3',.025],['rs5',.025]]){
   test(id+' panels leave clearance for all four mounted tires',async()=>{
     const {default:data}=await import('../src/cars/'+id+'.json',{with:{type:'json'}})
     const {design}=await import('../src/cars/'+id+'Design.js')
