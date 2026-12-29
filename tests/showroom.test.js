@@ -17,7 +17,9 @@ test('showroom covers each vehicle and keeps destinations relative to the deploy
   const {cars,manufacturers,vehiclesForMake}=await vite.ssrLoadModule('/src/catalog.js')
   const items=filterCars(cars,'','')
   assert.deepEqual(items.map(c=>c.id).sort(),Object.keys(cars).sort())
+  assert.deepEqual(featured.map(s=>s.id).sort(),Object.keys(cars).sort())
   for(const {id,front,rear} of featured){
+    checkImage('hero',id+'-small')
     assert.ok(cars[id])
     checkImage('hero',id)
     for(const [text,x,y] of [front,rear]){

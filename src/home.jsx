@@ -44,6 +44,57 @@ function Marker({part,side}){
   </div>
 }
 
+// Keep only the current preview in the tab order. Native overflow handles
+// trackpads and touch. Use pointer capture for mouse dragging on desktop.
+function VehicleStrip({slides,index,setIndex}){
+  const rail=useRef(null),drag=useRef(null)
+  useLayoutEffect(()=>{
+    const node=rail.current,button=node.children[index]
+    const left=button.offsetLeft-(node.clientWidth-button.offsetWidth)/2
+    const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches
+    node.scrollTo({left,behavior:animate?'smooth':'instant'})
+  },[index])
+  function onKey(e){
+    const count=slides.length
+    const next={ArrowLeft:(index+count-1)%count,ArrowRight:(index+1)%count,Home:0,End:count-1}[e.key]
+    if(typeof next!=='number'||e.altKey||e.ctrlKey||e.metaKey)return
+    e.preventDefault()
+    rail.current.children[next].focus({preventScroll:true})
+    setIndex(next)
+  }
+  function start(e){
+    drag.current=e.pointerType==='mouse'&&e.button===0?{x:e.clientX,scroll:rail.current.scrollLeft}:null
+  }
+  function move(e){
+    const d=drag.current
+    if(!d||!e.buttons)return
+    const dx=e.clientX-d.x
+    if(!d.active&&Math.abs(dx)>6){
+      d.active=true
+      rail.current.setPointerCapture(e.pointerId)
+      rail.current.dataset.dragging='true'
+    }
+    if(d.active)rail.current.scrollLeft=d.scroll-dx
+  }
+  function stop(){
+    drag.current=null
+    delete rail.current.dataset.dragging
+  }
+  return <div ref={rail} className="vehicleStrip" role="group" aria-label="Choose vehicle" onKeyDown={onKey}
+    onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop}>
+    {slides.map(({id,front},i)=><button key={id} aria-label={'Show '+cars[id].name} title={cars[id].name}
+      tabIndex={i===index?0:-1} aria-current={i===index||undefined} onClick={()=>setIndex(i)}>
+      <img alt="" width="192" height="96" draggable="false" loading="lazy" fetchPriority="low"
+        src={front?'./showroom/hero/'+id+'-small.webp':'./showroom/cards/'+id+'.webp'}/>
+    </button>)}
+  </div>
+}
+
+const nameOf=car=>car.id==='m3'?'BMW M3':car.id==='f90'?'BMW M5':car.name
+const groups=[...new Set(featured.map(({id})=>cars[id].make))].sort().map(make=>({
+  make,items:featured.filter(({id})=>cars[id].make===make).map(({id})=>cars[id]).sort((a,b)=>a.name.localeCompare(b.name)),
+}))
+
 function Hero({lang,index,setIndex}){
   const slide=featured[index],car=cars[slide.id]
   const touch=useRef(null)
@@ -52,13 +103,13 @@ function Hero({lang,index,setIndex}){
   function swipe(e){
     const start=touch.current,end=e.changedTouches[0]
     touch.current=null
-    if(start&&Math.abs(end.clientX-start.clientX)>50&&Math.abs(end.clientY-start.clientY)<45)move(end.clientX<start.clientX?1:-1)
+    if(start&&end&&Math.abs(end.clientX-start.clientX)>50&&Math.abs(end.clientY-start.clientY)<45)move(end.clientX<start.clientX?1:-1)
   }
   return <section className="hero" aria-label="Featured vehicles" aria-roledescription="carousel" data-car={car.id}>
     <div className="heroLayout">
       <div className="heroCopy">
         <div className="eyebrow">Interactive engineering</div>
-        <h1>Explore what<br/>moves you<span>.</span></h1>
+        <h1>Explore what <br/>moves you<span>.</span></h1>
         <p>Take cars apart in 3D and see how<br className="desktopBreak"/> their systems work together.</p>
       </div>
       <div className="heroActions">
@@ -69,32 +120,42 @@ function Hero({lang,index,setIndex}){
           <Play/> Watch animation
         </a>
       </div>
-      <div className="displayCar" onTouchStart={e=>touch.current=e.touches[0]} onTouchEnd={swipe}>
+      <div className="displayCar" onTouchStart={e=>touch.current=e.touches.length===1?e.touches[0]:null} onTouchEnd={swipe} onTouchCancel={()=>touch.current=null}>
         <div className="displayArt" key={car.id}>
           <img className="cutaway" width="1600" height="800" fetchPriority="high"
-            alt={car.name+' engineering cutaway'} src={'./showroom/hero/'+car.id+'.webp'}
-            onLoad={e=>setLoaded(e.currentTarget.src.endsWith('-all.webp')?'':car.id)} onError={e=>{
-              if(!e.currentTarget.src.endsWith('-all.webp'))e.currentTarget.src='./thumbs/'+car.id+'-all.webp'
+            alt={car.name+(slide.front?' engineering cutaway':'')} src={slide.front?'./showroom/hero/'+car.id+'.webp':'./showroom/cards/'+car.id+'.webp'}
+            onLoad={e=>setLoaded(e.currentTarget.src.includes('/hero/')?car.id:'')} onError={e=>{
+              const img=e.currentTarget
+              if(!img.src.endsWith('-all.webp')){
+                img.alt=car.name
+                img.src='./thumbs/'+car.id+'-all.webp'
+              }
             }}/>
-          {loaded===car.id&&<>
+          {slide.front&&loaded===car.id&&<>
             <Marker side="front" part={slide.front}/>
             <Marker side="rear" part={slide.rear}/>
           </>}
         </div>
       </div>
       <div className="heroFooter">
-        <div className="pages" aria-label="Choose featured vehicle">
-          {featured.map((item,i)=><button key={item.id} aria-label={'Show '+cars[item.id].name} aria-current={index===i||undefined}
-            onClick={()=>setIndex(i)}/>)}
-        </div>
-        <div className="featureName" aria-live="polite" aria-atomic="true">
-          <MakeLogo make={car.make}/><strong>{car.id==='m3'?'BMW M3':car.name}</strong><span>{summary(car)}</span>
+        <span className="slideNumber">{String(index+1).padStart(2,'0')} <span>/ {featured.length}</span></span>
+        <div className="featureName">
+          <div className="modelLabel" aria-live="polite" aria-atomic="true">
+            <MakeLogo make={car.make}/><strong>{nameOf(car)}</strong><ChevronDown aria-hidden="true" size={17}/>
+          </div>
+          <span>{summary(car)}</span>
+          <select aria-label="Jump to vehicle" value={car.id} onChange={e=>setIndex(featured.findIndex(s=>s.id===e.target.value))}>
+            {groups.map(({make,items})=><optgroup key={make} label={make}>
+              {items.map(c=><option key={c.id} value={c.id}>{c.name} · {summary(c)}</option>)}
+            </optgroup>)}
+          </select>
         </div>
         <div className="heroControls">
           <Icon label="Previous featured vehicle" icon={ChevronLeft} onClick={()=>move(-1)}/>
           <Icon label="Next featured vehicle" icon={ChevronRight} onClick={()=>move(1)}/>
         </div>
       </div>
+      <VehicleStrip slides={featured} index={index} setIndex={setIndex}/>
     </div>
   </section>
 }
@@ -107,14 +168,15 @@ function Home(){
   const [sheet,open]=useState(null)
   const [query,search]=useState('')
   const [make,setMake]=useState('')
-  const [index,setIndex]=useState(0)
+  const [index,setIndex]=useState(()=>Math.max(0,featured.findIndex(item=>item.id===history.state?.showroomCar)))
   const [tab,setTab]=useState(currentTab)
   const film=tab==='animations'
   const results=tab==='showroom'?null:filterCars(cars,query,make)
   const close=()=>open(null)
   useLayoutEffect(()=>{
+    if(tab==='showroom')history.replaceState({...history.state,showroomCar:featured[index].id},'')
     document.title='AutoSchema3D | '+tabs[tab]
-  },[tab])
+  },[tab,index])
   useLayoutEffect(()=>{
     const intro=document.getElementById('intro')
     const reset=()=>{intro.hidden=true}
@@ -167,7 +229,7 @@ function Home(){
           </div>
           <div className="cardMeta">
             <MakeLogo make={car.make}/>
-            <div><strong>{car.id==='m3'?'BMW M3':car.name}</strong><span>{summary(car)}</span></div>
+            <div><strong>{nameOf(car)}</strong><span>{summary(car)}</span></div>
             {film?<Play size={18}/>:<ArrowUpRight size={20}/>}
           </div>
         </a>)}
