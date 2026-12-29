@@ -211,7 +211,7 @@ function Transparency({v}){
 
 function DownloadFilm({car,lang}){
   const t=useText(viewerText)
-  const release=car.id==='rav4'?'films-rav4-v7':'films-pearl-v8'
+  const release=car.id==='rav4'?'films-rav4-v7':'films-pearl-v9'
   const label=t('Download MP4, {language}',{language:languages[lang]})
   return <a className="icon download" download href={'https://github.com/wyu6609/AutoSchema3D/releases/download/'+release+'/AutoSchema3D-'+car.id+'-'+lang+'.mp4'}
     aria-label={label} title={label}><Download size={19} strokeWidth={1.85}/><span>MP4</span></a>
