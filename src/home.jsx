@@ -12,9 +12,12 @@ import {MakeFilter,MakeLogo} from './MakeFilter.jsx'
 import './app.css'
 import './home.css'
 
-const tabs=['Showroom','Vehicles','Animations']
+const tabs={showroom:'Showroom',vehicles:'Vehicles',animations:'Animations'}
+function currentTab(){
+  const key=location.hash.slice(1)
+  return Object.hasOwn(tabs,key)?key:'showroom'
+}
 const destination=(car,film,lang)=>'./'+routePath(car.id,film,lang)
-const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // Use a normal same-tab link for a working Back button, history and shareable
 // Pages URLs. Remember a deliberate Watch click only for this navigation.
@@ -41,8 +44,7 @@ function Marker({part,side}){
   </div>
 }
 
-function Hero({lang}){
-  const [index,setIndex]=useState(0)
+function Hero({lang,index,setIndex}){
   const slide=featured[index],car=cars[slide.id]
   const touch=useRef(null)
   const move=dir=>setIndex(i=>(i+dir+featured.length)%featured.length)
@@ -105,30 +107,32 @@ function Home(){
   const [sheet,open]=useState(null)
   const [query,search]=useState('')
   const [make,setMake]=useState('')
-  const [tab,setTab]=useState('Showroom')
-  const main=useRef(),library=useRef(),header=useRef()
-  const film=tab==='Animations'
-  const results=filterCars(cars,query,make)
+  const [index,setIndex]=useState(0)
+  const [tab,setTab]=useState(currentTab)
+  const film=tab==='animations'
+  const results=tab==='showroom'?null:filterCars(cars,query,make)
   const close=()=>open(null)
   useLayoutEffect(()=>{
-    document.title='AutoSchema3D | Showroom'
+    document.title='AutoSchema3D | '+tabs[tab]
+  },[tab])
+  useLayoutEffect(()=>{
     const intro=document.getElementById('intro')
     const reset=()=>{intro.hidden=true}
+    const change=()=>setTab(currentTab())
     reset()
     window.addEventListener('pageshow',reset)
-    return ()=>window.removeEventListener('pageshow',reset)
+    window.addEventListener('hashchange',change)
+    return ()=>{
+      window.removeEventListener('pageshow',reset)
+      window.removeEventListener('hashchange',change)
+    }
   },[])
   useEffect(()=>{registerCache()},[])
-  function navigate(next){
-    setTab(next)
-    const top=next==='Showroom'?0:library.current.offsetTop-header.current.offsetHeight
-    main.current.scrollTo({top,behavior:motion()?'smooth':'instant'})
-  }
-  return <main className="showroom" ref={main}>
-    <header ref={header}>
+  return <main className="showroom">
+    <header>
       <Brand/>
       <nav aria-label="Browse">
-        {tabs.map(name=><button key={name} aria-current={name===tab?'page':undefined} onClick={()=>navigate(name)}>{name}</button>)}
+        {Object.entries(tabs).map(([key,name])=><a key={key} href={'#'+key} aria-current={key===tab?'page':undefined}>{name}</a>)}
       </nav>
       <div className="tools">
         <button className="language" onClick={()=>open('language')} aria-label={'Narration language, '+languages[lang]}>
@@ -137,11 +141,11 @@ function Home(){
         <Icon label="Display settings" icon={Settings2} onClick={()=>open('settings')}/>
       </div>
     </header>
-    <Hero lang={lang}/>
-    <section className="library" aria-labelledby="libraryTitle" ref={library}>
+    {tab==='showroom'?<Hero lang={lang} index={index} setIndex={setIndex}/>:
+    <section key={tab} className="library" aria-labelledby="libraryTitle">
       <div className="libraryTools">
         <div className="libraryTitle">
-          <h2 id="libraryTitle">{film?'Animation library':'Vehicle library'}</h2>
+          <h1 id="libraryTitle">{film?'Animation library':'Vehicle library'}</h1>
           <span role="status">{results.length} {film?(results.length===1?'animation':'animations'):(results.length===1?'vehicle':'vehicles')}</span>
         </div>
         <div className="filters">
@@ -172,7 +176,7 @@ function Home(){
         <h3>No vehicles found</h3>
         <button onClick={()=>{search('');setMake('')}}>Clear filters</button>
       </div>}
-    </section>
+    </section>}
     {sheet==='settings'&&<Settings close={close}/>}
     {sheet==='language'&&<LanguageSheet lang={lang} select={setLang} close={close}/>}
   </main>
