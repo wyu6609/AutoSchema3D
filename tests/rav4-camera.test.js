@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { duration, shotAt, shots } from '../src/animation/timeline.js'
 import { applyDocumentaryFocus } from '../src/animation/rav4Camera.js'
+import { createChassis } from '../src/animation/chassis.js'
+import { createLabels } from '../src/animation/labels.js'
+import { revealAmount } from '../src/animation/rav4Motion.js'
 import { makeExploded, prepareMechanics } from '../src/model/exploded.js'
 import { makeWheels } from '../src/pearlWheels.js'
 
@@ -71,6 +74,29 @@ test('RAV4 frames both ends of each connection and keeps steering pivots distinc
         assert.ok(Math.abs(x) < .88 && Math.abs(y) < .88 && Math.abs(z) < 1, 'framing at ' + time)
       }
       assert.ok(points[0].distanceTo(points[1]) > .35, 'separation at ' + time)
+    }
+  }
+})
+
+test('RAV4 suspension and brake callouts stay on their sides as the camera crosses center', t => {
+  const pose = setup(t)
+  const { root, update } = createChassis()
+  const layout = createLabels(root)
+  const markers = { children: Array.from({ length: 2 }, () => ({
+    style: {}, firstElementChild: { style: {} }, lastElementChild: { style: {} },
+  })) }
+  for (const [w, h] of [[1366, 437], [390, 370]]) {
+    for (const time of [82, 84, 85, 88, 88.5, 89, 91, 92, 115, 121, 124, 125.7, 149.8, 150.8, 151.9]) {
+      const { view } = shotAt(time).cue
+      update(view, time, revealAmount(view, time))
+      root.updateMatrixWorld(true)
+      layout(markers, view, pose(time, w / h), w, h)
+      const rightFirst = view === 'rear' || view === 'disc'
+      for (const [i, tag] of markers.children.entries()) {
+        assert.ok(!tag.hidden, 'missing callout at ' + time)
+        const dx = parseFloat(tag.lastElementChild.style.transform.slice('translate('.length))
+        assert.ok((i === 0) === rightFirst ? dx > 0 : dx < 0, 'side change at ' + time)
+      }
     }
   }
 })
