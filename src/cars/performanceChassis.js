@@ -69,7 +69,7 @@ function roadWheel({running:r,low,design},{radius:R,rim:B,width:W,rimWidth}) {
   wheel.disk(color,[0,0,lip*.53],Z,.078,.041,24)
   wheel.disk(black,[0,0,lip*.53+.023],Z,.038,.008,24)
   wheel.disk(r.cap??iron,[0,0,lip*.53+.029],Z,.032,.005,24)
-  const lugCircle=r.lugs===6 ? .069 : .056
+  const lugCircle=r.lugRadius??(r.lugs===6 ? .069 : .056)
   circle(r.lugs,a=>{
     wheel.disk(black,radial(lugCircle,a,.53*lip+.017),Z,.015,.014,12)
     wheel.disk(silver,radial(lugCircle,a,.53*lip+.026),Z,.01,.018,6)
@@ -162,7 +162,7 @@ function brakes({item,running:r,low},{front,x,z,radius:y,brake:R,pistons,sign:d}
   cal.path(black,[base(.035,-.061),base(.084,-.102),point(.055,.131,-.192),point(.007,.119,-.238)],.005)
   const flange=item(label+'hub flange and wheel studs','suspension',[d*.085,-.061,.526*s],{pivot:hub,dir:Z})
   flange.disk(steel,point(0,0,-.048),Z,R*.412,.055)
-  const lug=r.lugs===6 ? .069 : .056
+  const lug=r.lugRadius??(r.lugs===6 ? .069 : .056)
   circle(r.lugs,a=>flange.disk(iron,point(lug*Math.cos(a),lug*Math.sin(a),.014),Z,.006,.122,7))
 }
 
@@ -765,7 +765,7 @@ function cooling(c) {
   core.disk(gold,[x,y+h/2+.036,w*.505],Y,.019,.005)
 }
 
-function exhaust({item,floor,axis:a,running:r,motor,drive}) {
+function exhaust({item,floor,axis:a,running:r,motor,drive,design}) {
   const h=Math.max(.174,floor-.068,(r.groundClearance??0)+.066)
   const outlets=motor.exhaust
   const single=outlets.length===1
@@ -801,6 +801,7 @@ function exhaust({item,floor,axis:a,running:r,motor,drive}) {
     join[0]=a-.166
     join[1]=h+.054
   }
+  if(design?.silencer)return design.silencer({item,join,axis:a,running:r})
   const [tx,ty,tz]=r.tip, count=r.tips
   const dual=count===2||count===4
   for(const s of dual?sides:[1]) {

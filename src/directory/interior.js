@@ -1,6 +1,6 @@
 import {material,seq,mix} from '../cars/bodyKit.js'
 
-export function interior({begin,box,rod,bead,black,seal,trim,ground,base,axis,deck,belt,rail,v,suv,coupe,W,H}){
+export function interior({begin,controls,skin,panel,box,rod,bead,black,seal,trim,ground,base,axis,deck,belt,rail,v,suv,coupe,W,H}){
   const fabric=material('Woven fabric',0x30353e,.055,.77)
   const leather=material('Seat leather',0x22242a,.05,.64)
   const lcd=material('Instrument glass',0x142735,.15,.134,0x081321)
@@ -33,6 +33,7 @@ export function interior({begin,box,rod,bead,black,seal,trim,ground,base,axis,de
       box(leather,x+.194,head,z,.128,.154,w*.536,.053)
     }
   }
+  if(controls)return controls({begin,box,rod,bead,skin,panel,black,seal,trim,floor,dash,h,leather,fabric,lcd,ink,W})
   begin('Dashboard and climate controls',[-.44,1.03,0],'cab')
   box(fabric,dash-.08,h-.127,0,.349,.26,W*1.603,.062)
   box(black,dash+.077,h-.096,0,.087,.08,W*1.492,.02)

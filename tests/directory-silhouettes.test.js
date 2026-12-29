@@ -81,7 +81,9 @@ test('Assembled directory skins preserve overall dimensions, door count and pain
     const radius=config.tire+(['suv','wagon'].includes(vehicle.kind)?.071:.043)
     for(const s of [-1,1]){
       const fender=parts.find(p=>p.name===(s<0?'Left front fender':'Left rear quarter panel'))
-      const x=s*(config.axis+radius)
+      // The SE profile has distinct fore and aft horizontal apertures.
+      const opening=id==='edge'?(s<0?.446:.451):radius
+      const x=s*(config.axis+opening)
       const hit=fender.children.some(({geometry})=>{
         const pos=geometry.attributes.position
         for(let i=0;i<pos.count;i++){

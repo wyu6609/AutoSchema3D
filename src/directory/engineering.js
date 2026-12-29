@@ -1,3 +1,4 @@
+import {edgeWheel,edgeSilencer} from './edgeRunning.js'
 import {bigBendWheel} from './broncoWheel.js'
 import {palisadeWheel} from './palisade.js'
 import {civicWheel} from './civicWheel.js'
@@ -105,6 +106,13 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     tower:Math.min(height*.51,tire+.39),seat:tire+.302,
   }
   const design={}
+  if(id==='edge'){
+    motor.finalDrive=3.8
+    Object.assign(design,{wheel:edgeWheel,silencer:edgeSilencer})
+    Object.assign(running,{lugRadius:.054,rimWidth:8,rotor:.1725,rotorRear:.158,pistons:2,
+      ventedRear:false,finish:0xc5c8c9,edge:0xeff0f1,cap:0x142b61,groundClearance:clearance,
+      tip:[rear-.178,.249,.56],radiatorY:.548})
+  }
   if(id==='broncosport'){
     // US 200A wheel and 1.5 L axle ratio, Ford 2024 order guide p. 18.
     Object.assign(motor,{firing:[1,2,3],finalDrive:3.8})

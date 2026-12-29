@@ -19,7 +19,7 @@ Work on one vehicle at a time. Keep its box open until the factory measurements,
 ## Ford
 
 - [x] #07 | Ford | Bronco Sport | 2024 | Big Bend AWD | Status: [Verified with traced contours](docs/references/07-broncosport.md)
-- [ ] #08 | Ford | Edge | 2024 | SE AWD | Status: Pending
+- [x] #08 | Ford | Edge | 2024 | SE AWD | Status: [Verified with traced contours](docs/references/08-edge.md)
 - [ ] #09 | Ford | Explorer | 2024 | Base RWD | Status: Pending
 - [ ] #10 | Ford | F-150 | 2026 | Raptor R | Status: Pending
 - [ ] #11 | Ford | Mustang | 2024 | GT Fastback RWD | Status: Pending

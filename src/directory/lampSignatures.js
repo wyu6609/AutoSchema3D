@@ -20,7 +20,6 @@ const profiles={
   cx9:            [.251,.929,.231,.898,1,.717,'chrome','trim'],
   soul:           [.105,.646,.978,.913,.793,.838,'mesh','trim'],
   venue:          [.353,.893,.636,.991,.917,.684,'grid','black'],
-  edge:           [.352,.898,.716,1,.794,.716,'mesh','trim'],
   sorento:        [.511,.893,.917,1,1,.954,'mesh','black'],
   versa:          [.14,.824,.582,.819,1,.733,'bars','black'],
   impreza:        [.46,.866,.715,1,.766,.741,'mesh','black'],
@@ -103,8 +102,8 @@ export function frontDesign(ctx){
       for(let y=.149;y<hi-.018;y+=.071)track(metal,[[-span+.089,y],[span-.089,y]],.006,.027)
     }
     // Dark backing for the open chrome marks, particularly on light paints.
-    if(['hrv','brz','gr86','corollahatch','corollacross','grandhighlander','edge','venue','kona','sonata','santafe'].includes(id)){
-      const r=id==='edge'?.032:.056
+    if(['hrv','brz','gr86','corollahatch','corollacross','grandhighlander','venue','kona','sonata','santafe'].includes(id)){
+      const r=.056
       skin(black,seq(5,k=>seq(28,f=>at(.105*k*Math.cos(2*Math.PI*f),badgeY+r*k*Math.sin(2*Math.PI*f),.032))))
     }
     if(id==='soul'||id==='grandhighlander'||id==='corollahatch'){
@@ -227,7 +226,6 @@ export function frontDesign(ctx){
         ascent:[.568,.648,.839,.935,.838],
         forte:[.526,.676,.837,.967,.813],
         soul:[.638,.695,.902,.929,.828],
-        edge:[.496,.706,.842,.971,.777],
         versa:[.587,.713,.851,.974,.785],
         impreza:[.567,.759,.831,.962,.818],
         legacy:[.527,.685,.865,.956,.783],
@@ -249,7 +247,7 @@ export function frontDesign(ctx){
         }else if(hook){
           track(light,[[a,b+.033],[p-.042,h-.022],[.924,h+.073],[.949,y-.043],[.886,y-.061]],.011,.046)
         }else{
-          const lower=['hrv','soul','edge','versa'].includes(id)
+          const lower=['hrv','soul','versa'].includes(id)
           track(light,lower?[[a+.015,b+.027],[p-.081,h-.019],[.881,h+.031],[.954,y-.066]]:
             [[a,c-.018],[p,c+.027],[.979,y-.028]],.01,.045)
         }

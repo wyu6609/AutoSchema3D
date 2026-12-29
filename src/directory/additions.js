@@ -207,15 +207,19 @@ export const additions={
   },
   edge: {
     make: "Ford", name: "Ford Edge", year: 2024, trim: "SE", kind: "suv",
-    length: 4796, width: 1928, height: 1735, wheelbase: 2850, frontTrack: 1646, rearTrack: 1643, clearance: 203,
+    length: 4795.52, width: 1927.86, height: 1734.82, wheelbase: 2849.88, frontTrack: 1645.92, rearTrack: 1643.38,
+    clearance: 203.2, mirrorWidth: 2179.32,
+    // Profile estimate constrained by the US wheelbase and length. See docs/references/08-edge.md.
+    frontOverhang: 960,
     tire: "245/60R18", drive: "AWD", engine: "2.0L turbo I4", cc: 1999, bore: 87.5, stroke: 83.1, hp: 250, torque: 275,
     transmission: "8-speed automatic", frontSuspension: "MacPherson", rearSuspension: "Integral-link", seats: 5, mpg: [21,28,23],
     sources: [
-      "https://www.caranddriver.com/ford/edge/specs",
+      "https://www.fossford.com/models/2024/Ford/Edge/SE_AWD/",
+      "https://dealerimages.dealereprocess.com/image/upload/v1718738926/2024_Edge_Order_Guide_weag2o.pdf#page=20",
       "https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2021/specs/2021-Ford-Edge-Technical-Specifications.pdf#page=1",
       "https://www.automobile-catalog.com/make/ford_usa/edge_2gen/edge_2gen_awd_2/2024.html",
     ],
-    split: 0.495, spokes: 5,
+    spokes: 5,
     style: [0x626870,0.246,0.448,0.556,0.728,0.829,0.774,0.934,0.625,0.613,"hex","swept",0.145,0.111,0.038,0.307,0.934,0.032],
   },
   broncosport: {
