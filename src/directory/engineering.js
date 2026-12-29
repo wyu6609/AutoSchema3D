@@ -172,6 +172,8 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
       groundClearance:clearance,radiatorY:.555,tip:[rear-.229,clearance+.109,.536]})
   }
   if(id==='tucson'&&v.trim==='SE'&&drive==='fwd')tucsonHardware(motor,running,design,axis,tire,clearance)
+  if(id==='cx30')Object.assign(running,{rimWidth:6.5,finish:0x747780,rotor:11.6*.0127,rotorRear:10.4*.0127,lugs:5,
+    lugRadius:.05715,groundClearance:clearance,tip:[rear-.039,.309,.526],tipRadius:.041})
   if(id==='sonata'&&v.trim==='SEL'&&drive==='fwd')sonataHardware(motor,running,design,axis,tire,clearance)
   if(id==='santafe'&&v.trim==='SE'&&drive==='fwd')santafeHardware(motor,running,design,axis,tire,clearance)
   if(id==='palisade'&&v.trim==='SE'&&drive==='fwd')palisadeHardware(motor,running,design,axis,tire,clearance)

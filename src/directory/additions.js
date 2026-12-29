@@ -53,14 +53,14 @@ export const additions={
   },
   cx30: {
     make: "Mazda", name: "Mazda CX-30", year: 2024, trim: "2.5 S", kind: "suv",
-    length: 4394, width: 1796, height: 1567, wheelbase: 2652, frontTrack: 1562, rearTrack: 1562, clearance: 203,
+    length: 4395, width: 1795, height: 1567, wheelbase: 2653, frontTrack: 1563, rearTrack: 1563, clearance: 203,
     tire: "215/65R16", drive: "AWD", engine: "2.5L I4", cc: 2488, bore: 89, stroke: 100, hp: 191, torque: 186,
     transmission: "6-speed automatic", frontSuspension: "MacPherson", rearSuspension: "Torsion beam", seats: 5, mpg: [26,33,29],
     sources: [
       "https://filecache.mediaroom.com/mr5mr_mazdausa2/223260/download/2024%20CX-30%20Spec%20Deck.pdf",
       "https://news.mazdausa.com/vehicles-2024-cx-30",
     ],
-    split: 0.506, spokes: 7,
+    frontOverhang: 915, spokes: 10,
     style: [0x243f68,0.301,0.467,0.582,0.756,0.819,0.76,0.939,0.657,0.627,"shield","round",0.145,0.11,0.045,0.308,0.955,0.084],
   },
   kicks: {
