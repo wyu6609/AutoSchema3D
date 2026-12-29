@@ -52,7 +52,7 @@ Use **MP4** to download a narrated film with chapters and optional subtitles. Ch
 
 - [RAV4 Hybrid](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-rav4-v8)
 - [Model Y Juniper, Model 3 Highland, Model X Plaid and Cybertruck](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-tesla-v10)
-- [13 other mechanical tours](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-pearl-v9)
+- [13 other mechanical tours](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-tours-v10)
 
 If a car shows **Record MP4**, use a compatible desktop browser and keep the tab visible until playback ends. The recording uses the same animated tour and the selected narration.
 
