@@ -40,6 +40,9 @@ export function hrvControls({begin,skin,panel,box,rod,bead,black,seal,trim:finis
     [.002,-.022],[.057,-.027],[.084,-.036],[.109,-.063],[.119,-.086],
     [.124,-.135],[.112,-.153],[.079,-.163],[.001,-.177],[-.04,-.172]]
   const point=(x,y,z)=>[dash+x-.044*(z/span)**8,h+y-.022*(z/span)**6,z]
+  // Return the dash to the top of the bulkhead below the windshield.
+  skin(seal,[seq(48,t=>[-.926,1.047,.72*(2*t-1)]),
+    seq(48,t=>point(...pad[2],span*(2*t-1)))])
   skin(fabric,seq(36,t=>loop(pad).map(([x,y])=>point(x,y,span*(2*t-1)))))
   for(const s of sides){
     panel(fabric,pad,(x,y)=>point(x,y,s*span))

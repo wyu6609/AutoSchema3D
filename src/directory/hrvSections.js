@@ -52,12 +52,14 @@ const hatch=rear=>(z,y,d=0)=>{
   return [cubic(p,p-.038,rx+.124,rx,t),y,Math.sign(z)*cubic(.72,.81,w-.007,w,t)]
 }
 export const blend=(p,q,t)=>p.map((x,i)=>mix(x,q[i],t))
+// The cowl and roof header wrap forward between the two A pillars.
+// Keep the side seam on the belt and the side profile close to its chord.
 function screen(t,v){
-  const a=v*v
-  const foot=[-.861-.123*a,1.113-.028*a,v*width(cowl,belt(cowl))]
-  const top=[-.264+.118*a,1.518-.066*a,.712*v]
-  const [x,y,z]=blend(foot,top,t),k=Math.sin(Math.PI*t)
-  return [x-.044*k*(1-a),y+(.037+.034*t)*k,z+.014*v*k]
+  const k=v*v,f=Math.sin(Math.PI*t)
+  const foot=[cowl-.12*(1-k),belt(cowl)+.021*(1-k),v*width(cowl,belt(cowl))]
+  const top=[-.264+.118*k,1.518-.066*k,v*.712]
+  const [x,y,z]=blend(foot,top,t)
+  return [x-.008*f,y+(.009+.02*t)*f,z+.014*v*f]
 }
 function backlight(t,v){
   const a=Math.abs(v),u=Math.min(1,a/.836),e=Math.max(0,(a-.836)/.164)

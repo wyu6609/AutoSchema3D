@@ -1,5 +1,6 @@
 import {builder,curve,material,mix,seq,spline} from '../cars/bodyKit.js'
 import {registerTrim} from '../cars/panelTools.js'
+import {windshieldDetails} from './hondaWindshield.js'
 import {continuousTrim} from './continuousTrim.js'
 import {styleFor} from './styles.js'
 import {blend,surfaces} from './pilotSections.js'
@@ -172,24 +173,21 @@ function lower(c,s){
 }
 
 function greenhouse(c){
+  const wind=windshieldDetails(c,{edge:.939,band:.099,shadeStart:.746,shadeWidth:.302})
   const {begin,skin,bead,box,rod,paint,glass,privacy,seal,trim,black,cloth,silver,
     side,belt,screen,backlight,cowl,rx,short}=c
   const steps=short?37:58,ts=seq(steps,t=>t)
   const face=(t,a,b)=>line(a,b,steps*2).map(v=>screen(t,v))
   begin('Windshield',[-.571,1.141,0])
-  skin(glass,ts.map(t=>face(t,-.939,.939)))
+  skin(glass,ts.map(t=>face(t,-wind.edge,wind.edge)))
+  wind.border()
   for(const s of both){
     begin(name(s)+' A pillar',[-.491,.839,s*.995])
-    skin(paint,ts.map(t=>face(t,.939*s,s)))
-    bead(seal,ts.map(t=>screen(t,.939*s)),.0084)
+    skin(paint,ts.map(t=>face(t,wind.edge*s,s)))
+    bead(seal,ts.map(t=>screen(t,wind.edge*s)),.0084)
   }
   begin('Front cowl and wiper arms',[-.785,.698,0])
-  for(const t of [0,1])bead(seal,face(t,-.94,.94),t?.009:.018)
-  for(const s of both){
-    const blade=seq(34,t=>screen(.041+.032*t,s*mix(s>0?.019:.075,.859,t)))
-    bead(black,blade,.0073)
-    bead(trim,[screen(.013,s*.61),blade[11],blade[17]],.0092)
-  }
+  wind.wipers(.65,.55)
   const ridge=spline([[0,1.715],[.076,1.744],[.254,1.76],[.536,1.765],
     [.716,1.762],[.879,1.753],[.96,1.742],[1,1.732]])
   const roof=(t,v)=>{
@@ -234,12 +232,7 @@ function greenhouse(c){
     }
   }
   begin('Camera pod and rearview mirror',[-.269,.979,0],'cab')
-  skin(black,[[.737,.01],[.804,.051],[.919,.063],[1,.019]].map(([t,h])=>
-    line(-.132,.132,24).map(v=>{
-      const [x,y,z]=screen(t,v)
-      return [x+.51*h,y-h,z]
-    })))
-  rod(black,[-.496,1.588,0],[-.388,1.513,0],.015)
+  rod(black,wind.cameraMount(),[-.388,1.513,0],.015)
   box(black,-.384,1.51,0,.039,.083,.266,.017)
   box(silver,-.363,1.51,0,.005,.068,.249,.002)
 

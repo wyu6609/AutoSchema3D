@@ -11,7 +11,7 @@ const lift=(map,h)=>(x,y,d=0)=>map(x,y,h+d)
 // FE2 LX. The radio screen and left instrument display are both 7-inch.
 // The right dial retains its physical needle. See 13-civic.md.
 export function civicControls({begin,skin,panel,box,rod,bead,black,seal,trim:finish,silver,
-  floor=.259,dash=-.79,h=.94,leather,fabric,lcd,ink,W=.90043}){
+  screen,floor=.259,dash=-.79,h=.94,leather,fabric,lcd,ink,W=.90043}){
   const alloy=silver??finish
   const urethane=material('Civic molded controls',0x222429,.08,.527)
   const trim=material('Satin graphite',0x393d44,.31,.39)
@@ -32,10 +32,16 @@ export function civicControls({begin,skin,panel,box,rod,bead,black,seal,trim:fin
     tile(ink,a,d+.018,u,v+r*.59,.002,.005,.0007)
   }
 
-  begin('Dashboard and climate controls',[-.44,1.03,0],'cab')
   const pad=[[-.104,-.206],[-.091,-.047],[-.066,-.023],[.018,-.02],[.081,-.037],
     [.093,-.058],[.097,-.139],[.111,-.15],[.09,-.206],[.072,-.24],[.035,-.273],[-.056,-.252]]
   const point=(x,y,z)=>[dash+x+.016*(z/span)**6,h+y-.018*(z/span)**4,z]
+  // Anchor the bulkhead to the dash so changing the rake of the glass
+  // cannot pull the panel across the steering shaft's upper joint.
+  const strip=(x,y)=>seq(48,t=>point(x,y,span*(2*t-1)))
+  begin('Cabin firewall and toe board',[-.65,.32,0],'cab')
+  skin(seal,[strip(-.017,-.026),seq(48,t=>[-.956,.313,.64*(2*t-1)])])
+  skin(seal,[seq(48,t=>screen(0,2*t-1)),strip(...pad[2])])
+  begin('Dashboard and climate controls',[-.44,1.03,0],'cab')
   skin(fabric,seq(28,t=>loop(pad).map(([x,y])=>point(x,y,span*(2*t-1)))))
   for(const s of sides)panel(fabric,pad,(x,y)=>point(x,y,s*span))
   const glove=face(.112,-.217,-.42,.23)

@@ -1,5 +1,6 @@
 import {builder,curve,material,mix,seq,spline} from '../cars/bodyKit.js'
 import {registerTrim} from '../cars/panelTools.js'
+import {windshieldDetails} from './hondaWindshield.js'
 import {continuousTrim} from './continuousTrim.js'
 import {styleFor} from './styles.js'
 import {blend,surfaces} from './civicSections.js'
@@ -161,6 +162,7 @@ function panels(c,s){
 }
 
 function upperBody(c){
+  const wind=windshieldDetails(c,{edge:.928,band:.091,shadeStart:.704,shadeWidth:.182})
   const {begin,nose,side,backlight,screen,skin,bead,paint,black,trim,seal,silver,
     glass,tint,cowl,fx,belt,short,rx}=c
   const across=span(-1,1,short?66:96)
@@ -210,13 +212,14 @@ function upperBody(c){
     return [[x,y,-w],[x,y+h*.694,-w*.6],[x,y+h,0],[x,y+h*.694,w*.6],[x,y,w],[x,y,-w]]
   }))
   for(const front of [true,false]){
-    const fn=front?screen:backlight,w=front?.928:.775
+    const fn=front?screen:backlight,w=front?wind.edge:.775
     const len=span(front?0:1,front?1:0,steps)
     const cover=span(-w,w,short?44:62)
     begin(front?'Windshield':'Rear window',[front?-.549:.719,.961,0])
     skin(front?glass:tint,len.map(t=>cover.map(v=>fn(t,v))))
-    for(const t of [0,1])bead(black,cover.map(v=>fn(t,v)),front&&!t?.012:.006)
-    if(!front){
+    if(front)wind.border()
+    else{
+      for(const t of [0,1])bead(black,cover.map(v=>fn(t,v)),.006)
       const wire=material('Rear window heater',0x94644e,.34,.38)
       for(let i=0;i<13;i++)bead(wire,cover.map(v=>fn(.091+.065*i,v)),.00056,4)
     }
@@ -285,30 +288,11 @@ function upperBody(c){
     }
   }
   begin('Rearview mirror and camera',[.142,.902,0],'cab')
-  const mount=(t,v,d)=>{
-    const [x,y,z]=screen(t,v)
-    return [x+.53*d,y-d,z]
-  }
-  const pad=[[.628,.002],[.676,.033],[.814,.036],[.898,.004]]
-  skin(seal,pad.map(([t,d])=>span(-.094,.094,15).map(v=>mount(t,v,d))))
-  for(const s of [-1,1])skin(seal,pad.map(([t,d])=>[mount(t,.094*s,0),mount(t,.094*s,d)]))
-  bead(black,[mount(.753,0,.029),[-.249,1.198,0],[-.225,1.196,0]],.011)
+  bead(black,[wind.cameraMount(),[-.249,1.198,0],[-.225,1.196,0]],.011)
   c.box(black,-.214,1.193,0,.031,.074,.246,.014)
   c.box(silver,-.197,1.193,0,.004,.065,.231,.002)
   begin('Cowl and wiper arms',[-.681,.621,0])
-  skin(trim,seq(10,t=>span(-.914,.914,44).map(v=>{
-    const [x,y,z]=screen(.134*t,v)
-    return [x+.012,y-.012-.034*Math.sin(Math.PI*t),z]
-  })))
-  skin(seal,seq(12,t=>span(-.91,.91,36).map(v=>{
-    const [x,y,z]=screen(.119,v)
-    return [mix(x,-.956,t),mix(y-.016,.313,t),z*(1-.124*t)]
-  })))
-  for(const s of [-1,1]){
-    const blade=seq(19,t=>screen(.036+t*.064,s*.444+(t-.5)*.762))
-    bead(black,blade,.008)
-    bead(trim,[screen(.014,s*.444-.22),blade[8]],.013)
-  }
+  wind.wipers(.6,.475)
 }
 
 function mirror(c,s){

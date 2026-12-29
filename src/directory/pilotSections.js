@@ -45,12 +45,14 @@ function end(x,front){
       Math.sign(z)*arc(join,join+(front?.126:.103),w-.004,w,t)]
   }
 }
+// The cowl and roof header wrap forward between the two A pillars.
+// Keep the side seam on the belt and the side profile close to its chord.
 function screen(t,v){
-  const k=v*v,f=Math.sin(t*Math.PI)
-  const foot=[-.998-.142*k,1.237-.042*k,v*width(cowl,belt(cowl))]
+  const k=v*v,f=Math.sin(Math.PI*t)
+  const foot=[cowl-.092*(1-k),belt(cowl)+.018*(1-k),v*width(cowl,belt(cowl))]
   const top=[-.472+.136*k,1.715-.078*k,v*.763]
   const [x,y,z]=blend(foot,top,t)
-  return [x-f*(.021+.013*k),y+f*(.031+.018*t),z+.018*f*v]
+  return [x-.008*f,y+(.009+.02*t)*f,z+.018*v*f]
 }
 function rearWindow(tail){
   return (t,v)=>{

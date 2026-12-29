@@ -71,9 +71,12 @@ for(const tier of ['Low','High']){
       const [p]=hits(roof,[x,2,z],[0,-1,0])
       assert.ok(p&&p.point.y>1.26,'open steel roof')
     }
-    const hood=get('Hood')
+    const hood=finish('Hood','Metallic pearl'),{screen}=surfaces(config)
     for(const z of [-.54,0,.54]){
-      const line=[-2.063,-1.89,-1.65,-1.328,-1.016].map(x=>hits(hood,[x,1.31,z],[0,-1,0])[0].point.y)
+      // Follow the rear edge of the hood, which now curves forward at centre.
+      const [end,height]=screen(0,z/screen(0,1)[2])
+      const line=[-2.063,-1.89,-1.65,-1.328,end-.002].map(x=>hits(hood,[x,1.31,z],[0,-1,0])[0].point.y)
+      near(line.at(-1),height,.001)
       assert.ok(line.slice(1).every((y,i)=>y>line[i]),'reversed hood sweep')
     }
     const plate=bounds(get('Front plate bracket'))

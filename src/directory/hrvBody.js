@@ -1,5 +1,6 @@
 import {builder,curve,material,mix,seq,spline} from '../cars/bodyKit.js'
 import {registerTrim} from '../cars/panelTools.js'
+import {windshieldDetails} from './hondaWindshield.js'
 import {continuousTrim} from './continuousTrim.js'
 import {styleFor} from './styles.js'
 import {blend,surfaces} from './hrvSections.js'
@@ -236,6 +237,7 @@ function hood(c){
 }
 
 function cabinShell(c){
+  const wind=windshieldDetails(c,{edge:.921,band:.066,shadeStart:.723,shadeWidth:.215})
   const {begin,skin,bead,box,seal,black,silver,glass,paint,trim,short,screen,backlight,
     side,belt,cowl,rx}=c
   const steps=short?39:59
@@ -260,13 +262,14 @@ function cabinShell(c){
       [x,mix(y,p,.76),.37*w],[x,y+.009,w],[x,y,w],[x,y,-w]]
   }))
   for(const front of [true,false]){
-    const at=front?screen:backlight,w=front?.921:.836
+    const at=front?screen:backlight,w=front?wind.edge:.836
     const range=span(front?0:1,front?1:0,steps)
     const cols=span(-w,w,short?46:70)
     begin(front?'Windshield':'Rear window',[front?-.486:.688,.946,0])
     skin(glass,range.map(t=>cols.map(v=>at(t,v))))
-    for(const t of [0,front?1:.977])bead(seal,cols.map(v=>at(t,v)),!t&&front?.011:.006)
-    if(!front){
+    if(front)wind.border()
+    else{
+      for(const t of [0,.977])bead(seal,cols.map(v=>at(t,v)),.006)
       const trace=material('Defogger grid',0x895a47,.365,.357)
       for(const t of span(.082,.91,13))bead(trace,cols.map(v=>at(t,v)),.00065,4)
     }
@@ -337,27 +340,14 @@ function cabinShell(c){
     }
   }
   begin('Rearview mirror and camera',[.16,.863,0],'cab')
-  const pad=(t,v,d)=>{
-    const [x,y,z]=screen(t,v)
-    return [x+.65*d,y-d,z]
-  }
-  const bevel=[[.673,0],[.707,.031],[.826,.052],[.966,.057],[1,.014]]
-  skin(black,bevel.map(([t,h])=>span(-.139,.139,16).map(v=>pad(t,v,h))))
-  for(const s of [-1,1])skin(black,bevel.map(([t,h])=>[pad(t,s*.139,h),pad(t,s*.139,0)]))
-  bead(trim,[pad(.853,0,.036),[-.294,1.344,0],[-.247,1.34,0]],.012)
+  bead(trim,[wind.cameraMount(),[-.294,1.344,0],[-.247,1.34,0]],.012)
   box(black,-.24,1.338,0,.037,.076,.248,.017)
   box(silver,-.219,1.338,0,.004,.062,.236,.002)
   begin('Recessed wipers and scuttle',[-.72,.612,0])
-  skin(trim,seq(9,t=>span(-.929,.929,46).map(v=>{
-    const [x,y,z]=screen(.068*t,v)
-    return [x+.027,y-.021-.013*Math.sin(Math.PI*t),z]
-  })))
-  for(const s of [-1,1]){
-    const lip=seq(20,t=>screen(.017+.034*t,s*.436+(t-.5)*.727))
-    const blade=lip.map(([x,y,z])=>[x-.004,y-.004,z])
-    bead(black,blade,.0075)
-    bead(trim,[screen(.008,s*.549),blade[6]],.0105)
-  }
+  // The US HR-V parks both blades below the back edge of the hood.
+  wind.wipers(.65,.425,true)
+  begin('Cabin firewall and toe board',[-.684,.334,0],'cab')
+  skin(seal,[seq(48,t=>screen(0,2*t-1)),seq(48,t=>[-.926,1.047,.72*(2*t-1)])])
   // Leave a boot opening through the bulkhead at the steering shaft.
   const outline=[[-.691,.381],[.681,.381],[.729,.725],[.72,1.047],[-.721,1.047],[-.736,.71]]
   const pass=[[.273,.495],[.461,.495],[.461,.89],[.273,.89]]
