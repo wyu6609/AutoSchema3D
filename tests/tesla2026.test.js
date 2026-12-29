@@ -37,6 +37,19 @@ for(const id of ['modelx','cybertruck'])test(id+' nominal axle spacing, body geo
         assert.ok(tubs.min.x<-1.9&&tubs.max.x>1.9&&tubs.max.y>.815&&tubs.max.z-tubs.min.z>.315)
       }
     }
+    if(truck){
+      assert.ok(Math.abs(size.z-2.4133)<.001,'Cybertruck unfolded mirror span')
+      const bay=root.getObjectByName('Cargo bed and bulkhead')
+      const floor=bay.children.find(m=>m.material.name==='Woven carpet')
+      const extent=new Box3().setFromObject(floor)
+      const dims=extent.getSize(new Vector3())
+      assert.ok(Math.abs(dims.x-1.8246)<.001,'usable bed length')
+      assert.ok(extent.max.x<d.wheelbase/2+d.rear-.05,'bed ends inside tailgate')
+      const flap=new Box3().setFromObject(root.getObjectByName('Driver side charge door'))
+      assert.ok(flap.min.x>d.wheelbase/2+.31&&flap.min.z>1&&flap.max.y<1.12)
+      const socket=new Box3().setFromObject(root.getObjectByName('Rear left charging socket and onboard charger'))
+      assert.ok(socket.max.x>flap.min.x&&socket.max.z<flap.min.z,'socket behind rear flare')
+    }
     assert.equal(groups('engine').length,0)
     assert.equal(groups('exhaust').length,0)
     assert.equal(groups('hybrid').filter(g=>/motor rotor/.test(g.name)).length,truck?2:3)

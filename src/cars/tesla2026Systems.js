@@ -178,11 +178,11 @@ export function teslaChassis({part,id,profile}){
     circuit.path(blue,[[f+.44,.52,s*.34],[-a+.28,low+.14,s*.64],[a-.35,low+.14,s*.64],[a,.45,s*.29]],.015,24,8)
   }
   const charge=item('Rear left charging socket and onboard charger','charging',[.51,.35,.64])
-  const x=truck?a:a+.802,z=truck?.96:.896,y=truck?1.02:.931
+  const x=truck?a+.399:a+.802,z=truck?.987:.896,y=truck?.991:.931
   charge.box(black,[x,y,z-.04],[.139,.112,.09],.016)
   for(const k of [-1,1])charge.disk(steel,[x+k*.029,y+.006,z+.009],[0,0,1],.014,.009,12)
   charge.box(cast,[a-.38,low+.23,.46],[.31,.128,.27],.014)
-  charge.path(orange,[[x,y,z-.07],[a+.09,.58,.77],[a-.38,low+.24,.46],[a-.55,low+.12,.29]],.014,18,8)
+  charge.path(orange,[[x,y,z-.07],[truck?a+.48:a+.09,truck?.84:.58,truck?.64:.77],[a-.38,low+.24,.46],[a-.55,low+.12,.29]],.014,18,8)
   finish()
   return (time,spread,phase)=>spin(phase==='suspension'?0:time*(phase==='regen'?-1.6:1.6))
 }
@@ -194,13 +194,33 @@ export function teslaCabin({part,id}){
     metal=material('Brushed trim',0xb1b5b9,.65,.32),screen=material('Touchscreen',0x15263b,.2,.15,0x0c1e38),
     buckle=material('Buckle red',0xc8222c,.19,.45),accent=material('Cabin display illuminated line',0x86bce2,.18,.2,0x12436e)
   const cab=(n,o)=>begin(n,o,'cab')
-  const front=truck?-1.21:-.79,back=truck?1.12:1.85,seatX=truck?-.66:-.48
+  const front=truck?-1.21:-.79,back=truck?1.043:1.85,seatX=truck?-.66:-.48
   cab('Passenger floor and sill covers',[0,-.34,0])
   box(carpet,(front+back)/2,base,0,back-front,.07,1.61,.014)
   for(const s of S)box(trim,(front+back)/2,base+.125,s*.767,back-front,.25,.085,.018)
   box(trim,front-.055,base+.26,0,.09,.50,1.53,.018)
   cab(truck?'Cargo bed and bulkhead':'Rear cargo floor',[.6,.12,0])
-  box(carpet,truck?(back+a+d.rear)/2:1.91,base+.175,0,truck?1.68:.90,.09,1.50,.015)
+  if(truck){
+    // Premium AWD vault. The flat load area is 71.84 by 51 inches.
+    const length=1.8246,width=1.2954,x=back+.043+length/2,y=.852-.045
+    box(carpet,x,y,0,length,.09,width,.007)
+    for(let k=-8;k<=8;k++)box(trim,x,y+.046,.074*k,length-.032,.009,.031,.003)
+    for(const s of S){
+      const z=s*width/2
+      box(trim,x,y+.255,z+s*.018,length,.42,.036,.005)
+      box(carpet,x,y+.472,z+s*.074,length,.026,.148,.006)
+      const wall=(u,dz,h)=>[x+(u-.5)*length,y+h,z+s*dz]
+      skin(trim,[0,1].map(u=>{
+        const lip=.045+(.7279-.2241*u)
+        const edge=.005+.116*u
+        return [wall(u,.131,.484),wall(u,edge,lip),wall(u,edge+.018,lip),wall(u,.149,.484)]
+      }))
+      for(const dx of [-.758,.753])bead(metal,[[x+dx-.026,y+.19,z],[x+dx-.026,y+.151,z-s*.017],
+        [x+dx+.026,y+.151,z-s*.017],[x+dx+.026,y+.19,z]],.006)
+    }
+    box(trim,x-.879,y+.49,0,.06,.257,1.516,.012)
+    box(trim,x-.929,y+.683,0,.035,.18,1.29,.003)
+  }else box(carpet,1.91,base+.175,0,.90,.09,1.50,.015)
   box(trim,back,base+.32,0,.085,.48,1.53,.02)
   const rows=truck?[[seatX,S],[.49,[-1,0,1]]]:[[seatX,S],[.47,S],[1.34,S]]
   for(let i=0;i<rows.length;i++){

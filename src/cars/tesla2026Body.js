@@ -61,7 +61,7 @@ function flank(b,dim,mat,shape,truck){
       xs.sort((a,b)=>a-b)
       const row=x=>{
         const floor=cut(x),top=belt(x)
-        return truck?[[floor,-.038],[Math.max(floor+.002,.57),0],[Math.max(floor+.004,top-.074),0],[top,-.035]].map(([y,d])=>at(x,y,d)):
+        return truck?[[floor,-.038],[Math.max(floor+.002,.563),-.007],[Math.max(floor+.004,.581),0],[Math.max(floor+.007,top-.044),0],[top,-.035]].map(([y,d])=>at(x,y,d)):
           [[floor,-.019],[mix(floor,top,.12),-.006],[mix(floor,top,.19),-.013],
             [mix(floor,top,.28),-.026],[mix(floor,top,.49),-.024],[mix(floor,top,.66),-.013],
             [mix(floor,top,.81),.005],[mix(floor,top,.87),.009],[mix(floor,top,.92),.004],[top,-.035]].map(([y,d])=>at(x,y,d))
@@ -74,18 +74,18 @@ function flank(b,dim,mat,shape,truck){
         rod(gasket,at(-1.094,.745,.022),at(-1.089,.745,.025),.009)
         bead(gasket,[p(-1.194,.762),p(-1.126,.767)],.003)
       }
-      if(!truck&&i<3)skin(gasket,[row(hi),row(hi+.007)])
+      if(i<3)skin(gasket,[row(hi),row(hi+.007)])
       if(i===1||i===2){
         const x=truck?hi-.14:i===1?hi-.17:lo+.15,y=belt(x)-.085
         if(!truck){box(black,...at(x,y,.009),.164,.026,.016,.009)}
-        else box(black,...at(x,y+.035,.002),.062,.013,.008,.003)
+        else box(black,...at(x,y+.082,-.03),.048,.008,.015,.002)
       }
-      if(truck&&i!==3)bead(gasket,row(hi).map(([x,y,z])=>[x,y,z+s*.002]),.0023)
+
     }
     begin(side(s)+' rocker and wheel arch trim',[.04,-.06,1.3*s])
     skin(cladding,seq(truck?7:40,t=>{
       const x=mix(-a+arch[0]+.008,a-arch[1]-.008,t),y=dim.clearance+.06
-      return truck?[at(x,y-.023,-.09),at(x,y-.023,-.019),at(x,y+.11,.003)]:
+      return truck?[at(x,y-.045,-.143),at(x,y-.043,-.031),at(x,y-.005,.002),at(x,y+.089,.002),at(x,y+.107,-.014)]:
         [at(x,y-.011,-.09),at(x,y-.01,-.007),at(x,y+.074,.005)]
     }))
     for(let i=0;i<2;i++){
@@ -100,7 +100,18 @@ function flank(b,dim,mat,shape,truck){
         return [[ax+rr,.214],...seq(44,t=>[ax+rr*Math.cos(Math.PI*t),cy+rr*Math.sin(Math.PI*t)]),[ax-rr,.214]]
       }
       skin(gasket,[outline(0).map(([x,y])=>at(x,y,truck?-.34:-.296)),outline(0).map(([x,y])=>at(x,y,.012))])
-      if(truck)panel(gasket,outline(0),(x,y)=>at(x,y,-.34))
+      if(truck){
+        panel(gasket,outline(0),(x,y)=>at(x,y,-.34))
+        // Carry the crease into both ends of the flare and close its lip.
+        skin(cladding,[outline(.07).map(([x,y])=>at(x,y,.003)),outline(.07).map(([x,y])=>at(x,y,-.052))])
+        skin(gasket,[outline(0).map(([x,y])=>at(x,y,-.049)),outline(.07).map(([x,y])=>at(x,y,-.039))])
+        if(!i){
+          const x=ax+.47
+          panel(gasket,[[x-.075,.975],[x+.012,1.035],[x+.06,.915],[x+.01,.915]],(x,y)=>at(x,y,.016))
+          rod(gasket,at(x+.015,.954,.012),at(x+.036,.954,.021),.019)
+          rod(cladding,at(x+.036,.954,.021),at(x+.041,.954,.024),.011)
+        }
+      }
       else {
         panel(gasket,outline(0),(x,y)=>at(x,y,-.296))
         skin(gasket,[outline(0).map(([x,y])=>at(x,y,-.045)),outline(.035).map(([x,y])=>at(x,y,.002))])
@@ -110,7 +121,7 @@ function flank(b,dim,mat,shape,truck){
         outline(truck?.070:.041).map(([x,y])=>at(x,y,.003))])
       if(!i){
         const x=ax-.3,y=truck?cy+rad*1.15:cy+rad*.78
-        if(truck)box(amber,...at(x,y,.031),.055,.02,.011,.004)
+        if(truck)box(amber,...at(ax-.287,cy+rad*1.18+.035,.028),.09,.018,.012,.003)
         else bead(amber,seq(10,t=>at(ax-(rad+.024)*Math.cos(.43+t*.25),cy+(rad+.024)*Math.sin(.43+t*.25),.027)),.006)
       }
     }
@@ -336,17 +347,41 @@ export function cybertruckBody({part}){
       patch(paint,l,h,.943*s,s)
     }
   }
+  // Windshield frit and sensor island on the common hood-to-roof plane.
+  const bond=(x,v)=>{const p=surface(x,v);p[1]+=.002;return p}
+  for(const [x0,x1] of [[base,base+.092],[peak-.054,peak],[peak,peak+.053],[back-.061,back]]){
+    skin(black,seq(2,u=>seq(8,t=>bond(mix(x0,x1,u),mix(-.939,.939,t)))))
+  }
+  skin(black,seq(4,t=>[bond(peak-.283+t*.23,-.054-.125*t),bond(peak-.283+t*.23,.054+.125*t)]))
+  skin(gasket,[[[base,top(base)-.008,-.828],[base,top(base)-.008,.828]],
+    [[-1.176,1.168,-.829],[-1.176,1.168,.829]]])
   // One long vertical wiper parked alongside the driver's A-pillar.
   const wiper=x=>{const p=surface(x,.91);return [p[0],p[1]+.004,p[2]]}
-  rod(gasket,wiper(base+.025),wiper(peak-.14),.006)
+  rod(gasket,wiper(base+.025),wiper(peak-.14),.01)
+  rod(black,bond(base+.04,.837),wiper(base+.85),.012)
+  rod(black,bond(base+.035,.837),bond(base+.049,.837),.035,14)
   for(const x of [base,peak,back])bead(gasket,[surface(x,-1),surface(x,1)],.0035)
   begin('Cargo bed power tonneau cover',[.75,.58,0])
   patch(black,back,r-.023,-.86,.86)
-  for(let i=1;i<20;i++){const x=mix(back,r-.028,i/20);bead(cladding,[surface(x,-.855),surface(x,.855)],.004)}
+  for(let i=1;i<34;i++){const x=mix(back,r-.028,i/34);bead(cladding,[surface(x,-.855),surface(x,.855)],.004)}
   for(const s of S){
     begin(side(s)+' triangular sail panel',[.54,.37,s*1.19])
     skin(paint,[[surface(back,.86*s),[back,belt(back),s*width(back,belt(back))]],
       [surface(r-.023,.86*s),[r-.135,belt(r-.135),s*width(r-.135,belt(r-.135))]]])
+    const coverEdge=(x,v)=>[x,top(x)+.005,s*wide(x)*v]
+    skin(black,seq(8,t=>{
+      const x=mix(back,r-.023,t)
+      return [coverEdge(x,.842),coverEdge(x,.866),[x,top(x)-.023,s*wide(x)*.877]]
+    }))
+    for(const x of [1.16,1.91,2.72]){
+      const p=coverEdge(x,.88)
+      box(black,...p,.116,.014,.043,.003)
+    }
+    if(s===1)for(const x of [2.751,2.821,2.891]){
+      const p=coverEdge(x,.869)
+      box(black,...p,.063,.018,.051,.003)
+      rod(paint,[x-.012,p[1]+.01,p[2]],[x+.012,p[1]+.01,p[2]],.002)
+    }
     const baseGlass=x=>Math.min(belt(x)+.013,top(x)-.007)
     const win=(x,t)=>[x,mix(baseGlass(x),top(x)-.007,t),s*mix(width(x,belt(x))-.036,wide(x)-.002,t)]
     const pillar=cybertruckPillar
@@ -362,10 +397,20 @@ export function cybertruckBody({part}){
     skin(black,[[win(pillar-.028,0),win(pillar-.028,1)],[win(pillar+.055,0),win(pillar+.055,1)]])
     skin(paint,[[win(back-.045,0),win(back-.045,1)],[win(back,0),win(back,1)]])
     skin(paint,seq(42,t=>{const x=mix(base,back,t);return [[x,belt(x),s*(width(x,belt(x))-.035)],win(x,0)]}))
-    const mirror=-1.16,my=belt(mirror)+.025
-    rod(black,[mirror-.075,my-.018,s*.89],[mirror+.012,my+.045,s*1.035],.027)
-    box(black,mirror+.032,my+.076,s*1.063,.229,.105,.176,.027)
-    box(projector,mirror+.148,my+.076,s*1.063,.009,.075,.133,.012)
+    // Close the cowl triangle, split out the fixed front quarter glass.
+    skin(black,[[win(base,0),win(base,1)],[win(base+.012,0),win(base+.012,1)]])
+    skin(black,[[win(-1.267,0),win(-1.386,1)],[win(-1.233,0),win(-1.353,1)]])
+    skin(black,[[win(back-.089,0),win(back-.112,1)],[win(back-.049,0),win(back-.045,1)]])
+    for(const [lo,hi] of [[base,peak],[peak,back]]){
+      skin(black,seq(9,t=>{const x=mix(lo,hi,t);return [win(x,1),surface(x,s)]}))
+    }
+    const mirror=-1.189,my=belt(mirror)+.032
+    const shape=[[-.058,.024],[.028,.103],[.069,.103],[.075,-.12],[.04,-.128],[-.055,-.076],[-.058,.024]]
+    const pod=(x,k)=>shape.map(([y,z])=>[mirror+x,my+.081+k*y,s*(1.10365+k*z)])
+    skin(black,[pod(-.109,.13),pod(-.037,.79),pod(.042,1),pod(.086,1),pod(.091,.892)])
+    skin(projector,[pod(.09,.89),pod(.09,0)])
+    skin(black,[pod(-.109,.13),pod(-.11,0)])
+    rod(black,[mirror-.075,my-.018,s*.89],[mirror+.012,my+.045,s*1.035],.03)
   }
   const front=(z,y,dz=0)=>[nose+noseWrap(z)+.16*clamp((.62-y)/.34)-dz,y,z]
   const lightFront=(z,y,dz=0)=>front(z,y+top(nose+noseWrap(z))-noseY,dz)
@@ -373,11 +418,21 @@ export function cybertruckBody({part}){
   begin('Stainless front fascia and black bumper',[-1.07,-.05,0])
   // Use the hood's exact leading edge as the upper fascia boundary.
   skin(paint,[seq(20,t=>front((2*t-1)*.91,.73)),seq(20,t=>surface(nose,2*t-1))])
-  skin(cladding,[[front(-.84,.36),front(0,.36),front(.84,.36)],[front(-.988,.52),front(0,.52),front(.988,.52)],
-    [front(-.928,.724),front(0,.724),front(.928,.724)]])
+  const faceRow=(at,w,y)=>[-w,-.68,0,.68,w].map(z=>at(z,y))
+  skin(cladding,[faceRow(front,.772,.296),faceRow(front,.84,.36),faceRow(front,.988,.52),
+    faceRow(front,.964,.62),faceRow(front,.928,.73)])
+  skin(gasket,[faceRow(front,.772,.296),[-.772,-.68,0,.68,.772].map(z=>[f+.412,.281,z])])
   for(const s of S){
     skin(paint,[[front(.91*s,.73),[f+.14,.73,s*width(f+.14,.73)]],[surface(nose,s),[f+.14,belt(f+.14),s*width(f+.14,belt(f+.14))]]])
-    skin(cladding,[[front(.84*s,.36),[f+.20,.335,s*width(f+.20,.335)]],[front(.988*s,.52),[f+.14,.52,s*width(f+.14,.52)]],[front(.928*s,.724),[f+.14,.73,s*width(f+.14,.73)]]])
+    const sidePoint=(x,y,d=0)=>[x,y,s*(width(x,y)+d)]
+    skin(cladding,[[front(.772*s,.296),sidePoint(f+.21,.296,-.082),sidePoint(-a-.521,.296,-.082)],
+      [front(.84*s,.36),sidePoint(f+.2,.335),sidePoint(-a-.521,.335,.006)],
+      [front(.988*s,.52),sidePoint(f+.14,.52),sidePoint(-a-.568,.52,.006)]])
+    skin(cladding,[[front(.84*s,.36),front(.988*s,.52),front(.928*s,.73)],
+      [sidePoint(f+.2,.335),sidePoint(f+.14,.52),sidePoint(f+.14,.73)]])
+    skin(cladding,[[sidePoint(f+.20,.335),sidePoint(f+.14,.52),sidePoint(f+.14,.73)],
+      [sidePoint(f+.14,.323,-.035),sidePoint(f+.14,.563,-.007),sidePoint(f+.14,.73,-.002)]])
+    skin(gasket,[[front(.928*s,.726),sidePoint(f+.14,.726)],[front(.91*s,.738),sidePoint(f+.14,.738)]])
   }
   begin('White daytime light bar and low projector headlight',[-.95,.16,0])
   lamp(b,optic,[[-.883,noseY-.043],[.883,noseY-.043],[.883,noseY-.001],[-.883,noseY-.001]],lightFront,.008)
@@ -391,19 +446,46 @@ export function cybertruckBody({part}){
   lamp(b,gasket,[[-.60,.355],[.60,.355],[.71,.5],[-.71,.5]],front,.01)
   for(let k=0;k<4;k++)bead(cladding,[front(-.61,.37+k*.039,.017),front(.61,.37+k*.039,.017)],.009)
   for(let k=-5;k<=5;k++)bead(cladding,[front(k*.111,.363,.017),front(k*.111,.49,.017)],.005)
+  rod(gasket,front(0,.519,-.001),front(0,.519,.021),.031,16)
+  rod(cladding,front(0,.519,.021),front(0,.519,.026),.017,16)
+  for(const s of S){
+    const loc=z=>front(s*z,.42,.033)
+    bead(gasket,[loc(.664),loc(.713),front(s*.752,.456,.038)],.019,8)
+  }
   begin('Flat stainless tailgate and multi-plane rear bumper',[1.06,.07,0])
-  skin(paint,[[rear(-.928,.638),rear(0,.638),rear(.928,.638)],[rear(-.928,tailY-.001),rear(0,tailY-.001),rear(.928,tailY-.001)]])
-  skin(cladding,[[rear(-.82,.285),rear(0,.285),rear(.82,.285)],[rear(-.98,.42),rear(0,.42),rear(.98,.42)],
-    [rear(-.975,.638),rear(0,.638),rear(.975,.638)]])
-  for(const s of S)skin(paint,[[rear(.928*s,.638),[r-.135,.638,s*width(r-.135,.638)]],[rear(.928*s,tailY-.001),[r-.135,belt(r-.135),s*width(r-.135,belt(r-.135))]]])
+  skin(paint,[faceRow(rear,.928,.638),faceRow(rear,.928,tailY-.001)])
+  skin(cladding,[faceRow(rear,.82,.285),faceRow(rear,.98,.42),faceRow(rear,.98,.56),faceRow(rear,.975,.638)])
+  for(const s of S){
+    const edge=(x,y,d=0)=>[x,y,s*(width(x,y)+d)]
+    skin(paint,[[rear(.928*s,.638),edge(r-.135,.638)],[rear(.928*s,tailY-.001),edge(r-.135,belt(r-.135))]])
+    skin(cladding,[[rear(.82*s,.285),edge(r-.212,.285,-.089),edge(a+.513,.285,-.089)],
+      [rear(.98*s,.42),edge(r-.135,.42,.013),edge(a+.55,.42,.009)],
+      [rear(.98*s,.56),edge(r-.135,.56,.012),edge(a+.56,.56,.009)],
+      [rear(.975*s,.638),edge(r-.135,.638,.006),edge(a+.56,.638,.006)]])
+    skin(cladding,[[edge(a+.513,.285,-.089),edge(r-.212,.285,-.089),rear(s*.82,.285)],
+      [edge(a+.513,.307),edge(r-.168,.312),rear(s*.86,.321)]])
+    skin(cladding,[[edge(a+.513,.307),edge(r-.168,.312),rear(s*.86,.321)],
+      [edge(a+.55,.42,.009),edge(r-.135,.42,.013),rear(s*.98,.42)]])
+    bead(gasket,[rear(s*.831,.639,.006),rear(s*.831,1.337,.006)],.004)
+    bead(gasket,[rear(0,.64,.008),rear(s*.68,.64,.008),rear(s*.928,.64,.008)],.005)
+  }
   lamp(b,gasket,[[-.213,.427],[.213,.427],[.245,.569],[-.245,.569]],rear,.014)
   box(cladding,r-.136,.322,0,.19,.113,.36,.009)
+  box(gasket,r-.052,.339,0,.065,.071,.071,.004)
+  box(cladding,r-.021,.339,0,.008,.051,.051,.002)
+  rod(gasket,rear(0,.614,.003),rear(0,.614,.023),.024,14)
+  rod(cladding,rear(0,.614,.023),rear(0,.614,.027),.013,14)
   begin('Driver side charge door',[.22,.18,1.12])
-  bead(gasket,[[a-.082,1.009],[a+.082,1.009],[a+.082,1.087],[a-.082,1.087],[a-.082,1.009]].map(([x,y])=>[x,y,width(x,y)+.004]),.0023)
+  // Port is in the rearward slope of the left flare, not over the tire.
+  const door=[[a+.333,1.042],[a+.395,1.113],[a+.466,.935],[a+.396,.872]]
+  const face=(x,y)=>[x,y,width(x,y)+.029]
+  panel(cladding,door,face)
+  bead(gasket,[...door,door[0]].map(([x,y])=>face(x,y)),.003)
   begin('Full width rear LED tail light',[1,.16,0])
   lamp(b,optic,[[-.923,tailY-.065],[.923,tailY-.065],[.923,tailY+.001],[-.923,tailY+.001]],rear,.01)
   lamp(b,brake,[[-.906,tailY-.042],[.906,tailY-.042],[.906,tailY-.025],[-.906,tailY-.025]],rear,.023)
   for(const s of S){
+    bead(red,[rear(s*.928,1.33,.018),[r-.135,1.33,s*.983],[r-.196,1.33,s*.988]],.009)
     lamp(b,red,[[s*.668,.564],[s*.916,.564],[s*.916,.59],[s*.668,.59]],rear,.015)
     lamp(b,projector,[[s*.754,.612],[s*.911,.612],[s*.911,.638],[s*.754,.638]],rear,.025)
   }
