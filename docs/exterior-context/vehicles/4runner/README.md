@@ -1,12 +1,12 @@
 # Toyota 4Runner
 
-**2024 · TRD Pro · 4WD** · Plate 58 · [Atlas page 60](../../AutoSchema3D_Exterior_Atlas.pdf#page=60) · [All vehicles](../../README.md#vehicles) · [Live model](https://wyu6609.github.io/AutoSchema3D/4runner/exploded/)
+**2024 · TRD Pro · 4WD** · Plate 60 · [Atlas page 62](../../AutoSchema3D_Exterior_Atlas.pdf#page=62) · [All vehicles](../../README.md#vehicles) · [Live model](https://wyu6609.github.io/AutoSchema3D/4runner/exploded/)
 
 The roof basket adds height in the viewer. Compare bare roof to bare roof before changing the cabin. TRD Pro 4WD. Height excludes the factory roof rack and rails. Measure the roof separately.
 
 ## Compare the body
 
-The first row estimates unseen surfaces from [the showroom image](exterior.webp). Confirm the rear and trim with photos before changing the model. The lower row shows the assembled mesh at [9844556](https://github.com/wyu6609/AutoSchema3D/commit/9844556520dc35d7925db228843700fda69555b4). Display sizes differ.
+The first row estimates unseen surfaces from [the showroom image](exterior.webp). Confirm the rear and trim with photos before changing the model. The lower row shows the assembled mesh at [f9d633f](https://github.com/wyu6609/AutoSchema3D/commit/f9d633fde96ae738336f736cc69cab5f13aaaf60). Display sizes differ.
 
 | Source | Front | Left profile | Rear |
 | --- | --- | --- | --- |

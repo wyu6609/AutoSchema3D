@@ -2,9 +2,9 @@
   "id": "impreza",
   "name": "Subaru Impreza",
   "trim": "2024 · RS · AWD",
-  "plate": 51,
-  "page": 53,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "plate": 53,
+  "page": 55,
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/impreza/exploded/",
   "gallery": {
     "kind": "Trim-labeled gallery",
@@ -79,11 +79,11 @@
         "coverage": 0.7283705821205821
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",
-    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=53",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=55",
     "illustration": {
       "front": "illustration-front.webp",
       "side": "illustration-side.webp",

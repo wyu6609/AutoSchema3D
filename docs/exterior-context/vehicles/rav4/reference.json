@@ -2,9 +2,9 @@
   "id": "rav4",
   "name": "Toyota RAV4",
   "trim": "2022 · Hybrid SE AWD",
-  "plate": 67,
-  "page": 69,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "plate": 69,
+  "page": 71,
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/rav4/exploded/",
   "gallery": {
     "kind": "Toyota Hybrid SE album",
@@ -79,11 +79,11 @@
         "coverage": 0.7060566304316485
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",
-    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=69",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=71",
     "illustration": {
       "front": "illustration-front.webp",
       "side": "illustration-side.webp",

@@ -1,12 +1,12 @@
 # Toyota Corolla
 
-**2024 · LE · FWD** · Plate 60 · [Atlas page 62](../../AutoSchema3D_Exterior_Atlas.pdf#page=62) · [All vehicles](../../README.md#vehicles) · [Live model](https://wyu6609.github.io/AutoSchema3D/corolla/exploded/)
+**2024 · LE · FWD** · Plate 62 · [Atlas page 64](../../AutoSchema3D_Exterior_Atlas.pdf#page=64) · [All vehicles](../../README.md#vehicles) · [Live model](https://wyu6609.github.io/AutoSchema3D/corolla/exploded/)
 
 Verify LE overhangs with a US side photo. Keep the sedan trunk and bumper separate from hatchback geometry. The LE sedan uses a 935 mm front overhang from an earlier overseas sedan with the same length and wheelbase.
 
 ## Compare the body
 
-The first row estimates unseen surfaces from [the showroom image](exterior.webp). Confirm the rear and trim with photos before changing the model. The lower row shows the assembled mesh at [9844556](https://github.com/wyu6609/AutoSchema3D/commit/9844556520dc35d7925db228843700fda69555b4). Display sizes differ.
+The first row estimates unseen surfaces from [the showroom image](exterior.webp). Confirm the rear and trim with photos before changing the model. The lower row shows the assembled mesh at [f9d633f](https://github.com/wyu6609/AutoSchema3D/commit/f9d633fde96ae738336f736cc69cab5f13aaaf60). Display sizes differ.
 
 | Source | Front | Left profile | Rear |
 | --- | --- | --- | --- |

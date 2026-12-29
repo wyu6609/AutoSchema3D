@@ -1,12 +1,12 @@
 # Toyota RAV4
 
-**2022 · Hybrid SE AWD** · Plate 67 · [Atlas page 69](../../AutoSchema3D_Exterior_Atlas.pdf#page=69) · [All vehicles](../../README.md#vehicles) · [Live model](https://wyu6609.github.io/AutoSchema3D/rav4/exploded/)
+**2022 · Hybrid SE AWD** · Plate 69 · [Atlas page 71](../../AutoSchema3D_Exterior_Atlas.pdf#page=71) · [All vehicles](../../README.md#vehicles) · [Live model](https://wyu6609.github.io/AutoSchema3D/rav4/exploded/)
 
 Keep the custom equipment. Check roof and rear bumper separately from the rails, wheels and hitch before changing the body. Hybrid SE AWD, 18-inch wheels. Use the 67.0-inch brochure height. Exclude add-on racks and hitch.
 
 ## Compare the body
 
-The first row estimates unseen surfaces from [the showroom image](exterior.webp). Confirm the rear and trim with photos before changing the model. The lower row shows the assembled mesh at [9844556](https://github.com/wyu6609/AutoSchema3D/commit/9844556520dc35d7925db228843700fda69555b4). Display sizes differ.
+The first row estimates unseen surfaces from [the showroom image](exterior.webp). Confirm the rear and trim with photos before changing the model. The lower row shows the assembled mesh at [f9d633f](https://github.com/wyu6609/AutoSchema3D/commit/f9d633fde96ae738336f736cc69cab5f13aaaf60). Display sizes differ.
 
 | Source | Front | Left profile | Rear |
 | --- | --- | --- | --- |

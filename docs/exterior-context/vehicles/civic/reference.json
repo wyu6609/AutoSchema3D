@@ -4,7 +4,7 @@
   "trim": "2024 · LX · FWD",
   "plate": 13,
   "page": 15,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/civic/exploded/",
   "gallery": {
     "kind": "Trim-labeled gallery",
@@ -21,10 +21,10 @@
     "basis": "Project catalog"
   },
   "model": {
-    "length": 4676,
-    "widthWithMirrors": 2100,
+    "length": 4674,
+    "widthWithMirrors": 2084,
     "height": 1416,
-    "wheelbase": 2735
+    "wheelbase": 2736
   },
   "checks": {
     "front": "Set the narrow grille under the low hood and widen the separate lower intake.",
@@ -35,8 +35,8 @@
   "units": "mm",
   "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
   "sideAxlePixels": [
-    384.5,
-    1479
+    407.5,
+    1502
   ],
   "capture": {
     "id": "civic",
@@ -52,34 +52,34 @@
     "background": "#f5f6f8",
     "views": {
       "front": {
-        "width": 880,
+        "width": 874,
         "height": 606,
-        "visibleWidthM": 2.1,
+        "visibleWidthM": 2.084,
         "visibleHeightM": 1.416,
         "topY": 1.416,
         "bottomY": 0,
-        "coverage": 0.7156591337099811
+        "coverage": 0.7577656505850331
       },
       "side": {
         "width": 1910,
         "height": 606,
-        "visibleWidthM": 4.676,
+        "visibleWidthM": 4.674,
         "visibleHeightM": 1.416,
         "topY": 1.416,
         "bottomY": 0,
-        "coverage": 0.6985556731573174
+        "coverage": 0.7046070460704607
       },
       "rear": {
-        "width": 880,
+        "width": 874,
         "height": 606,
-        "visibleWidthM": 2.1,
+        "visibleWidthM": 2.084,
         "visibleHeightM": 1.416,
         "topY": 1.416,
         "bottomY": 0,
-        "coverage": 0.7156698950766748
+        "coverage": 0.7577737835756965
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",

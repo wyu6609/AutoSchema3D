@@ -2,9 +2,9 @@
   "id": "highlander",
   "name": "Toyota Highlander",
   "trim": "2024 · LE · FWD",
-  "plate": 66,
-  "page": 68,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "plate": 68,
+  "page": 70,
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/highlander/exploded/",
   "gallery": {
     "kind": "Trim-labeled gallery",
@@ -79,11 +79,11 @@
         "coverage": 0.7359105338806912
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",
-    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=68",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=70",
     "illustration": {
       "front": "illustration-front.webp",
       "side": "illustration-side.webp",

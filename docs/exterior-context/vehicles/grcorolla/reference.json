@@ -2,9 +2,9 @@
   "id": "grcorolla",
   "name": "Toyota GR Corolla",
   "trim": "2024 · Circuit Edition · GR-FOUR",
-  "plate": 63,
-  "page": 65,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "plate": 65,
+  "page": 67,
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/grcorolla/exploded/",
   "gallery": {
     "kind": "Trim-labeled gallery",
@@ -79,11 +79,11 @@
         "coverage": 0.7919749056196459
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",
-    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=65",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=67",
     "illustration": {
       "front": "illustration-front.webp",
       "side": "illustration-side.webp",

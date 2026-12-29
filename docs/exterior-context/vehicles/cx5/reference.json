@@ -2,9 +2,9 @@
   "id": "cx5",
   "name": "Mazda CX-5",
   "trim": "2024 · 2.5 S Select · AWD",
-  "plate": 35,
-  "page": 37,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "plate": 37,
+  "page": 39,
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/cx5/exploded/",
   "gallery": {
     "kind": "Trim-labeled gallery",
@@ -79,11 +79,11 @@
         "coverage": 0.7260150142146411
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",
-    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=37",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=39",
     "illustration": {
       "front": "illustration-front.webp",
       "side": "illustration-side.webp",

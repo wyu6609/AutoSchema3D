@@ -2,9 +2,9 @@
   "id": "mazda3",
   "name": "Mazda 3",
   "trim": "2024 · 2.5 S · FWD",
-  "plate": 33,
-  "page": 35,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "plate": 35,
+  "page": 37,
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/mazda3/exploded/",
   "gallery": {
     "kind": "Mazda gallery, mixed bodies",
@@ -79,11 +79,11 @@
         "coverage": 0.7332780082987552
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",
-    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=35",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=37",
     "illustration": {
       "front": "illustration-front.webp",
       "side": "illustration-side.webp",

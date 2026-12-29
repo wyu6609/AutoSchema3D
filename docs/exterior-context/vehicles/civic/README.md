@@ -6,7 +6,7 @@ LX sedan clearance is a viewer estimate because Honda omits it from the US table
 
 ## Compare the body
 
-The first row estimates unseen surfaces from [the showroom image](exterior.webp). Confirm the rear and trim with photos before changing the model. The lower row shows the assembled mesh at [9844556](https://github.com/wyu6609/AutoSchema3D/commit/9844556520dc35d7925db228843700fda69555b4). Display sizes differ.
+The first row estimates unseen surfaces from [the showroom image](exterior.webp). Confirm the rear and trim with photos before changing the model. The lower row shows the assembled mesh at [f9d633f](https://github.com/wyu6609/AutoSchema3D/commit/f9d633fde96ae738336f736cc69cab5f13aaaf60). Display sizes differ.
 
 | Source | Front | Left profile | Rear |
 | --- | --- | --- | --- |
@@ -23,11 +23,11 @@ The first row estimates unseen surfaces from [the showroom image](exterior.webp)
 
 | Measure | Nominal | Projected model |
 | --- | ---: | ---: |
-| Length | 4,674 | 4,676 |
+| Length | 4,674 | 4,674 |
 | Body width | 1,801 | n/a |
-| Span with mirrors | n/a | 2,100 |
+| Span with mirrors | n/a | 2,084 |
 | Height | 1,415 | 1,416 |
-| Wheelbase | 2,736 | ~2,735 |
+| Wheelbase | 2,736 | ~2,736 |
 
 Visible spans include accessories. Axle spacing comes from tire footprints. Do not infer physical scale from the illustration.
 

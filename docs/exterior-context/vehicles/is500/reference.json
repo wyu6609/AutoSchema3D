@@ -1,0 +1,98 @@
+{
+  "id": "is500",
+  "name": "Lexus IS 500",
+  "trim": "2025 · Ultimate Edition · RWD",
+  "plate": 34,
+  "page": 36,
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/is500/exploded/",
+  "gallery": {
+    "kind": "Lexus USA, Ultimate Edition",
+    "url": "https://pressroom.lexus.com/2025-lexus-is-500-ultimate-edition-the-culmination-of-greatness/"
+  },
+  "nominal": {
+    "length": 4758,
+    "width": 1840,
+    "height": 1435,
+    "wheelbase": 2800,
+    "source": "Catalog / Lexus Canada IS 500",
+    "url": "https://toyotacanada.scene7.com/is/content/toyotacanada/2025%20Lexus%20IS%20specifications%20TCI%20ENpdf",
+    "note": "Use the IS 500 column for dimensions and the US Ultimate Edition photos for the Wind finish, black BBS wheels and red Brembos.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4760,
+    "widthWithMirrors": 2120,
+    "height": 1436,
+    "wheelbase": 2800
+  },
+  "checks": {
+    "front": "Trace the V8 hood bulge above the tall spindle grille and pinched lamp tips.",
+    "side": "Check the 923 mm front overhang and the red calipers behind the black BBS wheels.",
+    "rear": "Center the oval badge over the light bar and angle both exhaust pairs inward and up."
+  },
+  "caution": "Keep the 2025 V8 hood, black mesh up to the badge and two diagonally stacked tips per side. Check the lower outer tips in a rear photo.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    389.5,
+    1509.5
+  ],
+  "capture": {
+    "id": "is500",
+    "name": "Lexus IS 500",
+    "make": "Lexus",
+    "spec": "2025  ·  Ultimate Edition  ·  RWD",
+    "color": "#a8a9ab",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 888,
+        "height": 614,
+        "visibleWidthM": 2.12,
+        "visibleHeightM": 1.436,
+        "topY": 1.436,
+        "bottomY": 0,
+        "coverage": 0.7275135333999054
+      },
+      "side": {
+        "width": 1944,
+        "height": 614,
+        "visibleWidthM": 4.76,
+        "visibleHeightM": 1.436,
+        "topY": 1.436,
+        "bottomY": 0,
+        "coverage": 0.6842788090166428
+      },
+      "rear": {
+        "width": 888,
+        "height": 614,
+        "visibleWidthM": 2.12,
+        "visibleHeightM": 1.436,
+        "topY": 1.436,
+        "bottomY": 0,
+        "coverage": 0.7275135333999054
+      }
+    },
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=36",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

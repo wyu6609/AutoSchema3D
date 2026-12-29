@@ -4,7 +4,7 @@
   "trim": "2024 · G80 · Rear-wheel drive",
   "plate": 3,
   "page": 5,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/m3/exploded/",
   "gallery": {
     "kind": "Trim-labeled gallery",
@@ -79,7 +79,7 @@
         "coverage": 0.816057395822374
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",

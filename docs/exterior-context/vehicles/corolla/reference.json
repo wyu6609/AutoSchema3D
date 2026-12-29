@@ -2,9 +2,9 @@
   "id": "corolla",
   "name": "Toyota Corolla",
   "trim": "2024 · LE · FWD",
-  "plate": 60,
-  "page": 62,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "plate": 62,
+  "page": 64,
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/corolla/exploded/",
   "gallery": {
     "kind": "Trim-labeled gallery",
@@ -79,11 +79,11 @@
         "coverage": 0.7190585907395111
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",
-    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=62",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=64",
     "illustration": {
       "front": "illustration-front.webp",
       "side": "illustration-side.webp",

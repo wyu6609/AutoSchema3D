@@ -2,9 +2,9 @@
   "id": "kicks",
   "name": "Nissan Kicks",
   "trim": "2024 · S · FWD",
-  "plate": 41,
-  "page": 43,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "plate": 43,
+  "page": 45,
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/kicks/exploded/",
   "gallery": {
     "kind": "Trim-labeled gallery",
@@ -79,11 +79,11 @@
         "coverage": 0.7387372729376374
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",
-    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=43",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=45",
     "illustration": {
       "front": "illustration-front.webp",
       "side": "illustration-side.webp",

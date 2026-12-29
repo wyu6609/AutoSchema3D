@@ -4,7 +4,7 @@
   "trim": "2026 · Raptor R · 5.2L V8",
   "plate": 10,
   "page": 12,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/f150/exploded/",
   "gallery": {
     "kind": "Raptor R photo walkaround",
@@ -79,7 +79,7 @@
         "coverage": 0.7642431027588964
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",

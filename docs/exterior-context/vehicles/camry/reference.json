@@ -2,9 +2,9 @@
   "id": "camry",
   "name": "Toyota Camry",
   "trim": "2024 · TRD · 3.5L V6",
-  "plate": 59,
-  "page": 61,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "plate": 61,
+  "page": 63,
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/camry/exploded/",
   "gallery": {
     "kind": "Trim-labeled gallery",
@@ -79,11 +79,11 @@
         "coverage": 0.7626768580256952
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",
-    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=61",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=63",
     "illustration": {
       "front": "illustration-front.webp",
       "side": "illustration-side.webp",

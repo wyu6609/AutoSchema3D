@@ -2,9 +2,9 @@
   "id": "miata",
   "name": "Mazda MX-5 Miata",
   "trim": "2024 · Club · 6-speed manual",
-  "plate": 39,
-  "page": 41,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "plate": 41,
+  "page": 43,
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/miata/exploded/",
   "gallery": {
     "kind": "Trim-labeled gallery",
@@ -79,11 +79,11 @@
         "coverage": 0.783914363484087
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",
-    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=41",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=43",
     "illustration": {
       "front": "illustration-front.webp",
       "side": "illustration-side.webp",

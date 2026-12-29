@@ -2,9 +2,9 @@
   "id": "cx30",
   "name": "Mazda CX-30",
   "trim": "2024 · 2.5 S · AWD",
-  "plate": 37,
-  "page": 39,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "plate": 39,
+  "page": 41,
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/cx30/exploded/",
   "gallery": {
     "kind": "Trim-labeled gallery",
@@ -79,11 +79,11 @@
         "coverage": 0.7264654902268008
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",
-    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=39",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=41",
     "illustration": {
       "front": "illustration-front.webp",
       "side": "illustration-side.webp",

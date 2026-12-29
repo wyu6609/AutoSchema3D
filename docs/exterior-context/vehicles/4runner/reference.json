@@ -2,9 +2,9 @@
   "id": "4runner",
   "name": "Toyota 4Runner",
   "trim": "2024 · TRD Pro · 4WD",
-  "plate": 58,
-  "page": 60,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "plate": 60,
+  "page": 62,
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/4runner/exploded/",
   "gallery": {
     "kind": "Trim-labeled gallery",
@@ -79,11 +79,11 @@
         "coverage": 0.7312711096465936
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",
-    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=60",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=62",
     "illustration": {
       "front": "illustration-front.webp",
       "side": "illustration-side.webp",

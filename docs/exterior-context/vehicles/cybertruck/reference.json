@@ -2,9 +2,9 @@
   "id": "cybertruck",
   "name": "Tesla Cybertruck",
   "trim": "2026 · Premium AWD · Dual motor",
-  "plate": 55,
-  "page": 57,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "plate": 57,
+  "page": 59,
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/cybertruck/exploded/",
   "gallery": {
     "kind": "Tesla equipment diagram",
@@ -79,11 +79,11 @@
         "coverage": 0.7681019931557529
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",
-    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=57",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=59",
     "illustration": {
       "front": "illustration-front.webp",
       "side": "illustration-side.webp",

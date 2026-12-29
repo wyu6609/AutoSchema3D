@@ -4,7 +4,7 @@
   "trim": "2024 · LX · FWD",
   "plate": 17,
   "page": 19,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/pilot/exploded/",
   "gallery": {
     "kind": "LX AWD body proxy",
@@ -79,7 +79,7 @@
         "coverage": 0.7541651807172871
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",

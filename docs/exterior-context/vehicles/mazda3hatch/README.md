@@ -1,12 +1,12 @@
 # Mazda 3 Hatchback
 
-**2024 · 2.5 S Select Sport · FWD** · Plate 34 · [Atlas page 36](../../AutoSchema3D_Exterior_Atlas.pdf#page=36) · [All vehicles](../../README.md#vehicles) · [Live model](https://wyu6609.github.io/AutoSchema3D/mazda3hatch/exploded/)
+**2024 · 2.5 S Select Sport · FWD** · Plate 36 · [Atlas page 38](../../AutoSchema3D_Exterior_Atlas.pdf#page=38) · [All vehicles](../../README.md#vehicles) · [Live model](https://wyu6609.github.io/AutoSchema3D/mazda3hatch/exploded/)
 
 Use hatchback photos only. The sedan shares its wheelbase but has a different roof arc, rear glass and overhang. The Select Sport hatch is 203 mm shorter than the sedan on the same wheelbase.
 
 ## Compare the body
 
-The first row estimates unseen surfaces from [the showroom image](exterior.webp). Confirm the rear and trim with photos before changing the model. The lower row shows the assembled mesh at [9844556](https://github.com/wyu6609/AutoSchema3D/commit/9844556520dc35d7925db228843700fda69555b4). Display sizes differ.
+The first row estimates unseen surfaces from [the showroom image](exterior.webp). Confirm the rear and trim with photos before changing the model. The lower row shows the assembled mesh at [f9d633f](https://github.com/wyu6609/AutoSchema3D/commit/f9d633fde96ae738336f736cc69cab5f13aaaf60). Display sizes differ.
 
 | Source | Front | Left profile | Rear |
 | --- | --- | --- | --- |

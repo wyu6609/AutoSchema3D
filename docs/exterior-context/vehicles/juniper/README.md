@@ -1,12 +1,12 @@
 # Tesla Model Y
 
-**2026 · Juniper Premium AWD** · Plate 57 · [Atlas page 59](../../AutoSchema3D_Exterior_Atlas.pdf#page=59) · [All vehicles](../../README.md#vehicles) · [Live model](https://wyu6609.github.io/AutoSchema3D/juniper/exploded/)
+**2026 · Juniper Premium AWD** · Plate 59 · [Atlas page 61](../../AutoSchema3D_Exterior_Atlas.pdf#page=61) · [All vehicles](../../README.md#vehicles) · [Live model](https://wyu6609.github.io/AutoSchema3D/juniper/exploded/)
 
 Check the rear lamp in a lit photo. Model its indirect glow and the shadow below the lip separately. Five-seat Juniper Premium AWD. Tesla’s nominal dimensions exclude accessories.
 
 ## Compare the body
 
-The first row estimates unseen surfaces from [the showroom image](exterior.webp). Confirm the rear and trim with photos before changing the model. The lower row shows the assembled mesh at [9844556](https://github.com/wyu6609/AutoSchema3D/commit/9844556520dc35d7925db228843700fda69555b4). Display sizes differ.
+The first row estimates unseen surfaces from [the showroom image](exterior.webp). Confirm the rear and trim with photos before changing the model. The lower row shows the assembled mesh at [f9d633f](https://github.com/wyu6609/AutoSchema3D/commit/f9d633fde96ae738336f736cc69cab5f13aaaf60). Display sizes differ.
 
 | Source | Front | Left profile | Rear |
 | --- | --- | --- | --- |

@@ -4,7 +4,7 @@
   "trim": "2023 · F90 · M xDrive",
   "plate": 5,
   "page": 7,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/f90/exploded/",
   "gallery": {
     "kind": "BMW facelift series, 2021",
@@ -79,7 +79,7 @@
         "coverage": 0.7895759807682472
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",

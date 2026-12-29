@@ -1,5 +1,5 @@
 {
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "projection": "Entire assembled High model, orthographic with stock paint. 400 output pixels per metre. Views are front, left profile with nose left, rear.",
   "method": "Visible span is the alpha silhouette including the mirrors, antennas, rails, trim and visible underbody, sampled every 2 mm. Wheelbase is estimated from the median left-right spacing of two dark contact runs at 20 to 60 mm above the bottom of the profile. Width includes mirrors and should not be compared to body-only catalog figures. These are render QA readings, not physical measurements. Configuration values are from src/directory/vehicles.js or src/cars/<id>.json when available.",
   "units": "mm",
@@ -11,7 +11,7 @@
       "trim": "2024 · Sedan · quattro",
       "plate": 1,
       "page": 3,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/rs3/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -86,7 +86,7 @@
             "coverage": 0.8091145595357763
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -109,7 +109,7 @@
       "trim": "2024 · Sportback · quattro",
       "plate": 2,
       "page": 4,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/rs5/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -184,7 +184,7 @@
             "coverage": 0.799984533183352
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -207,7 +207,7 @@
       "trim": "2024 · G80 · Rear-wheel drive",
       "plate": 3,
       "page": 5,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/m3/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -282,7 +282,7 @@
             "coverage": 0.816057395822374
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -305,7 +305,7 @@
       "trim": "2025 · G90 · M Hybrid",
       "plate": 4,
       "page": 6,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/g90/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -380,7 +380,7 @@
             "coverage": 0.8153411394660212
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -403,7 +403,7 @@
       "trim": "2023 · F90 · M xDrive",
       "plate": 5,
       "page": 7,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/f90/exploded/",
       "gallery": {
         "kind": "BMW facelift series, 2021",
@@ -478,7 +478,7 @@
             "coverage": 0.7895759807682472
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -501,7 +501,7 @@
       "trim": "2024 · M60i xDrive · G06",
       "plate": 6,
       "page": 8,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/x6/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -576,7 +576,7 @@
             "coverage": 0.7749473460270184
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -599,7 +599,7 @@
       "trim": "2024 · Big Bend · AWD",
       "plate": 7,
       "page": 9,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/broncosport/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -674,7 +674,7 @@
             "coverage": 0.7487081851450956
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -697,7 +697,7 @@
       "trim": "2024 · SE · AWD",
       "plate": 8,
       "page": 10,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/edge/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -772,7 +772,7 @@
             "coverage": 0.7508497864964275
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -795,7 +795,7 @@
       "trim": "2024 · Base · RWD",
       "plate": 9,
       "page": 11,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/explorer/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -870,7 +870,7 @@
             "coverage": 0.7445142398430888
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -893,7 +893,7 @@
       "trim": "2026 · Raptor R · 5.2L V8",
       "plate": 10,
       "page": 12,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/f150/exploded/",
       "gallery": {
         "kind": "Raptor R photo walkaround",
@@ -968,7 +968,7 @@
             "coverage": 0.7642431027588964
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -991,7 +991,7 @@
       "trim": "2024 · GT Fastback · RWD",
       "plate": 11,
       "page": 13,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/mustang/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -1066,7 +1066,7 @@
             "coverage": 0.7779974138879718
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -1089,7 +1089,7 @@
       "trim": "2024 · LX · FWD",
       "plate": 12,
       "page": 14,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/accord/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -1164,7 +1164,7 @@
             "coverage": 0.7517716878142697
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -1187,7 +1187,7 @@
       "trim": "2024 · LX · FWD",
       "plate": 13,
       "page": 15,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/civic/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -1204,10 +1204,10 @@
         "basis": "Project catalog"
       },
       "model": {
-        "length": 4676,
-        "widthWithMirrors": 2100,
+        "length": 4674,
+        "widthWithMirrors": 2084,
         "height": 1416,
-        "wheelbase": 2735
+        "wheelbase": 2736
       },
       "checks": {
         "front": "Set the narrow grille under the low hood and widen the separate lower intake.",
@@ -1218,8 +1218,8 @@
       "units": "mm",
       "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
       "sideAxlePixels": [
-        384.5,
-        1479
+        407.5,
+        1502
       ],
       "capture": {
         "id": "civic",
@@ -1235,34 +1235,34 @@
         "background": "#f5f6f8",
         "views": {
           "front": {
-            "width": 880,
+            "width": 874,
             "height": 606,
-            "visibleWidthM": 2.1,
+            "visibleWidthM": 2.084,
             "visibleHeightM": 1.416,
             "topY": 1.416,
             "bottomY": 0,
-            "coverage": 0.7156591337099811
+            "coverage": 0.7577656505850331
           },
           "side": {
             "width": 1910,
             "height": 606,
-            "visibleWidthM": 4.676,
+            "visibleWidthM": 4.674,
             "visibleHeightM": 1.416,
             "topY": 1.416,
             "bottomY": 0,
-            "coverage": 0.6985556731573174
+            "coverage": 0.7046070460704607
           },
           "rear": {
-            "width": 880,
+            "width": 874,
             "height": 606,
-            "visibleWidthM": 2.1,
+            "visibleWidthM": 2.084,
             "visibleHeightM": 1.416,
             "topY": 1.416,
             "bottomY": 0,
-            "coverage": 0.7156698950766748
+            "coverage": 0.7577737835756965
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -1285,7 +1285,7 @@
       "trim": "2026 · Sport Touring Hybrid AWD",
       "plate": 14,
       "page": 16,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/crv/exploded/",
       "gallery": {
         "kind": "Honda trim photo",
@@ -1360,7 +1360,7 @@
             "coverage": 0.726441976902965
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -1383,7 +1383,7 @@
       "trim": "2024 · LX · FWD",
       "plate": 15,
       "page": 17,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/hrv/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -1458,7 +1458,7 @@
             "coverage": 0.72729539813315
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -1481,7 +1481,7 @@
       "trim": "2024 · EX-L · AWD",
       "plate": 16,
       "page": 18,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/passport/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -1556,7 +1556,7 @@
             "coverage": 0.7481780461207012
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -1579,7 +1579,7 @@
       "trim": "2024 · LX · FWD",
       "plate": 17,
       "page": 19,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/pilot/exploded/",
       "gallery": {
         "kind": "LX AWD body proxy",
@@ -1654,7 +1654,7 @@
             "coverage": 0.7541651807172871
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -1677,7 +1677,7 @@
       "trim": "2024 · SE · FWD",
       "plate": 18,
       "page": 20,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/elantra/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -1752,7 +1752,7 @@
             "coverage": 0.7315918690882781
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -1775,7 +1775,7 @@
       "trim": "2024 · SE · FWD",
       "plate": 19,
       "page": 21,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/kona/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -1850,7 +1850,7 @@
             "coverage": 0.7195729326866201
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -1873,7 +1873,7 @@
       "trim": "2024 · SE · FWD",
       "plate": 20,
       "page": 22,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/palisade/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -1948,7 +1948,7 @@
             "coverage": 0.751317907444668
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -1971,7 +1971,7 @@
       "trim": "2024 · SE · FWD",
       "plate": 21,
       "page": 23,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/santafe/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -2046,7 +2046,7 @@
             "coverage": 0.7292830164657953
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -2069,7 +2069,7 @@
       "trim": "2024 · SEL · FWD",
       "plate": 22,
       "page": 24,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/sonata/exploded/",
       "gallery": {
         "kind": "Model gallery, mixed trims",
@@ -2144,7 +2144,7 @@
             "coverage": 0.7232185851134676
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -2167,7 +2167,7 @@
       "trim": "2024 · SE · FWD",
       "plate": 23,
       "page": 25,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/tucson/exploded/",
       "gallery": {
         "kind": "Mixed-grade gallery",
@@ -2242,7 +2242,7 @@
             "coverage": 0.7328553643679694
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -2265,7 +2265,7 @@
       "trim": "2024 · SE · FWD",
       "plate": 24,
       "page": 26,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/venue/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -2340,7 +2340,7 @@
             "coverage": 0.737793211931143
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -2363,7 +2363,7 @@
       "trim": "2024 · LX · FWD",
       "plate": 25,
       "page": 27,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/forte/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -2438,7 +2438,7 @@
             "coverage": 0.7321620904629261
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -2461,7 +2461,7 @@
       "trim": "2025 · LX · FWD",
       "plate": 26,
       "page": 28,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/k4/exploded/",
       "gallery": {
         "kind": "Kia design notes",
@@ -2537,7 +2537,7 @@
             "coverage": 0.7119718309859155
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -2560,7 +2560,7 @@
       "trim": "2026 · GT1 · Front-wheel drive",
       "plate": 27,
       "page": 29,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/k5/exploded/",
       "gallery": {
         "kind": "GT gallery, package unverified",
@@ -2635,7 +2635,7 @@
             "coverage": 0.795962488991852
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -2658,7 +2658,7 @@
       "trim": "2024 · LX · AWD",
       "plate": 28,
       "page": 30,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/seltos/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -2733,7 +2733,7 @@
             "coverage": 0.7360709849157054
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -2756,7 +2756,7 @@
       "trim": "2024 · LX · FWD",
       "plate": 29,
       "page": 31,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/sorento/exploded/",
       "gallery": {
         "kind": "Kia model media, mixed trims",
@@ -2831,7 +2831,7 @@
             "coverage": 0.7330342384887839
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -2854,7 +2854,7 @@
       "trim": "2024 · LX · FWD",
       "plate": 30,
       "page": 32,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/soul/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -2929,7 +2929,7 @@
             "coverage": 0.733983348968105
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -2952,7 +2952,7 @@
       "trim": "2024 · LX · FWD",
       "plate": 31,
       "page": 33,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/sportage/exploded/",
       "gallery": {
         "kind": "Kia model media, mixed trims",
@@ -3027,7 +3027,7 @@
             "coverage": 0.7304645569338352
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -3050,7 +3050,7 @@
       "trim": "2024 · LX · FWD",
       "plate": 32,
       "page": 34,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/telluride/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -3125,7 +3125,7 @@
             "coverage": 0.7393176823176824
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
@@ -3143,12 +3143,208 @@
       }
     },
     {
+      "id": "is350",
+      "name": "Lexus IS 350",
+      "trim": "2026 · F SPORT · RWD",
+      "plate": 33,
+      "page": 35,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
+      "viewer": "https://wyu6609.github.io/AutoSchema3D/is350/exploded/",
+      "gallery": {
+        "kind": "Lexus USA, 2026 F SPORT",
+        "url": "https://pressroom.lexus.com/2026-lexus-is-perfecting-the-sport-sedan/"
+      },
+      "nominal": {
+        "length": 4720,
+        "width": 1840,
+        "height": 1435,
+        "wheelbase": 2800,
+        "source": "Catalog / Edmunds US IS 350 RWD",
+        "url": "https://www.edmunds.com/lexus/is/2026/st-402097683/features-specs/",
+        "note": "Use the 2026 rear-wheel-drive F SPORT. The US source rounds dimensions to tenths of an inch. Red calipers are optional.",
+        "basis": "Project catalog"
+      },
+      "model": {
+        "length": 4722,
+        "widthWithMirrors": 2116,
+        "height": 1436,
+        "wheelbase": 2800
+      },
+      "checks": {
+        "front": "Set the badge on the painted nose above the narrow slot and low black intake.",
+        "side": "Check the 885 mm front overhang and the sill rising ahead of the rear wheel.",
+        "rear": "Space the LEXUS letters above the light bar and place one outlet at each end."
+      },
+      "caution": "Verify the 2026 front in manufacturer photos. The narrow opening beneath the badge and the lower grille shape vary in the illustrations.",
+      "units": "mm",
+      "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+      "sideAxlePixels": [
+        374.5,
+        1494.5
+      ],
+      "capture": {
+        "id": "is350",
+        "name": "Lexus IS 350",
+        "make": "Lexus",
+        "spec": "2026  ·  F SPORT  ·  RWD",
+        "color": "#9b1425",
+        "profile": "High",
+        "projection": "orthographic",
+        "ppm": 400,
+        "sample": 500,
+        "border": 20,
+        "background": "#f5f6f8",
+        "views": {
+          "front": {
+            "width": 886,
+            "height": 614,
+            "visibleWidthM": 2.116,
+            "visibleHeightM": 1.436,
+            "topY": 1.436,
+            "bottomY": 0,
+            "coverage": 0.7346994118297518
+          },
+          "side": {
+            "width": 1929,
+            "height": 614,
+            "visibleWidthM": 4.722,
+            "visibleHeightM": 1.436,
+            "topY": 1.436,
+            "bottomY": 0,
+            "coverage": 0.6833726797695608
+          },
+          "rear": {
+            "width": 886,
+            "height": 614,
+            "visibleWidthM": 2.116,
+            "visibleHeightM": 1.436,
+            "topY": 1.436,
+            "bottomY": 0,
+            "coverage": 0.7346994118297518
+          }
+        },
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
+      },
+      "files": {
+        "exterior": "exterior.webp",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=35",
+        "illustration": {
+          "front": "illustration-front.webp",
+          "side": "illustration-side.webp",
+          "rear": "illustration-rear.webp"
+        },
+        "model": {
+          "front": "model-front.webp",
+          "side": "model-side.webp",
+          "rear": "model-rear.webp"
+        }
+      }
+    },
+    {
+      "id": "is500",
+      "name": "Lexus IS 500",
+      "trim": "2025 · Ultimate Edition · RWD",
+      "plate": 34,
+      "page": 36,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
+      "viewer": "https://wyu6609.github.io/AutoSchema3D/is500/exploded/",
+      "gallery": {
+        "kind": "Lexus USA, Ultimate Edition",
+        "url": "https://pressroom.lexus.com/2025-lexus-is-500-ultimate-edition-the-culmination-of-greatness/"
+      },
+      "nominal": {
+        "length": 4758,
+        "width": 1840,
+        "height": 1435,
+        "wheelbase": 2800,
+        "source": "Catalog / Lexus Canada IS 500",
+        "url": "https://toyotacanada.scene7.com/is/content/toyotacanada/2025%20Lexus%20IS%20specifications%20TCI%20ENpdf",
+        "note": "Use the IS 500 column for dimensions and the US Ultimate Edition photos for the Wind finish, black BBS wheels and red Brembos.",
+        "basis": "Project catalog"
+      },
+      "model": {
+        "length": 4760,
+        "widthWithMirrors": 2120,
+        "height": 1436,
+        "wheelbase": 2800
+      },
+      "checks": {
+        "front": "Trace the V8 hood bulge above the tall spindle grille and pinched lamp tips.",
+        "side": "Check the 923 mm front overhang and the red calipers behind the black BBS wheels.",
+        "rear": "Center the oval badge over the light bar and angle both exhaust pairs inward and up."
+      },
+      "caution": "Keep the 2025 V8 hood, black mesh up to the badge and two diagonally stacked tips per side. Check the lower outer tips in a rear photo.",
+      "units": "mm",
+      "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+      "sideAxlePixels": [
+        389.5,
+        1509.5
+      ],
+      "capture": {
+        "id": "is500",
+        "name": "Lexus IS 500",
+        "make": "Lexus",
+        "spec": "2025  ·  Ultimate Edition  ·  RWD",
+        "color": "#a8a9ab",
+        "profile": "High",
+        "projection": "orthographic",
+        "ppm": 400,
+        "sample": 500,
+        "border": 20,
+        "background": "#f5f6f8",
+        "views": {
+          "front": {
+            "width": 888,
+            "height": 614,
+            "visibleWidthM": 2.12,
+            "visibleHeightM": 1.436,
+            "topY": 1.436,
+            "bottomY": 0,
+            "coverage": 0.7275135333999054
+          },
+          "side": {
+            "width": 1944,
+            "height": 614,
+            "visibleWidthM": 4.76,
+            "visibleHeightM": 1.436,
+            "topY": 1.436,
+            "bottomY": 0,
+            "coverage": 0.6842788090166428
+          },
+          "rear": {
+            "width": 888,
+            "height": 614,
+            "visibleWidthM": 2.12,
+            "visibleHeightM": 1.436,
+            "topY": 1.436,
+            "bottomY": 0,
+            "coverage": 0.7275135333999054
+          }
+        },
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
+      },
+      "files": {
+        "exterior": "exterior.webp",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=36",
+        "illustration": {
+          "front": "illustration-front.webp",
+          "side": "illustration-side.webp",
+          "rear": "illustration-rear.webp"
+        },
+        "model": {
+          "front": "model-front.webp",
+          "side": "model-side.webp",
+          "rear": "model-rear.webp"
+        }
+      }
+    },
+    {
       "id": "mazda3",
       "name": "Mazda 3",
       "trim": "2024 · 2.5 S · FWD",
-      "plate": 33,
-      "page": 35,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 35,
+      "page": 37,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/mazda3/exploded/",
       "gallery": {
         "kind": "Mazda gallery, mixed bodies",
@@ -3223,11 +3419,11 @@
             "coverage": 0.7332780082987552
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=35",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=37",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -3244,9 +3440,9 @@
       "id": "mazda3hatch",
       "name": "Mazda 3 Hatchback",
       "trim": "2024 · 2.5 S Select Sport · FWD",
-      "plate": 34,
-      "page": 36,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 36,
+      "page": 38,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/mazda3hatch/exploded/",
       "gallery": {
         "kind": "Mazda gallery, mixed bodies",
@@ -3321,11 +3517,11 @@
             "coverage": 0.7290206076056936
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=36",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=38",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -3342,9 +3538,9 @@
       "id": "cx5",
       "name": "Mazda CX-5",
       "trim": "2024 · 2.5 S Select · AWD",
-      "plate": 35,
-      "page": 37,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 37,
+      "page": 39,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/cx5/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -3419,11 +3615,11 @@
             "coverage": 0.7260150142146411
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=37",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=39",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -3440,9 +3636,9 @@
       "id": "cx9",
       "name": "Mazda CX-9",
       "trim": "2023 · Touring · AWD",
-      "plate": 36,
-      "page": 38,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 38,
+      "page": 40,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/cx9/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -3517,11 +3713,11 @@
             "coverage": 0.7335603243120731
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=38",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=40",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -3538,9 +3734,9 @@
       "id": "cx30",
       "name": "Mazda CX-30",
       "trim": "2024 · 2.5 S · AWD",
-      "plate": 37,
-      "page": 39,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 39,
+      "page": 41,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/cx30/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -3615,11 +3811,11 @@
             "coverage": 0.7264654902268008
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=39",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=41",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -3636,9 +3832,9 @@
       "id": "cx50",
       "name": "Mazda CX-50",
       "trim": "2024 · 2.5 S Select · AWD",
-      "plate": 38,
-      "page": 40,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 40,
+      "page": 42,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/cx50/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -3713,11 +3909,11 @@
             "coverage": 0.7213280194692834
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=40",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=42",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -3734,9 +3930,9 @@
       "id": "miata",
       "name": "Mazda MX-5 Miata",
       "trim": "2024 · Club · 6-speed manual",
-      "plate": 39,
-      "page": 41,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 41,
+      "page": 43,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/miata/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -3811,11 +4007,11 @@
             "coverage": 0.783914363484087
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=41",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=43",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -3832,9 +4028,9 @@
       "id": "altima",
       "name": "Nissan Altima",
       "trim": "2024 · S · FWD",
-      "plate": 40,
-      "page": 42,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 42,
+      "page": 44,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/altima/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -3909,11 +4105,11 @@
             "coverage": 0.7449746534243741
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=42",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=44",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -3930,9 +4126,9 @@
       "id": "kicks",
       "name": "Nissan Kicks",
       "trim": "2024 · S · FWD",
-      "plate": 41,
-      "page": 43,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 43,
+      "page": 45,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/kicks/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -4007,11 +4203,11 @@
             "coverage": 0.7387372729376374
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=43",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=45",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -4028,9 +4224,9 @@
       "id": "murano",
       "name": "Nissan Murano",
       "trim": "2024 · SV · FWD",
-      "plate": 42,
-      "page": 44,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 44,
+      "page": 46,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/murano/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -4105,11 +4301,11 @@
             "coverage": 0.7381026156644765
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=44",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=46",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -4126,9 +4322,9 @@
       "id": "pathfinder",
       "name": "Nissan Pathfinder",
       "trim": "2024 · S · FWD",
-      "plate": 43,
-      "page": 45,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 45,
+      "page": 47,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/pathfinder/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -4203,11 +4399,11 @@
             "coverage": 0.7527854041318612
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=45",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=47",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -4224,9 +4420,9 @@
       "id": "rogue",
       "name": "Nissan Rogue",
       "trim": "2024 · S · FWD",
-      "plate": 44,
-      "page": 46,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 46,
+      "page": 48,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/rogue/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -4301,11 +4497,11 @@
             "coverage": 0.7197234972073218
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=46",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=48",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -4322,9 +4518,9 @@
       "id": "sentra",
       "name": "Nissan Sentra",
       "trim": "2024 · S · FWD",
-      "plate": 45,
-      "page": 47,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 47,
+      "page": 49,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/sentra/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -4399,11 +4595,11 @@
             "coverage": 0.7423032575359443
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=47",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=49",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -4420,9 +4616,9 @@
       "id": "versa",
       "name": "Nissan Versa",
       "trim": "2024 · S · FWD",
-      "plate": 46,
-      "page": 48,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 48,
+      "page": 50,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/versa/exploded/",
       "gallery": {
         "kind": "S manual body proxy",
@@ -4497,11 +4693,11 @@
             "coverage": 0.7255964888947999
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=48",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=50",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -4518,9 +4714,9 @@
       "id": "ascent",
       "name": "Subaru Ascent",
       "trim": "2024 · Base · AWD",
-      "plate": 47,
-      "page": 49,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 49,
+      "page": 51,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/ascent/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -4595,11 +4791,11 @@
             "coverage": 0.7338775228362302
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=49",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=51",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -4616,9 +4812,9 @@
       "id": "brz",
       "name": "Subaru BRZ",
       "trim": "2024 · Premium · RWD",
-      "plate": 48,
-      "page": 50,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 50,
+      "page": 52,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/brz/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -4693,11 +4889,11 @@
             "coverage": 0.7233192843879866
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=50",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=52",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -4714,9 +4910,9 @@
       "id": "crosstrek",
       "name": "Subaru Crosstrek",
       "trim": "2024 · Base · AWD",
-      "plate": 49,
-      "page": 51,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 51,
+      "page": 53,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/crosstrek/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -4791,11 +4987,11 @@
             "coverage": 0.7189270796037713
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=51",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=53",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -4812,9 +5008,9 @@
       "id": "forester",
       "name": "Subaru Forester",
       "trim": "2024 · Base · AWD",
-      "plate": 50,
-      "page": 52,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 52,
+      "page": 54,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/forester/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -4889,11 +5085,11 @@
             "coverage": 0.7349081974319166
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=52",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=54",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -4910,9 +5106,9 @@
       "id": "impreza",
       "name": "Subaru Impreza",
       "trim": "2024 · RS · AWD",
-      "plate": 51,
-      "page": 53,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 53,
+      "page": 55,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/impreza/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -4987,11 +5183,11 @@
             "coverage": 0.7283705821205821
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=53",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=55",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -5008,9 +5204,9 @@
       "id": "legacy",
       "name": "Subaru Legacy",
       "trim": "2024 · Base · AWD",
-      "plate": 52,
-      "page": 54,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 54,
+      "page": 56,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/legacy/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -5085,11 +5281,11 @@
             "coverage": 0.7280971962616822
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=54",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=56",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -5106,9 +5302,9 @@
       "id": "outback",
       "name": "Subaru Outback",
       "trim": "2024 · Base · AWD",
-      "plate": 53,
-      "page": 55,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 55,
+      "page": 57,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/outback/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -5183,11 +5379,11 @@
             "coverage": 0.7185954565312364
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=55",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=57",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -5204,9 +5400,9 @@
       "id": "wrx",
       "name": "Subaru WRX",
       "trim": "2024 · Base · AWD",
-      "plate": 54,
-      "page": 56,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 56,
+      "page": 58,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/wrx/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -5281,11 +5477,11 @@
             "coverage": 0.7315998797604458
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=56",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=58",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -5302,9 +5498,9 @@
       "id": "cybertruck",
       "name": "Tesla Cybertruck",
       "trim": "2026 · Premium AWD · Dual motor",
-      "plate": 55,
-      "page": 57,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 57,
+      "page": 59,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/cybertruck/exploded/",
       "gallery": {
         "kind": "Tesla equipment diagram",
@@ -5379,11 +5575,11 @@
             "coverage": 0.7681019931557529
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=57",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=59",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -5400,9 +5596,9 @@
       "id": "modelx",
       "name": "Tesla Model X Plaid",
       "trim": "2026 · Plaid · Tri motor AWD",
-      "plate": 56,
-      "page": 58,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 58,
+      "page": 60,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/modelx/exploded/",
       "gallery": {
         "kind": "Plaid exterior gallery",
@@ -5477,11 +5673,11 @@
             "coverage": 0.7584894785378941
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=58",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=60",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -5498,9 +5694,9 @@
       "id": "juniper",
       "name": "Tesla Model Y",
       "trim": "2026 · Juniper Premium AWD",
-      "plate": 57,
-      "page": 59,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 59,
+      "page": 61,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/juniper/exploded/",
       "gallery": {
         "kind": "Premium in mixed gallery",
@@ -5575,11 +5771,11 @@
             "coverage": 0.7867702104455679
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=59",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=61",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -5596,9 +5792,9 @@
       "id": "4runner",
       "name": "Toyota 4Runner",
       "trim": "2024 · TRD Pro · 4WD",
-      "plate": 58,
-      "page": 60,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 60,
+      "page": 62,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/4runner/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -5673,11 +5869,11 @@
             "coverage": 0.7312711096465936
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=60",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=62",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -5694,9 +5890,9 @@
       "id": "camry",
       "name": "Toyota Camry",
       "trim": "2024 · TRD · 3.5L V6",
-      "plate": 59,
-      "page": 61,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 61,
+      "page": 63,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/camry/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -5771,11 +5967,11 @@
             "coverage": 0.7626768580256952
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=61",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=63",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -5792,9 +5988,9 @@
       "id": "corolla",
       "name": "Toyota Corolla",
       "trim": "2024 · LE · FWD",
-      "plate": 60,
-      "page": 62,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 62,
+      "page": 64,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/corolla/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -5869,11 +6065,11 @@
             "coverage": 0.7190585907395111
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=62",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=64",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -5890,9 +6086,9 @@
       "id": "corollacross",
       "name": "Toyota Corolla Cross",
       "trim": "2024 · L · FWD",
-      "plate": 61,
-      "page": 63,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 63,
+      "page": 65,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/corollacross/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -5967,11 +6163,11 @@
             "coverage": 0.7214613752908953
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=63",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=65",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -5988,9 +6184,9 @@
       "id": "corollahatch",
       "name": "Toyota Corolla Hatchback",
       "trim": "2024 · SE · FWD",
-      "plate": 62,
-      "page": 64,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 64,
+      "page": 66,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/corollahatch/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -6065,11 +6261,11 @@
             "coverage": 0.7247829228243021
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=64",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=66",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -6086,9 +6282,9 @@
       "id": "grcorolla",
       "name": "Toyota GR Corolla",
       "trim": "2024 · Circuit Edition · GR-FOUR",
-      "plate": 63,
-      "page": 65,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 65,
+      "page": 67,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/grcorolla/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -6163,11 +6359,11 @@
             "coverage": 0.7919749056196459
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=65",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=67",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -6184,9 +6380,9 @@
       "id": "gr86",
       "name": "Toyota GR86",
       "trim": "2024 · Base · RWD",
-      "plate": 64,
-      "page": 66,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 66,
+      "page": 68,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/gr86/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -6261,11 +6457,11 @@
             "coverage": 0.7233281263815615
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=66",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=68",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -6282,9 +6478,9 @@
       "id": "grandhighlander",
       "name": "Toyota Grand Highlander",
       "trim": "2024 · XLE · FWD",
-      "plate": 65,
-      "page": 67,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 67,
+      "page": 69,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/grandhighlander/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -6359,11 +6555,11 @@
             "coverage": 0.7298391133907873
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=67",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=69",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -6380,9 +6576,9 @@
       "id": "highlander",
       "name": "Toyota Highlander",
       "trim": "2024 · LE · FWD",
-      "plate": 66,
-      "page": 68,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 68,
+      "page": 70,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/highlander/exploded/",
       "gallery": {
         "kind": "Trim-labeled gallery",
@@ -6457,11 +6653,11 @@
             "coverage": 0.7359105338806912
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=68",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=70",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",
@@ -6478,9 +6674,9 @@
       "id": "rav4",
       "name": "Toyota RAV4",
       "trim": "2022 · Hybrid SE AWD",
-      "plate": 67,
-      "page": 69,
-      "commit": "9844556520dc35d7925db228843700fda69555b4",
+      "plate": 69,
+      "page": 71,
+      "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
       "viewer": "https://wyu6609.github.io/AutoSchema3D/rav4/exploded/",
       "gallery": {
         "kind": "Toyota Hybrid SE album",
@@ -6555,11 +6751,11 @@
             "coverage": 0.7060566304316485
           }
         },
-        "commit": "9844556520dc35d7925db228843700fda69555b4"
+        "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
       },
       "files": {
         "exterior": "exterior.webp",
-        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=69",
+        "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=71",
         "illustration": {
           "front": "illustration-front.webp",
           "side": "illustration-side.webp",

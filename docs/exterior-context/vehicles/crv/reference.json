@@ -4,7 +4,7 @@
   "trim": "2026 · Sport Touring Hybrid AWD",
   "plate": 14,
   "page": 16,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/crv/exploded/",
   "gallery": {
     "kind": "Honda trim photo",
@@ -79,7 +79,7 @@
         "coverage": 0.726441976902965
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",

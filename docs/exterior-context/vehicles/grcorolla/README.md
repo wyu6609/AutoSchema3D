@@ -1,12 +1,12 @@
 # Toyota GR Corolla
 
-**2024 · Circuit Edition · GR-FOUR** · Plate 63 · [Atlas page 65](../../AutoSchema3D_Exterior_Atlas.pdf#page=65) · [All vehicles](../../README.md#vehicles) · [Live model](https://wyu6609.github.io/AutoSchema3D/grcorolla/exploded/)
+**2024 · Circuit Edition · GR-FOUR** · Plate 65 · [Atlas page 67](../../AutoSchema3D_Exterior_Atlas.pdf#page=67) · [All vehicles](../../README.md#vehicles) · [Live model](https://wyu6609.github.io/AutoSchema3D/grcorolla/exploded/)
 
 Verify the three exhaust outlets from a rear photo. The center tip should sit between two round outer tips. Circuit Edition on 18-inch wheels. Height includes the antenna. The bare roof is 1,453 mm (57.2 inches).
 
 ## Compare the body
 
-The first row estimates unseen surfaces from [the showroom image](exterior.webp). Confirm the rear and trim with photos before changing the model. The lower row shows the assembled mesh at [9844556](https://github.com/wyu6609/AutoSchema3D/commit/9844556520dc35d7925db228843700fda69555b4). Display sizes differ.
+The first row estimates unseen surfaces from [the showroom image](exterior.webp). Confirm the rear and trim with photos before changing the model. The lower row shows the assembled mesh at [f9d633f](https://github.com/wyu6609/AutoSchema3D/commit/f9d633fde96ae738336f736cc69cab5f13aaaf60). Display sizes differ.
 
 | Source | Front | Left profile | Rear |
 | --- | --- | --- | --- |

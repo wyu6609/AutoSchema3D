@@ -1,12 +1,12 @@
 # Nissan Altima
 
-**2024 · S · FWD** · Plate 40 · [Atlas page 42](../../AutoSchema3D_Exterior_Atlas.pdf#page=42) · [All vehicles](../../README.md#vehicles) · [Live model](https://wyu6609.github.io/AutoSchema3D/altima/exploded/)
+**2024 · S · FWD** · Plate 42 · [Atlas page 44](../../AutoSchema3D_Exterior_Atlas.pdf#page=44) · [All vehicles](../../README.md#vehicles) · [Live model](https://wyu6609.github.io/AutoSchema3D/altima/exploded/)
 
 Use the front-drive S with 16-inch wheels.
 
 ## Compare the body
 
-The first row estimates unseen surfaces from [the showroom image](exterior.webp). Confirm the rear and trim with photos before changing the model. The lower row shows the assembled mesh at [9844556](https://github.com/wyu6609/AutoSchema3D/commit/9844556520dc35d7925db228843700fda69555b4). Display sizes differ.
+The first row estimates unseen surfaces from [the showroom image](exterior.webp). Confirm the rear and trim with photos before changing the model. The lower row shows the assembled mesh at [f9d633f](https://github.com/wyu6609/AutoSchema3D/commit/f9d633fde96ae738336f736cc69cab5f13aaaf60). Display sizes differ.
 
 | Source | Front | Left profile | Rear |
 | --- | --- | --- | --- |

@@ -4,7 +4,7 @@
   "trim": "2026 · GT1 · Front-wheel drive",
   "plate": 27,
   "page": 29,
-  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60",
   "viewer": "https://wyu6609.github.io/AutoSchema3D/k5/exploded/",
   "gallery": {
     "kind": "GT gallery, package unverified",
@@ -79,7 +79,7 @@
         "coverage": 0.795962488991852
       }
     },
-    "commit": "9844556520dc35d7925db228843700fda69555b4"
+    "commit": "f9d633fde96ae738336f736cc69cab5f13aaaf60"
   },
   "files": {
     "exterior": "exterior.webp",

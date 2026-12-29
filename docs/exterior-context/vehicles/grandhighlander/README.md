@@ -1,12 +1,12 @@
 # Toyota Grand Highlander
 
-**2024 · XLE · FWD** · Plate 65 · [Atlas page 67](../../AutoSchema3D_Exterior_Atlas.pdf#page=67) · [All vehicles](../../README.md#vehicles) · [Live model](https://wyu6609.github.io/AutoSchema3D/grandhighlander/exploded/)
+**2024 · XLE · FWD** · Plate 67 · [Atlas page 69](../../AutoSchema3D_Exterior_Atlas.pdf#page=69) · [All vehicles](../../README.md#vehicles) · [Live model](https://wyu6609.github.io/AutoSchema3D/grandhighlander/exploded/)
 
 Check body height separately from the antenna. Trace the bumper corners in three-quarter photos before shaping the tailgate. The roof reaches 1,781 mm and the antenna sets the 1,831 mm total.
 
 ## Compare the body
 
-The first row estimates unseen surfaces from [the showroom image](exterior.webp). Confirm the rear and trim with photos before changing the model. The lower row shows the assembled mesh at [9844556](https://github.com/wyu6609/AutoSchema3D/commit/9844556520dc35d7925db228843700fda69555b4). Display sizes differ.
+The first row estimates unseen surfaces from [the showroom image](exterior.webp). Confirm the rear and trim with photos before changing the model. The lower row shows the assembled mesh at [f9d633f](https://github.com/wyu6609/AutoSchema3D/commit/f9d633fde96ae738336f736cc69cab5f13aaaf60). Display sizes differ.
 
 | Source | Front | Left profile | Rear |
 | --- | --- | --- | --- |
