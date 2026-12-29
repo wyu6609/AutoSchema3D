@@ -57,3 +57,25 @@ for(const id of ['modelx','cybertruck'])test(id+' nominal axle spacing, body geo
   console.log(id,measures)
   assert.ok(measures[0].tris<measures[1].tris)
 })
+
+// Geometry regression: the hood and windscreen must share a single planar wedge
+// and their cowl cross-sections must meet, not just look close at one camera angle.
+test('Cybertruck stainless hood and windshield share a continuous wedge',()=>{
+  const root=new Group(),part=(name,system)=>{const g=new Group();g.name=name;g.userData.system=system;root.add(g);return g}
+  cybertruckBody({part})
+  const hood=root.getObjectByName('Faceted stainless hood').children.find(m=>m.material.name==='Brushed stainless steel')
+  const glass=root.getObjectByName('Full width windshield and roof').children.find(m=>m.material.name==='Laminated windshield')
+  const points=m=>{const p=m.geometry.attributes.position;return Array.from({length:p.count},(_,i)=>[p.getX(i),p.getY(i),p.getZ(i)])}
+  const h=points(hood),g=points(glass),d=teslaDimensions.cybertruck
+  const nose=-d.wheelbase/2-d.front+.019,y0=1.008,apex=.16,cowl=-1.47
+  const rise=(d.height-y0)/(apex-nose)
+  const onPlane=([x,y])=>Math.abs(y-(y0+rise*(x-nose)))<.00002
+  assert.ok(h.filter(p=>Math.abs(p[2])<.65).length>20)
+  assert.ok(h.filter(p=>Math.abs(p[2])<.65).every(onPlane),'Hood must not kink below the windshield line')
+  assert.ok(g.every(onPlane),'Windshield must be coplanar with the hood')
+  const seam=g.filter(p=>Math.abs(p[0]-cowl)<.00002)
+  assert.ok(seam.length>10)
+  for(const v of seam)assert.ok(h.some(p=>Math.hypot(...p.map((x,i)=>x-v[i]))<.00002),'Cowl seam has a gap')
+  const highest=Math.max(...g.map(v=>v[1]))
+  assert.ok(Math.abs(highest-d.height)<.00002,'Roof remains at specified height')
+})
