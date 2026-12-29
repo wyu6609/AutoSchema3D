@@ -142,7 +142,7 @@ function checkTire(scene,x,radius,z,width,clearance){
   })
 }
 
-for(const [id,clearance] of [['f90',.025],['g90',.025],['x6',.025],['m3',.025],['rs5',.025],['rs3',.025]]){
+for(const [id,clearance] of [['f90',.025],['g90',.025],['x6',.025],['m3',.025],['rs5',.025],['rs3',.025],['4runner',.025]]){
   test(id+' panels leave clearance for all four mounted tires',async()=>{
     const {default:data}=await import('../src/cars/'+id+'.json',{with:{type:'json'}})
     const {design}=await import('../src/cars/'+id+'Design.js')

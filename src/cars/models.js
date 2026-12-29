@@ -9,6 +9,7 @@ export const models={
   m3:{"cockpit":true,"audio":"en","name":"BMW M3 Competition","spec":"2024  \u00b7  G80  \u00b7  Rear-wheel drive","title":"BMW M3 Competition G80","part":"i6","systems":[["engine","S58 inline-six"],["boost","Twin turbos"],["intake","Intake"],["gearbox","M Steptronic"],["drive","Rear drive"],["differential","Active M differential"]]},
   "rs5":{"cockpit":true,"hud":true,"audio":"en","name":"Audi RS 5","spec":"2024  \u00b7  Sportback  \u00b7  quattro","title":"Audi RS 5 Sportback","part":"v6","systems":[["engine","2.9 TFSI V6"],["boost","Twin turbos"],["intake","Intake"],["gearbox","Tiptronic"],["drive","quattro"],["differential","Sport differential"]]},
   "rs3":{"cockpit":true,"hud":true,"audio":"en","name":"Audi RS 3","spec":"2024  \u00b7  Sedan  \u00b7  quattro","title":"Audi RS 3 Sedan","part":"i5","systems":[["engine","2.5 TFSI five-cylinder"],["boost","Turbocharger"],["intake","Intake"],["gearbox","S tronic"],["drive","quattro"],["differential","Torque splitter"]]},
+  "4runner":{"cockpit":true,"hud":false,"audio":"en","name":"Toyota 4Runner","spec":"2024  \u00b7  TRD Pro  \u00b7  4WD","title":"Toyota 4Runner TRD Pro","part":"v6","systems":[["engine","1GR-FE V6"],["intake","Intake"],["gearbox","5-speed automatic"],["drive","Part-time 4WD"],["differential","Rear locker"]]},
 }
 export const ids=['rav4','juniper',...Object.keys(models)]
 export const modelName=id=>models[id]?.title??(id==='juniper'?'Tesla Model Y Juniper':'Toyota RAV4 Hybrid')

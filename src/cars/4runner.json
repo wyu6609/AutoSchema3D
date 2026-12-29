@@ -1,0 +1,84 @@
+{
+  "axis": 1.39446,
+  "front": -2.29246,
+  "rear": 2.56656,
+  "width": 1.92532,
+  "height": 1.8288,
+  "tire": 0.4014,
+  "tireRear": 0.4014,
+  "trackFront": 0.81407,
+  "trackRear": 0.81407,
+  "floor": 0.559,
+  "base": -0.868,
+  "style": "suv",
+  "drive": "4wd",
+  "motor": {
+    "layout": "V6",
+    "engine": "1GR-FE",
+    "origin": [
+      -1.397,
+      0.649,
+      0
+    ],
+    "bore": 94,
+    "stroke": 95,
+    "spacing": 105.5,
+    "angle": 60,
+    "turbos": 0,
+    "portOnly": true,
+    "airbox": [
+      461,
+      264,
+      -171
+    ],
+    "firing": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "gears": 5,
+    "transmission": "automatic",
+    "gearbox": "A750F",
+    "output": [
+      -0.532,
+      0.649,
+      0
+    ],
+    "finalDrive": 3.727,
+    "wheelRate": 0.268312
+  },
+  "running": {
+    "rim": 17,
+    "rimWidth": 7,
+    "width": 0.265,
+    "spokes": 6,
+    "lugs": 6,
+    "pattern": "split",
+    "terrain": true,
+    "cap": 2106154,
+    "finish": 2435120,
+    "caliper": 7829623,
+    "rotor": 0.16891,
+    "rotorRear": 0.15621,
+    "rail": 0.472,
+    "frontSuspension": "wishbone",
+    "rearSuspension": "solid",
+    "tower": 0.914,
+    "seat": 0.811,
+    "damper": 11515066,
+    "spring": 12523811,
+    "hydraulic": true,
+    "tips": 1,
+    "tip": [
+      2.283,
+      0.37,
+      -0.91
+    ],
+    "tipRadius": 0.047,
+    "pistons": 4,
+    "pistonsRear": 1
+  }
+}
