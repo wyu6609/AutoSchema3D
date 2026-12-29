@@ -86,7 +86,7 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
           [39,-15],[29,-12],[22,-32],[13,-34],[15,-24],[20,-7],[-18,-10],[-32,-12],[-65,-32],
           [-78,-30],[-55,-13],[-83,-11],[-89,-22],[-94,-12],[-88,-3],[-53,0],[-59,16],[-88,5]]
         panel(badge,pony,(u,h,d)=>[x0-d,y0+h*.001,-u*.001],.005)
-      }else if(id!=='broncosport'){
+      }else{
         // Tiny raised outlines from the same local marks as the manufacturer picker.
         const size=(id==='civic'?.126:suv?.18:.159)/2400
         const pos=(u,h,d)=>[x0-d,y0+h*size,u*size]
@@ -138,7 +138,7 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
             ...seq(14,f=>wing(f,mix(t,Math.min(.98,top+.046),f)))
           ]
         }))
-        if(id!=='broncosport')bead(indicator,seq(8,f=>wing(.11+.56*f,mix(bottom,top,.52+.42*f))),.005)
+        bead(indicator,seq(8,f=>wing(.11+.56*f,mix(bottom,top,.52+.42*f))),.005)
         continue
       }
       if(id==='mustang'){

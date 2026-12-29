@@ -9,7 +9,7 @@ const profiles={
   murano:[.056,.319,.196], pathfinder:[.094,.073,.102], crosstrek:[.122,.223,.15],
   ascent:[.092,.113,.153], kona:[.134,.306,.155], seltos:[.099,.185,.135],
   forte:[0,.248,.106], cx9:[.073,.213,.165], soul:[0,.194,.113],
-  venue:[.098,.203,.113], edge:[.093,.14,.152], broncosport:[.122,.064,.058],
+  venue:[.098,.203,.113], edge:[.093,.14,.152],
   sorento:[.092,.112,.113], versa:[0,.269,.092], impreza:[.056,.215,.127],
   legacy:[0,.193,.085], wrx:[.062,.225,.093], brz:[.062,.372,0], gr86:[.062,.372,0],
   corollahatch:[0,.358,.059], santafe:[.124,.038,.023], sonata:[0,.308,.095],
@@ -22,8 +22,7 @@ export function exteriorDetails(id,{skin,rod,bead,paint,seal,trim,black,liner}){
   if(!Object.hasOwn(profiles,id))return {}
   const [sillHeight,kick,rake]=profiles[id]
   const twins=id==='brz'||id==='gr86'
-  const safari=id==='broncosport'
-  const squared=safari||id==='santafe'
+  const squared=id==='santafe'
 
   // The upper hood shell and intake walls share points along the lip.
   // Keep the whole assembly with the hood when exploding the body.
@@ -60,10 +59,10 @@ export function exteriorDetails(id,{skin,rod,bead,paint,seal,trim,black,liner}){
       for(const u of [0,1])bead(seal,strip(u,.012),.006)
       bead(paint,strip(0,.02),.008)
       for(const t of [.284,.475,.666])bead(liner,seq(7,u=>p(t,u,.022)),.007)
-    }else if(safari||id==='crosstrek'||id==='wrx'){
-      const mid=safari?.69:.42
+    }else if(id==='crosstrek'||id==='wrx'){
+      const mid=.42
       const slot=(t,d)=>seq(8,u=>{
-        const x=arch+(safari?.046:.02)+.044*u-.015*t
+        const x=arch+.02+.044*u-.015*t
         return side(s,x,mix(low,belt(x),mid+.21*t),d)
       })
       skin(black,[slot(0,.015),slot(.96,.015),slot(1,.01)])
@@ -128,8 +127,8 @@ export function exteriorDetails(id,{skin,rod,bead,paint,seal,trim,black,liner}){
       return strength*(-.031*ridge(.29+.251*u,.276)+.014*ridge(.164+.07*u,.084))
     return strength*(.014*ridge(.248+.05*u,.081)-.018*ridge(.38+.05*u,.15))
   }
-  const fenderClearance=twins?.193:safari||id==='crosstrek'||id==='wrx'?.106:.008
+  const fenderClearance=twins?.193:id==='crosstrek'||id==='wrx'?.106:.008
   const wiper=id==='santafe'?'upper':'lower'
-  return {kick,rake,squared,safari,sculpt,rocker,windows,outlet,fenderClearance,wiper,
+  return {kick,rake,squared,sculpt,rocker,windows,outlet,fenderClearance,wiper,
     scoop:id==='wrx'?scoop:null}
 }

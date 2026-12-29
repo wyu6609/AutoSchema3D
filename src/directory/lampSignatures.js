@@ -21,7 +21,6 @@ const profiles={
   soul:           [.105,.646,.978,.913,.793,.838,'mesh','trim'],
   venue:          [.353,.893,.636,.991,.917,.684,'grid','black'],
   edge:           [.352,.898,.716,1,.794,.716,'mesh','trim'],
-  broncosport:    [.529,.903,.975,1,.973,.717,'grid','black'],
   sorento:        [.511,.893,.917,1,1,.954,'mesh','black'],
   versa:          [.14,.824,.582,.819,1,.733,'bars','black'],
   impreza:        [.46,.866,.715,1,.766,.741,'mesh','black'],
@@ -60,17 +59,6 @@ function guides({skin,bead,at},q){
   }
   const rect=(mat,a,b,y,z,d)=>band(mat,[[a,y,z],[b,y,z]],d)
   return {pos,track,band,rect}
-}
-
-// Raised block letters are part of the grille insert, separate from the lamps.
-function bronco({badge,at,bead}){
-  const B=[[0,0],[0,1],[.8,1],[1,.84],[1,.65],[.8,.5],[0,.5],[.8,.5],[1,.35],[1,.14],[.8,0],[0,0]]
-  const R=[...B.slice(0,7),[.51,.5],[1,0]]
-  const O=[[1,.19],[1,.81],[.8,1],[.2,1],[0,.81],[0,.19],[.2,0],[.8,0],[1,.19]]
-  const N=[[0,0],[0,1],[1,0],[1,1]],C=O.slice(1)
-  for(const [i,letter] of [B,R,O,N,C,O].entries()){
-    bead(badge,letter.map(([u,v])=>at(-.472+i*.168+u*.102,.673+v*.086,.052)),.008,6)
-  }
 }
 
 export function frontDesign(ctx){
@@ -119,10 +107,6 @@ export function frontDesign(ctx){
       const r=id==='edge'?.032:.056
       skin(black,seq(5,k=>seq(28,f=>at(.105*k*Math.cos(2*Math.PI*f),badgeY+r*k*Math.sin(2*Math.PI*f),.032))))
     }
-    if(id==='broncosport'){
-      rect(black,-.639,.639,.633,.785,.035)
-      bronco(ctx)
-    }
     if(id==='soul'||id==='grandhighlander'||id==='corollahatch'){
       rect(black,-.69,.69,badgeY-.05,badgeY+.055,.025)
       track(metal,[[-.68,badgeY-.031],[.68,badgeY-.031]],.005,.03)
@@ -148,7 +132,7 @@ export function frontDesign(ctx){
       if(id==='kona'){
         band(metal,[[.53,.209,.55],[.648,.209,.464],[.731,.209,.233]],.032)
         track(trim,[[.52,.21],[.52,.55],[.592,.55],[.746,.209]],.012)
-      }else if(!['broncosport','sorento','venue','seltos','pathfinder'].includes(id)){
+      }else if(!['sorento','venue','seltos','pathfinder'].includes(id)){
         const start=id==='brz'||id==='gr86'?.663:.786
         const height=id==='santafe'?.571:.424
         band(black,[[start,.17,.223],[start+.057,.137,height-.055],[.953,.129,height],[.978,.191,height-.018]],.024)
@@ -177,13 +161,7 @@ export function frontDesign(ctx){
         return pos(u+r*Math.cos(angle)/Math.abs(z),t+r*Math.sin(angle)/dy,.048)
       }),gauge)
     }
-    if(id==='broncosport'){
-      band(black,[[.616,.54,.904],[.894,.536,.903],[.956,.566,.873],[.985,.618,.824]],.031)
-      arc(metal,.824,.727,.119,0,2*Math.PI,.018)
-      arc(light,.824,.727,.105,-2.98,2.98,.011)
-      lens(.824,.727,.059)
-      track(light,[[.589,.727],[.82,.727]],.012,.052)
-    }else if(id==='santafe'){
+    if(id==='santafe'){
       band(black,[[.571,.657,.918],[.871,.657,.918],[.986,.69,.918]],.034)
       for(const u of [.639,.868])rect(light,u-.024,u+.024,.692,.881,.044)
       rect(light,.599,.884,.768,.795,.045)
@@ -280,7 +258,7 @@ export function frontDesign(ctx){
     }
   }
   const side={
-    broncosport:[.104,.634,.834],santafe:[.162,.726,.902],kona:[.16,.794,.861],
+    santafe:[.162,.726,.902],kona:[.16,.794,.861],
     sonata:[.253,.863,.925],sorento:[.194,.823,.912],k4:[.331,.843,.944],
     soul:[.207,.822,.903],venue:[.211,.829,.939],seltos:[.255,.845,.923],
     passport:[.262,.796,.885],pathfinder:[.237,.827,.927],ascent:[.279,.782,.913],

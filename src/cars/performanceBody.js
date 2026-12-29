@@ -1,29 +1,10 @@
 import * as T from 'three'
-import {builder,material,seq,mix,curve,clamp} from './bodyKit.js'
+import {builder,material,seq,mix,curve,clamp,spline} from './bodyKit.js'
 
 const sides=[-1,1]
 const sideName=s=>s>0?'Driver':'Passenger'
 const bell=x=>Math.exp(-x*x)
 const range=(a,b,n)=>seq(n,t=>mix(a,b,t))
-
-// Smooth body sections through the specified stations without overshooting
-// the high point of the roof or dipping below either wheel arch.
-function spline(stations){
-  const slopes=stations.slice(1).map(([x,y],i)=>(y-stations[i][1])/(x-stations[i][0]))
-  const d=stations.map((_,i)=>{
-    if(!i)return slopes[0]
-    if(i===slopes.length)return slopes.at(-1)
-    const a=slopes[i-1],b=slopes[i]
-    return a*b<=0 ? 0 : 2*a*b/(a+b)
-  })
-  return x=>{
-    let i=0
-    while(i<stations.length-2 && x>stations[i+1][0])i++
-    const [x0,y0]=stations[i],[x1,y1]=stations[i+1],span=x1-x0
-    const t=clamp((x-x0)/span)
-    return mix(y0,y1,t*t*(3-2*t))+span*t*(1-t)*((1-t)*d[i]-t*d[i+1])
-  }
-}
 
 function envelope(config,design){
   if(design.sections)return design.sections(config,spline)

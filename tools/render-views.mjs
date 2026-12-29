@@ -61,9 +61,15 @@ try{
       const {performanceBody}=await import('/src/cars/performanceBody.js')
       const {performanceChassis}=await import('/src/cars/performanceChassis.js')
       const {performanceMotor}=await import('/src/cars/performanceMotor.js')
-      const {design}=await import('/src/cars/'+id+'Design.js')
-      const config={...await fetch('/src/cars/'+id+'.json').then(r=>r.json()),design}
-      const {base,height,axis,tire,trackFront,front,rear,width}=config
+      const {vehicles}=await import('/src/directory/vehicles.js')
+      const vehicle=vehicles[id]
+      const {directoryConfig}=await import('/src/directory/engineering.js')
+      const {exterior}=await import('/src/directory/exterior.js')
+      const config=vehicle ? directoryConfig(id) : {
+        ...await fetch('/src/cars/'+id+'.json').then(r=>r.json()),
+        design:(await import('/src/cars/'+id+'Design.js')).design,
+      }
+      const {base,height,axis,tire,trackFront,front,rear,width,design}=config
       const world=new T.Scene(),root=new T.Group()
       world.add(root)
       const renderer=new T.WebGLRenderer({antialias:true})
@@ -83,7 +89,8 @@ try{
         return p
       }
       const options={id,part,profile:{tier:'High'},config}
-      performanceBody(options)
+      if(vehicle)exterior({...options,vehicle})
+      else performanceBody(options)
       performanceMotor(options)(.375,0)
       performanceChassis(options)(0,0)
       const y=height/2,x=(front+rear)/2,L=rear-front,driver=width*.209

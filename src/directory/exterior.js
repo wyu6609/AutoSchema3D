@@ -1,3 +1,4 @@
+import {broncoBody} from './broncoBody.js'
 import {continuousTrim} from './continuousTrim.js'
 import {gtHood} from './mustangBody.js'
 import {formBody} from './envelope.js'
@@ -11,6 +12,7 @@ import {exteriorDetails} from './exteriorDetails.js'
 // All geometry in metres. Front is -X, the left side is +Z. Body dimensions
 // exclude mirrors. Tire apertures follow the measured axle stations.
 export function exterior({part,id,vehicle:v,config,profile}){
+  if(id==='broncosport')return broncoBody({part,config,vehicle:v,profile})
   const panels=[]
   const kit=builder((...args)=>{
     const group=part(...args)
@@ -39,9 +41,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
   const tint=material('Privacy glass',0x101f30,.26,.12,0,.78)
   const colors={paint,seal,black,trim,glass,tint,liner}
   const details=exteriorDetails(id,{...kit,...colors})
-  // Bronco Sport steps up behind the front row. Use the same line for
-  // glazing, roof pressings, rack supports and interior clearances.
-  const rail=details.safari?x=>roofline(x)-.058*curve(base,top,x)*(1-curve(pillar-.071,pillar+.134,x)):roofline
+  const rail=roofline
   const zSide=details.sculpt?(x,t)=>wall(x,t)+details.sculpt(x,t,base,axis):wall
   const archFinish=suv||id==='wrx'?seal:paint
   const short=profile?.tier==='Low', sideName=s=>s>0?'Left':'Right'
@@ -214,9 +214,9 @@ export function exterior({part,id,vehicle:v,config,profile}){
     }else{
       for(const s of [-1,1]){
         bead(seal,seq(28,t=>cabinTop(mix(top,end,t),s*.935)),.004)
-        if(suv&&['outback','cx50','explorer','highlander','broncosport','ascent','grandhighlander'].includes(id)){
+        if(suv&&['outback','cx50','explorer','highlander','ascent','grandhighlander'].includes(id)){
           const path=seq(24,t=>cabinTop(mix(top+.088,end-.09,t),s*.87))
-          const rise=id==='outback'||details.safari?.068:id==='ascent'?.051:.028
+          const rise=id==='outback'?.068:id==='ascent'?.051:.028
           bead(black,path.map(([x,y,z],i)=>[x,y+rise*(.4+.6*curve(0,3,i)*curve(24,21,i)),z]),.023)
           for(const i of [1,12,23]){
             const [x,y,z]=path[i]

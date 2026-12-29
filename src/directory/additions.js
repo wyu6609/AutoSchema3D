@@ -220,7 +220,8 @@ export const additions={
   },
   broncosport: {
     make: "Ford", name: "Ford Bronco Sport", year: 2024, trim: "Big Bend", kind: "suv",
-    length: 4387, width: 1887, height: 1783, wheelbase: 2670, frontTrack: 1610, rearTrack: 1595, clearance: 198,
+    length: 4386.58, width: 1887.22, height: 1783.08, wheelbase: 2669.54, frontTrack: 1610.36, rearTrack: 1595.12,
+    clearance: 198.12, frontOverhang: 855.98, mirrorWidth: 2087.88,
     tire: "225/65R17", drive: "AWD", engine: "1.5L turbo I3", cc: 1497, bore: 84, stroke: 90, hp: 181, torque: 190,
     transmission: "8-speed automatic", frontSuspension: "MacPherson", rearSuspension: "Short and long arm", seats: 5, mpg: [25,29,26],
     sources: [
@@ -228,8 +229,9 @@ export const additions={
       "https://www.ford.co.uk/content/dam/guxeu/uk/documents/home/experience-ford/news/component-sales/engines/1.5L-Ecoboost-Engine-Bronco-Sport-180ps.pdf#page=1",
       "https://www.automobile-catalog.com/car/2024/2953520/ford_bronco_sport_big_bend_1_5l_ecoboost.html",
       "https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2024/order-guides/2024_Ford_Bronco_Sport_Order_Guide.pdf#page=4",
+      "https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2022/specs/2022-Ford-Bronco-Sport-Technical-Specifications.pdf#page=3",
     ],
-    split: 0.499, spokes: 5,
+    spokes: 5,
     style: [0x608496,0.281,0.424,0.567,0.724,0.911,0.892,0.972,0.586,0.721,"square","round",0.097,0.048,0.012,0.195,0.804,0.063],
   },
   sorento: {

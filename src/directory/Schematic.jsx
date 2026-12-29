@@ -19,13 +19,13 @@ export function Schematic({id}){
   const v=vehicles[id]
   if(!v)return null
   const link=links[v.name]
-  const dim=x=>metric?x:(x/25.4).toFixed(1)
+  const dim=x=>metric?Math.round(x):(x/25.4).toFixed(1)
   const engineDim=x=>metric?x:(x/25.4).toFixed(3)
   const unit=metric?'mm':'in'
   const [section,aspect,rim]=v.tire.split(/[/R]/).map(Number)
   const diameter=rim*25.4+2*section*aspect/100
   const scale=308/v.length,W=scale*v.width,B=scale*v.wheelbase
-  const start=(360-B)/2,finish=start+B,y=116
+  const start=v.frontOverhang==null?(360-B)/2:26+scale*v.frontOverhang,finish=start+B,y=116
   const boxer=/boxer/i.test(v.engine)
   const aft=v.drive!=='FWD',front=v.drive!=='RWD',longitudinal=!front||boxer
   const tx=longitudinal?start+47:start+5

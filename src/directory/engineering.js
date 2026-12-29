@@ -1,3 +1,4 @@
+import {bigBendWheel} from './broncoWheel.js'
 import {palisadeWheel} from './palisade.js'
 import {civicWheel} from './civicWheel.js'
 import {mechanicalViewer} from '../cars/mechanicalViewer.js'
@@ -80,7 +81,6 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   }
   if(id==='mustang')Object.assign(motor,{numbering:'bank',firing:[1,5,4,8,6,3,7,2]})
   if(id==='pilot'||id==='passport')Object.assign(motor,{numbering:'bank',firing:[1,4,2,5,3,6]})
-  if(id==='broncosport')motor.firing=[1,2,3]
   if(id==='rogue')Object.assign(motor,{firing:[1,2,3],rod:149})
   if(boxer){
     if(drive==='awd')motor.frontOutput=[-axis,tire,0]
@@ -105,6 +105,13 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     tower:Math.min(height*.51,tire+.39),seat:tire+.302,
   }
   const design={}
+  if(id==='broncosport'){
+    // US 200A wheel and 1.5 L axle ratio, Ford 2024 order guide p. 18.
+    Object.assign(motor,{firing:[1,2,3],finalDrive:3.8})
+    design.wheel=bigBendWheel
+    Object.assign(running,{rimWidth:7,finish:0x525459,edge:0x656970,cap:0x191c20,
+      groundClearance:clearance,radiatorY:.555,tip:[rear-.229,clearance+.109,.536]})
+  }
   if(id==='palisade'){
     // Hyundai 2024 Palisade US specifications. SE rim width in inches,
     // 340 mm vented front and 305 mm solid rear disc diameters.
