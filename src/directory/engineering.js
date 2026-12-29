@@ -104,6 +104,8 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     tower:Math.min(height*.51,tire+.39),seat:tire+.302,
   }
   const design={}
+  // Kia US 2024 Telluride LX. Convert disc diameters in inches to radii in metres.
+  if(id==='telluride')Object.assign(running,{rimWidth:7.5,rotor:13.4*.0127,rotorRear:12*.0127,ventedRear:false})
   if(id==='civic'){
     design.wheel=civicWheel
     // Honda US MY24 Civic Sedan, chassis table. Disc diameters in inches.

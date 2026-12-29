@@ -1,3 +1,4 @@
+import {tellurideGrille,tellurideLamp,tellurideRear} from './tellurideFascia.js'
 import {civicGrille,civicLamp} from './civicFascia.js'
 import {gtLamp,gtMesh} from './mustangBody.js'
 import {material,seq,mix,clamp} from '../cars/bodyKit.js'
@@ -36,12 +37,13 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
     const line=(mat,a,b,t,h,r)=>bead(mat,seq(20,k=>at(mix(a,b,k),t,h)),r)
     line(black,-.97,.97,.991,.008,.003)
     patch(suv?seal:black,-.998,.998,-.036,.117,.019)
-    line(suv?trim:metal,-.815,.815,.028,.028,.011)
+    if(id!=='telluride')line(suv?trim:metal,-.815,.815,.028,.028,.011)
     const badge=head?material('Bright grille lettering',0xdce1e6,.51,.21):null
     const design=head&&frontDesign({id,st,black,shadow,trim,metal,light,crystal,indicator,skin,bead,rod,at,short,badge})
     if(head){
       begin('Upper grille and lower cooling intake',[-1.49,.22,0])
-      if(id==='civic')civicGrille({skin,at,metal,shadow,black,short})
+      if(id==='telluride')tellurideGrille({at,skin,trim,metal,shadow,short})
+      else if(id==='civic')civicGrille({skin,at,metal,shadow,black,short})
       else if(design)design.grille()
       else{
         const [bottom,top,w1,w2,w3]=grilleCuts[st.face]
@@ -73,7 +75,7 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
           for(let t=.155;t<bottom-.082;t+=.068)line(metal,-.611,.611,t,.03,.006)
         }
       }
-      const y=design?.badgeY??(st.face==='low'?.812:st.face==='inset'?.792:st.face==='tiger'?.918:.667)
+      const y=id==='telluride'?.73:design?.badgeY??(st.face==='low'?.812:st.face==='inset'?.792:st.face==='tiger'?.918:.667)
       const [x0,y0]=at(0,y,.035)
       if(id==='mustang'){
         // Running horse on the GT nose, in side elevation.
@@ -96,12 +98,21 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
       patch(seal,-.38,.38,.249,.562,.014)
       patch(trim,-.203,.203,.287,.512,.023)
       line(metal,-.37,.37,.579,.022,.013)
-      for(const q of [-1,1])line(red,q*.755,q*.931,.196,.023,.013)
+      if(id==='telluride'){
+        tellurideRear({at,skin,trim,seal,red})
+        const [x0,y0]=at(0,.814,.029),size=.183/2400
+        const [mark]=emblems.Kia[0]
+        panel(trim,mark,(u,h,d)=>[x0+d,y0+h*size,-u*size],short?0:.003)
+      }else for(const q of [-1,1])line(red,q*.755,q*.931,.196,.023,.013)
       if(['accord','elantra','sportage','tucson'].includes(id))line(red,-.771,.771,.816,.012,.012)
       if(['sonata','k4','kona'].includes(id))line(red,-.99,.99,.872,.023,.011)
     }
     for(const q of [-1,1]){
       begin((q===1?'Left':'Right')+(head?' headlamp':' tail lamp'),[1.45*s,.52,.675*q])
+      if(id==='telluride'){
+        tellurideLamp({at,skin,q,head,black,crystal,red,x,belt,low,zSide})
+        continue
+      }
       if(design){
         design.lamp(q)
         const [span,bottom,top]=design.side
