@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {castingKit,rot,Y,circle} from './castings.js'
 import {builder,material,seq,mix} from './bodyKit.js'
+import {cybertruckCockpit} from './cybertruckCockpit.js'
 import {teslaDimensions} from './tesla2026Body.js'
 
 const S=[-1,1],side=s=>s>0?'Driver':'Passenger'
@@ -245,32 +246,33 @@ export function teslaCabin({part,id}){
       box(buckle,x+.08,y+.067,z+(s===0?1:-s)*w*.47,.046,.09,.035,.01)
     }
   }
-  cab('Minimal dashboard and concealed air ducts',[-.48,.42,0])
-  const dash=front+.20,dy=base+.62
-  box(trim,dash,dy,0,.35,.23,1.56,truck?.012:.065)
-  box(leather,dash+.16,dy-.006,0,.08,.12,1.50,.024)
-  box(metal,dash+.21,dy+.012,0,.009,.039,1.48,.003)
-  if(!truck){
+  if(truck){
+    cybertruckCockpit({cab,skin,box,panel,rod,leather,trim,metal,carpet,screen,accent})
+  }else{
+    cab('Minimal dashboard and concealed air ducts',[-.48,.42,0])
+    const dash=front+.20,dy=base+.62
+    box(trim,dash,dy,0,.35,.23,1.56,.065)
+    box(leather,dash+.16,dy-.006,0,.08,.12,1.50,.024)
+    box(metal,dash+.21,dy+.012,0,.009,.039,1.48,.003)
     box(trim,dash+.073,dy+.121,.386,.145,.139,.385,.044)
     box(screen,dash+.148,dy+.128,.386,.013,.103,.324,.01)
+    cab('Landscape touchscreen and centre console',[-.01,.57,0])
+    const wz=.387,hz=.237
+    box(trim,dash+.292,dy+.175,0,.042,hz+.018,wz+.025,.012)
+    box(screen,dash+.317,dy+.175,0,.008,hz,wz,.008)
+    for(let i=0;i<4;i++)box(accent,dash+.322,dy+.10+i*.036,-.11,.003,.009,.116,.002)
+    for(let i=0;i<5;i++)box(metal,dash+.322,dy+.084,.10-i*.04,.003,.005,.018,.001)
+    box(trim,seatX-.05,base+.263,0,.79,.25,.245,.028)
+    box(leather,seatX+.22,base+.40,0,.33,.095,.258,.034)
+    for(const xx of [seatX-.18,seatX-.04]){rod(metal,[xx,base+.399,0],[xx,base+.408,0],.057,24);rod(carpet,[xx,base+.406,0],[xx,base+.411,0],.048,24)}
+    cab('Steering wheel and control column',[-.22,.35,.60])
+    const p=[dash+.40,dy+.03,.386],wheel=(u,v)=>[p[0]-.28*v,p[1]+v,p[2]+u]
+    rod(trim,[dash+.10,dy-.084,.386],p,.044)
+    const ring=seq(40,t=>[.174*Math.cos(t*Math.PI*2),.166*Math.sin(t*Math.PI*2)])
+    bead(leather,ring.map(([u,v])=>wheel(u,v)),.021,10)
+    for(const s of S)rod(trim,p,wheel(s*.155,0),.025)
+    box(trim,...p,.079,.112,.14,.028)
   }
-  cab('Landscape touchscreen and centre console',[-.01,.57,0])
-  const wz=truck?.405:.387,hz=truck?.25:.237
-  box(trim,dash+.292,dy+.175,0,.042,hz+.018,wz+.025,.012)
-  box(screen,dash+.317,dy+.175,0,.008,hz,wz,.008)
-  for(let i=0;i<4;i++)box(accent,dash+.322,dy+.10+i*.036,-.11,.003,.009,.116,.002)
-  for(let i=0;i<5;i++)box(metal,dash+.322,dy+.084,.10-i*.04,.003,.005,.018,.001)
-  box(trim,seatX-.05,base+.263,0,.79,.25,.245,.028)
-  box(leather,seatX+.22,base+.40,0,.33,.095,.258,.034)
-  for(const xx of [seatX-.18,seatX-.04]){rod(metal,[xx,base+.399,0],[xx,base+.408,0],.057,24);rod(carpet,[xx,base+.406,0],[xx,base+.411,0],.048,24)}
-  cab('Steering wheel and control column',[-.22,.35,.60])
-  const p=[dash+.40,dy+.03,.386],wheel=(u,v)=>[p[0]-.28*v,p[1]+v,p[2]+u]
-  rod(trim,[dash+.10,dy-.084,.386],p,.044)
-  const ring=truck?[[.17,.08],[.135,.145],[-.135,.145],[-.17,.08],[-.17,-.085],[-.112,-.137],[.112,-.137],[.17,-.085],[.17,.08]]:
-    seq(40,t=>[.174*Math.cos(t*Math.PI*2),.166*Math.sin(t*Math.PI*2)])
-  bead(leather,ring.map(([u,v])=>wheel(u,v)),.021,10)
-  for(const s of S)rod(trim,p,wheel(s*.155,0),.025)
-  box(trim,...p,.079,.112,.14,.028)
   for(const [name,z,w] of [['Brake pedal',.359,.092],['Accelerator pedal',.219,.051]]){
     cab(name,[-.23,-.13,z+.24])
     rod(metal,[front+.066,base+.38,z],[front+.21,base+.15,z],.013)

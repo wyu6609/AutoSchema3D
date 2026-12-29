@@ -63,7 +63,7 @@ test('Cybertruck production shell is registered, separated and repaintable',asyn
   assert.match(credits,/creativecommons.org\/licenses\/by\/4.0\//)
 })
 
-test('Cybertruck uses one cargo floor and keeps the charging inlet inside its left flare',async t=>{
+async function assembledTruck(t){
   const previous=globalThis.requestAnimationFrame
   globalThis.requestAnimationFrame=fn=>queueMicrotask(fn)
   t.after(()=>{if(previous)globalThis.requestAnimationFrame=previous
@@ -75,6 +75,11 @@ test('Cybertruck uses one cargo floor and keeps the charging inlet inside its le
   const orbit={yaw:49,pitch:10,zoom:1}
   car.draw({mode:'all',amount:0},orbit)
   scene.updateMatrixWorld()
+  return {scene,car,orbit}
+}
+
+test('Cybertruck uses one cargo floor and keeps the charging inlet inside its left flare',async t=>{
+  const {scene,car,orbit}=await assembledTruck(t)
   const bounds=name=>new Box3().setFromObject(scene.getObjectByName(name))
   const rails=bounds('Cargo bed liner and tie-down rails')
   const bed=bounds('Cargo bed and bulkhead')
@@ -90,4 +95,40 @@ test('Cybertruck uses one cargo floor and keeps the charging inlet inside its le
   assert.equal(ray.intersectObject(scene)[0].object.parent.name,'Driver side charge door')
   car.draw({mode:'all',amount:1},orbit)
   assert.ok(bounds('Driver side charge door').min.z>bounds('Rear left charging socket and onboard charger').max.z)
+})
+
+test('Cybertruck dashboard closes the windshield opening from the hood to the cabin',async t=>{
+  const {scene,car,orbit}=await assembledTruck(t)
+  const dash=scene.getObjectByName('Minimal dashboard and concealed air ducts')
+  const glass=scene.getObjectByName('Laminated windshield')
+  const screen=scene.getObjectByName('Landscape touchscreen and centre console')
+  const steering=scene.getObjectByName('Steering wheel and control column')
+  // Probe the actual tapered glass footprint rather than a rectangular
+  // bounding box. Every sampled point must have a solid pad below it.
+  const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0))
+  let samples=0
+  for(let x=-2.01;x<=-1.05;x+=.04)for(let i=-22;i<=22;i++){
+    const z=i*.04
+    ray.ray.origin.set(x,3,z)
+    const pane=ray.intersectObject(glass)[0]
+    if(!pane)continue
+    const pad=ray.intersectObject(dash)[0]
+    assert.ok(pad && pad.point.y>1.17 && pad.point.y<pane.point.y-.01,'pad at '+x+', '+z)
+    samples++
+  }
+  assert.ok(samples>900)
+  for(const amount of [0,.5,1,0]){
+    car.draw({mode:'cockpit',amount},orbit)
+    scene.updateMatrixWorld()
+    assert.ok(dash.visible && screen.visible && steering.visible)
+    assert.ok(!glass.visible)
+    if(amount){
+      assert.ok(dash.position.x<screen.position.x)
+      assert.ok(steering.position.z>dash.position.z)
+    }else{
+      for(const part of [dash,screen,steering])assert.equal(part.position.lengthSq(),0)
+    }
+  }
+  car.draw({mode:'all',amount:0},orbit)
+  assert.ok(glass.visible && dash.visible)
 })
