@@ -1,4 +1,4 @@
-import {ids as cars,models} from '../src/cars/models.js'
+import {ids as cars} from '../src/cars/models.js'
 // node tools/mux-films.mjs <directory of silent H.264 masters and JSON tracks> [vehicle-id]
 import {execFileSync} from 'node:child_process'
 import {mkdtempSync, readFileSync, renameSync, rmSync, rmdirSync, writeFileSync} from 'node:fs'
@@ -67,9 +67,7 @@ for (const id of vehicle ? [vehicle] : cars) {
   try {
     for (const [key, [code, label]] of Object.entries(languages)) {
       const track = tracks[key]
-      const audioKey = models[id]?.audio ?? key
-      const [audioCode,audioLabel] = languages[audioKey]
-      const narration = id + '-' + audioKey + '.mp3'
+      const narration = id + '-' + key + '.mp3'
       if (track?.source !== './media/' + narration) throw Error('Expected track ' + narration)
       writeFileSync(srt, subtitles(track.captions, length))
       writeFileSync(chapters, metadata(track.chapters, length))
@@ -83,9 +81,9 @@ for (const id of vehicle ? [vehicle] : cars) {
         '-t', String(duration), '-c:v', 'copy', '-c:a', 'aac', '-ar', '48000', '-b:a', '128k',
         '-c:s', 'mov_text', '-disposition:s:0', '0',
         '-metadata', 'title=AutoSchema3D | ' + text(name),
-        '-metadata:s:a:0', 'language=' + audioCode, '-metadata:s:a:0', 'handler_name=' + audioLabel,
+        '-metadata:s:a:0', 'language=' + code, '-metadata:s:a:0', 'handler_name=' + label,
         '-metadata:s:s:0', 'language=' + code, '-metadata:s:s:0', 'handler_name=' + label,
-        '-disposition:s:0', audioKey===key ? '0' : 'default',
+        '-disposition:s:0', '0',
         '-movflags', '+faststart', output,
       ], {stdio: 'inherit', windowsHide: true})
       renameSync(output, join(root, target))

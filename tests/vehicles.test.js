@@ -1,9 +1,22 @@
 import test from 'node:test'
+import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {readFileSync,statSync} from 'node:fs'
 import {Scene, Group, PerspectiveCamera} from 'three'
 import {ids,models} from '../src/cars/models.js'
 import {renderProfile} from '../src/renderQuality.js'
+
+test('every car has five independent narrated soundtracks',()=>{
+  for(const id of ids){
+    const tracks=new Set()
+    for(const lang of ['en','cmn','zh','hi','bn-BD']){
+      const bytes=readFileSync('public/media/'+id+'-'+lang+'.mp3')
+      assert.ok(bytes.length>300000,id+' '+lang)
+      tracks.add(createHash('sha256').update(bytes).digest('hex'))
+    }
+    assert.equal(tracks.size,5,id+' has duplicate audio')
+  }
+})
 
 test('every vehicle has thumbnails for both lighting groups',()=>{
   for(const id of ids)for(const mode of ['headlights','taillights']){
@@ -22,7 +35,6 @@ for(const [id,model] of Object.entries(models)) {
       const chapters=tour[language]
       assert.equal(chapters.length,9)
       for(const chapter of chapters)assert.ok(chapter.length===3 && chapter.every(v=>v.trim()))
-      assert.ok(statSync('public/media/'+id+'-'+(model.audio??language)+'.mp3').size>300000)
     }
     const world=new Scene(),scene=new Group(),camera=new PerspectiveCamera(18,1.6)
     world.add(scene)

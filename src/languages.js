@@ -13,7 +13,7 @@ const scripts = import.meta.glob('./juniper-tour-*.json',{import:'default',eager
 
 export function soundtrack(id, lang) {
   const car = cars[id]
-  const source = './media/'+id+'-'+(car.audio??lang)+'.mp3'
+  const source = './media/'+id+'-'+lang+'.mp3'
   if (id === 'rav4') {
     const text = lang==='cmn' ? 'zh' : lang
     const copy = translations[text]

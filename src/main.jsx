@@ -189,9 +189,8 @@ function ChapterTrack({chapters,duration,index,time,seek,lang}){
 
 function Player({car,v,track,lang,open,labels,setLabels}){
   const [cc,setCC]=useState(true), [muted,setMuted]=useState(false)
-  const translated=car.audio && car.audio!==lang
-  const description=translated ? languages[car.audio]+' audio, '+languages[lang]+' subtitles' : languages[lang]
-  const release=car.id==='juniper'?'films-juniper':'films-v4'
+  const description=languages[lang]
+  const release=car.films??(car.id==='juniper'?'films-juniper':'films-v4')
   const index=track.chapters.findLastIndex(([t])=>v.time>=t)
   const cue=cc?track.captions.find(c=>v.time>=c.start&&v.time<c.end):null
   const chapter=i=>v.seek(track.chapters[i]?.[0]??0)
@@ -199,7 +198,7 @@ function Player({car,v,track,lang,open,labels,setLabels}){
     <div className="caption" lang={langCode[lang]} aria-live="off">{cue?.text}</div>
     <div className="row chapter">
       <button className="chapterName" onClick={()=>open('chapters')} title="Chapters">
-        <small><ListVideo size={16}/> {String(index+1).padStart(2,'0')} / {track.chapters.length} <ChevronDown size={14}/>{translated&&<span className="voiceNote">{languages[car.audio]} audio</span>}</small>
+        <small><ListVideo size={16}/> {String(index+1).padStart(2,'0')} / {track.chapters.length} <ChevronDown size={14}/></small>
         <strong lang={langCode[lang]}>{track.title(v.time)}</strong>
       </button>
       <div className="filmActions">
@@ -270,7 +269,7 @@ function App(){
     if(location.pathname!==path)history.replaceState(null,'',path+location.search+location.hash)
     document.title=car.name+' · '+(film?'Animation · '+languages[lang]:'Exploded view')+' | AutoSchema3D'
   },[car,film,lang])
-  useEffect(()=>primeCache(car.audio??lang,car.id),[lang,car.id])
+  useEffect(()=>primeCache(lang,car.id),[lang,car.id])
   function navigate(change){
     const next={...view,...change}
     if(next.car!==car || next.film!==film || (film && next.lang!==lang)){
@@ -299,7 +298,7 @@ function App(){
         <button disabled={v.loading} aria-pressed={film} onClick={()=>{if(!film){v.startFilm();navigate({film:true})}}}><Play size={16} fill="currentColor"/>Animation</button>
       </nav>
       <div className="tools">
-        <button className="language" onClick={()=>open('language')} aria-label={(car.audio?'Subtitle language, ':'Narration language, ')+languages[lang]}><Languages size={20}/><span>{languages[lang]}</span><ChevronDown size={14}/></button>
+        <button className="language" onClick={()=>open('language')} aria-label={'Narration language, '+languages[lang]}><Languages size={20}/><span>{languages[lang]}</span><ChevronDown size={14}/></button>
         <Icon label="Display settings" icon={Settings2} onClick={()=>open('settings')}/>
       </div>
     </header>
@@ -358,7 +357,7 @@ function App(){
         <img alt="" src={image(c.id)}/><span>{c.name}<small>{c.spec}</small></span>{car===c&&<Check/>}
       </button>)}
     </Sheet>}
-    {sheet==='language'&&<Sheet title={car.audio?languages[car.audio]+" audio with subtitles":"Narration and captions"} close={close}>
+    {sheet==='language'&&<Sheet title="Narration and captions" close={close}>
       {Object.entries(languages).map(([code,name],i)=><button className="option" key={code} onClick={()=>{
         persist('language',code);navigate({lang:code});close()
       }}><span lang={langCode[code]}>{name}</span><small>{['','Mandarin','Cantonese','Hindi','Bengali'][i]}</small>{lang===code&&<Check/>}</button>)}
