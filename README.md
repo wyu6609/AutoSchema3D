@@ -2,7 +2,9 @@
 
 [Open the 3D explorer](https://wyu6609.github.io/AutoSchema3D/)
 
-Choose a vehicle in the top left to inspect its engineering. Select a system, drag to orbit, use the wheel or pinch to zoom and move the separation slider to spread the parts. Tap a part for identification. Use the arrow keys, +/- and Home when the canvas has focus.
+Tap the vehicle name in either view to open the picker. Use **All manufacturers** to filter by brand or restore the full list. The current vehicle stays loaded until you select another one.
+
+Select a system, drag to orbit, use the wheel or pinch to zoom and move the separation slider to spread the parts. Tap a part for identification. Use the arrow keys, +/- and Home when the canvas has focus.
 
 Open **Specs** beside the trim in either view for U.S. powertrain, seating, body style and EPA ratings. The sheet links to references for that configuration. Electric vehicles show range and MPGe. Opening the sheet pauses a playing tour until you close it.
 

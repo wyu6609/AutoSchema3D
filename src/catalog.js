@@ -7,7 +7,7 @@ const lights=[['headlights','Headlights'],['taillights','Taillights']]
 
 export const cars = {
   rav4: {
-    id: 'rav4', name: 'Toyota RAV4', spec: '2022  ·  Hybrid SE AWD',
+    id: 'rav4', make: 'Toyota', name: 'Toyota RAV4', spec: '2022  ·  Hybrid SE AWD',
     chapters, duration, captions: parseCaptions(subtitles),
     systems: [
       ['all','Full vehicle'], ['engine','Engine'], ['hybrid','Hybrid system'],
@@ -18,7 +18,7 @@ export const cars = {
     ],
   },
   f150: {
-    id:'f150', name:'Ford F-150', spec:'2026  ·  Raptor R  ·  5.2L V8',
+    id:'f150', make:models.f150.make, name:models.f150.name, spec:'2026  ·  Raptor R  ·  5.2L V8',
     duration:90,
     systems:[
       ['all','Full vehicle'], ['engine','V8 engine'], ['blower','Supercharger'],
@@ -36,7 +36,7 @@ export const cars = {
     ],
   }])),
   juniper: {
-    id: 'juniper', name: 'Tesla Model Y', spec: '2026  ·  Juniper Premium AWD',
+    id: 'juniper', make: 'Tesla', name: 'Tesla Model Y', spec: '2026  ·  Juniper Premium AWD',
     chapters: film.map(([name], i) => [18 * i, name]),
     duration: film.length * 18,
     captions: film.flatMap((lines,i) => {
@@ -50,6 +50,12 @@ export const cars = {
       ['cabin','Interior'], ['structure','Chassis'], ['wheels','Wheels'], ...lights,
     ],
   }
+}
+
+const vehicles=Object.values(cars)
+export const manufacturers=[...new Set(vehicles.map(car=>car.make))].sort((a,b)=>a.localeCompare(b,'en'))
+export function vehiclesForMake(make) {
+  return make ? vehicles.filter(car=>car.make===make) : vehicles
 }
 
 export function home(mode, film = false) {

@@ -4,10 +4,10 @@ import { createRoot } from 'react-dom/client'
 import {Box, ChevronDown, ChevronLeft, ChevronRight, Layers, Play, Pause, Settings2,
   Check, RotateCcw, Plus, Minus, CarFront, Maximize, Minimize, X, Volume2, VolumeX,
   Captions, Tags, SkipBack, SkipForward, Languages, ListVideo, Rotate3D,
-  Combine, Download, Share2, ScanLine, ScanSearch, Gauge} from 'lucide-react'
+  Combine, Download, Share2, ScanLine, ScanSearch, Gauge, ListFilter} from 'lucide-react'
 import {Specs} from './specs/Specs.jsx'
 import {engineLink, parseRoute, routePath} from './routes.js'
-import {cars} from './catalog.js'
+import {cars,manufacturers,vehiclesForMake} from './catalog.js'
 import {soundtrack,languages,langCode} from './languages.js'
 import {read,persist} from './storage.js'
 import {presets,graphicsSettings,saveGraphics} from './renderQuality.js'
@@ -29,7 +29,6 @@ function readView(){
 
 const stamp=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const image=(id,name='all')=>'./thumbs/'+id+'-'+name+'.webp'
-const values=Object.values(cars)
 function Icon({icon:Symbol,label,active=false,...props}){
   return <button type="button" className={'icon'+(active?' active':'')} aria-label={label} title={label} {...props}>
     <Symbol size={20} strokeWidth={1.85}/>
@@ -76,6 +75,30 @@ function Share({car,lang,directEngine=false}){
       <input className="shareUrl" aria-label="Share link" readOnly autoFocus value={url} onFocus={e=>e.target.select()}/>
     </Sheet>}
   </>
+}
+
+function VehiclePicker({car,choose,close}){
+  const [make,setMake]=useState('')
+  const results=vehiclesForMake(make)
+  return <Sheet title="Select vehicle" close={close}>
+    <div className="vehicleFilter">
+      <label>
+        <ListFilter size={18} aria-hidden="true"/>
+        <select aria-label="Manufacturer" value={make} onChange={e=>setMake(e.target.value)}>
+          <option value="">All manufacturers</option>
+          {manufacturers.map(name=><option key={name}>{name}</option>)}
+        </select>
+        <ChevronDown size={16} aria-hidden="true"/>
+      </label>
+      <span role="status">{results.length} {results.length===1?'vehicle':'vehicles'}</span>
+    </div>
+    <div className="vehicleList" key={make}>
+      {results.map(c=><button key={c.id} className="option vehicle" aria-current={car===c?'true':undefined}
+        onClick={()=>{choose(c);close()}}>
+        <img alt="" src={image(c.id)}/><span>{c.name}<small>{c.spec}</small></span>{car===c&&<Check/>}
+      </button>)}
+    </div>
+  </Sheet>
 }
 
 function Settings({close}) {
@@ -372,11 +395,7 @@ function App(){
     {sheet==='specs'&&<Sheet title="Vehicle specs" close={closeSpecs}>
       <Specs car={car} image={image(car.id)}/>
     </Sheet>}
-    {sheet==='cars'&&<Sheet title="Select vehicle" close={close}>
-      {values.map(c=><button key={c.id} className="option vehicle" onClick={()=>{navigate({car:c});close()}}>
-        <img alt="" src={image(c.id)}/><span>{c.name}<small>{c.spec}</small></span>{car===c&&<Check/>}
-      </button>)}
-    </Sheet>}
+    {sheet==='cars'&&<VehiclePicker car={car} choose={c=>navigate({car:c})} close={close}/>}
     {sheet==='language'&&<Sheet title="Narration and captions" close={close}>
       {Object.entries(languages).map(([code,name],i)=><button className="option" key={code} onClick={()=>{
         persist('language',code);navigate({lang:code});close()
