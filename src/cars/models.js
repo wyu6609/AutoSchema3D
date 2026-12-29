@@ -20,3 +20,9 @@ export const models={
 }
 export const ids=['rav4','juniper',...Object.keys(models)]
 export const modelName=id=>models[id]?.title??(id==='juniper'?'Tesla Model Y Juniper':'Toyota RAV4 Hybrid')
+
+// Display names include the make. Use natural numbering (CX-9 before CX-50)
+// without changing the registry order used by routes and build scripts.
+const byName=new Intl.Collator('en',{numeric:true,sensitivity:'base'})
+const displayName=id=>models[id]?.name??modelName(id)
+export const alphabeticalIds=[...ids].sort((a,b)=>byName.compare(displayName(a),displayName(b)))

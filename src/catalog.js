@@ -1,4 +1,4 @@
-import {models} from './cars/models.js'
+import {alphabeticalIds,models} from './cars/models.js'
 import { chapters, duration, parseCaptions } from './animation/timeline.js'
 import subtitles from './animation/en.srt?raw'
 import film from './juniper-tour.json'
@@ -52,7 +52,7 @@ export const cars = {
   }
 }
 
-const vehicles=Object.values(cars)
+const vehicles=alphabeticalIds.map(id=>cars[id])
 export const manufacturers=[...new Set(vehicles.map(car=>car.make))].sort((a,b)=>a.localeCompare(b,'en'))
 export function vehiclesForMake(make) {
   return make ? vehicles.filter(car=>car.make===make) : vehicles

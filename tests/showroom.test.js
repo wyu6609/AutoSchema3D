@@ -30,7 +30,8 @@ test('showroom covers each vehicle and keeps destinations relative to the deploy
   t.after(()=>vite.close())
   const {cars,manufacturers,vehiclesForMake}=await vite.ssrLoadModule('/src/catalog.js')
   const items=filterCars(cars,'','')
-  assert.deepEqual(items.map(c=>c.id).sort(),Object.keys(cars).sort())
+  assert.deepEqual(items,vehiclesForMake(''))
+  assert.deepEqual(featured.map(s=>s.id),items.map(c=>c.id))
   assert.deepEqual(featured.map(s=>s.id).sort(),Object.keys(cars).sort())
   for(const {id} of featured){
     checkImage('hero',id+'-small')
@@ -50,7 +51,7 @@ test('showroom covers each vehicle and keeps destinations relative to the deploy
       assert.deepEqual(parseRoute(base+routePath(id,true,lang),base),{id,film:true,lang})
   }
   for(const make of manufacturers)
-    assert.deepEqual(new Set(filterCars(cars,'',make)),new Set(vehiclesForMake(make)))
+    assert.deepEqual(filterCars(cars,'',make),vehiclesForMake(make))
   assert.deepEqual(filterCars(cars,' F150 raptor ','Ford'),[cars.f150])
   assert.deepEqual(filterCars(cars,'model Y 2026',''),[cars.juniper])
   assert.deepEqual(filterCars(cars,'model Y','Honda'),[])

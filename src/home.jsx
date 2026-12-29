@@ -2,7 +2,7 @@ import {vehiclePreview} from './vehiclePreview.js'
 import React,{useEffect,useState,useLayoutEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {ArrowRight,Box,ChevronDown,ChevronLeft,ChevronRight,Languages,Play,Search,Settings2,X} from 'lucide-react'
-import {cars} from './catalog.js'
+import {cars,manufacturers,vehiclesForMake} from './catalog.js'
 import {useCarousel} from './useCarousel.js'
 import {featured,filterCars,summary} from './showroom.js'
 import {LanguageContext,useText,uiLocale} from './uiText.js'
@@ -78,9 +78,7 @@ function VehicleStrip({slides,index,setIndex,rail,handlers}){
 }
 
 const nameOf=car=>car.id==='m3'?'BMW M3':car.id==='f90'?'BMW M5':car.name
-const groups=[...new Set(featured.map(({id})=>cars[id].make))].sort().map(make=>({
-  make,items:featured.filter(({id})=>cars[id].make===make).map(({id})=>cars[id]).sort((a,b)=>a.name.localeCompare(b.name)),
-}))
+const groups=manufacturers.map(make=>({make,items:vehiclesForMake(make)}))
 
 // Warm just the two neighbors at low priority. Conserve data on metered
 // connections and keep outgoing artwork mounted during the slide.
