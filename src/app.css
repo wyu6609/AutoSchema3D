@@ -411,3 +411,18 @@ input.timeline::-moz-range-progress{background:transparent}
   .specRows{font-size:13px}
   .sheet:has(.specs){padding:16px}
 }
+
+/* Scripts with joined characters need room above and below the baseline. */
+:root:not(:lang(en)) :is(.component,.modeToggle,.orbit .xray,.sheet h2,.sheet h3,.quality button,.option,.specButton,.bar .primary,.part){
+  letter-spacing:normal;line-height:1.32
+}
+:root:not(:lang(en)) .component{overflow-wrap:anywhere}
+:root:not(:lang(en)) .part{overflow-wrap:anywhere}
+:root:not(:lang(en)) .quality button{padding-inline:4px;min-width:0}
+:root:not(:lang(en)) .modeToggle{padding-inline:10px}
+@media(max-width:450px){
+  :root:not(:lang(en)) .quality button{font-size:13px}
+  :root:not(:lang(en)) .modeToggle{min-width:0;gap:3px;padding-inline:8px}
+  :root:not(:lang(en)) main:not(.showroom) .brand{font-size:16px}
+  :root:not(:lang(en)) .orbit .xray{font-size:9px}
+}

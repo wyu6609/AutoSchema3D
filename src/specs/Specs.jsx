@@ -1,5 +1,7 @@
 import React from 'react'
 import {ArrowUpRight} from 'lucide-react'
+import {useText} from '../uiText.js'
+import {detailText} from '../detailText.js'
 import {specDetails} from './index.js'
 import {Schematic} from '../directory/Schematic.jsx'
 
@@ -10,29 +12,43 @@ const publishers = {
   'cars.com':'Cars.com', 'kiamedia.com':'Kia', 'filecache.mediaroom.com':'Mazda',
 }
 
+// Leave model designations, numerical specifications and unit codes intact.
+function localValue(t,value){
+  const engine=value.match(/^([\d.]+\s?L )(.+)$/)
+  if(engine)return engine[1]+t(engine[2])
+  const gearbox=value.match(/^(\d+)-speed (.+)$/)
+  if(gearbox)return t('{n}-speed '+gearbox[2],{n:gearbox[1]})
+  const combined=value.match(/^(\d+) MPG combined$/)
+  if(combined)return t('{n} MPG combined',{n:combined[1]})
+  const miles=value.match(/^Up to (\d+) mi$/)
+  if(miles)return t('Up to {n} mi',{n:miles[1]})
+  return t(value)
+}
+
 export function Specs({car,image}) {
+  const t=useText(detailText)
   const {metrics,rows,sources}=specDetails(car.id)
   return <div className="specs">
     <div className="specModel">
-      <div><strong>{car.name}</strong><span>{car.spec}</span></div>
+      <div><strong>{car.name}</strong><span>{car.spec?.split(/(\s*·\s*)/).map(field=>localValue(t,field)).join('')}</span></div>
       <img alt="" src={image} width="120" height="68"/>
     </div>
     <dl className="specMetrics">
       {metrics.map(([label,value,unit])=><div key={label}>
-        <dt>{label}</dt><dd>{value} <span>{unit}</span></dd>
+        <dt>{t(label)}</dt><dd>{value} <span>{t(unit)}</span></dd>
       </div>)}
     </dl>
     <Schematic id={car.id}/>
     <dl className="specRows">
-      {rows.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+      {rows.map(([label,value])=><div key={label}><dt>{t(label)}</dt><dd>{localValue(t,value)}</dd></div>)}
     </dl>
     <div className="specSources">
-      <span>U.S. model · EPA estimates</span>
+      <span>{t('U.S. model · EPA estimates')}</span>
       <details>
-        <summary>Sources</summary>
+        <summary>{t('Sources')}</summary>
         {sources.map((url,i)=>{
           const host=new URL(url).hostname.replace(/^www\./,'')
-          const label=host==='ford.com' && i>0?'Ford comparison':publishers[host]||host
+          const label=host==='ford.com' && i>0?t('Ford comparison'):publishers[host]||host
           return <a key={url} href={url} target="_blank" rel="noopener noreferrer">
             {label}<ArrowUpRight size={13} aria-hidden="true"/>
           </a>

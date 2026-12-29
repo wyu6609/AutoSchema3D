@@ -1,3 +1,4 @@
+import {localizedPart} from './partText.js'
 import {PaintPicker} from './PaintPicker.jsx'
 import {DirectoryDownload} from './directory/Download.jsx'
 import {vehicles} from './directory/vehicles.js'
@@ -18,6 +19,8 @@ import {Brand,Icon,Sheet,Settings,LanguageSheet} from './controls.jsx'
 import {MakeFilter,MakeLogo} from './MakeFilter.jsx'
 import {registerCache,primeCache} from './registerCache.js'
 import {useStudio} from './useStudio.js'
+import {LanguageContext,useText,uiLocale} from './uiText.js'
+import {viewerText} from './viewerText.js'
 import './app.css'
 
 // Keep all relative assets (including audio) rooted at the app across pushState.
@@ -35,9 +38,10 @@ function readView(){
 const stamp=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const image=(id,name='all')=>'./thumbs/'+id+'-'+name+'.webp'
 function Share({car,lang,directEngine=false}){
+  const t=useText(viewerText)
   const [result,setResult]=useState(null)
   const film=!!lang
-  const label=film?'Share animation':'Share exploded view'
+  const label=t(film?'Share animation':'Share exploded view')
   const url=new URL(routePath(car.id,film,lang)+(directEngine?'?part='+models[car.id].part:''),shareRoot).href
   useEffect(()=>{
     if(result!=='copied')return
@@ -54,20 +58,21 @@ function Share({car,lang,directEngine=false}){
   }
   return <>
     <Icon label={label} icon={result==='copied'?Check:Share2} onClick={share}/>
-    {result==='copied'&&<span className="copyNote" role="status">Link copied</span>}
+    {result==='copied'&&<span className="copyNote" role="status">{t('Link copied')}</span>}
     {result==='manual'&&<Sheet title={label} close={()=>setResult(null)}>
-      <input className="shareUrl" aria-label="Share link" readOnly autoFocus value={url} onFocus={e=>e.target.select()}/>
+      <input className="shareUrl" aria-label={t('Share link')} readOnly autoFocus value={url} onFocus={e=>e.target.select()}/>
     </Sheet>}
   </>
 }
 
 function VehiclePicker({car,choose,close}){
+  const t=useText(viewerText)
   const [make,setMake]=useState('')
   const results=vehiclesForMake(make)
-  return <Sheet title="Select vehicle" close={close}>
+  return <Sheet title={t('Select vehicle')} close={close}>
     <div className="vehicleFilter">
       <MakeFilter value={make} onChange={setMake}/>
-      <span role="status">{results.length} {results.length===1?'vehicle':'vehicles'}</span>
+      <span role="status">{t(results.length===1?'{n} vehicle':'{n} vehicles',{n:results.length})}</span>
     </div>
     <div className="vehicleList" key={make}>
       {results.map(c=><button key={c.id} className="option vehicle" aria-current={car===c?'true':undefined}
@@ -79,6 +84,7 @@ function VehiclePicker({car,choose,close}){
 }
 
 function Components({car,v,choosePart,film}){
+  const t=useText(viewerText)
   const rail=useRef()
   const [imagesReady,showImages]=useState(false)
   // Give the model a head start before fetching the hidden rail.
@@ -100,30 +106,39 @@ function Components({car,v,choosePart,film}){
     observer.observe(rail.current)
     return ()=>observer.disconnect()
   },[])
-  return <section className="components" inert={film} aria-label="Filter by component">
-    <div className="row"><h2>Components</h2>
+  return <section className="components" inert={film} aria-label={t('Filter by component')}>
+    <div className="row"><h2>{t('Components')}</h2>
       <button className="highlightMode" type="button" onClick={()=>{
         if(!v.highlight && v.mode==='all')choosePart(car.id==='juniper'?'cut':car.id==='rav4'?'hybrid':'engine')
         v.toggleHighlight()
       }} aria-pressed={v.highlight}
-        disabled={v.loading||!!v.error} title="Highlight selected components on the vehicle">
-        <ScanSearch size={16} aria-hidden="true"/>Highlight
+        disabled={v.loading||!!v.error} title={t('Highlight selected components on the vehicle')}>
+        <ScanSearch size={16} aria-hidden="true"/>{t('Highlight')}
       </button>
       <div className="arrows">
-        <Icon icon={ChevronLeft} label="Previous components" disabled={ends[0]} onClick={()=>move(-1)}/>
-        <Icon icon={ChevronRight} label="More components" disabled={ends[1]} onClick={()=>move(1)}/>
+        <Icon icon={ChevronLeft} label={t('Previous components')} disabled={ends[0]} onClick={()=>move(-1)}/>
+        <Icon icon={ChevronRight} label={t('More components')} disabled={ends[1]} onClick={()=>move(1)}/>
       </div>
     </div>
     <div className="rail" ref={rail} onScroll={update}>{car.systems.map(([name,title])=>
       <button className="component" key={name} disabled={v.loading} aria-pressed={name===v.mode}
         data-highlight={v.highlight&&name===v.mode&&name!=='all'||undefined}
         onClick={e=>{choosePart(name);e.currentTarget.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}}>
-        <img fetchPriority="low" src={imagesReady?image(car.id,name):undefined} alt="" draggable="false"/><span>{title}</span>
+        <img fetchPriority="low" src={imagesReady?image(car.id,name):undefined} alt="" draggable="false"/><span>{t(title)}</span>
       </button>)}</div>
   </section>
 }
 
-function ChapterTrack({chapters,duration,index,time,seek,lang}){
+// Until a tour arrives, the loader provides numbered chapter placeholders.
+// Never translate delivered chapter titles, captions or narration here.
+function chapterLabel(t,track,index,name=track.chapters[index][1]){
+  if(!track.captions.length && name==='Chapter '+(index+1))return t('Chapter {n}',{n:index+1})
+  return name
+}
+
+function ChapterTrack({track,duration,index,time,seek,lang}){
+  const {chapters}=track
+  const t=useText(viewerText)
   const [hover,setHover]=useState(null)
   const [keyboard,setKeyboard]=useState(false)
   const hideTimer=useRef()
@@ -162,8 +177,8 @@ function ChapterTrack({chapters,duration,index,time,seek,lang}){
           style={{width:length/duration*100+'%'}}><i style={{width:fill*100+'%'}}/></span>
       })}
     </div>
-    <input className="timeline" type="range" aria-label="Animation timeline"
-      aria-valuetext={stamp(time)+' / '+stamp(duration)+', '+(index+1)+' / '+chapters.length+', '+chapters[index][1]}
+    <input className="timeline" type="range" aria-label={t('Animation timeline')}
+      aria-valuetext={stamp(time)+' / '+stamp(duration)+', '+(index+1)+' / '+chapters.length+', '+chapterLabel(t,track,index)}
       lang={langCode[lang]} step=".01" min="0" max={duration} value={time}
       onChange={e=>seek(+e.target.value)} onPointerDown={preview} onPointerMove={preview}
       onPointerUp={release} onPointerCancel={()=>setHover(null)}
@@ -172,61 +187,65 @@ function ChapterTrack({chapters,duration,index,time,seek,lang}){
       onBlur={()=>{setKeyboard(false);setHover(null)}}/>
     {hint&&<div className="chapterHint" aria-hidden="true" lang={langCode[lang]}
       style={{'--position':(hint[0]+end(highlighted))/2/duration*100+'%'}}>
-      <b>{stamp(hint[0])}</b><span>{hint[1]}</span>
+      <b>{stamp(hint[0])}</b><span>{chapterLabel(t,track,highlighted)}</span>
     </div>}
   </div>
 }
 
 function Transparency({v}){
+  const t=useText(viewerText)
   const {transparency:value,setTransparency:change,automatic,inspecting}=v
-  const reset=inspecting?'Reset transparency to '+defaultTransparency+'%':'Follow the animation’s transparency'
+  const reset=inspecting?t('Reset transparency to {n}%',{n:defaultTransparency}):t('Follow the animation’s transparency')
   return <div className="transparency">
-    <label htmlFor="glassFade">Transparency</label>
+    <label htmlFor="glassFade">{t('Transparency')}</label>
     <input type="range" id="glassFade" min="0" max="100" value={value}
-      aria-valuetext={value+'% transparent'+(!inspecting&&automatic?', automatic':'')} title="Transparency of surrounding components"
+      aria-valuetext={t(!inspecting&&automatic?'{n}% transparent, automatic':'{n}% transparent',{n:value})} title={t('Transparency of surrounding components')}
       style={{'--progress':value+'%'}} onChange={e=>change(e.target.valueAsNumber)}/>
     <span aria-hidden="true">{value}%</span>
-    <button type="button" className="fadeReset" aria-label={inspecting?'Reset transparency':'Auto transparency'} title={reset}
+    <button type="button" className="fadeReset" aria-label={t(inspecting?'Reset transparency':'Auto transparency')} title={reset}
       disabled={automatic} onClick={()=>change(undefined)}>
-      {inspecting?<RotateCcw size={16} aria-hidden="true"/>:'Auto'}
+      {inspecting?<RotateCcw size={16} aria-hidden="true"/>:t('Auto')}
     </button>
   </div>
 }
 
 function DownloadFilm({car,lang}){
+  const t=useText(viewerText)
   const release=car.id==='rav4'?'films-rav4-v7':'films-v6'
-  const label='Download MP4, '+languages[lang]
+  const label=t('Download MP4, {language}',{language:languages[lang]})
   return <a className="icon download" download href={'https://github.com/wyu6609/AutoSchema3D/releases/download/'+release+'/AutoSchema3D-'+car.id+'-'+lang+'.mp4'}
     aria-label={label} title={label}><Download size={19} strokeWidth={1.85}/><span>MP4</span></a>
 }
 
 function Transport({car,v,track,lang,index,film,cc,setCC}){
+  const t=useText(viewerText)
   const [muted,setMuted]=useState(false)
   const chapter=i=>v.seek(track.chapters[i]?.[0]??0)
   return <div className="transport" inert={!film}>
     <div className="buttons">
-      <Icon label="Previous chapter" icon={SkipBack} onClick={()=>chapter(v.time-track.chapters[index][0]>3?index:index-1)}/>
-      <button className="play" aria-label={v.playing?'Pause animation':'Play animation'} disabled={v.loading||!!v.error} onClick={v.play}>
+      <Icon label={t('Previous chapter')} icon={SkipBack} onClick={()=>chapter(v.time-track.chapters[index][0]>3?index:index-1)}/>
+      <button className="play" aria-label={t(v.playing?'Pause animation':'Play animation')} disabled={v.loading||!!v.error} onClick={v.play}>
         {v.playing?<Pause fill="currentColor"/>:<Play size={21} fill="currentColor"/>}</button>
-      <Icon label="Next chapter" icon={SkipForward} disabled={index===track.chapters.length-1} onClick={()=>chapter(index+1)}/>
+      <Icon label={t('Next chapter')} icon={SkipForward} disabled={index===track.chapters.length-1} onClick={()=>chapter(index+1)}/>
     </div>
     <div className="scrub">
       <span className="time">{stamp(v.time)}</span>
-      <ChapterTrack key={car.id} chapters={track.chapters} duration={car.duration} index={index}
+      <ChapterTrack key={car.id} track={track} duration={car.duration} index={index}
         time={v.time} seek={v.seek} lang={lang}/>
       <span className="time">{stamp(car.duration)}</span>
     </div>
     <div className="buttons">
-      <Icon label="Captions" icon={Captions} active={cc} aria-pressed={cc} onClick={()=>setCC(!cc)}/>
-      <Icon label={muted?'Unmute':'Mute'} icon={muted?VolumeX:Volume2} onClick={()=>{
+      <Icon label={t('Captions')} icon={Captions} active={cc} aria-pressed={cc} onClick={()=>setCC(!cc)}/>
+      <Icon label={t(muted?'Unmute':'Mute')} icon={muted?VolumeX:Volume2} onClick={()=>{
         v.audioProps.ref.current.muted=!muted;setMuted(!muted)
       }}/>
     </div>
-    {v.audioError&&<button className="retry" onClick={v.play}>Retry narration</button>}
+    {v.audioError&&<button className="retry" onClick={v.play}>{t('Retry narration')}</button>}
   </div>
 }
 
 function Chapters({v,track,lang,index,film,cc,focus}){
+  const t=useText(viewerText)
   const rail=useRef()
   const cue=cc?track.captions.find(c=>v.time>=c.start&&v.time<c.end):null
   const move=d=>rail.current.scrollBy({left:d*rail.current.clientWidth*.8,behavior:'smooth'})
@@ -246,20 +265,20 @@ function Chapters({v,track,lang,index,film,cc,focus}){
     return ()=>observer.disconnect()
   },[film,index,track,focus])
   const title=track.title(v.time)
-  return <section className="player" aria-label="Animation chapters" inert={!film}>
+  return <section className="player" aria-label={t('Animation chapters')} inert={!film}>
     <div className="row chapter">
-      <h2><ListVideo size={20}/>Chapters <small>{index+1} / {track.chapters.length}</small></h2>
-      <div className="caption" lang={langCode[lang]} aria-live="off">{track.retry?<button onClick={track.retry}>Retry captions</button>:cue?.text}</div>
+      <h2><ListVideo size={20}/>{t('Chapters')} <small>{index+1} / {track.chapters.length}</small></h2>
+      <div className="caption" lang={langCode[lang]} aria-live="off">{track.retry?<button onClick={track.retry}>{t('Retry captions')}</button>:cue?.text}</div>
       <div className="arrows">
-        <Icon label="Earlier chapters" icon={ChevronLeft} onClick={()=>move(-1)}/>
-        <Icon label="More chapters" icon={ChevronRight} onClick={()=>move(1)}/>
+        <Icon label={t('Earlier chapters')} icon={ChevronLeft} onClick={()=>move(-1)}/>
+        <Icon label={t('More chapters')} icon={ChevronRight} onClick={()=>move(1)}/>
       </div>
     </div>
     <div className="chapterRail" ref={rail}>
       {track.chapters.map(([start,name],i)=><button key={start} aria-current={index===i?'step':undefined}
-        title={name} onClick={()=>v.seek(start)}>
+        title={chapterLabel(t,track,i,name)} onClick={()=>v.seek(start)}>
         <small>{index===i?<Play size={12} fill="currentColor"/>:String(i+1).padStart(2,'0')} <time>{stamp(start)}</time></small>
-        <strong lang={langCode[lang]}>{i===index?title:name}</strong>
+        <strong lang={langCode[lang]}>{chapterLabel(t,track,i,i===index?title:name)}</strong>
       </button>)}
     </div>
   </section>
@@ -267,12 +286,14 @@ function Chapters({v,track,lang,index,film,cc,focus}){
 
 // Keep the initial markup mounted through the first model download. React
 // only updates the meter, so bootstrapping never restarts the drawing.
-function useIntro(startup,progress,status,error) {
+function useIntro(startup,progress,status,error,label) {
   useLayoutEffect(()=>{
     const intro=document.getElementById('intro')
     if(!intro)return
     if(error){intro.remove();return}
-    intro.querySelector('progress').value=progress
+    const meter=intro.querySelector('progress')
+    meter.value=progress
+    meter.setAttribute('aria-label',label)
     intro.querySelector('b').textContent=progress+'%'
     intro.querySelector('[role=status]').textContent=status
     if(startup)return
@@ -280,16 +301,17 @@ function useIntro(startup,progress,status,error) {
     intro.setAttribute('aria-hidden','true')
     const timer=setTimeout(()=>intro.remove(),200)
     return ()=>clearTimeout(timer)
-  },[startup,progress,status,error])
+  },[startup,progress,status,error,label])
 }
 
 function VehicleLoading({progress,status}){
+  const t=useText(viewerText)
   return <div className="loader">
     <div className="loadPanel">
-      <strong>Loading vehicle</strong>
-      <progress className="loadMeter" aria-label="Loading vehicle" aria-describedby="loadStage"
+      <strong>{t('Loading vehicle')}</strong>
+      <progress className="loadMeter" aria-label={t('Loading vehicle')} aria-describedby="loadStage"
         value={progress} max={100} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}/>
-      <div className="loadInfo"><span id="loadStage" role="status">{status}</span><b>{progress}%</b></div>
+      <div className="loadInfo"><span id="loadStage" role="status">{t(status)}</span><b>{progress}%</b></div>
     </div>
   </div>
 }
@@ -297,6 +319,7 @@ function VehicleLoading({progress,status}){
 function App(){
   const [view,setView]=useState(readView)
   const {car,film,lang}=view
+  const t=useText(viewerText,lang)
   const [sheet,open]=useState(null), [focus,setFocus]=useState(false), [labels,setLabels]=useState(true)
   const track=useSoundtrack(car.id,lang)
   const v=useStudio(car,film,lang,track,labels,view.directEngine)
@@ -327,15 +350,21 @@ function App(){
   },[v.loading,v.error])
   useEffect(()=>{
     const restore=()=>{open(null);setView(readView())}
+    const back=event=>{if(event.persisted)restore()}
     window.addEventListener('popstate',restore)
-    return ()=>window.removeEventListener('popstate',restore)
+    window.addEventListener('pageshow',back)
+    return ()=>{
+      window.removeEventListener('popstate',restore)
+      window.removeEventListener('pageshow',back)
+    }
   },[])
   useLayoutEffect(()=>{
     // Normalize the home page and short links without adding a Back step.
     const path=new URL(routePath(car.id,film,lang),root).pathname
     if(location.pathname!==path)history.replaceState(null,'',path+location.search+location.hash)
-    document.title=car.name+' · '+(film?'Animation · '+languages[lang]:'Exploded view')+' | AutoSchema3D'
-  },[car,film,lang])
+    document.documentElement.lang=uiLocale(lang)
+    document.title=car.name+' · '+(film?t('Animation')+' · '+languages[lang]:t('Exploded view'))+' | AutoSchema3D'
+  },[car,film,lang,t])
   useEffect(()=>primeCache(lang,car.id),[lang,car.id])
   function navigate(change){
     const next={...view,...change}
@@ -355,9 +384,10 @@ function App(){
     window.addEventListener('keydown',escape)
     return ()=>window.removeEventListener('keydown',escape)
   },[sheet])
+  const selection=v.selected?.displayText?.(lang)??v.selected
   const percentage=Math.round(v.amount*100)
   const startup=v.loading&&!v.switching
-  useIntro(startup,v.progress,v.status,v.error)
+  useIntro(startup,v.progress,t(v.status),v.error,t('Loading AutoSchema3D'))
   useEffect(()=>{
     if(startup)return
     let entry
@@ -368,20 +398,20 @@ function App(){
     if(!v.error && film && entry?.film && entry.path===location.pathname && Date.now()-entry.when<60000
       && v.audioProps.ref.current?.paused)v.play()
   },[startup])
-  return <>
+  return <LanguageContext.Provider value={lang}>
   <main inert={startup} aria-busy={startup} className={[film?'film':'',focus?'focus':'',v.switching?'switching':''].join(' ')}>
     <header>
       <Brand/>
       <div className="tools">
-        <button className="language" onClick={()=>open('language')} aria-label={'Narration language, '+languages[lang]}><Languages size={20}/><span>{languages[lang]}</span><ChevronDown size={14}/></button>
-        <Icon label="Display settings" icon={Settings2} onClick={()=>open('settings')}/>
-        <button className="modeToggle" disabled={v.loading||!!v.error} aria-label={film?'Exit animation':'Animation'}
+        <button className="language" onClick={()=>open('language')} aria-label={t('Narration language, {language}',{language:languages[lang]})}><Languages size={20}/><span>{languages[lang]}</span><ChevronDown size={14}/></button>
+        <Icon label={t('Display settings')} icon={Settings2} onClick={()=>open('settings')}/>
+        <button className="modeToggle" disabled={v.loading||!!v.error} aria-label={t(film?'Exit animation':'Animation')}
           onClick={()=>{if(!film)v.startFilm();navigate({film:!film})}}>
-          {film?<><X size={17}/>Exit animation</>:<><Play size={15} fill="currentColor"/>Animation</>}
+          {film?<><X size={17}/>{t('Exit animation')}</>:<><Play size={15} fill="currentColor"/>{t('Animation')}</>}
         </button>
       </div>
     </header>
-    <section className="stage" data-make={car.make} aria-label="3D vehicle viewer">
+    <section className="stage" data-make={car.make} aria-label={t('3D vehicle viewer')}>
       <div className="glow" ref={v.glow} aria-hidden="true"/>
       <div className="row identity">
         <div className="vehicleName">
@@ -389,7 +419,7 @@ function App(){
           <div className="byline">
             <span className="spec">{car.spec}</span>
             <button type="button" className="specButton" onClick={showSpecs} aria-haspopup="dialog">
-              <Gauge size={15} aria-hidden="true"/>Specs
+              <Gauge size={15} aria-hidden="true"/>{t('Specs')}
             </button>
             <PaintPicker key={car.id} id={car.id} v={v}/>
           </div>
@@ -400,39 +430,39 @@ function App(){
             ? <DirectoryDownload key={car.id+'-'+lang} car={car} lang={lang} v={v}/>
             : <DownloadFilm car={car} lang={lang}/>)}
           <Share key={car.id+(film?lang:v.mode)} car={car} lang={film?lang:undefined} directEngine={models[car.id]&&v.mode==='engine'}/>
-          <Icon label={focus?'Exit expanded view':'Expand view'} icon={focus?Minimize:Maximize} onClick={()=>setFocus(!focus)}/>
+          <Icon label={t(focus?'Exit expanded view':'Expand view')} icon={focus?Minimize:Maximize} onClick={()=>setFocus(!focus)}/>
         </div>
       </div>
       <div className="viewport" aria-busy={v.loading}>
-        <canvas style={{visibility:v.loading||v.error?'hidden':'visible'}} ref={v.canvas} tabIndex={0} role="img" aria-label={car.name+' 3D model. Drag or use arrows to orbit, pinch or use plus and minus to zoom.'}/>
+        <canvas style={{visibility:v.loading||v.error?'hidden':'visible'}} ref={v.canvas} tabIndex={0} role="img" aria-label={t('{name} 3D model. Drag or use arrows to orbit, pinch or use plus and minus to zoom.',{name:car.name})}/>
         <div ref={v.markers} className="markers" data-language={lang} hidden={v.loading||!film||!labels} aria-hidden="true">
           {[0,1,2].map(i=><div key={i} hidden><i/><span/></div>)}
         </div>
-        {v.error&&<div className="error" role="alert">{v.error}<button className="primary" onClick={()=>location.reload()}>Reload</button></div>}
+        {v.error&&<div className="error" role="alert">{t(v.error)}<button className="primary" onClick={()=>location.reload()}>{t('Reload')}</button></div>}
       </div>
       {!v.loading&&!v.error&&<div className="orbit">
         {film?<button type="button" className={'icon xray followPart'+(v.follow?' active':'')} aria-pressed={v.follow}
-          title={v.follow?'Show whole car':'Follow the narrated part'} aria-label="Follow part" onClick={v.toggleFollow}>
-          <ScanSearch aria-hidden="true" size={18}/>Focus</button>:
-          <button type="button" className={'icon xray'+(v.xray?' active':'')} aria-label="X-ray" title="X-ray" aria-pressed={v.xray} onClick={v.toggleXray}>
-            <ScanLine size={18}/>X-ray
+          title={t(v.follow?'Show whole car':'Follow the narrated part')} aria-label={t('Follow part')} onClick={v.toggleFollow}>
+          <ScanSearch aria-hidden="true" size={18}/>{t('Focus')}</button>:
+          <button type="button" className={'icon xray'+(v.xray?' active':'')} aria-label={t('X-ray')} title={t('X-ray')} aria-pressed={v.xray} onClick={v.toggleXray}>
+            <ScanLine size={18}/>{t('X-ray')}
           </button>}
-        <Icon icon={Plus} label="Zoom in" onClick={()=>v.zoom(1.2)}/>
-        <Icon icon={Minus} label="Zoom out" onClick={()=>v.zoom(1/1.2)}/>
-        {film?<button type="button" className={'icon xray'+(labels?' active':'')} aria-label="Part labels" title="Part labels"
-          aria-pressed={labels} onClick={()=>setLabels(!labels)}><Tags size={18}/>Labels</button>:<Icon icon={Rotate3D} label="Auto rotate" active={v.spin} aria-pressed={v.spin} onClick={()=>v.rotate(!v.spin)}/>}
-        <Icon icon={RotateCcw} label="Reset view" onClick={v.reset}/>
+        <Icon icon={Plus} label={t('Zoom in')} onClick={()=>v.zoom(1.2)}/>
+        <Icon icon={Minus} label={t('Zoom out')} onClick={()=>v.zoom(1/1.2)}/>
+        {film?<button type="button" className={'icon xray'+(labels?' active':'')} aria-label={t('Part labels')} title={t('Part labels')}
+          aria-pressed={labels} onClick={()=>setLabels(!labels)}><Tags size={18}/>{t('Labels')}</button>:<Icon icon={Rotate3D} label={t('Auto rotate')} active={v.spin} aria-pressed={v.spin} onClick={()=>v.rotate(!v.spin)}/>}
+        <Icon icon={RotateCcw} label={t('Reset view')} onClick={v.reset}/>
       </div>}
       {v.selected&&!film&&<div className="part">
-        <div><strong>{v.selected.name}</strong>{v.selected.description&&<p>{v.selected.description}</p>}</div>
-        <Icon label="Deselect part" icon={X} onClick={()=>v.select(null)}/>
+        <div><strong>{v.selected.displayText?selection.name:localizedPart(selection.name,lang)}</strong>{selection.description&&<p>{selection.description}</p>}</div>
+        <Icon label={t('Deselect part')} icon={X} onClick={()=>v.select(null)}/>
       </div>}
       <div className="dock">
         <div className="bar" inert={film}>
           <button className="primary" disabled={v.loading||!!v.error} onClick={v.toggle}>
-            {percentage?<Combine size={18}/>:<Layers size={19}/>}{percentage?'Assemble':'Explode'}
+            {percentage?<Combine size={18}/>:<Layers size={19}/>}{t(percentage?'Assemble':'Explode')}
           </button>
-          <input type="range" aria-label="Part separation" min="0" max="100" value={percentage}
+          <input type="range" aria-label={t('Part separation')} min="0" max="100" value={percentage}
             style={{'--progress':percentage+'%'}} disabled={v.loading} onChange={e=>v.spread(+e.target.value/100)}/>
           <output>{percentage}%</output>
         </div>
@@ -445,13 +475,13 @@ function App(){
       <Chapters {...{v,track,lang,index,film,cc,focus}}/>
     </div>
     <audio {...v.audioProps}/>
-    {sheet==='specs'&&<Sheet title="Vehicle specs" close={closeSpecs}>
+    {sheet==='specs'&&<Sheet title={t('Vehicle specs')} close={closeSpecs}>
       <Specs car={car} image={image(car.id)}/>
     </Sheet>}
     {sheet==='cars'&&<VehiclePicker car={car} choose={c=>navigate({car:c})} close={close}/>}
     {sheet==='language'&&<LanguageSheet lang={lang} select={code=>navigate({lang:code})} close={close}/>}
     {sheet==='settings'&&<Settings close={close}/>}
   </main>
-  </>
+  </LanguageContext.Provider>
 }
 createRoot(document.getElementById('root')).render(<App/>)

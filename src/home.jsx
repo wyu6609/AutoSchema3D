@@ -3,6 +3,9 @@ import {createRoot} from 'react-dom/client'
 import {ArrowRight,ArrowUpRight,ChevronDown,ChevronLeft,ChevronRight,Languages,Play,Search,Settings2,X} from 'lucide-react'
 import {cars} from './catalog.js'
 import {featured,filterCars,summary} from './showroom.js'
+import {LanguageContext,useText,uiLocale} from './uiText.js'
+import {commonText} from './commonText.js'
+import {homeText,markerText} from './homeText.js'
 import {languages} from './languageOptions.js'
 import {routePath} from './routes.js'
 import {read} from './storage.js'
@@ -21,10 +24,10 @@ const destination=(car,film,lang)=>'./'+routePath(car.id,film,lang)
 
 // Use a normal same-tab link for a working Back button, history and shareable
 // Pages URLs. Remember a deliberate Watch click only for this navigation.
-function launch(event,car,film){
+function launch(event,car,film,t){
   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return
   const intro=document.getElementById('intro')
-  intro.querySelector('[role=status]').textContent='Loading '+car.name
+  intro.querySelector('[role=status]').textContent=t('Loading {name}',{name:car.name})
   intro.hidden=false
   try{
     sessionStorage.setItem('showroom-launch',JSON.stringify({path:event.currentTarget.pathname,film,when:Date.now()}))
@@ -32,6 +35,7 @@ function launch(event,car,film){
 }
 
 function Marker({part,side}){
+  const t=useText(homeText)
   const [text,x,y]=part
   const front=side==='front'
   const edge=front?17:84, row=front?14:88
@@ -40,13 +44,14 @@ function Marker({part,side}){
       <polyline points={[x+','+y,(edge+(front?4:-4))+','+row,edge+','+row].join(' ')}/>
     </svg>
     <i style={{left:x+'%',top:y+'%'}}/>
-    <span>{text}</span>
+    <span>{markerText(t,text)}</span>
   </div>
 }
 
 // Keep only the current preview in the tab order. Native overflow handles
 // trackpads and touch. Use pointer capture for mouse dragging on desktop.
 function VehicleStrip({slides,index,setIndex}){
+  const t=useText(homeText)
   const rail=useRef(null),drag=useRef(null)
   useLayoutEffect(()=>{
     const node=rail.current,button=node.children[index]
@@ -97,9 +102,9 @@ function VehicleStrip({slides,index,setIndex}){
     drag.current=null
     delete rail.current.dataset.dragging
   }
-  return <div ref={rail} className="vehicleStrip" role="group" aria-label="Choose vehicle" onKeyDown={onKey}
+  return <div ref={rail} className="vehicleStrip" role="group" aria-label={t('Choose vehicle')} onKeyDown={onKey}
     onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop}>
-    {slides.map(({id,front},i)=><button key={id} aria-label={'Show '+cars[id].name} title={cars[id].name}
+    {slides.map(({id,front},i)=><button key={id} aria-label={t('Show {name}',{name:cars[id].name})} title={cars[id].name}
       tabIndex={i===index?0:-1} aria-current={i===index||undefined} onClick={()=>setIndex(i)}>
       <img alt="" width="192" height="96" draggable="false" loading={Math.abs(i-index)<=3?'eager':'lazy'} fetchPriority={i===index?'auto':'low'}
         onLoad={e=>{e.currentTarget.dataset.ready='true'}}
@@ -119,6 +124,7 @@ const groups=[...new Set(featured.map(({id})=>cars[id].make))].sort().map(make=>
 }))
 
 function Hero({lang,index,setIndex}){
+  const t=useText(homeText)
   const slide=featured[index],car=cars[slide.id]
   const touch=useRef(null)
   const move=dir=>setIndex(i=>(i+dir+featured.length)%featured.length)
@@ -128,26 +134,26 @@ function Hero({lang,index,setIndex}){
     touch.current=null
     if(start&&end&&Math.abs(end.clientX-start.clientX)>50&&Math.abs(end.clientY-start.clientY)<45)move(end.clientX<start.clientX?1:-1)
   }
-  return <section className="hero" aria-label="Featured vehicles" aria-roledescription="carousel" data-car={car.id}>
+  return <section className="hero" aria-label={t('Featured vehicles')} aria-roledescription={t('carousel')} data-car={car.id}>
     <div className="heroLayout">
       <div className="heroCopy">
-        <div className="eyebrow">Interactive engineering</div>
-        <h1>Explore what <br/>moves you<span>.</span></h1>
-        <p>Take cars apart in 3D and see how<br className="desktopBreak"/> their systems work together.</p>
+        <div className="eyebrow">{t('Interactive engineering')}</div>
+        <h1>{t('Explore what')}{uiLocale(lang)==='zh-Hans'?'':' '}<br/>{t('moves you')}<span>{t('.')}</span></h1>
+        <p>{t('Take cars apart in 3D and see how')}<br className="desktopBreak"/>{t(' their systems work together.')}</p>
       </div>
       <div className="heroActions">
-        <a className="exploreLink" href={destination(car,false,lang)} onClick={e=>launch(e,car,false)}>
-          Explore in 3D <ArrowRight strokeWidth={2.6}/>
+        <a className="exploreLink" href={destination(car,false,lang)} onClick={e=>launch(e,car,false,t)}>
+          {t('Explore in 3D')} <ArrowRight strokeWidth={2.6}/>
         </a>
-        <a className="watchLink" href={destination(car,true,lang)} onClick={e=>launch(e,car,true)}>
-          <Play/> Watch animation
+        <a className="watchLink" href={destination(car,true,lang)} onClick={e=>launch(e,car,true,t)}>
+          <Play/> {t('Watch animation')}
         </a>
       </div>
       <div className="displayCar" onTouchStart={e=>touch.current=e.touches.length===1?e.touches[0]:null} onTouchEnd={swipe} onTouchCancel={()=>touch.current=null}>
         <div className="displayArt" key={car.id}>
           {slide.front&&loaded!==car.id&&loaded!=='fallback-'+car.id&&<img alt="" className="draftCutaway" onError={e=>{e.currentTarget.hidden=true}} src={'./showroom/hero/'+car.id+'-small.webp'}/>}
           <img className="cutaway" width="1600" height="800" fetchPriority="high"
-            alt={car.name+(slide.front?' engineering cutaway':'')} src={slide.front?'./showroom/hero/'+car.id+'.webp':'./showroom/cards/'+car.id+'.webp'}
+            alt={slide.front?t('{name} engineering cutaway',{name:car.name}):car.name} src={slide.front?'./showroom/hero/'+car.id+'.webp':'./showroom/cards/'+car.id+'.webp'}
             onLoad={e=>setLoaded(e.currentTarget.src.includes('/hero/')?car.id:'fallback-'+car.id)} onError={e=>{
               const img=e.currentTarget
               if(!img.src.endsWith('-all.webp')){
@@ -168,15 +174,15 @@ function Hero({lang,index,setIndex}){
             <MakeLogo make={car.make}/><strong>{nameOf(car)}</strong><ChevronDown aria-hidden="true" size={17}/>
           </div>
           <span>{summary(car)}</span>
-          <select aria-label="Jump to vehicle" value={car.id} onChange={e=>setIndex(featured.findIndex(s=>s.id===e.target.value))}>
+          <select aria-label={t('Jump to vehicle')} value={car.id} onChange={e=>setIndex(featured.findIndex(s=>s.id===e.target.value))}>
             {groups.map(({make,items})=><optgroup key={make} label={make}>
               {items.map(c=><option key={c.id} value={c.id}>{c.name} · {summary(c)}</option>)}
             </optgroup>)}
           </select>
         </div>
         <div className="heroControls">
-          <Icon label="Previous featured vehicle" icon={ChevronLeft} onClick={()=>move(-1)}/>
-          <Icon label="Next featured vehicle" icon={ChevronRight} onClick={()=>move(1)}/>
+          <Icon label={t('Previous featured vehicle')} icon={ChevronLeft} onClick={()=>move(-1)}/>
+          <Icon label={t('Next featured vehicle')} icon={ChevronRight} onClick={()=>move(1)}/>
         </div>
       </div>
       <VehicleStrip slides={featured} index={index} setIndex={setIndex}/>
@@ -184,11 +190,15 @@ function Hero({lang,index,setIndex}){
   </section>
 }
 
+function savedLanguage(){
+  const value=read('language','en')
+  return typeof value==='string'&&Object.hasOwn(languages,value)?value:'en'
+}
+
 function Home(){
-  const [lang,setLang]=useState(()=>{
-    const value=read('language','en')
-    return Object.hasOwn(languages,value)?value:'en'
-  })
+  const [lang,setLang]=useState(savedLanguage)
+  const t=useText(homeText,lang)
+  const common=useText(commonText,lang)
   const [sheet,open]=useState(null)
   const [query,search]=useState('')
   const [make,setMake]=useState('')
@@ -199,53 +209,60 @@ function Home(){
   const close=()=>open(null)
   useLayoutEffect(()=>{
     if(tab==='showroom')history.replaceState({...history.state,showroomCar:featured[index].id},'')
-    document.title='AutoSchema3D | '+tabs[tab]
-  },[tab,index])
+    document.documentElement.lang=uiLocale(lang)
+    document.title='AutoSchema3D | '+t(tabs[tab])
+  },[tab,index,lang,t])
   useLayoutEffect(()=>{
     const intro=document.getElementById('intro')
-    const reset=()=>{intro.hidden=true}
+    const reset=event=>{
+      intro.hidden=true
+      if(event?.persisted)setLang(savedLanguage())
+    }
+    const sync=()=>setLang(savedLanguage())
     const change=()=>setTab(currentTab())
     reset()
+    window.addEventListener('storage',sync)
     window.addEventListener('pageshow',reset)
     window.addEventListener('hashchange',change)
     return ()=>{
+      window.removeEventListener('storage',sync)
       window.removeEventListener('pageshow',reset)
       window.removeEventListener('hashchange',change)
     }
   },[])
   useEffect(()=>{registerCache()},[])
-  return <main className="showroom">
+  return <LanguageContext.Provider value={lang}><main className="showroom">
     <header>
       <Brand/>
-      <nav aria-label="Browse">
-        {Object.entries(tabs).map(([key,name])=><a key={key} href={'#'+key} aria-current={key===tab?'page':undefined}>{name}</a>)}
+      <nav aria-label={t('Browse')}>
+        {Object.entries(tabs).map(([key,name])=><a key={key} href={'#'+key} aria-current={key===tab?'page':undefined}>{t(name)}</a>)}
       </nav>
       <div className="tools">
-        <button className="language" onClick={()=>open('language')} aria-label={'Narration language, '+languages[lang]}>
+        <button className="language" onClick={()=>open('language')} aria-label={common('Language')+', '+languages[lang]}>
           <Languages size={20}/><span>{languages[lang]}</span><ChevronDown size={14}/>
         </button>
-        <Icon label="Display settings" icon={Settings2} onClick={()=>open('settings')}/>
+        <Icon label={common('Display settings')} icon={Settings2} onClick={()=>open('settings')}/>
       </div>
     </header>
     {tab==='showroom'?<Hero lang={lang} index={index} setIndex={setIndex}/>:
     <section key={tab} className="library" aria-labelledby="libraryTitle">
       <div className="libraryTools">
         <div className="libraryTitle">
-          <h1 id="libraryTitle">{film?'Animation library':'Vehicle library'}</h1>
-          <span role="status">{results.length} {film?(results.length===1?'animation':'animations'):(results.length===1?'vehicle':'vehicles')}</span>
+          <h1 id="libraryTitle">{t(film?'Animation library':'Vehicle library')}</h1>
+          <span role="status">{t(film?(results.length===1?'{n} animation':'{n} animations'):(results.length===1?'{n} vehicle':'{n} vehicles'),{n:results.length})}</span>
         </div>
         <div className="filters">
           <div className="searchBox">
             <Search size={19}/>
-            <input aria-label="Search vehicles" placeholder="Search vehicles" value={query} onChange={e=>search(e.target.value)}/>
-            {query&&<button aria-label="Clear search" onClick={()=>search('')}><X size={17}/></button>}
+            <input aria-label={t('Search vehicles')} placeholder={t('Search vehicles')} value={query} onChange={e=>search(e.target.value)}/>
+            {query&&<button aria-label={t('Clear search')} onClick={()=>search('')}><X size={17}/></button>}
           </div>
           <MakeFilter value={make} onChange={setMake} all="All makes"/>
         </div>
       </div>
       <div className="vehicleGrid">
         {results.map((car,i)=><a className="carCard" key={car.id} href={destination(car,film,lang)}
-          onClick={e=>launch(e,car,film)}>
+          onClick={e=>launch(e,car,film,t)}>
           <div className="cardImage">
             <img src={'./showroom/cards/'+car.id+'.webp'} alt="" width="800" height="450" loading={i<4?'eager':'lazy'}
               onError={e=>{if(!e.currentTarget.src.endsWith('-all.webp'))e.currentTarget.src='./thumbs/'+car.id+'-all.webp'}}/>
@@ -259,13 +276,13 @@ function Home(){
         </a>)}
       </div>
       {!results.length&&<div className="noResults">
-        <h3>No vehicles found</h3>
-        <button onClick={()=>{search('');setMake('')}}>Clear filters</button>
+        <h3>{t('No vehicles found')}</h3>
+        <button onClick={()=>{search('');setMake('')}}>{t('Clear filters')}</button>
       </div>}
     </section>}
     {sheet==='settings'&&<Settings close={close}/>}
     {sheet==='language'&&<LanguageSheet lang={lang} select={setLang} close={close}/>}
-  </main>
+  </main></LanguageContext.Provider>
 }
 
 createRoot(document.getElementById('root')).render(<Home/>)

@@ -1,6 +1,8 @@
 import React,{useLayoutEffect,useRef,useState} from 'react'
 import {Video,Square} from 'lucide-react'
 import {Sheet} from '../controls.jsx'
+import {useText} from '../uiText.js'
+import {detailText} from '../detailText.js'
 import {languages} from '../languageOptions.js'
 
 const unavailable='This browser cannot record MP4 with narration. Try the latest desktop Chrome or Edge.'
@@ -90,6 +92,7 @@ function record(v,mimeType,filename,report) {
 }
 
 export function DirectoryDownload({car,lang,v}){
+  const t=useText(detailText)
   const current=useRef(null)
   const [status,setStatus]=useState('')
   useLayoutEffect(()=>{
@@ -108,7 +111,8 @@ export function DirectoryDownload({car,lang,v}){
     })
   }
   const recording=status==='recording',saving=status==='saving'
-  const label=recording?'Stop recording and save clip':saving?'Saving MP4':'Record MP4, '+languages[lang]
+  const language=t(languages[lang])
+  const label=recording?t('Stop recording and save clip'):saving?t('Saving MP4'):t('Record MP4, {language}',{language})
   function choose(){
     if(recording){
       current.current.stop()
@@ -123,12 +127,12 @@ export function DirectoryDownload({car,lang,v}){
     <button type="button" className={'icon download'+(recording?' active':'')} disabled={v.loading||!!v.error||saving}
       aria-label={label} title={label} onClick={choose}>
       {recording?<Square size={16} fill="currentColor"/>:<Video size={19}/>}
-      <span>{recording?'Stop & save':saving?'Saving':'Record MP4'}</span>
+      <span>{t(recording?'Stop & save':saving?'Saving':'Record MP4')}</span>
     </button>
-    {status&&!saving&&!recording&&<Sheet title="Record MP4" close={()=>setStatus('')}>
-      {confirm?<><p>Record the 3D view with {languages[lang]} narration from the beginning. Controls, captions and labels stay out of the video.</p>
-        <p>Keep this tab visible. The MP4 downloads when playback ends. Pause or stop early to save a clip.</p>
-        <button className="primary apply" onClick={start}>Start recording</button></>:<p role="alert">{status}</p>}
+    {status&&!saving&&!recording&&<Sheet title={t('Record MP4')} close={()=>setStatus('')}>
+      {confirm?<><p>{t('Record the 3D view with {language} narration from the beginning. Controls, captions and labels stay out of the video.',{language})}</p>
+        <p>{t('Keep this tab visible. The MP4 downloads when playback ends. Pause or stop early to save a clip.')}</p>
+        <button className="primary apply" onClick={start}>{t('Start recording')}</button></>:<p role="alert">{t(status)}</p>}
     </Sheet>}
   </>
 }

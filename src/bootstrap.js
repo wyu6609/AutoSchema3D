@@ -1,3 +1,21 @@
+import {read} from './storage.js'
+import {langCode} from './languageOptions.js'
+
+// Localize the first paint and the offline fallback even when the viewer
+// chunk is unavailable. Do not override the language of a shared film.
+const boot={
+  en:['Starting viewer','Unable to load. Check your connection.','Retry','Loading AutoSchema3D'],
+  cmn:['正在启动 3D 视图','加载失败，请检查网络连接。','重试','正在加载 AutoSchema3D'],
+  hi:['व्यूअर शुरू हो रहा है','लोड नहीं हुआ। इंटरनेट कनेक्शन जाँचें।','फिर कोशिश करें','AutoSchema3D लोड हो रहा है'],
+  'bn-BD':['ভিউয়ার চালু হচ্ছে','লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।','আবার চেষ্টা করুন','AutoSchema3D লোড হচ্ছে'],
+}
+const requested=location.pathname.match(/\/animation\/([^/]+)\/(?:index\.html)?$/)?.[1]??read('language','en')
+const ui=requested==='zh'?'cmn':typeof requested==='string'&&Object.hasOwn(boot,requested)?requested:'en'
+document.documentElement.lang=langCode[ui]
+const [starting,failed,retryLabel,loading]=boot[ui]
+document.getElementById('introStatus').textContent=starting
+document.querySelector('#intro progress').setAttribute('aria-label',loading)
+
 // Resolve the directory before pushState changes a relative Pages <base>.
 const root=new URL('.',document.baseURI)
 document.querySelector('base').href=root.href
@@ -12,9 +30,9 @@ if(home)document.getElementById('intro').hidden=true
   intro.hidden=false
   intro.querySelector('progress')?.remove()
   intro.querySelector('b')?.remove()
-  intro.querySelector('[role=status]').textContent='Unable to load. Check your connection.'
+  intro.querySelector('[role=status]').textContent=failed
   const retry=document.createElement('button')
-  retry.textContent='Retry'
+  retry.textContent=retryLabel
   retry.onclick=()=>location.reload()
   intro.querySelector('.loadInfo').append(retry)
 })

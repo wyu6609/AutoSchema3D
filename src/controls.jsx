@@ -1,3 +1,5 @@
+import {useText} from './uiText.js'
+import {commonText} from './commonText.js'
 import React,{useState,useEffect,useRef} from 'react'
 import {X,Check,CarFront,Github,UserRound,ArrowUpRight} from 'lucide-react'
 import {presets,graphicsSettings,saveGraphics} from './renderQuality.js'
@@ -5,7 +7,8 @@ import {languages,langCode} from './languageOptions.js'
 import {persist} from './storage.js'
 
 export function Brand(){
-  return <a className="brand" href="./" aria-label="AutoSchema3D showroom"><CarFront size={26}/><span>AutoSchema<b>3D</b></span></a>
+  const t=useText(commonText)
+  return <a className="brand" href="./" aria-label={t('AutoSchema3D showroom')}><CarFront size={26}/><span>AutoSchema<b>3D</b></span></a>
 }
 
 export function Icon({icon:Symbol,label,active=false,...props}){
@@ -15,6 +18,7 @@ export function Icon({icon:Symbol,label,active=false,...props}){
 }
 
 export function Sheet({title,close,children}){
+  const t=useText(commonText)
   const dialog=useRef()
   useEffect(()=>{
     const node=dialog.current
@@ -23,7 +27,7 @@ export function Sheet({title,close,children}){
   },[])
   return <dialog ref={dialog} aria-label={title} onCancel={close} onClick={e=>{if(e.target===e.currentTarget)close()}}>
     <div className="sheet">
-      <div className="row"><h2>{title}</h2><Icon icon={X} label="Close" onClick={close}/></div>
+      <div className="row"><h2>{title}</h2><Icon icon={X} label={t('Close')} onClick={close}/></div>
       {children}
     </div>
   </dialog>
@@ -31,33 +35,37 @@ export function Sheet({title,close,children}){
 
 
 export function Settings({close}) {
+  const t=useText(commonText)
   const current=graphicsSettings().preset
   const [quality,choose]=useState(current)
-  return <Sheet title="Display settings" close={close}>
-    <h3>Graphics quality</h3>
-    <div className="quality">{presets.map(q=><button key={q} aria-pressed={q===quality} onClick={()=>choose(q)}>{q}</button>)}</div>
-    <p>{({Auto:'Match resolution to this device.',Low:'Lower resolution for older phones.',Medium:'Smooth edges with moderate GPU use.',High:'Maximum detail with adaptive resolution up to 3×.'})[quality]}</p>
-    {current!==quality && <button className="primary apply" onClick={()=>{saveGraphics({preset:quality,adaptive:true}); location.reload()}}>Apply and reload</button>}
+  return <Sheet title={t('Display settings')} close={close}>
+    <h3>{t('Graphics quality')}</h3>
+    <div className="quality">{presets.map(q=><button key={q} aria-pressed={q===quality} onClick={()=>choose(q)}>{t(q)}</button>)}</div>
+    <p>{t(({Auto:'Match resolution to this device.',Low:'Lower resolution for older phones.',Medium:'Smooth edges with moderate GPU use.',High:'Maximum detail with adaptive resolution up to 3×.'})[quality])}</p>
+    {current!==quality && <button className="primary apply" onClick={()=>{saveGraphics({preset:quality,adaptive:true}); location.reload()}}>{t('Apply and reload')}</button>}
     <section className="about" aria-labelledby="about-title">
-      <h3 id="about-title">About AutoSchema3D</h3>
+      <h3 id="about-title">{t('About AutoSchema3D')}</h3>
       <a href="https://github.com/wyu6609" target="_blank" rel="noopener noreferrer">
         <UserRound size={19} aria-hidden="true"/>
-        <span>Created by William Yu<small>@wyu6609</small></span>
-        <ArrowUpRight size={17} aria-label="Opens in a new tab"/>
+        <span>{t('Created by William Yu')}<small>@wyu6609</small></span>
+        <ArrowUpRight size={17} aria-label={t('Opens in a new tab')}/>
       </a>
       <a href="https://github.com/wyu6609/AutoSchema3D" target="_blank" rel="noopener noreferrer">
         <Github size={19} aria-hidden="true"/>
-        <span>GitHub repository<small>wyu6609/AutoSchema3D</small></span>
-        <ArrowUpRight size={17} aria-label="Opens in a new tab"/>
+        <span>{t('GitHub repository')}<small>wyu6609/AutoSchema3D</small></span>
+        <ArrowUpRight size={17} aria-label={t('Opens in a new tab')}/>
       </a>
     </section>
   </Sheet>
 }
 
+const languageNames={en:'English',cmn:'Mandarin',zh:'Cantonese',hi:'Hindi','bn-BD':'Bengali'}
+
 export function LanguageSheet({lang,select,close}){
-  return <Sheet title="Narration and captions" close={close}>
-      {Object.entries(languages).map(([code,name],i)=><button className="option" key={code} onClick={()=>{
+  const t=useText(commonText)
+  return <Sheet title={t('Language and narration')} close={close}>
+      {Object.entries(languages).map(([code,name])=><button className="option" key={code} aria-pressed={lang===code} onClick={()=>{
         persist('language',code);select(code);close()
-      }}><span lang={langCode[code]}>{name}</span><small>{['','Mandarin','Cantonese','Hindi','Bengali'][i]}</small>{lang===code&&<Check/>}</button>)}
+      }}><span lang={langCode[code]}>{name}</span><small>{t(languageNames[code])!==name?t(languageNames[code]):''}</small>{lang===code&&<Check/>}</button>)}
     </Sheet>
 }

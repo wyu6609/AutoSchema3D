@@ -1,5 +1,7 @@
 import React,{useState} from 'react'
 import {ArrowUpRight,ChevronDown} from 'lucide-react'
+import {useText} from '../uiText.js'
+import {detailText} from '../detailText.js'
 import {vehicles} from './vehicles.js'
 import {links} from './links.js'
 import './schematic.css'
@@ -12,6 +14,7 @@ function Dimension({x,y,size,text,vertical=false}){
 }
 
 export function Schematic({id}){
+  const t=useText(detailText)
   const [metric,setMetric]=useState(true)
   const v=vehicles[id]
   if(!v)return null
@@ -35,16 +38,17 @@ export function Schematic({id}){
     ['Front suspension',v.frontSuspension],
     ['Rear suspension',v.rearSuspension],
     [v.stroke?'Displacement':'Nominal displacement',v.cc.toLocaleString('en-US')+' cm³'],
-    ['Bore × stroke',engineDim(v.bore)+' × '+(v.stroke?engineDim(v.stroke):engineDim(88.9)+' to '+engineDim(90.1))+' '+unit],
+    ['Bore × stroke',engineDim(v.bore)+' × '+(v.stroke?engineDim(v.stroke):t('{min} to {max}',{min:engineDim(88.9),max:engineDim(90.1)}))+' '+unit],
   ]
   return <details className="schematic">
-    <summary>Chassis & dimensions <ChevronDown size={17}/></summary>
+    <summary>{t('Chassis & dimensions')} <ChevronDown size={17}/></summary>
     <div className="row">
-      <strong>Top view · {v.drive}</strong>
+      <strong>{t('Top view · {drive}',{drive:v.drive})}</strong>
       <div className="drawingUnits">{['mm','in'].map(u=>
-        <button type="button" key={u} aria-pressed={unit===u} onClick={()=>setMetric(u==='mm')}>{u}</button>)}</div>
+        <button type="button" key={u} aria-label={t(u==='mm'?'Millimeters':'Inches')} aria-pressed={unit===u} onClick={()=>setMetric(u==='mm')}>{u}</button>)}</div>
     </div>
-    <svg viewBox="0 0 360 222" role="img" aria-label={v.name+' wheelbase, tracks and '+v.drive+' power flow in '+unit}>
+    <svg viewBox="0 0 360 222" role="img" aria-label={t('{car} wheelbase, tracks and {drive} power flow in {unit}',
+      {car:v.name,drive:t(v.drive),unit:t(metric?'Millimeters':'Inches')})}>
       <Dimension x={26} y={23} size={308} text={dim(v.length)+' '+unit}/>
       <rect x="26" y={y-W/2} width="308" height={W} rx="24" fill="#f5f7fa" stroke="#aab2bc" strokeDasharray="3 2"/>
       <path d="M22 116h316" stroke="#bec4cb" strokeDasharray="5 3"/>
@@ -73,9 +77,9 @@ export function Schematic({id}){
       <text x={tx} y={longitudinal?y+4:y+19} textAnchor="middle" fill="white">2</text>
       <Dimension x={start} y={206} size={B} text={dim(v.wheelbase)+' '+unit}/>
     </svg>
-    <div className="legend"><span>1 · Engine</span><span>2 · Transmission and driven axles</span></div>
-    <p>Axle spacing, track and nominal tire sizes use the listed dimensions. Body outline, overhang split and internal locations are schematic.</p>
-    <dl className="specRows">{rows.map(([name,value])=><div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
-    <a href={link.url} target="_blank" rel="noopener noreferrer">Rear suspension diagram <ArrowUpRight size={15}/></a>
+    <div className="legend"><span>1 · {t('Engine')}</span><span>2 · {t('Transmission and driven axles')}</span></div>
+    <p>{t('Axle spacing, track and nominal tire sizes use the listed dimensions. Body outline, overhang split and internal locations are schematic.')}</p>
+    <dl className="specRows">{rows.map(([name,value])=><div key={name}><dt>{t(name)}</dt><dd>{t(value)}</dd></div>)}</dl>
+    <a href={link.url} target="_blank" rel="noopener noreferrer">{t('Rear suspension diagram')} <ArrowUpRight size={15}/></a>
   </details>
 }

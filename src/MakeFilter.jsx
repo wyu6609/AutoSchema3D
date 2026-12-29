@@ -1,3 +1,5 @@
+import {useText} from './uiText.js'
+import {commonText} from './commonText.js'
 import React,{useEffect,useId,useLayoutEffect,useRef,useState} from 'react'
 import {Check,ChevronDown,ListFilter} from 'lucide-react'
 import {manufacturers} from './catalog.js'
@@ -12,6 +14,8 @@ const choices=['',...manufacturers]
 // The same menu fits inside the vehicle dialog and on the showroom toolbar.
 // Keep focus on the combobox so tab, arrow keys and Escape also work in a dialog.
 export function MakeFilter({value,onChange,all='All manufacturers'}){
+  const t=useText(commonText)
+  const allLabel=t(all)
   const id=useId()
   const box=useRef(),list=useRef(),typed=useRef({time:0,query:''})
   const [at,setAt]=useState(null)
@@ -78,17 +82,17 @@ export function MakeFilter({value,onChange,all='All manufacturers'}){
     e.stopPropagation()
   }
   return <div className="makeFilter">
-    <button ref={box} type="button" className="makeTrigger" role="combobox" aria-label={'Manufacturer, '+(value||all)}
+    <button ref={box} type="button" className="makeTrigger" role="combobox" aria-label={t('Manufacturer')+', '+(value||allLabel)}
       aria-expanded={open} aria-controls={id} aria-haspopup="listbox" aria-activedescendant={open?id+at:undefined}
       onKeyDown={key} onClick={()=>setAt(open?null:selected)}>
       {value?<MakeLogo make={value}/>:<ListFilter size={18} aria-hidden="true"/>}
-      {value||all}<ChevronDown size={16} aria-hidden="true"/>
+      {value||allLabel}<ChevronDown size={16} aria-hidden="true"/>
     </button>
-    {open&&<div className="makeOptions" id={id} ref={list} role="listbox" aria-label="Manufacturer">
+    {open&&<div className="makeOptions" id={id} ref={list} role="listbox" aria-label={t('Manufacturer')}>
       {choices.map((name,i)=><div role="option" key={name} id={id+i} aria-selected={name===value}
         data-active={at===i||undefined} onMouseDown={e=>e.preventDefault()} onClick={()=>choose(i)}>
         {name?<MakeLogo make={name}/>:<ListFilter size={18} aria-hidden="true"/>}
-        {name||all}
+        {name||allLabel}
         {name===value&&<Check size={16} aria-hidden="true"/>}
       </div>)}
     </div>}

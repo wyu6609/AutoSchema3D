@@ -1,3 +1,4 @@
+import {localizedPart} from '../partText.js'
 import { Vector3 } from 'three'
 
 // Points are in each named assembly's local frame. They follow the actual
@@ -141,8 +142,14 @@ export function createLabelLayout(groups, useMargins = false) {
       line.style.width = Math.hypot(tx - x, posY - y) + 'px'
       line.style.transform = 'rotate(' + Math.atan2(posY - y, tx - x) + 'rad)'
       label.style.transform = 'translate(' + (posX - x) + 'px,' + (posY - y) + 'px)'
-      const text = translations?.[anchor.label] ?? anchor.label
-      if (label.textContent !== text) label.textContent = text
+      // Translate only on locale changes, outside the per-frame label math.
+      const code = container.dataset?.language
+      if (anchor.locale !== code || anchor.table !== translations || !anchor.text) {
+        anchor.locale = code
+        anchor.table = translations
+        anchor.text = translations?.[anchor.label] ?? localizedPart(anchor.label, code)
+      }
+      if (label.textContent !== anchor.text) label.textContent = anchor.text
     }
   }
 }

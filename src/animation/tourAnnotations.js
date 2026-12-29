@@ -1,43 +1,6 @@
 import {Vector3} from 'three'
 import {createLabelLayout} from './labels.js'
 
-// Keep the short callouts independent of the much longer part descriptions.
-const names = {
-  Engine: ['引擎','发动机','इंजन','ইঞ্জিন'],
-  Piston: ['活塞','活塞','पिस्टन','পিস্টন'],
-  Crankshaft: ['曲軸','曲轴','क्रैंकशाफ्ट','ক্র্যাঙ্কশ্যাফ্ট'],
-  Camshaft: ['凸輪軸','凸轮轴','कैमशाफ्ट','ক্যামশ্যাফ্ট'],
-  Transmission: ['波箱','变速箱','गियरबॉक्स','গিয়ারবক্স'],
-  'Rear axle': ['後軸','后轴','पिछला एक्सल','পিছনের অ্যাক্সেল'],
-  Wheel: ['車輪','车轮','पहिया','চাকা'],
-  Turbocharger: ['渦輪增壓器','涡轮增压器','टर्बोचार्जर','টার্বোচার্জার'],
-  Intercooler: ['中冷器','中冷器','इंटरकूलर','ইন্টারকুলার'],
-  Intake: ['進氣歧管','进气歧管','इनटेक','ইনটেক'],
-  Driveshaft: ['傳動軸','传动轴','ड्राइवशाफ्ट','ড্রাইভশ্যাফ্ট'],
-  Differential: ['差速器','差速器','डिफरेंशियल','ডিফারেনশিয়াল'],
-  'Torque splitter': ['扭力分配器','扭矩分配器','टॉर्क स्प्लिटर','টর্ক স্প্লিটার'],
-  Damper: ['避震器','减振器','डैम्पर','ড্যাম্পার'],
-  Caliper: ['制動卡鉗','制动卡钳','कैलिपर','ক্যালিপার'],
-  Muffler: ['消音器','消声器','साइलेंसर','সাইলেন্সার'],
-  'Exhaust pipe': ['排氣管','排气管','एग्ज़ॉस्ट पाइप','এক্সহস্ট পাইপ'],
-  'HV cables': ['高壓電纜','高压电缆','एचवी केबल','এইচভি কেবল'],
-  Rotor: ['轉子','转子','रोटर','রোটর'],
-  'Frame rail': ['車架縱樑','车架纵梁','फ़्रेम रेल','ফ্রেম রেল'],
-  Battery: ['電池','电池','बैटरी','ব্যাটারি'],
-  Generator: ['發電機','发电机','जनरेटर','জেনারেটর'],
-  Clutch: ['離合器','离合器','क्लच','ক্লাচ'],
-  'Light bar': ['燈帶','灯带','लाइट बार','লাইট বার'],
-  'Rear motor': ['後摩打','后电机','पिछली मोटर','পিছনের মোটর'],
-  'Charge port': ['充電口','充电口','चार्जिंग पोर्ट','চার্জিং পোর্ট'],
-  Octovalve: ['八通閥','八通阀','ऑक्टोवाल्व','অক্টোভালভ'],
-  'Cabin camera': ['車廂鏡頭','车内摄像头','केबिन कैमरा','কেবিন ক্যামেরা'],
-  Computer: ['車載電腦','车载电脑','कंप्यूटर','কম্পিউটার'],
-  Touchscreen: ['觸控屏幕','触控屏','टचस्क्रीन','টাচস্ক্রিন'],
-}
-const titles = Object.fromEntries(['zh','cmn','hi','bn-BD'].map((lang,i)=>[
-  lang,Object.fromEntries(Object.entries(names).map(([key,row])=>[key,row[i]]))
-]))
-
 function anchor(node,label,point=new Vector3()) {
   return {node,label,point,screen:new Vector3()}
 }
@@ -81,7 +44,7 @@ function layout(views,beforeRender=false) {
       camera.updateMatrixWorld()
       for(const {node} of groups.get(view)??[])node.updateWorldMatrix(true,false)
     }
-    position(markers,view,camera,w,h,titles[markers.dataset?.language])
+    position(markers,view,camera,w,h)
   }
 }
 

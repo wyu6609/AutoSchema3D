@@ -13,7 +13,7 @@ import partText from './juniper-parts.json' with {type:'json'}
 // part, in FluxLanguages.h order. "zh" is the Cantonese asset stem.
 const textByKey = new Map(partText.map(row => [row[0],row]))
 const columns = {
-  zh:1, yue:1, 'yue-Hant':1, 'zh-Hant':1,
+  zh:7, yue:1, 'yue-Hant':1, 'zh-Hant':1,
   hi:3, 'hi-IN':3, bn:5, 'bn-BD':5,
   cmn:7, 'cmn-Hans':7, 'zh-Hans':7,
 }
@@ -535,7 +535,7 @@ export async function loadCar({scene,camera,profile,shadow,environment,glassFade
       for(const hit of ray.intersectObjects(targets,false)) {
         const {key,keys}=hit.object.userData
         const part=parts.get(keys ? keys[hit.batchId] : key)
-        if(part.pickable)return partLabel(part,language)
+        if(part.pickable)return {...partLabel(part,language),displayText:lang=>partLabel(part,lang)}
       }
       return null
     },

@@ -74,9 +74,9 @@ try{
     await page.waitForSelector('.chapterRail button:nth-child(5)[aria-current=step]')
     await page.click('.modeToggle')
     await page.waitForSelector('.components:not([inert])')
-    await page.getByLabel('Part separation').focus()
+    await page.locator('.bar input[type=range]').focus()
     await page.keyboard.press('End')
-    await page.waitForFunction(()=>document.querySelector('input[aria-label="Part separation"]').value==='100')
+    await page.waitForFunction(()=>document.querySelector('.bar input[type=range]').value==='100')
   }
   assert.deepEqual(errors,[])
   console.log('Verified '+ids.length+' showroom entries and representative live 3D tours.')
