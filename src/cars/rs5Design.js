@@ -5,6 +5,9 @@ import {interior} from './rs5Interior.js'
 // US dimensions in rs5.json, Sportback stations from the side view on Audi's
 // drawing. The long rear pane meets a short lip, unlike a two-door notchback.
 export const design={
+  roofProfile:{frontDrop:.04,peak:.34,rearDrop:.069,glassDrop:.392},
+  haunch:{front:.565,rear:.61,power:3.8,flute:[.157,.224]},
+  bonnet:{dome:.036,wing:.025},
   details,interior,wheel,auxiliaries,
   mirrorHalfSpan:1.0145,smoke:true,chromeWindow:true,
   gap:.032,lip:.034,flare:.031,crease:.027,sill:.144,

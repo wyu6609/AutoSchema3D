@@ -501,7 +501,9 @@ function tank(add) {
     [1102, 761, 603],
     [1438, 892, 609],
     [1573, 1008, 724],
-    [1587, 1111, 881],
+    // End inside the filler pocket. Both the neck and its return must
+    // clear the sloping outer door skin when the body is installed.
+    [1587, 1111, 848],
   ]
   path('Fuel filler neck', iron, filler, 23, [0, -32, 51])
   path(

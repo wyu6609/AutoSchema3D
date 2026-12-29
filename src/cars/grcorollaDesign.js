@@ -127,6 +127,9 @@ function details(c){
 }
 
 export const design={
+  roofProfile:{frontDrop:.03,peak:.426,rearDrop:.043,glassDrop:.369},
+  haunch:{front:.49,rear:.595,power:4.2,flute:[.155,.261]},
+  bonnet:{dome:.061,wing:.02,ridge:.015},
   details,interior,wheel,transfer,auxiliaries,smoke:true,darkRoof:true,lightPillars:true,
   mirrorHalfSpan:1.027,manual:true,hoodCreases:true,roofStart:-.18,roofFinish:1.309,
   deck:1.79,division:.126,sideEnd:1.388,firstDoor:-.91,gap:.043,lip:.032,sill:.157,

@@ -1,6 +1,6 @@
 import {material,seq,mix} from '../cars/bodyKit.js'
 
-export function interior({begin,box,rod,bead,black,seal,trim,ground,base,axis,deck,belt,v,suv,coupe,W,H}){
+export function interior({begin,box,rod,bead,black,seal,trim,ground,base,axis,deck,belt,rail,v,suv,coupe,W,H}){
   const fabric=material('Woven fabric',0x30353e,.055,.77)
   const leather=material('Seat leather',0x22242a,.05,.64)
   const lcd=material('Instrument glass',0x142735,.15,.134,0x081321)
@@ -13,10 +13,11 @@ export function interior({begin,box,rod,bead,black,seal,trim,ground,base,axis,de
   box(seal,(base+deck)*.5,floor+.01,0,deck-base,.04,W*1.24,.012)
   if(!suv)box(fabric,last+.214,belt(last)-.086,0,Math.max(.33,deck-last-.13),.054,W*1.36,.023)
   for(let j=0;j<rows;j++){
-    const n=j===0?2:j===rows-1&&v.seats===7?2:coupe?2:3
+    const n=j===0||v.seats===6?2:j===rows-1&&v.seats===7?2:coupe?2:3
     const x=mix(start,last,j/(rows-1)),y=floor+(suv?.261:.194)+(j?.018:0)
     const w=n===3?.423:.476
-    const head=Math.min(H-(j===0?.159:coupe?.283:.214),y+.739)
+    // The rear corners of each head restraint must clear the sloping glass.
+    const head=Math.min(rail(x+.258)-.1,H-(j===0?.159:coupe?.283:.214),y+.739)
     for(let i=0;i<n;i++){
       const z=n===2?(i-.5)*.787:(i-1)*w
       begin('Row '+(j+1)+' seat '+(i+1),[j*.43-.17,.79+.35*j,z*1.73],'cab')

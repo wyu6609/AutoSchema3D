@@ -12,13 +12,30 @@ const roofCurve=x=>{
 }
 const windowWidth=(x,y)=>.8745-.272*(y-belt(x))-.048*Math.max(0,x-1.49)
 const roofWidth=x=>windowWidth(x,roofCurve(x))
-const glassLine=x=>belt(x)+.016+.121*Math.max(x-1.292,0)
+const glassLine=x=>belt(x)+.016+.121*Math.max(x-1.225,0)
 const windows=[
   [[base,1.114],[-.787,1.197],[-.622,1.323],[-.41,1.471],[-.318,1.515],[-.219,1.545],[.117,1.565]],
-  [[.219,1.565],[.512,1.573],[.802,1.573],[1.132,1.571],[1.341,1.558],[1.525,1.524],
-    [1.641,1.447],[1.765,1.299],[1.771,1.221]]
+  [[.219,1.565],[.512,1.573],[.802,1.573],[1.069,1.57],[1.307,1.556],[1.49,1.531],
+    [1.613,1.45],[1.715,1.304],[1.744,1.248]]
 ]
-const spec={suv:true,color:0xf2f2ef,axis:1.35,tire:.371,arch:.428,front:-2.303,rear:2.391,
+// The CR-V has a nearly horizontal shoulder over a wide recessed lower
+// door. The raised lip ahead of the rear arch remains above the cladding.
+function doorSection(x,y,sill){
+  const t=(x+.912)/1.824
+  const fold=sill+.141+.048*t+.045*t**4
+  const relief=.01*Math.sin(Math.PI*t)**2
+  return [[sill,-.037],[sill+.035,-.018],[fold-.04,-.005],[fold-.013,-.004],
+    [fold,-.012],[fold+.029,-.025-relief],[fold+.108,-.023-relief],
+    [y-.328,-.012-relief],[y-.204,-.005],[y-.132,0],[y-.094,.007],
+    [y-.079,.009],[y-.058,-.004],[y-.016,-.035],[y,-.047]]
+}
+function hoodCrown(a,u){
+  const edge=.741+.05*u
+  return (1-a*a)*.03+.023*Math.exp(-(((a-edge)/.084)**2))-
+    .009*Math.exp(-(((a-edge+.123)/.096)**2))
+}
+const spec={suv:true,color:0xf2f2ef,axis:1.35,tire:.371,arch:.428,front:-2.284,rear:2.372,
+  doorSection,hoodCrown,height:1.689,
   roof:1.669,floor:.37,base,deck,belt,roofFront,roofEnd,roofCurve,windowWidth,roofWidth,glassLine,windows}
 
 export function body({part,profile}){
@@ -63,9 +80,9 @@ export function body({part,profile}){
   line(trim,[[-.735,.324],[-.564,.301],[0,.297],[.564,.301],[.735,.324]],nose,.021,.024)
   for(const s of sides){
     const face=(z,y,d)=>nose(z*s,y,d)
-    const port=[[.419,.503],[.591,.505],[.697,.349],[.659,.322],[.496,.321],[.464,.353],[.419,.503]]
+    const port=[[.425,.494],[.61,.497],[.712,.355],[.68,.326],[.499,.327],[.464,.353],[.425,.494]]
     wrap(black,port.slice(1),face,.023)
-    line(alloy,port,face,.027,.017)
+    line(alloy,port,face,.027,.012)
     for(let i=0;i<5;i++){
       const y=.36+i*.025
       line(gun,[[.506-i*.014,y],[.635-i*.016,y]],face,.025,.005)
@@ -75,6 +92,14 @@ export function body({part,profile}){
     line(trim,[[.708,.392],[.814,.423],[.824,.536],[.84,.636]],face,.028,.008)
     line(trim,[[.682,.403],[.814,.424]],face,.027,.019)
     wrap(paint,[[.431,.63],[.711,.651],[.822,.625],[.739,.606],[.395,.59]],face,.018,.033)
+  }
+  // Roll the lower corner into the side trim instead of terminating
+  // abruptly on the front plane below the marker.
+  for(const s of sides){
+    const face=(x,y,d)=>sidePoint(s,x,y,d)
+    wrap(trim,[[-2.036,.312],[-2.031,.539],[-1.991,.416],[-1.927,.376],
+      [-1.779,.365],[-1.78,.293]],face,.011,.022)
+    line(black,[[-2.029,.401],[-1.997,.383],[-1.91,.361],[-1.798,.353]],face,.014,.006)
   }
   for(const s of sides){
     begin(label(s)+' LED headlamp',[-.982,.369,.673*s])
@@ -98,8 +123,8 @@ export function body({part,profile}){
   line(paint,garnish,tail,.015,.019)
   emblem(tail,1.094,.132)
   wrap(trim,[[-.205,.846],[.205,.846],[.178,.664],[-.178,.664]],tail,.012)
-  box(satin,2.377,.753,0,.018,.144,.294,.008)
-  box(black,2.382,.848,0,.021,.028,.151,.011)
+  box(satin,2.358,.753,0,.018,.144,.294,.008)
+  box(black,2.363,.848,0,.021,.028,.151,.011)
   for(const s of sides){
     line(trim,[[.752*s,.547],[.671*s,.675],[.668*s,.969]],tail,.014,.004)
     for(let i=0;i<4;i++)line(satin,[[(.374+i*.042)*s,.694],[(.396+i*.042)*s,.694]],tail,.017,.009)

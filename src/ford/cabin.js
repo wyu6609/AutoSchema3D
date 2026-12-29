@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {fitSuperCrew} from './superCrew.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -20,6 +21,7 @@ export function cabin({part}) {
   function end() {
     if(!pieces)return
     const mesh=new T.Mesh(mergeGeometries(pieces),material)
+    fitSuperCrew(mesh.geometry,true)
     mesh.name=owner.name
     owner.add(mesh)
   }

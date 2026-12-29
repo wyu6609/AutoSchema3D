@@ -16,9 +16,26 @@ const glassLine=x=>belt(x)+.009+.192*Math.max(x-.991,0)
 const windows=[
   [[base,.968],[-.816,1.016],[-.49,1.176],[-.302,1.257],[-.162,1.298],[-.02,1.323],[.13,1.334]],
   [[.233,1.336],[.425,1.334],[.677,1.318],[.872,1.277],[1.022,1.235],[1.19,1.17],
-    [1.262,1.128],[1.286,1.103],[1.266,1.066]]
+    [1.246,1.137],[1.278,1.109],[1.29,1.081]]
 ]
-const spec={suv:false,color:0xf3f1ea,axis:1.412,tire:.335,arch:.381,front:-2.438,rear:2.505,
+// A concave kick above the TRD rocker rises toward the rear quarter.
+// Sweep the two hood ridges outward from the black Toyota nose.
+function doorSection(x,y,sill){
+  const t=(x+1.021)/2.042
+  const fold=sill+.084+.087*t+.143*t**4
+  const scallop=.013*Math.sin(Math.PI*t)**2
+  return [[sill,-.039],[sill+.025,-.018],[fold-.035,-.012],[fold-.012,-.019],
+    [fold,-.026-scallop],[fold+.037,-.024-scallop],[fold+.129,-.014-scallop],
+    [y-.273,-.011],[y-.172,-.004],[y-.116,.002],[y-.083,.008],
+    [y-.073,.008],[y-.047,-.012],[y-.016,-.034],[y,-.047]]
+}
+function hoodCrown(a,u){
+  const crease=.468+.291*u
+  return (1-a*a)*.064+.029*Math.exp(-(((a-crease)/.103)**2))-
+    .012*Math.exp(-(((a-crease+.13)/.119)**2))
+}
+const spec={suv:false,color:0xf3f1ea,axis:1.412,tire:.335,arch:.381,front:-2.426,rear:2.491,
+  doorSection,hoodCrown,height:1.43,
   roof:1.43,floor:.24,base,deck,belt,roofFront,roofEnd,roofCurve,windowWidth,roofWidth,glassLine,windows}
 
 export function body({part,profile}){
@@ -107,9 +124,12 @@ export function body({part,profile}){
   begin('TRD pedestal rear wing',[1.027,.919,0])
   for(const s of sides){
     for(const z of [.329,.704]){
-      panel(black,[[2.095,.992],[2.236,1.004],[2.311,1.134],[2.181,1.137]],
-        (x,y,d)=>[x,y,s*(z+d)],.034)
-      box(black,2.207,1.025,z*s,.228,.022,.072,.009)
+      // Offset the outboard pedestals with the wing sweep and follow
+      // the falling crown of the deck toward each shoulder.
+      const sweep=.134*(z/.888)**2,foot=1.063-.038*(z/.888)**2
+      panel(black,[[2.113,foot-.019],[2.236,foot-.012],[2.307,1.13],[2.19,1.124]],
+        (x,y,d)=>[x-sweep,y,s*(z+d)],.034)
+      box(black,2.18-sweep,foot-.009,z*s,.174,.027,.072,.009)
     }
   }
   skin(black,[[2.16,1.114],[2.195,1.129],[2.307,1.143],[2.423,1.178],[2.419,1.146],[2.271,1.106],[2.16,1.114]]
@@ -131,7 +151,7 @@ export function body({part,profile}){
   }
   trd(tail,-.467,.619,-1)
   wrap(trim,[[-.22,.806],[.22,.806],[.166,.635],[-.166,.635]],tail,.017)
-  box(satin,2.491,.715,0,.017,.151,.31,.008)
+  box(satin,2.477,.715,0,.017,.151,.31,.008)
   for(const s of sides){
     begin(label(s)+' wraparound tail light',[.923,.307,.688*s])
     const face=(z,y,d)=>tail(z*s,y,d)

@@ -49,23 +49,33 @@ function envelope(config,design){
     [axis,Math.max(2*tireRear+gap+.082,height*(design.quarterHeight?? .69))],
     [rx,height*(design.tailHeight?? .655)],
   ].sort((a,b)=>a[0]-b[0]))
+  // Roof drops are metres at the headers. Peak is a fraction of the roof
+  // panel. Glass drop locates the first third of the rear window between
+  // the crown and the deck. All roof trim and the glass share this spline.
+  const {frontDrop=.047,peak=.426,rearDrop=.043,glassDrop=.369}=design.roofProfile??{}
   const top=spline([
     [base,belt(base)],[mix(base,roofStart,.72),mix(belt(base),roofHeight,.733)],
-    [roofStart,roofHeight-.047],[mix(roofStart,roofFinish,.426),roofHeight],
-    [roofFinish,roofHeight-.043],[mix(roofFinish,cabinEnd,.34),mix(roofHeight,belt(cabinEnd),.369)],
+    [roofStart,roofHeight-frontDrop],[mix(roofStart,roofFinish,peak),roofHeight],
+    [roofFinish,roofHeight-rearDrop],[mix(roofFinish,cabinEnd,.34),mix(roofHeight,belt(cabinEnd),glassDrop)],
     [cabinEnd,belt(cabinEnd)],
   ])
   // Transverse form through the sill, lower scallop, shoulder and tumblehome.
   const crease=design.crease?? .024
+  // Broad pressed arches hold their width farther from the hub than the
+  // rounded wings of a roadster. The door flute follows the local beltline.
+  const {front:frontReach=.5,rear:rearReach=.58,power=2,
+    flute:[fluteStart,fluteEnd]=[.132,.307],rearInset=0}=design.haunch??{}
+  const swellAt=t=>Math.exp(-(Math.abs(t)**power))
   function widthAt(x,y){
     const q=clamp((y-sill)/(belt(x)-sill))
-    const flares=Math.max(bell((x+axis)/.5),bell((x-axis)/.58))
+    const nose=swellAt((x+axis)/frontReach),tail=swellAt((x-axis)/rearReach)
+    const recess=(1-nose)*(1-tail)
     const inset=curve(-axis-.201,fx,x)*.071+curve(axis+.22,rx,x)*.064
-    const swell=(design.flare?? .024)*(1-flares)
+    const swell=(design.flare?? .024)*recess+rearInset*tail
     const shoulder=.819+.052*curve(-axis,axis,x)
-    const flute=.132+.175*curve(first,last,x)
+    const flute=mix(fluteStart,fluteEnd,curve(first,last,x))
     return w-inset-swell-.014-.055*(1-curve(0,.18,q))-.061*curve(shoulder+.037,1,q)
-      -crease*bell((q-flute)/.108)*(1-flares)+.01*bell((q-shoulder)/.045)
+      -crease*bell((q-flute)/.108)*recess+.01*bell((q-shoulder)/.045)
       -.007*bell((q-shoulder+.079)/.086)-.017*bell((q-.504)/.253)
   }
   const flank=(s,x,y,d=0)=>[x,y,s*(widthAt(x,y)+d)]
@@ -200,15 +210,25 @@ function flanks(c){
   const rearJoin=x=>open?0:.16*bell((x-last)/.317)
   const split=open?[fx,first,division,rx]:[fx,first,division,last,rx]
   const arches=[[-axis,tire,frontRadius],[axis,tireRear,rearRadius]]
+  // One superellipse describes both the cutout and the rolled lip.
+  // Exponent 2 gives a circular opening. A higher exponent squares the
+  // shoulders while preserving the axle, arch height and sill endpoints.
+  const power=design.archPower??2
+  const opening=a=>{
+    const u=Math.sin(a),v=Math.cos(a)
+    const scale=power===2?1:(Math.abs(u)**power+Math.abs(v)**power)**(-1/power)
+    return [u*scale,v*scale]
+  }
+  const arc=range(-Math.PI/2,Math.PI/2,34).map(opening)
   const stations=[]
   const low=x=>{
     for(const [cx,h,r] of arches)if(Math.abs(x-cx)<=r+1e-9)
-      return h+Math.sqrt(Math.max(0,r*r-(x-cx)**2))
+      return h+r*Math.max(0,1-(Math.abs(x-cx)/r)**power)**(1/power)
     return sill
   }
   for(const [x,y,r] of arches){
     stations.push(x-r-.0001,x+r+.0001)
-    for(const a of range(-Math.PI/2,Math.PI/2,34))stations.push(x+r*Math.sin(a))
+    for(const [u] of arc)stations.push(x+r*u)
   }
   const fractions=[0,.041,.104,.146,.18,.219,.265,.316,.385,.463,.533,.6,.658,.7,.752,.79,.821,.854,.892,.927,.967,1]
   for(const s of sides){
@@ -263,21 +283,17 @@ function flanks(c){
     }
     for(const [cx,y,r] of arches){
       begin(side+(cx<0?' front':' rear')+' wheel arch',[cx<0?-.42:.42,-.136,1.21*s])
-      const lip=(a,b,h)=>{
-        const x=cx+(r+b)*Math.sin(a),v=y+(r+b)*Math.cos(a)
-        return flank(s,x,v,h)
-      }
-      const band=rows=>rows.map(([b,h])=>range(-Math.PI/2,Math.PI/2,34).map(a=>lip(a,b,h)))
+      const lip=([u,v],b,h)=>flank(s,cx+(r+b)*u,y+(r+b)*v,h)
+      const band=rows=>rows.map(([b,h])=>arc.map(p=>lip(p,b,h)))
       skin(rubber,band([[0,0],[.001,-.144],[.024,-.238],[.061,-.291]]))
       // Inner splash shields. The moving upright, driveshaft and damper pass
       // through the central opening. Tuck the liner inboard of the tire.
       if(c.config.running){
         const {running,trackFront,trackRear}=c.config
         const inner=(cx<0?trackFront:trackRear)-(cx<0?running.width:running.widthRear??running.width)/2-.041
-        const curve=range(-Math.PI/2,Math.PI/2,34)
-        const wall=(a,radius)=>[cx+radius*Math.sin(a),y+radius*Math.cos(a),s*inner]
-        skin(rubber,[curve.map(a=>lip(a,.061,-.291)),curve.map(a=>wall(a,r+.016)),
-          curve.map(a=>wall(a,.174))])
+        const wall=([u,v],radius)=>[cx+radius*u,y+radius*v,s*inner]
+        skin(rubber,[arc.map(p=>lip(p,.061,-.291)),arc.map(p=>wall(p,r+.016)),
+          range(-Math.PI/2,Math.PI/2,34).map(a=>wall([Math.sin(a),Math.cos(a)],.174))])
         for(const j of sides){
           skin(rubber,[sill,y].map(v=>[flank(s,cx+j*r,v,-.183),
             [cx+j*r,v,s*inner],[cx+j*.174,v,s*inner]]))
@@ -412,6 +428,7 @@ function greenhouse(c){
 function endPanels(c){
   const {begin,skin,strip,black,paint,trim,nose,tail,fx,rx,base,cabinEnd,belt,top,
     sideGlass,widthAt,flank,tall,sill,frontRadius,rearRadius,axis}=c
+  const {dome=.041,wing=.021,ridge=.022}=c.design.bonnet??{}
   for(const sign of sides){
     const front=sign<0,at=front?nose:tail
     const bound=front?fx:rx,edge=front?base:cabinEnd
@@ -428,9 +445,9 @@ function endPanels(c){
     const sheet=(t,v)=>{
       const x=mix(bound,edge,t),rim=at(v,1),side=widthAt(x,belt(x))
       const a=Math.abs(v),shape=1-v*v
-      const sculpt=(front ? .041:.018)*shape+(front ? .021:.007)*bell((a-.727)/.092)*(1-a**14)
+      const sculpt=(front?dome:.018)*shape+(front?wing:.007)*bell((a-.727)/.092)*(1-a**14)
       const crease=front && c.design.hoodCreases ?
-        .022*bell((a-.265-.118*t)/.062)-.008*bell((a-.373-.129*t)/.078):0
+        ridge*bell((a-.265-.118*t)/.062)-.008*bell((a-.373-.129*t)/.078):0
       return [x+(rim[0]-bound)*(1-t),belt(x)+.023*shape+Math.sin(t*Math.PI)*(sculpt+crease),
         side*mix(rim[2]/widthAt(bound,belt(bound)),v,t)]
     }

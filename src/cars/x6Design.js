@@ -6,6 +6,9 @@ import {interior} from './x6Interior.js'
 // The G06's high belt, tapered roof and long liftgate share the US axle datums.
 // Station and trim estimates come from the views listed in docs/vehicles/x6.html.
 export const design={
+  roofProfile:{frontDrop:.039,peak:.286,rearDrop:.089,glassDrop:.411},
+  haunch:{front:.62,rear:.73,power:2.8,flute:[.199,.364]},
+  bonnet:{dome:.045,wing:.032},
   details,interior,auxiliaries,wingMirrors:true,mirrorHalfSpan:1.106,noRearWiper:true,
   smoke:true,lightPillars:true,hoodCreases:true,fuelSide:-1,
   sill:.265,gap:.072,lip:.056,flare:.035,crease:.035,

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {fitSuperCrew} from './superCrew.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -559,6 +560,7 @@ function corners({part,item,rotate,rubber,metal}) {
   around(10,a=>rim.disk(black,[center[0]+.136*Math.cos(a),.401,.136*Math.sin(a)],Y,.023,.009))
   rim.finish(spare,metal)
   const hoist=item('Spare carrier winch, cable and retainer','frame',[.31,-.08,.45])
+  hoist.keepDimensions=true
   hoist.box(iron,[2.356,.712,0],[.284,.041,.161],null,.012)
   hoist.disk(graphite,[center[0],.669,0],Y,.061,.057,24)
   hoist.disk(steel,[center[0],.52,0],Y,.006,.258)
@@ -662,7 +664,12 @@ export function chassis({part}) {
     const group=part(name,system,offset)
     if (housing) group.userData.housing=true
     const fixed=batch()
-    pending.push(()=>fixed.finish(group,housing?metal.clone():metal))
+    pending.push(()=>{
+      const mesh=fixed.finish(group,housing?metal.clone():metal)
+      // Only fixed structure and pipe ends extend past the wheel envelopes.
+      // The service spare keeps the road-tire dimensions and its original winch.
+      if(mesh&&(system==='frame'||system==='exhaust')&&!fixed.keepDimensions)fitSuperCrew(mesh.geometry)
+    })
     fixed.spin=(pivot,axis,speed,orbit,center)=>{
       const body=batch()
       pending.push(()=>rotate(body.finish(group,metal,pivot),axis,speed,orbit,center))

@@ -101,6 +101,34 @@ function contours(key,finish,raw) {
       return Math.sign(z)*fade*(-.012*bell(y-sill-.095,.143)-.005*bell(y-.719-.038*x,.137))
     })
   }
+  if(finish==='paint'&&/^(frontDoor|rearDoor|fender|quarter)[LR]$/.test(key)){
+    // The concave stamped door catches a narrow highlight over the rocker.
+    // Raise its trailing end toward the rear tire. Taper the shoulder into
+    // the two arch crowns and keep each aperture and handle seat untouched.
+    shape(raw,2,(x,y,z)=>{
+      const a=Math.abs(x),w=Math.abs(z)
+      if(a>2.02||w<.875||y<.31||y>.99)return 0
+      const lower=.443+.066*x
+      const door=rise(1.08,.73,a)*rise(.31,.39,y)
+      const shoulder=.868+.045*x
+      const flank=door*(.004*bell(y-lower,.063)+.006*bell(y-lower-.108,.161)+
+        .008*bell(y-shoulder+.12,.161))
+      const wheel=Math.hypot(a-1.445,y-.356)
+      const arch=rise(.55,.79,y)*rise(.975,.902,y)*rise(2.02,1.88,a)*
+        rise(.958,1.11,a)*bell(wheel-.518,.068)*.009
+      const fade=rise(.875,.905,w)*rise(.948,.922,w)
+      return -Math.sign(z)*fade*(flank+arch)
+    })
+  }
+  if(key==='nose'&&finish==='paint'){
+    // Indent the horizontal shelf under each lamp. The painted lip is
+    // proud of the grille but returns to the exported edge at both ends.
+    shape(raw,0,(x,y,z)=>{
+      const w=Math.abs(z)
+      const edge=rise(.21,.49,w)*rise(.734,.648,w)
+      return .014*edge*bell(y-.439+.039*w,.086)*rise(-2.14,-2.257,x)
+    })
+  }
   if(/^window[LR]$/.test(key)&&finish==='glass'){
     // Introduce a shallow transverse bow. Each of the three side panes
     // has its own 53 by 15 grid and retains all four gasket boundaries.

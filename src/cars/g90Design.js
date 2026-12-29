@@ -154,6 +154,9 @@ function details(c) {
     .map(([x,w,h])=>seq(10,t=>[x,c.roofAt(x,0)[1]-.002+h*Math.sin(t*Math.PI),w*Math.cos(t*Math.PI)])))
 }
 export const design={
+  roofProfile:{frontDrop:.055,peak:.355,rearDrop:.041,glassDrop:.364},
+  haunch:{front:.54,rear:.67,power:3.6,flute:[.143,.402]},
+  bonnet:{dome:.048,wing:.025},
   details,interior,auxiliaries,mirrorHalfSpan:1.078,wingMirrors:true,flushHandles:true,smoke:true,darkRoof:true,lightPillars:true,
   hoodCreases:true,sill:.164,gap:.045,lip:.034,flare:.036,crease:.047,
   firstDoor:-.88,division:.249,roofStart:-.171,roofFinish:1.062,deck:2.078,sideEnd:1.468,

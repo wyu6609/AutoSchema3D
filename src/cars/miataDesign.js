@@ -125,6 +125,8 @@ function details(c){
 }
 
 export const design={
+  haunch:{front:.52,rear:.59,power:2,flute:[.304,.127]},
+  bonnet:{dome:.011,wing:.05},
   firstDoor:-.632,division:.673,deck:1.041,roofStart:.139,
   noseRake:.117,noseHeight:.476,hoodHeight:.601,cowlHeight:.656,waistHeight:.677,quarterHeight:.719,
   tailHeight:.693,crease:.036,flare:.052,lip:.026,gap:.034,rake:.346,

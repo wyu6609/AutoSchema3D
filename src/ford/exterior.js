@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {fitSuperCrew} from './superCrew.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 // Metres in the chassis frame. The nose is -X and positive Z is the driver's side.
@@ -24,6 +25,7 @@ function builder(part) {
         const g = new T.BufferGeometry()
         g.setAttribute('position', new T.Float32BufferAttribute(points,3))
         g.setIndex(indices)
+        fitSuperCrew(g,true)
         g.computeVertexNormals()
         const m = new T.Mesh(g,mat)
         m.name = node.name
@@ -192,7 +194,7 @@ export function exterior({part}) {
       [-1,-.89,.89,1].map(j=>extractor(t,v+j*.108,h))))
     for(let k=0;k<5;k++) {
       const t=.407+.05*k, h=.089+.0043*k
-      skin(lettering,[[t,h],[t+.014,h+.007],[t+.021,h+.006]].map(([q,y])=>
+      skin(gun,[[t,h],[t+.014,h+.007],[t+.021,h+.006]].map(([q,y])=>
         [-1,1].map(j=>extractor(q,v+.1*j,y))))
     }
   }
@@ -276,7 +278,7 @@ export function exterior({part}) {
     bead(prism,[[.666,1.301],[.914,1.302],[.938,1.282],[.922,.939]]
       .map(([u,v])=>head(u,v,.06)),.006)
     // Lens and side marker wrap the fender through the corner radius.
-    const wrap=(u,v,d=0)=>[-2.822+.142*u,v,s*(.969+.048*(1-(1-u)**5)+d)]
+    const wrap=(u,v,d=0)=>[-2.822+.215*u,v,s*(.969+.048*(1-(1-u)**5)+d)]
     const ribbon=(m,h,l,d)=>skin(m,[h,l].map(y=>seq(9,t=>wrap(t,y+.016*t,d))))
     ribbon(black,1.293,.919,0)
     ribbon(trim,1.263,.945,.002)
@@ -395,12 +397,27 @@ export function exterior({part}) {
     begin(side(s)+(isBed?' rear wheel flare':' front wheel flare'),[isBed ? .42:-.42,-.12,1.46*s])
     const lip=(t,f,z)=>{
       const [x,y]=wheel(t,f)
-      return [x,y,s*z]
+      // Pull the edge against the 37-inch tire shoulder without narrowing
+      // the wheelhouse. The outboard marker sits at the 86.6-inch width.
+      return [x,y,s*(z-.02218*clamp((z-1.035)/.072))]
     }
     const band=rows=>rows.map(([f,z])=>seq(34,t=>lip(t,f,z)))
     skin(trim,band([[1,.994],[1.007,1.035],[.933,1.079],[.695,1.106],[.226,1.118],[.05,1.116],[0,1.104]]))
     skin(rubber,band([[0,1.104],[0,1.073],[.015,.995],[.05,.777]]))
     skin(gun,band([[.067,1.117],[.093,1.118]]))
+    // Return the inner lip behind the tire. Close only the upper housing,
+    // leaving the lower suspension aperture and shock mount exposed.
+    const wheelhouse=seq(34,t=>{
+      const [x,y]=wheel(t,.05)
+      const rise=Math.max(0,y-.733)
+      return [[x,y,s*.777],[x,y+.019,s*.757],
+        [x,y+.017,s*.733],[x,y+.017-.64*rise,s*.733]]
+    })
+    skin(liner,wheelhouse)
+    for(const t of [.16,.28,.39,.5,.61,.72,.84]){
+      const [x,y]=wheel(t,.048)
+      rod(trim,[x,y,s*.778],[x,y,s*.797],.009,8)
+    }
     for(const t of [0,1]){
       panel(trim,[[0,.779],[0,1.095],[.05,1.115],[.74,1.108],[1,1.033],[1,.779]],
         (f,z)=>lip(t,f,z))
@@ -468,11 +485,11 @@ export function exterior({part}) {
     begin(side(s)+' door mirror',[-.67,.42,1.829*s])
     panel(black,[[-1.117,1.374],[-.983,1.374],[-1.027,1.521],[-1.094,1.48]],outer,.027)
     box(black,-1.038,1.429,1.044*s,.137,.091,.182,.031)
-    box(black,-1.034,1.524,1.132*s,.18,.213,.259,.051)
-    box(paint,-1.069,1.55,1.137*s,.148,.179,.255,.048)
-    box(trim,-1.146,1.497,1.106*s,.026,.067,.194,.009)
-    box(white,-1.162,1.501,1.113*s,.008,.016,.174,.003)
-    box(mirror,-.944,1.526,1.136*s,.014,.167,.22,.007)
+    box(black,-1.034,1.524,1.109*s,.18,.213,.213,.051)
+    box(paint,-1.069,1.55,1.1127*s,.148,.179,.213,.048)
+    box(trim,-1.146,1.497,1.088*s,.026,.067,.178,.009)
+    box(white,-1.162,1.501,1.092*s,.008,.016,.155,.003)
+    box(mirror,-.944,1.526,1.113*s,.014,.167,.174,.007)
     rod(rubber,[-1.02,1.431,1.14*s],[-1.02,1.404,1.14*s],.022)
     begin(side(s)+' running board',[0,-.54,1.123*s])
     box(trim,0,.498,.959*s,2.482,.049,.258,.021)

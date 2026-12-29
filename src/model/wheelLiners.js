@@ -1,4 +1,4 @@
-// Follow the inside edge of the original fender at |Z| = .594. Each pair
+// Share the opening with the painted XA50 fenders at |Z| = .594. Each pair
 // of stations maps a point on the outer arch to the cradle relief below.
 // The lower skirts extend to the engine and floor shields behind the tire.
 const profile = [
@@ -6,13 +6,16 @@ const profile = [
   [0.449, 0.27, 0.177, 0.271],
   [0.45, 0.31, 0.175, 0.307],
   [0.451, 0.405, 0.171, 0.367],
-  [0.426, 0.535, 0.155, 0.395],
-  [0.369, 0.685, 0.126, 0.416],
-  [0.3, 0.785, 0.101, 0.429],
-  [0.238, 0.819, 0.071, 0.437],
-  [0.125, 0.841, 0.041, 0.443],
-  [0, 0.844, 0, 0.445],
+  [0.425, 0.535, 0.155, 0.395],
+  [0.357, 0.685, 0.126, 0.416],
+  [0.298, 0.766, 0.101, 0.429],
+  [0.237, 0.797, 0.071, 0.437],
+  [0.126, 0.804, 0.041, 0.443],
+  [0, 0.807, 0, 0.445],
 ]
+// Keep the lower return inside the bumper. The painted skirt starts at 270 mm.
+export const openArch = profile.slice(1).map(([x, y]) => [y, x])
+const archHeight = openArch.at(-1)[0]
 const arch = profile.concat(
   profile
     .slice(0, -1)
@@ -37,7 +40,7 @@ function housing({ grid, m, strip }, axle, side) {
     const [ox, oy, ix, iy] = arch[i]
     const x = ox + t * (ix - ox)
     const y = oy + t * (iy - oy)
-    const crown = Math.max(0, (y - 0.51) / 0.334)
+    const crown = Math.max(0, (y - 0.51) / (archHeight - 0.51))
     // Wrap over the outer face of the side member. Tuck the lower pocket
     // inboard around the arc swept by the tire shoulder at full lock.
     const shoulder = Math.max(0, Math.min(1, (Math.abs(x) - 0.267) / 0.045, (y - 0.37) / 0.05))

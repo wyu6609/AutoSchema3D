@@ -14,11 +14,16 @@ export const chapters=['all','engine','intake','valves','gearbox','drive','suspe
 // when no front bumper-to-axle measurement is available. Wheel designs and
 // bracket, rail, brake and engine mount details are illustrative.
 const split={
-  civic:.47,accord:.45,corolla:.485,altima:.456,sentra:.477,elantra:.459,mazda3:.49,
-  rogue:.51,tucson:.485,sportage:.49,cx5:.513,cx50:.485,forester:.492,outback:.464,
-  highlander:.466,pilot:.46,telluride:.46,palisade:.461,explorer:.44,mustang:.487,
+  civic:.47,accord:.45,altima:.456,sentra:.477,mazda3:.49,
+  rogue:.51,forester:.492,
+  highlander:.466,telluride:.46,mustang:.487,
 }
-const measuredFront={sportage:904,outback:1021}
+// Front hub to bumper, mm. Same-generation references used where noted
+// in docs/directory-silhouettes.md. Rear overhang is always the remainder.
+const measuredFront={
+  corolla:935,elantra:920,tucson:894,sportage:904,cx5:965,cx50:960,outback:1021,
+  pilot:1019,palisade:965,explorer:856,
+}
 const spokes={
   civic:5,accord:10,corolla:8,altima:10,sentra:6,elantra:10,mazda3:8,rogue:5,tucson:5,
   sportage:5,cx5:10,cx50:7,forester:5,outback:5,highlander:5,pilot:5,telluride:6,
@@ -31,7 +36,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   const tireCode=/^(\d+)\/(\d+)R(\d+)$/i.exec(v.tire)
   if(!tireCode)throw Error('Unknown tire specification for '+id)
   const width=v.width*.001,length=v.length*.001,height=v.height*.001,axis=v.wheelbase*.0005
-  const front=-axis-.001*(v.frontOverhang??measuredFront[id]??(v.length-v.wheelbase)*split[id])
+  const front=-axis-.001*(v.frontOverhang??measuredFront[id]??(v.length-v.wheelbase)*(v.split??split[id]??.48))
   const rear=front+length,trackFront=v.frontTrack*.0005,trackRear=v.rearTrack*.0005
   const section=tireCode[1]*.001,rim=Number(tireCode[3]),tire=rim*.0127+section*tireCode[2]*.01
   // The two missing clearances use the exterior's illustration estimate.
@@ -68,8 +73,9 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   const beam=/torsion|twist/i.test(v.rearSuspension)
   const rearSuspension=beam?'beam':/wishbone/i.test(v.rearSuspension)?'wishbone':'multi'
   const sport=id==='mustang',large=v.seats>5
+  const spokeCount=v.spokes??spokes[id]??5
   const running={
-    width:section,rim,spokes:spokes[id],pattern:spokes[id]>6?'straight':'split',
+    width:section,rim,spokes:spokeCount,pattern:spokeCount>6?'straight':'split',
     rail:width*.234,finish:sport?0x48515a:0x9ba3ab,edge:0xcad0d5,
     frontSuspension:'strut',rearSuspension,
     doubleJoint:/double-ball/i.test(v.frontSuspension),integralLink:/integral/i.test(v.rearSuspension),

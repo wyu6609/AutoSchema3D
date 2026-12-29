@@ -118,6 +118,9 @@ function details(c){
   skin(black,fin.map(([x,w,h])=>seq(12,t=>roof(roofFinish-.212+x,w*Math.cos(t*Math.PI),h*Math.sin(t*Math.PI)))))
 }
 export const design={
+  roofProfile:{frontDrop:.059,peak:.33,rearDrop:.041,glassDrop:.338},
+  haunch:{front:.47,rear:.615,power:2.6,flute:[.161,.22]},
+  bonnet:{dome:.03,wing:.017},
   details,interior,wheel,auxiliaries,
   chromeWindow:false,darkRoof:true,lightPillars:true,smoke:true,hoodCreases:true,
   roofStart:-.116,roofFinish:.967,deck:1.974,division:.167,sideEnd:1.482,firstDoor:-.942,

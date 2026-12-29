@@ -3,7 +3,7 @@ import { addDoorSkins } from './doors'
 import { at, batchParts, makeKit, mix, samples } from './parts'
 import { addRear } from '../pearlRear'
 import { sideLampTip, smokedOptics } from './rearLamps.js'
-import { addWheelLiners } from './wheelLiners.js'
+import { addWheelLiners, openArch } from './wheelLiners.js'
 import { addCabin } from './cabin'
 import { addEngine } from './engine'
 import { addHood, headerEdge } from './hood.js'
@@ -74,7 +74,11 @@ function side(x, y) {
     0.005 * fade((x - 1.76) / 0.12) * fade((2.148 - x) / 0.078) *
     fade((y - 0.5) / 0.16) * fade((1.12 - y) / 0.12) *
     Math.exp(-(((x - foldX) / 0.085) ** 2))
-  const flank = shoulder + 0.024 * fender + (door > 0 ? door * fold : 0) - facet
+  // Tuck the sheet metal behind the piano-black arch lips. Keep the
+  // shoulder crease above the flattened crown and fade at the bumper ends.
+  const crown = fade((y - 0.755) / 0.115) * fade((0.982 - y) / 0.059)
+  const flare = fender * (0.012 + 0.007 * crown - 0.006 * fade((y - 0.92) / 0.056))
+  const flank = shoulder + flare + door * fold - facet
   const z = mix(0.87, mix(0.82, flank, 1 - (1 - f) ** 2), 1 - (1 - b) ** 3)
   return mix(z, sill(x), clamp((y - 0.98) / (belt(x) - 0.98)) ** 1.65)
 }
@@ -82,16 +86,7 @@ function side(x, y) {
 // Resume the original upper shoulder behind the smoked side lens.
 const quarterX = rear(0.522, 0.87) - 0.125
 const quarterEnd = (y) => mix(quarterX, rear(y, 0.87), clamp((y - 1.12) / 0.09))
-const openArch = [
-  [0.27, 0.449],
-  [0.405, 0.451],
-  [0.535, 0.426],
-  [0.685, 0.369],
-  [0.785, 0.3],
-  [0.819, 0.238],
-  [0.841, 0.125],
-  [0.844, 0],
-]
+// XA50 arch stations also drive the inner housing and painted flare.
 const levels = [
   bottom,
   0.31,
@@ -108,7 +103,11 @@ const levels = [
   0.685,
   0.705,
   0.74,
+  0.766,
   0.785,
+  0.797,
+  0.804,
+  0.807,
   0.819,
   0.841,
   0.844,
@@ -203,17 +202,17 @@ function shell(k, deferEngine) {
       // after material batching. They share the exact arch profile.
       const arch = (mesh, name) => { mesh.userData.assembly = 'chassis' + name }
       arch(strip(m.black, inner, ring(0, 0.009)), 'Liner')
-      arch(strip(m.gloss, ring(0, 0.009), ring(0.022, 0.021)), 'Flare')
-      arch(strip(m.gloss, ring(0.022, 0.021), ring(0.068, 0.011)), 'Flare')
-      arch(strip(m.dark, ring(0.068, 0.011), ring(0.077, 0.001)), 'Flare')
+      arch(strip(m.gloss, ring(0, 0.009), ring(0.022, 0.014)), 'Flare')
+      arch(strip(m.gloss, ring(0.022, 0.014), ring(0.068, 0.007)), 'Flare')
+      arch(strip(m.dark, ring(0.068, 0.007), ring(0.077, 0.001)), 'Flare')
       arch(strip(m.paint, ring(0.077, 0.001), ring(0.109, -0.003)), 'ArchFlange')
       arch(strip(m.dark, ring(0, 0.009), ring(-0.004, -0.018)), 'Flare')
-      arch(line(m.dark, ring(0.073, 0.009), 0.003), 'ArchSeal')
+      arch(line(m.dark, ring(0.073, 0.004), 0.002), 'ArchSeal')
     }
     // The seam between the painted bumper and quarter ends exactly at the
     // lamp tip. The first few millimetres tuck under the wheel arch trim.
     const archX = 1.659,
-      archY = 0.843,
+      archY = 0.814,
       [tipX, tipY] = sideLampTip
     const joint = (dx) => samples(22, (t) => {
       const x = mix(archX, tipX, t) + dx

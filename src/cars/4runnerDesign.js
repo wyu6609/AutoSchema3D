@@ -6,6 +6,9 @@ import {wheel,auxiliaries,transfer,exhaust,fuelTank,cooling} from './4runnerChas
 // Fifth-generation body. Rack height is additional to the nominal roof datum.
 // See docs/vehicles/4runner.html for the reference elevations and tolerance notes.
 export const design={
+  roofProfile:{frontDrop:.022,peak:.46,rearDrop:.009,glassDrop:.3},
+  haunch:{front:.61,rear:.635,power:4,flute:[.178,.178]},
+  archPower:3.2,bonnet:{dome:.025,wing:.012},
   interior,details,wheel,auxiliaries,transfer,exhaust,fuelTank,cooling,
   smoke:true,lightPillars:true,noRearWiper:true,fuelSide:1,quarterDivider:false,mirrorHalfSpan:1.097,
   sill:.423,gap:.092,lip:.057,crease:.01,flare:.019,
