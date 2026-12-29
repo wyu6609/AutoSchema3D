@@ -1,6 +1,6 @@
 # Vehicle body reference index
 
-65 US configurations grouped by manufacturer. Each model opens its interactive 3D view. The year is the model year, including the two generations of M5 and the distinct Mazda3 and Corolla body styles.
+69 US configurations across 12 makes, grouped by manufacturer. The [refinement queue](../../CHASSIS_REALISM_PROGRESS.md) keeps the four additions after the original 65. Each model opens its interactive 3D view. The year is the model year, including the two generations of M5 and the distinct Mazda3 and Corolla body styles.
 
 | Make | Year | Model | Trim and configuration |
 | --- | --- | --- | --- |
@@ -36,6 +36,8 @@
 | Kia | 2024 | [Soul](https://wyu6609.github.io/AutoSchema3D/soul/exploded/) | LX FWD |
 | Kia | 2024 | [Sportage](https://wyu6609.github.io/AutoSchema3D/sportage/exploded/) | LX FWD |
 | Kia | 2024 | [Telluride](https://wyu6609.github.io/AutoSchema3D/telluride/exploded/) | LX FWD |
+| Lexus | 2026 | [IS 350](https://wyu6609.github.io/AutoSchema3D/is350/exploded/) | F SPORT RWD |
+| Lexus | 2025 | [IS 500](https://wyu6609.github.io/AutoSchema3D/is500/exploded/) | F SPORT Performance Ultimate Edition RWD |
 | Mazda | 2024 | [3 Hatchback](https://wyu6609.github.io/AutoSchema3D/mazda3hatch/exploded/) | 2.5 S Select Sport FWD |
 | Mazda | 2024 | [3 Sedan](https://wyu6609.github.io/AutoSchema3D/mazda3/exploded/) | 2.5 S FWD |
 | Mazda | 2024 | [CX-30](https://wyu6609.github.io/AutoSchema3D/cx30/exploded/) | 2.5 S AWD |
@@ -58,6 +60,8 @@
 | Subaru | 2024 | [Legacy](https://wyu6609.github.io/AutoSchema3D/legacy/exploded/) | Base AWD |
 | Subaru | 2024 | [Outback](https://wyu6609.github.io/AutoSchema3D/outback/exploded/) | Base AWD |
 | Subaru | 2024 | [WRX](https://wyu6609.github.io/AutoSchema3D/wrx/exploded/) | Base AWD |
+| Tesla | 2026 | [Cybertruck](https://wyu6609.github.io/AutoSchema3D/cybertruck/exploded/) | Premium AWD, dual motor |
+| Tesla | 2026 | [Model X](https://wyu6609.github.io/AutoSchema3D/modelx/exploded/) | Plaid AWD, tri motor |
 | Tesla | 2026 | [Model Y](https://wyu6609.github.io/AutoSchema3D/juniper/exploded/) | Juniper Premium AWD |
 | Toyota | 2024 | [4Runner](https://wyu6609.github.io/AutoSchema3D/4runner/exploded/) | TRD Pro 4WD |
 | Toyota | 2024 | [Camry](https://wyu6609.github.io/AutoSchema3D/camry/exploded/) | TRD V6 |
