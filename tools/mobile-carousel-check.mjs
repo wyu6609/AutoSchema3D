@@ -46,6 +46,17 @@ try{
     }
     const initial=await settled()
     assert.equal(initial.index,0)
+    const stripLayout=await rail.evaluate(node=>{
+      const cells=[...node.children]
+      const current=node.querySelector('[aria-current]')
+      return {
+        clear:cells.every(button=>getComputedStyle(button).backgroundColor==='rgba(0, 0, 0, 0)'),
+        bottom:innerHeight-current.getBoundingClientRect().bottom,
+        height:current.getBoundingClientRect().height
+      }
+    })
+    assert.ok(stripLayout.clear && stripLayout.height>=44,'Keep full transparent thumbnail buttons')
+    assert.ok(stripLayout.bottom>=4 && stripLayout.bottom<=24,'Keep the carousel near the bottom in the emulated viewport')
     await debug('initial')
     await swipe(1);const forward=await settled();await debug('forward')
     assert.ok(forward.index>initial.index&&forward.left>initial.left,'Native swipe must advance')

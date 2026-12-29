@@ -56,6 +56,15 @@
 .carTrack{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;width:100%;--slide-offset:0}
 .carPage{grid-area:1/1;--relative:clamp(-1,calc(var(--page-offset,0) + var(--slide-offset,0)),1);--distance:max(var(--relative),calc(-1 * var(--relative)))}
 @media(prefers-reduced-motion:no-preference){
+  /* Counter the page translation so the fade stays at the viewport edges.
+     Collapse it at rest to keep the entire bumper and shadow visible. */
+  .carPage{
+    --edge:calc(-100% * var(--relative));
+    --fade:min(13%,calc(100% * var(--distance)));
+    mask-image:linear-gradient(to right,
+      transparent var(--edge),#000 calc(var(--edge) + var(--fade)),
+      #000 calc(100% + var(--edge) - var(--fade)),transparent calc(100% + var(--edge)));
+  }
   .carPage .displayArt{
     opacity:calc(1 - var(--distance) * .34);
     transform:perspective(1300px) translateY(calc(var(--distance) * 2%)) rotateY(calc(var(--relative) * -7deg)) scale(calc(1 - var(--distance) * .09));
@@ -93,13 +102,19 @@
 .vehicleStrip::-webkit-scrollbar{display:none}
 .vehicleStrip button{
   flex:0 0 var(--strip-cell);padding:5px 7px;min-height:46px;scroll-snap-align:center;
-  border-radius:12px;border:1px solid #fff9;background:#ffffff75;
+  border-radius:12px;border:1px solid transparent;background:transparent;
 }
 .vehicleStrip img{display:block;width:100%;height:auto;pointer-events:none}
 .vehicleStrip img:not([data-ready]){visibility:hidden}
-.vehicleStrip button:hover{background:#fff}
-.vehicleStrip button[aria-current]{border-color:var(--red);background:white;box-shadow:inset 0 0 0 1px var(--red)}
-.vehicleStrip button:focus-visible{outline-offset:-4px}
+@media(hover:hover){
+  .vehicleStrip button:hover{border-color:#191a1d40}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .vehicleStrip img{transition:transform .16s ease}
+  .vehicleStrip button:hover img{transform:translateY(-2px)}
+}
+.vehicleStrip button[aria-current]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.vehicleStrip button:focus-visible{outline:2px solid var(--ink);outline-offset:0}
 .vehicleStrip[data-wheeling]{scroll-snap-type:none}
 .vehicleStrip[data-dragging]{scroll-snap-type:none;cursor:grabbing}
 .featureName{gap:clamp(10px,1vw,21px);font-size:clamp(15px,1.25vw,25px);letter-spacing:-.018em}
@@ -183,12 +198,13 @@
   .showroom nav{grid-column:1/-1;gap:0;justify-content:space-around}
   .showroom nav a{font-size:14px;padding:0 5px 7px}
   .showroom nav [aria-current]::after{bottom:0;left:0;right:0}
-  .heroLayout{grid-template-columns:100%;grid-template-rows:repeat(5,auto);align-content:center;row-gap:clamp(0px,calc(6dvh - 38px),26px);grid-template-areas:"copy" "car" "info" "actions" "strip"}
-  .heroCopy{padding-top:24px;text-align:center}
-  .heroCopy h1{font-size:clamp(38px,9.5vw,60px);letter-spacing:-.06em;margin:.24em 0}
+  /* Give the artwork the spare height and keep the controls together above the safe area. */
+  .heroLayout{grid-template-columns:100%;grid-template-rows:.9fr 1fr auto auto auto;row-gap:clamp(0px,calc(6dvh - 38px),26px);grid-template-areas:"copy" "car" "info" "actions" "strip"}
+  .heroCopy{align-self:center;padding-top:clamp(24px,calc(20dvh - 115px),68px);text-align:center}
+  .heroCopy h1{font-size:clamp(38px,11.4vw,60px);letter-spacing:-.06em;margin:.24em 0}
   .eyebrow{justify-content:center;font-size:11px;gap:.8em}
   .heroCopy p{font-size:16px}
-  .displayCar{width:min(100%,550px);padding-top:0;margin:8px auto 0}
+  .displayCar{width:min(calc(100% + var(--gutter)),550px);justify-self:center;padding-top:0;margin:8px 0 0}
   .heroFooter{margin:6px auto 0;width:min(540px,100%);min-height:54px;display:flex;justify-content:center;position:relative;padding:0}
   .featureName{max-width:calc(100% - 96px);flex-direction:column;gap:3px;font-size:13px;line-height:1.22;text-align:center}
   .modelLabel{gap:5px}
@@ -200,8 +216,7 @@
   .heroControls button{pointer-events:auto}
   .heroControls .icon{width:42px}
   .slideNumber{display:none}
-  .vehicleStrip{width:100%;padding:5px 2px 12px}
-  .vehicleStrip{--strip-cell:clamp(80px,20vw,110px)}
+  .vehicleStrip{--strip-cell:clamp(80px,22vw,110px);width:100%;padding:5px 2px clamp(12px,2.4dvh,22px)}
   .vehicleStrip button{padding:4px 5px;border-radius:9px}
   .heroActions{justify-content:center;padding:12px 0 8px;gap:10px}
   .heroActions a{font-size:clamp(14px,3.65vw,17px);padding:0 1.3em;gap:.55em;height:46px}
@@ -244,10 +259,11 @@
   .heroActions{padding:6px 0}
 }
 @media(max-width:830px) and (max-height:610px){
+  .heroLayout{grid-template-rows:auto 1fr auto auto auto}
   .heroCopy p,.eyebrow{display:none}
   .heroCopy h1{font-size:clamp(22px,6vw,34px)}
   .heroCopy h1 br{display:none}
-  .heroCopy{padding-top:6px}
+  .heroCopy{padding-top:clamp(6px,calc(35dvh - 163px),32px)}
 }
 @media(orientation:landscape) and (max-height:530px) and (min-width:640px){
   .showroom header{display:flex;justify-content:space-between;height:49px}
@@ -257,7 +273,7 @@
   .showroom nav [aria-current]::after{bottom:2px}
   .showroom .language span,.showroom .language svg:last-child,.heroCopy p,.eyebrow{display:none}
   .heroLayout{grid-template-areas:"copy car" "actions car" "info info" "strip strip";grid-template-columns:40% 60%;grid-template-rows:1.25fr 1fr auto auto;row-gap:0}
-  .heroCopy{text-align:left;padding:0}
+  .heroCopy{align-self:end;text-align:left;padding:0}
   .heroCopy h1{font-size:min(5vw,10dvh)}
   .heroCopy h1 br{display:inline}
   .heroActions{padding:8px 0;justify-content:flex-start;gap:5px}
