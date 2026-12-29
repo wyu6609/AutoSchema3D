@@ -10,7 +10,7 @@ import {vehicles} from '../src/directory/vehicles.js'
 
 const id='palisade'
 for(const tier of ['Low','High']){
-  test(tier+' Palisade SE has a separate vertical guide outboard of three projectors',()=>{
+  test(tier+' Palisade SE has a separate vertical guide outboard of the two stacked projectors',()=>{
     const lamps=[]
     exterior({id,vehicle:vehicles[id],config:directoryConfig(id),profile:{tier},part(name){
       const group=new Group()
@@ -39,7 +39,7 @@ for(const tier of ['Low','High']){
         if(lo>top+.005)count++
         top=Math.max(hi,top)
       }
-      assert.equal(count,3)
+      assert.equal(count,2)
     }
   })
 

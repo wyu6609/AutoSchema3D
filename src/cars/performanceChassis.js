@@ -297,7 +297,8 @@ function floorLayout(c){
 function underfloor(c,layout){
   const {id,item,width,floor,low}=c
   const {start,end,stop,outer,braces,tunnel}=layout
-  const sill=width*.387
+  const sill=c.running.sillCenter??width*.387
+  const sillLength=c.running.sillLength??(end-start+.053)
   const press=0x3f4853,edge=0x68727d,lining=0xabb1b6
   const mid=(start+end)/2
   for(const s of sides){
@@ -329,8 +330,8 @@ function underfloor(c,layout){
     sheet(start,stop,tunnel,outer)
     // The RS5 already has side sills joined to its B-pillar reinforcements.
     if(id!=='rs5'){
-      pan.box(slate,p(mid,-.036,sill),[end-start+.053,.076,.083],.011)
-      pan.box(iron,p(mid,-.076,sill+.016),[end-start+.033,.012,.034],.004)
+      pan.box(slate,p(mid,-.036,sill),[sillLength,.076,.083],.011)
+      pan.box(iron,p(mid,-.076,sill+.016),[sillLength-.02,.012,.034],.004)
       for(const x of [start+.124,end-.124]){
         pan.box(black,p(x,-.084,sill),[.115,.023,.074],.006)
         pan.box(iron,p(x,-.096,sill),[.073,.006,.032],.002)

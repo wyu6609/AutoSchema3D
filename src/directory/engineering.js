@@ -6,7 +6,7 @@ import {edgeWheel,edgeSilencer} from './edgeRunning.js'
 import {elantraHardware} from './elantraRunning.js'
 import {konaHardware} from './konaRunning.js'
 import {bigBendWheel} from './broncoWheel.js'
-import {palisadeWheel} from './palisade.js'
+import {palisadeHardware} from './palisadeRunning.js'
 import {accordWheel,accordBrakes,accordStabilizer,accordSteering,accordPlumbing,
   accordExhaust,accordSpare} from './accordRunning.js'
 import {hrvDesign} from './hrvRunning.js'
@@ -167,15 +167,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     Object.assign(running,{rimWidth:7,finish:0x525459,edge:0x656970,cap:0x191c20,
       groundClearance:clearance,radiatorY:.555,tip:[rear-.229,clearance+.109,.536]})
   }
-  if(id==='palisade'){
-    // Hyundai 2024 Palisade US specifications. SE rim width in inches,
-    // 340 mm vented front and 305 mm solid rear disc diameters.
-    // MY24 Lambda II 3.8 GDI supports Atkinson operation. Illustrate late
-    // intake closing with the existing rig, not a measured CVVT map.
-    motor.atkinson=true
-    design.wheel=palisadeWheel
-    Object.assign(running,{rimWidth:7.5,rotor:.17,rotorRear:.1525,ventedRear:false,finish:0xc6cbd2})
-  }
+  if(id==='palisade'&&v.trim==='SE'&&drive==='fwd')palisadeHardware(motor,running,design,axis,tire,clearance)
   // Kia US 2024 Telluride LX. Convert disc diameters in inches to radii in metres.
   if(id==='telluride')Object.assign(running,{rimWidth:7.5,rotor:13.4*.0127,rotorRear:12*.0127,ventedRear:false})
   if(id==='accord'){
@@ -248,7 +240,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   if(id==='elantra'&&v.trim==='SE')elantraHardware(motor,running,design,clearance)
   if(id==='kona'&&v.trim==='SE'&&drive==='fwd')konaHardware(motor,running,design,clearance)
   return {id,front,rear,axis,length,width,height,base:-axis+tire+.11,trackFront,trackRear,
-    floor:id==='pilot'?.445:id==='passport'?.465:floor,clearance,tire,tireRear,drive,motor,running,design,style:v.kind}
+    floor:id==='palisade'?.41:id==='pilot'?.445:id==='passport'?.465:floor,clearance,tire,tireRear,drive,motor,running,design,style:v.kind}
 }
 
 export function loadDirectoryCar(studio,id) {

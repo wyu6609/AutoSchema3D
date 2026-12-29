@@ -190,7 +190,7 @@ export const vehicles = {
   },
   palisade: {
     make: 'Hyundai', name: 'Hyundai Palisade', year: 2024, trim: 'SE', kind: 'suv',
-    length: 4995, width: 1975, height: 1750, wheelbase: 2900, frontTrack: 1708, rearTrack: 1716, clearance: 201,
+    length: 4995, width: 1975, height: 1750, wheelbase: 2900, frontTrack: 1708, rearTrack: 1716, clearance: 201, cockpit: true,
     tire: '245/60R18', drive: 'FWD', engine: '3.8L V6', cc: 3778, bore: 96, stroke: 87, hp: 291, torque: 262,
     transmission: '8-speed automatic', frontSuspension: 'MacPherson', rearSuspension: 'Multi-link', seats: 8, mpg: [19,26,22],
     sources: [

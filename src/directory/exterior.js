@@ -1,3 +1,4 @@
+import {palisadeBody} from './palisadeBody.js'
 import {konaBody} from './konaBody.js'
 import {elantraBody} from './elantraBody.js'
 import {pilotBody} from './pilotBody.js'
@@ -25,6 +26,7 @@ import {exteriorDetails} from './exteriorDetails.js'
 // All geometry in metres. Front is -X, the left side is +Z. Body dimensions
 // exclude mirrors. Tire apertures follow the measured axle stations.
 export function exterior({part,id,vehicle:v,config,profile}){
+  if(id==='palisade')return palisadeBody({part,config,vehicle:v,profile})
   if(id==='kona')return konaBody({part,config,vehicle:v,profile})
   if(id==='elantra')return elantraBody({part,config,vehicle:v,profile})
   if(id==='pilot')return pilotBody({part,config,vehicle:v,profile})
@@ -178,7 +180,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
     const C=u=>rearCut-(details.rake??(suv?.144:.05))*u
     const D=u=>windowEnd-Math.min(details.squared?.064:suv?.24:.248,(windowEnd-rearCut)*.78)*u**1.44
     const kick=details.kick??(suv?.171:.287)
-    const cWidth=details.squared?.087:id==='palisade'?.082:suv?.054:.019
+    const cWidth=details.squared?.087:suv?.054:.019
     const shift=(edge,delta)=>u=>edge(u)+delta
     const at=(a,b,t,u,d=0)=>cabinSide(s,mix(a(u),b(u),t),u,d)
     const strip=(mat,a,b,lo=0,hi=1,d=0)=>skin(mat,seq(10,u=>
@@ -203,9 +205,8 @@ export function exterior({part,id,vehicle:v,config,profile}){
     if(coupe||id==='mazda3hatch')pane(shift(B,.052),D,coupe?tint:glass,true)
     else{
       pane(shift(B,.052),shift(C,-cWidth),suv?tint:glass)
-      strip(id==='palisade'?paint:black,shift(C,-cWidth),shift(C,cWidth))
+      strip(black,shift(C,-cWidth),shift(C,cWidth))
       pane(shift(C,cWidth),D,suv?tint:glass,true)
-      if(id==='palisade')bead(trim,seq(16,u=>cabinSide(s,C(u)+cWidth,u,.006)),.014)
     }
     strip(paint,D,()=>deck)
     if(['telluride','cx5','sportage','tucson'].includes(id)){
