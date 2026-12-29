@@ -25,6 +25,18 @@ for(const id of ['modelx','cybertruck'])test(id+' nominal axle spacing, body geo
     // Tiny trim tolerances are allowed; the exterior remains dimensionally anchored.
     assert.ok(Math.abs(size.x-(d.wheelbase+d.front+d.rear))<.10, size.x)
     assert.ok(Math.abs(size.y-(d.height-.19))<.12,size.y)
+    if(!truck){
+      const bounds=name=>new Box3().setFromObject(root.getObjectByName(name))
+      assert.ok(Math.abs(size.z-2.271)<.004,'Model X mirror span')
+      const charge=bounds('Left charge door')
+      assert.ok(charge.min.x>2.1&&charge.min.z>.86&&charge.max.y<1,'charge door in driver tail lamp')
+      const sensor=bounds('Front bumper camera and washer')
+      assert.ok(sensor.max.x<-2.42&&sensor.min.z<0&&sensor.max.z>0)
+      for(const side of ['Passenger','Driver']){
+        const tubs=bounds(side+' rocker and wheel arch trim')
+        assert.ok(tubs.min.x<-1.9&&tubs.max.x>1.9&&tubs.max.y>.815&&tubs.max.z-tubs.min.z>.315)
+      }
+    }
     assert.equal(groups('engine').length,0)
     assert.equal(groups('exhaust').length,0)
     assert.equal(groups('hybrid').filter(g=>/motor rotor/.test(g.name)).length,truck?2:3)
