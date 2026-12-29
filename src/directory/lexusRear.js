@@ -126,6 +126,10 @@ export function lexusRear({id,begin,skin,bead,panel,paint,seal,black,trim,red,me
       panel(bright,ring(outer),(u,v,d)=>at(u,v,d+.004),short?0:.002,holes.map(ring))
     }
   }else{
+    // IS 350 below the right-hand return, in dark metallic script.
+    const glyphs=['1012','200001212202','00202101212202','200001212202','0002222000']
+    glyphs.forEach((glyph,i)=>bead(metal,glyph.match(/../g).map(([u,v])=>
+      face(-.405-i*.034-(i>1?.017:0)-u*.012+.0035*(2-v),.639-.016*v,.007)),.0024))
     // The refresh replaces the oval with widely spaced individual letters.
     const letters=[
       [[[0,1],[0,0],[1,0]]],

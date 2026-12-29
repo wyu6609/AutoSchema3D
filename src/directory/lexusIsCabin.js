@@ -1,23 +1,24 @@
 import {material,mix,seq} from '../cars/bodyKit.js'
 
-// Wind exterior, Circuit Red seat bolsters, black Ultrasuede centre panels.
-export function ultimateSeat({box,rod,bead,skin,leather,trim,black,fabric,x,y,z,w,head,j,i}){
+// The two model years reverse the red/black panel layout and use different belt colours.
+export function isSeat({box,rod,bead,skin,leather,trim,black,fabric,x,y,z,w,head,j,i},v8){
+  const bolster=v8?leather:black,insert=v8?fabric:leather
   const height=head-y
   box(black,x,y-.065,z,.456,.153,w-.012,.055)
-  box(fabric,x-.02,y+.01,z,.381,.054,w*.617,.025)
+  box(insert,x-.02,y+.01,z,.381,.054,w*.617,.025)
   for(const s of [-1,1]){
     const at=(t,d,h)=>[x+.107+t*.073+d,y+t*height,z+s*w*h]
     // Sweep the two raised wings independently around the shoulder.
-    skin(leather,seq(12,t=>{
+    skin(bolster,seq(12,t=>{
       const u=t*.858,flare=.04*Math.sin(t*Math.PI)+.036*Math.sin(t*t*Math.PI)
       return [at(u,.032,.237),at(u,-.042,.255),at(u,-.056-flare,.323),
         at(u,-.061-flare,.389),at(u,-.023,.462),at(u,.064,.45),at(u,.085,.28),at(u,.032,.237)]
     }))
     bead(black,seq(14,t=>at(.85*t,-.05-.039*Math.sin(t*Math.PI)-.036*Math.sin(t*t*Math.PI),.309)),.0025)
-    box(leather,x-.015,y+.009,z+s*.369*w,.408,.103,.091,.04)
+    box(bolster,x-.015,y+.009,z+s*.369*w,.408,.103,.091,.04)
     rod(trim,[x+.181,head-.158,z+s*.065],[x+.181,head,z+s*.065],.007)
   }
-  skin(fabric,seq(14,t=>{
+  skin(insert,seq(14,t=>{
     const h=t*.853,u=x+.082+h*.074-.018*Math.cos(t*Math.PI*2)
     return [[u,y+h*height,z-w*.271],[u-.013,y+h*height,z],[u,y+h*height,z+w*.271]]
   }))
@@ -27,10 +28,10 @@ export function ultimateSeat({box,rod,bead,skin,leather,trim,black,fabric,x,y,z,
     bead(black,[-1,0,1].map(s=>[u-.015+.013*Math.abs(s),y+t*.853*height,z+w*.255*s]),.002)
   }
   box(black,x+.193,head,z,.139,.151,w*.555,.051)
-  box(fabric,x+.133,head,z,.038,.119,w*.476,.018)
+  box(insert,x+.133,head,z,.038,.119,w*.476,.018)
   if(!j||i!==1){
     const s=Math.sign(z)
-    skin(leather,seq(12,t=>{
+    skin(v8?leather:black,seq(12,t=>{
       const X=x+.097+.132*t,Y=y+.064+t*(height-.087)
       return [[X,Y,z+s*(w*.477-.021)],[X,Y,z+s*(w*.477+.021)]]
     }))
@@ -112,7 +113,7 @@ export function ultimateControls({begin,box,rod,bead,skin,black,seal,trim,floor,
   box(leather,dash+.531,top+.015,.061,.006,.002,.045)
 }
 
-export function ultimateBacklight({cabinTop,end,deck,skin,bead,black}){
+export function isBacklight({cabinTop,end,deck,skin,bead,black}){
   const p=(t,u,d=0)=>{const [x,y,z]=cabinTop(mix(end,deck,t),u);return [x,y+d,z]}
   const wire=material('Rear demister traces',0x493e38,.35,.44)
   for(let k=0;k<12;k++)bead(wire,seq(18,t=>p(.17+k*.061,mix(-.794,.794,t),-.002)),.00075,4)

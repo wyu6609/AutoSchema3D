@@ -1,4 +1,5 @@
 import {ascentWheel} from './ascentWheel.js'
+import {sportBrakes} from './is350Sport.js'
 import {ultimateFrontBrake} from './is500Brake.js'
 import {lexusWheel} from './lexusWheel.js'
 import {sonataBlueWheel} from './sonataBlueWheel.js'
@@ -244,12 +245,13 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     const v8=id==='is500'
     design.wheel=spec=>lexusWheel(spec,v8)
     if(v8)design.frontBrakes=ultimateFrontBrake
+    else design.brakes=sportBrakes
     // D-4S gas engines, staggered 19-inch wheels, measured IS 500 brakes.
     Object.assign(motor,{dualInjection:true,firing:v8?[1,8,4,3,6,5,7,2]:[1,2,3,4,5,6],finalDrive:3.133,wheelRate:1/3.133,
       exhaust:[-1,1].map(s=>[originX+.31,y-.108,s*.175])})
     Object.assign(running,{frontSuspension:'wishbone',rearSuspension:'multi',rimWidth:8.5,rimWidthRear:9.5,
       finish:v8?0x26272a:0x37393d,edge:v8?0x404246:0x747980,pattern:'split',discFinish:0x666970,
-      rotor:v8?.19:.1675,rotorRear:v8?.1615:.1485,pistons:v8?6:4,caliper:0xb71922,ventedRear:v8,
+      rotor:v8?.19:.167,rotorRear:v8?.1615:.1485,pistons:v8?6:4,caliper:0xb71922,ventedRear:true,
       tips:v8?4:2,tip:[rear-.032,.277,width*.35],tipRadius:.036,tipStack:v8,groundClearance:clearance})
   }
   if(id==='brz'){

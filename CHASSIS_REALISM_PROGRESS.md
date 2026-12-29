@@ -2,6 +2,10 @@
 
 The [vehicle index](docs/references/vehicle-index.md) lists 70 US showroom configurations across 12 makes.
 
+## Pause requested, December 29, 2026
+
+Finish, verify and publish only the vehicles already in progress. Pause all four batches before selecting another vehicle. Resume only on explicit request.
+
 ## Parallel assignments
 
 | Worker | Owned checklist numbers | Order |
@@ -115,7 +119,7 @@ Each worker handles one vehicle at a time within its range. Check the latest mai
 
 Apply the same checks to these five vehicles after #65. Use the [Lexus study](docs/references/lexus-is.md), [Tesla study](docs/references/tesla-2026.md), [Sonata Hybrid study](docs/references/sonata-hybrid.md) and [three-view atlas](docs/exterior-context/) as starting points. Verify each trim against manufacturer references before checking it off.
 
-- [ ] #66 | Lexus | IS 350 | 2026 | F SPORT RWD | Status: Pending
+- [x] #66 | Lexus | IS 350 | 2026 | F SPORT RWD | Status: [Verified with traced contours](docs/references/66-is350.md)
 - [x] #67 | Lexus | IS 500 | 2025 | F SPORT Performance Ultimate Edition RWD | Status: [Verified with traced contours](docs/references/67-is500.md)
 - [x] #68 | Tesla | Cybertruck | 2026 | Premium AWD, dual motor | Status: [Verified with traced contours](docs/references/68-cybertruck.md)
 - [x] #69 | Tesla | Model X | 2026 | Plaid AWD, tri motor | Status: [Verified with traced contours](docs/references/69-modelx.md)
