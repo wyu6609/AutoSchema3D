@@ -56,6 +56,7 @@ function VehicleStrip({slides,index,setIndex,rail,handlers}){
   const t=useText(homeText)
   useLayoutEffect(()=>{
     const node=rail.current,button=node.children[index]
+    if(node.dataset.wheeling)return
     const left=button.offsetLeft-(node.clientWidth-button.offsetWidth)/2
     // Jump directly across long stretches without loading every image in between.
     const nearby=Math.abs(node.scrollLeft-left)<node.clientWidth
@@ -87,12 +88,12 @@ const groups=[...new Set(featured.map(({id})=>cars[id].make))].sort().map(make=>
 
 // Warm just the two neighbors at low priority. Conserve data on metered
 // connections and keep outgoing artwork mounted during the slide.
-function Artwork({slide,offset}){
+function Artwork({slide,offset,showLabels}){
   const t=useText(homeText)
   const car=cars[slide.id],active=offset===0
   const [loaded,setLoaded]=useState('')
   const preload=!navigator.connection?.saveData&&!matchMedia('(prefers-reduced-motion: reduce)').matches
-  return <div className="carPage" style={{transform:'translateX('+offset*100+'%)'}}>
+  return <div className="carPage" style={{transform:'translateX('+offset*100+'%)','--page-offset':offset}}>
     <div className="displayArt" data-car={car.id} aria-hidden={!active||undefined}>
       {!loaded&&<img alt="" className="draftCutaway" fetchPriority={active?'auto':'low'}
         {...vehiclePreview(car.id,slide.front)}/>}
@@ -105,7 +106,7 @@ function Artwork({slide,offset}){
           if(!img.src.endsWith('-all.webp'))img.src='./thumbs/'+car.id+'-all.webp'
           else img.hidden=true
         }}/>}
-      {loaded==='hero'&&<>
+      {active&&showLabels&&loaded==='hero'&&<>
         <Marker side="front" part={slide.front}/>
         <Marker side="rear" part={slide.rear}/>
       </>}
@@ -116,7 +117,7 @@ function Artwork({slide,offset}){
 function Hero({lang,index,setIndex}){
   const t=useText(homeText)
   const car=cars[featured[index].id]
-  const {rail,track,slots,handlers,move}=useCarousel(index,setIndex,featured.length)
+  const {rail,track,slots,handlers,move,select,showLabels}=useCarousel(index,setIndex,featured.length)
   return <section className="hero" aria-label={t('Featured vehicles')} aria-roledescription={t('carousel')} data-car={car.id}>
     <div className="heroLayout">
       <div className="heroCopy">
@@ -134,7 +135,7 @@ function Hero({lang,index,setIndex}){
       </div>
       <div className="displayCar" {...handlers}>
         <div className="carTrack" ref={track}>
-          {slots.map(({at,offset})=><Artwork key={featured[at].id} slide={featured[at]} offset={offset}/>)}
+          {slots.map(({at,offset})=><Artwork key={featured[at].id} slide={featured[at]} offset={offset} showLabels={showLabels}/>)}
         </div>
       </div>
       <div className="heroFooter">
@@ -144,7 +145,7 @@ function Hero({lang,index,setIndex}){
             <MakeLogo make={car.make}/><strong>{nameOf(car)}</strong><ChevronDown aria-hidden="true" size={17}/>
           </div>
           <span>{summary(car)}</span>
-          <select aria-label={t('Jump to vehicle')} value={car.id} onChange={e=>setIndex(featured.findIndex(s=>s.id===e.target.value))}>
+          <select aria-label={t('Jump to vehicle')} value={car.id} onChange={e=>select(featured.findIndex(s=>s.id===e.target.value))}>
             {groups.map(({make,items})=><optgroup key={make} label={make}>
               {items.map(c=><option key={c.id} value={c.id}>{c.name} · {summary(c)}</option>)}
             </optgroup>)}
@@ -155,7 +156,7 @@ function Hero({lang,index,setIndex}){
           <Icon label={t('Next featured vehicle')} icon={ChevronRight} onClick={()=>move(1)}/>
         </div>
       </div>
-      <VehicleStrip rail={rail} handlers={handlers} slides={featured} index={index} setIndex={setIndex}/>
+      <VehicleStrip rail={rail} handlers={handlers} slides={featured} index={index} setIndex={select}/>
     </div>
   </section>
 }

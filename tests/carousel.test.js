@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {pageDirection,releaseDirection,wheelPixels,wheelSteps,wrapIndex} from '../src/carousel.js'
+import {pageDirection,releaseDirection,wheelPixels,wheelSteps,railPosition,wrapIndex} from '../src/carousel.js'
 
 test('carousel wraps both ways and long jumps travel one page in the chosen direction',()=>{
   assert.equal(wrapIndex(-1,67),66)
@@ -42,4 +42,15 @@ test('one inertial burst moves one car, a reversing gesture and sustained wheel 
   assert.equal(step(-25,260),0)
   assert.equal(step(50,600),1)
   assert.deepEqual([0,50,100,150,200,250,300].map(t=>step(100,1000+t)),[1,0,0,1,0,0,1])
+})
+
+test('thumbnail rail responds to every wheel notch, fine trackpad deltas and reversing momentum',()=>{
+  let position=14
+  for(let i=0;i<5;i++)position=railPosition(position,100,125,67)
+  assert.equal(position,19)
+  for(let i=0;i<10;i++)position=railPosition(position,-10,125,67)
+  assert.ok(Math.abs(position-18)<1e-8)
+  assert.equal(railPosition(0,-500,125,67),0)
+  assert.equal(railPosition(65,500,125,67),66)
+  assert.equal(railPosition(4,25,75,67),4+1/3)
 })

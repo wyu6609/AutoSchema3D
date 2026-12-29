@@ -1,8 +1,13 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
-import {pageDirection,releaseDirection,wheelPixels,wheelSteps,wrapIndex} from './carousel.js'
+import {pageDirection,releaseDirection,wheelPixels,wheelSteps,railPosition,wrapIndex} from './carousel.js'
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const translate=x=>'translate3d('+x+'px,0,0)'
+const progress=(node,x)=>String(x/Math.max(1,node.clientWidth))
+function placeTrack(node,x){
+  node.style.transform=translate(x)
+  node.style.setProperty('--slide-offset',progress(node,x))
+}
 
 // The track always ends at zero. React moves the selected car into the
 // center slot, then we carry the pixel offset across that change of origin.
@@ -11,17 +16,31 @@ function stopTrack(node){
   const x=transform==='none'?0:new DOMMatrixReadOnly(transform).m41
   for(const a of node.getAnimations())a.cancel()
   node.style.transform=''
+  node.style.removeProperty('--slide-offset')
   return x
 }
-function settle(node,x){
+function settle(node,x,rapid=false){
   if(reduced()||Math.abs(x)<1)return
   const fraction=Math.min(1,Math.abs(x)/node.clientWidth)
-  node.animate([{transform:translate(x)},{transform:translate(0)}],
-    {duration:185+245*fraction,easing:'cubic-bezier(.22,.78,.2,1)'})
+  node.animate([{transform:translate(x),'--slide-offset':progress(node,x)},
+    {transform:translate(0),'--slide-offset':'0'}],
+    {duration:rapid?115+95*fraction:185+245*fraction,easing:'cubic-bezier(.22,.78,.2,1)'})
 }
 
 export function useCarousel(index,setIndex,count){
-  const track=useRef(null),rail=useRef(null),gesture=useRef(null)
+  const track=useRef(null),rail=useRef(null),gesture=useRef(null),railWheel=useRef(null),selected=useRef(index)
+  selected.current=index
+  const [showLabels,setShowLabels]=useState(true),labelTimer=useRef(null)
+  function waitForLabels(){
+    clearTimeout(labelTimer.current)
+    labelTimer.current=setTimeout(()=>{
+      // The active slide is already selected, but its tags should wait until
+      // wheel momentum, pointer tracking and the compositor have finished.
+      if(gesture.current?.active||railWheel.current||track.current?.getAnimations().length){waitForLabels();return}
+      setShowLabels(true)
+    },95)
+  }
+  function hideLabels(){setShowLabels(false);waitForLabels()}
   const [page,remember]=useState({index,from:null})
   if(index!==page.index)remember({index,from:page.index})
   const {from}=page
@@ -30,19 +49,32 @@ export function useCarousel(index,setIndex,count){
   const slots=[-1,0,1].map(offset=>({
     offset,at:direction&&offset===-direction?from:wrapIndex(index+offset,count)
   }))
+  function stopRailWheel(){
+    const session=railWheel.current
+    if(!session)return
+    clearTimeout(session.timer)
+    railWheel.current=null
+    if(rail.current)delete rail.current.dataset.wheeling
+  }
+  function select(next){
+    stopRailWheel()
+    setIndex(next)
+  }
   function move(step){
+    if(!gesture.current)stopRailWheel()
     setIndex(i=>wrapIndex(i+step,count))
   }
   useLayoutEffect(()=>{
     if(!direction)return
+    hideLabels()
     const node=track.current,w=node.clientWidth
     const residual=stopTrack(node)
     const drag=gesture.current
     if(drag?.scrubbing){
-      node.style.transform=translate(drag.offset)
+      placeTrack(node,drag.offset)
     }else{
       const start=Math.max(-w,Math.min(w,direction*w+residual))
-      settle(node,start)
+      settle(node,start,!!railWheel.current)
     }
     if(from===wrapIndex(index-direction,count))return
     const restore=()=>remember(p=>p.index===index?{index,from:null}:p)
@@ -53,21 +85,62 @@ export function useCarousel(index,setIndex,count){
   },[index,from,direction,count])
 
   useEffect(()=>{
-    const targets=[track.current.parentElement,rail.current]
+    const viewport=track.current.parentElement,node=rail.current
     const advance=wheelSteps()
-    function wheel(e){
+    function heroWheel(e){
       const delta=wheelPixels(e,track.current.clientWidth)
       if(!delta||gesture.current)return
+      stopRailWheel()
+      hideLabels()
       if(e.cancelable)e.preventDefault()
       const step=advance(delta,e.timeStamp)
       if(step)setIndex(i=>wrapIndex(i+step,count))
     }
-    for(const el of targets)el.addEventListener('wheel',wheel,{passive:false})
-    return ()=>{for(const el of targets)el.removeEventListener('wheel',wheel)}
+    function centerAt(position,behavior='instant'){
+      const cells=node.children,first=cells[0],unit=cells[1]?.offsetLeft-first.offsetLeft||first.offsetWidth
+      node.scrollTo({left:first.offsetLeft+unit*position-(node.clientWidth-first.offsetWidth)/2,behavior})
+    }
+    function stripWheel(e){
+      const delta=wheelPixels(e,node.clientWidth)
+      if(!delta||gesture.current)return
+      hideLabels()
+      if(e.cancelable)e.preventDefault()
+      const cells=node.children,unit=cells[1]?.offsetLeft-cells[0].offsetLeft||cells[0].offsetWidth
+      let session=railWheel.current
+      if(!session){
+        session={position:selected.current,index:selected.current,timer:null}
+        railWheel.current=session
+        node.dataset.wheeling='true'
+        // Cancel the last native smooth-scroll so it cannot fight the wheel.
+        node.scrollTo({left:node.scrollLeft,behavior:'instant'})
+      }
+      session.position=railPosition(session.position,delta,unit,count)
+      const next=Math.round(session.position)
+      centerAt(session.position)
+      if(next!==session.index){
+        session.index=next
+        setIndex(next)
+      }
+      clearTimeout(session.timer)
+      session.timer=setTimeout(()=>{
+        if(railWheel.current!==session)return
+        stopRailWheel()
+        centerAt(session.index,reduced()?'instant':'smooth')
+      },160)
+    }
+    viewport.addEventListener('wheel',heroWheel,{passive:false})
+    node.addEventListener('wheel',stripWheel,{passive:false})
+    return ()=>{
+      viewport.removeEventListener('wheel',heroWheel)
+      node.removeEventListener('wheel',stripWheel)
+      stopRailWheel()
+      clearTimeout(labelTimer.current)
+    }
   },[count,setIndex])
 
   function start(e){
     if(!e.isPrimary||e.button!==0)return
+    stopRailWheel()
     const strip=e.currentTarget===rail.current
     const width=track.current.clientWidth
     const cells=rail.current.children
@@ -85,6 +158,7 @@ export function useCarousel(index,setIndex,count){
       e.currentTarget.setPointerCapture(e.pointerId)
       e.currentTarget.dataset.dragging='true'
       d.active=true
+      hideLabels()
       d.base=stopTrack(track.current)
     }
     const dt=e.timeStamp-d.time
@@ -101,7 +175,7 @@ export function useCarousel(index,setIndex,count){
       move(-steps)
     }
     d.offset=reduced()?0:Math.max(-d.width,Math.min(d.width,d.base+dx*d.width/d.unit))
-    track.current.style.transform=translate(d.offset)
+    placeTrack(track.current,d.offset)
   }
   function finish(e){
     // Touch initially captures the image or button. Its lost-capture event
@@ -112,6 +186,7 @@ export function useCarousel(index,setIndex,count){
     gesture.current=null
     delete e.currentTarget.dataset.dragging
     if(!d.active)return
+    waitForLabels()
     const velocity=e.timeStamp-d.time>100?0:d.velocity
     const step=e.type==='pointerup'?releaseDirection(e.clientX-d.x,d.unit,velocity):0
     if(step)move(step)
@@ -122,5 +197,5 @@ export function useCarousel(index,setIndex,count){
   }
   const handlers={onPointerDown:start,onPointerMove:drag,onPointerUp:finish,onPointerCancel:finish,
     onLostPointerCapture:finish,onPointerLeave:leave}
-  return {rail,track,slots,handlers,move}
+  return {rail,track,slots,handlers,move,select,showLabels}
 }

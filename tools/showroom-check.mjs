@@ -70,10 +70,37 @@ try{
   await page.mouse.down()
   await page.mouse.move(x+width*.35,y+height/2,{steps:5})
   assert.ok((await active.boundingBox()).x<x-width*.15,'The cutaway must follow the drag')
+  const incoming=page.locator('.carPage').filter({has:page.locator('.displayArt[data-car='+featured[2].id+']')}).locator('.displayArt')
+  assert.ok(await incoming.evaluate(el=>{const css=getComputedStyle(el);return Number(css.opacity)<1&&Number(css.opacity)>.5&&css.transform!=='none'}),'Incoming image must ease in with depth and opacity')
+  assert.equal(await page.locator('.displayArt .callout').count(),0,'Labels must hide while dragging')
   await page.mouse.up()
   await settled(2)
+  await active.locator('.callout.rear').waitFor()
+  assert.equal(await active.evaluate(el=>getComputedStyle(el).opacity),'1')
   await page.mouse.wheel(-100,0)
   await settled(1)
+  // Wheel through the thumbnail rail without waiting for each transition.
+  // The main image, actions and rail must move together, with labels hidden
+  // until the selected image has arrived at the center.
+  await picker.selectOption(featured[18].id)
+  await settled(18)
+  await active.locator('.callout.rear').waitFor()
+  const beforeScroll=await rail.evaluate(el=>el.scrollLeft)
+  await rail.hover()
+  for(let i=0;i<5;i++){
+    await page.mouse.wheel(0,100)
+    await page.waitForTimeout(50)
+  }
+  assert.equal(await active.locator('.callout').count(),0,'Labels must stay hidden during wheel scrolling')
+  await settled(23)
+  await active.locator('.callout.rear').waitFor()
+  assert.ok(await rail.evaluate(el=>el.scrollLeft)>beforeScroll,'Rail must scroll with wheel selection')
+  for(let i=0;i<10;i++){
+    await page.mouse.wheel(-10,0)
+    await page.waitForTimeout(16)
+  }
+  await settled(22)
+  await active.locator('.callout.rear').waitFor()
   await page.emulateMedia({reducedMotion:'reduce'})
   for(const [width,height] of [[320,568],[390,844],[844,390],[1440,900]]){
     await page.setViewportSize({width,height})

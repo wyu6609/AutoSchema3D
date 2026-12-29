@@ -42,3 +42,10 @@ export function wheelSteps(){
     return Math.sign(sum)
   }
 }
+
+// The thumbnail strip is a continuous, bounded rail rather than a paged hero.
+// A standard mouse notch advances about one thumbnail; fine trackpad deltas
+// accumulate without a gesture lock, including momentum and reversals.
+export function railPosition(position,delta,unit,count){
+  return Math.max(0,Math.min(count-1,position+delta/Math.min(100,Math.max(48,unit))))
+}
