@@ -1,5 +1,5 @@
 """Render local 90s tours from src/cars/<id>-tour.json with Microsoft Read Aloud.
-Requires Python 3.11+, edge-tts 7.4.3 and FFmpeg. Only the narration text
+Requires Python 3.11+, numpy, edge-tts 7.4.3 and FFmpeg. Only the narration text
 is sent to the speech service. Run with explicit IDs and a cache outside git.
 Example: python tools/directory_narration.py --cache ../speech-cache civic accord
 Use --verify to decode existing local files without a network connection.
@@ -23,13 +23,20 @@ def pcm(src):
 def db(a): return 10*math.log10(max(1,sum(v*v for v in a)/max(1,len(a))))-90.309
 def norm(s): return ''.join(c for c in unicodedata.normalize('NFD',s) if c.isalnum()).casefold()
 def verify(path):
+    with path.open('rb') as source:
+        mixed=b'AutoSchema3D-Pearl-1' in source.read(1024)
     a=pcm(path)
     assert abs(len(a)/RATE-90)<.015, (path,len(a))
     levels=[]
     for j in range(18):
         win=a[j*RATE*5:(j+1)*RATE*5]
         levels.append(round(db(win),1))
-        assert levels[-1]>-43 and db(win[:1200])<-51 and db(win[-1200:])<-51,(path,j,levels[-1],db(win[:1200]),db(win[-1200:]))
+        assert levels[-1]>-43,(path,j,levels[-1])
+        # Only dry speech must be silent on the five-second cue boundaries.
+        if not mixed:
+            assert db(win[:1200])<-51 and db(win[-1200:])<-51,(path,j,db(win[:1200]),db(win[-1200:]))
+        else:
+            assert max(db(win[i:i+2400]) for i in range(0,len(win),2400))>-34,(path,j,'quiet cue')
     peak=max(max(a),-min(a))
     assert peak<32765,(path,'clipping')
     return dict(seconds=len(a)/RATE,peak=peak,levels=levels,average=round(db(a),1))
@@ -82,9 +89,14 @@ def encode(base,dest):
          '-codec:a','libmp3lame','-b:a','112k','-ac','1','-ar','44100',str(out)],raw)
     score=verify(out)
     score['speed']=speeds
+    # Keep the dry narration cached. Only publish after validating both stems.
+    from audio.mix_score import SCORE, mix, samples
+    with tempfile.TemporaryDirectory(dir=base.parent) as mix_dir:
+        score['mix']=mix(out,Path(mix_dir),{44100:samples(SCORE,44100,1)[:,0]})
+        encoded=(Path(mix_dir)/out.name).read_bytes()
     # The cache may be on a different drive. Publish only a verified full file.
     with tempfile.NamedTemporaryFile(dir=dest.parent,delete=False) as temp:
-        temp.write(out.read_bytes())
+        temp.write(encoded)
         temp.flush()
         os.fsync(temp.fileno())
     temp_path=Path(temp.name)
