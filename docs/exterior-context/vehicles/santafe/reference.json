@@ -1,0 +1,98 @@
+{
+  "id": "santafe",
+  "name": "Hyundai Santa Fe",
+  "trim": "2024 · SE · FWD",
+  "plate": 21,
+  "page": 23,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/santafe/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/hyundai/santa-fe/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4830,
+    "width": 1900,
+    "height": 1720,
+    "wheelbase": 2815,
+    "source": "Catalog / Hyundai US brochure",
+    "url": "https://cdn.dealereprocess.org/cdn/brochures/hyundai/2024-santafe.pdf",
+    "note": "Use the 2024 front-drive SE on 18-inch wheels.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4830,
+    "widthWithMirrors": 2192,
+    "height": 1720,
+    "wheelbase": 2815
+  },
+  "checks": {
+    "front": "Square the H-shaped lamps against the flat hood and horizontal grille.",
+    "side": "Keep the roof level above squared arches and a near-vertical tailgate.",
+    "rear": "Set the low row of H-shaped lamps beneath the broad tailgate lettering."
+  },
+  "caution": "Use the 2024 front-drive SE on 18-inch wheels.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    385.5,
+    1512
+  ],
+  "capture": {
+    "id": "santafe",
+    "name": "Hyundai Santa Fe",
+    "make": "Hyundai",
+    "spec": "2024  ·  SE  ·  FWD",
+    "color": "#777f7f",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 917,
+        "height": 728,
+        "visibleWidthM": 2.192,
+        "visibleHeightM": 1.72,
+        "topY": 1.72,
+        "bottomY": 0,
+        "coverage": 0.7292840774062128
+      },
+      "side": {
+        "width": 1972,
+        "height": 728,
+        "visibleWidthM": 4.83,
+        "visibleHeightM": 1.72,
+        "topY": 1.72,
+        "bottomY": 0,
+        "coverage": 0.7455014685348356
+      },
+      "rear": {
+        "width": 917,
+        "height": 728,
+        "visibleWidthM": 2.192,
+        "visibleHeightM": 1.72,
+        "topY": 1.72,
+        "bottomY": 0,
+        "coverage": 0.7292830164657953
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=23",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

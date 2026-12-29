@@ -1,0 +1,98 @@
+{
+  "id": "edge",
+  "name": "Ford Edge",
+  "trim": "2024 · SE · AWD",
+  "plate": 8,
+  "page": 10,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/edge/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/ford/edge/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4795.52,
+    "width": 1927.86,
+    "height": 1734.82,
+    "wheelbase": 2849.88,
+    "source": "Catalog / Foss Ford SE specs",
+    "url": "https://www.fossford.com/models/2024/Ford/Edge/SE_AWD/",
+    "note": "The SE omits roof rails and its front overhang is estimated within about 40 mm.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4798,
+    "widthWithMirrors": 2180,
+    "height": 1736,
+    "wheelbase": 2850
+  },
+  "checks": {
+    "front": "Tuck the upper grille corners under the swept inner headlamp edges.",
+    "side": "Trace the swept rear glass into the spoiler above the deep SE sill trim.",
+    "rear": "Align the liftgate crease with the lamps and check the tall bumper reflectors."
+  },
+  "caution": "The SE omits roof rails and its front overhang is estimated within about 40 mm.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    404.5,
+    1544
+  ],
+  "capture": {
+    "id": "edge",
+    "name": "Ford Edge",
+    "make": "Ford",
+    "spec": "2024  ·  SE  ·  AWD",
+    "color": "#626870",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 912,
+        "height": 734,
+        "visibleWidthM": 2.18,
+        "visibleHeightM": 1.736,
+        "topY": 1.736,
+        "bottomY": 0,
+        "coverage": 0.750854014289942
+      },
+      "side": {
+        "width": 1959,
+        "height": 734,
+        "visibleWidthM": 4.798,
+        "visibleHeightM": 1.736,
+        "topY": 1.736,
+        "bottomY": 0,
+        "coverage": 0.7099593148450871
+      },
+      "rear": {
+        "width": 912,
+        "height": 734,
+        "visibleWidthM": 2.18,
+        "visibleHeightM": 1.736,
+        "topY": 1.736,
+        "bottomY": 0,
+        "coverage": 0.7508497864964275
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=10",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

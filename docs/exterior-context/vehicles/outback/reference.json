@@ -1,0 +1,98 @@
+{
+  "id": "outback",
+  "name": "Subaru Outback",
+  "trim": "2024 · Base · AWD",
+  "plate": 53,
+  "page": 55,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/outback/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/subaru/outback/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4854,
+    "width": 1885,
+    "height": 1679,
+    "wheelbase": 2746,
+    "source": "Catalog / Subaru US specs",
+    "url": "https://s3.amazonaws.com/subarumedia.iconicweb.com/mediasite/attachments/24MY_Outback_Specs_-_FINAL.pdf",
+    "note": "Height includes rails with the crossbars stowed.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4854,
+    "widthWithMirrors": 2180,
+    "height": 1680,
+    "wheelbase": 2746
+  },
+  "checks": {
+    "front": "Extend the tall dark bumper corners up beside the lower grille.",
+    "side": "Check the long wagon roof under tall rails and follow the black arch trim.",
+    "rear": "Raise the black bumper ends toward the outer corners of the C-shaped lamps."
+  },
+  "caution": "Use Base bumper and stowed rail photos. Ignore any Wilderness trim or colored rack accents in the illustration.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    428.5,
+    1527
+  ],
+  "capture": {
+    "id": "outback",
+    "name": "Subaru Outback",
+    "make": "Subaru",
+    "spec": "2024  ·  Base  ·  AWD",
+    "color": "#405674",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 912,
+        "height": 712,
+        "visibleWidthM": 2.18,
+        "visibleHeightM": 1.68,
+        "topY": 1.6800000000000002,
+        "bottomY": 0,
+        "coverage": 0.7185954565312364
+      },
+      "side": {
+        "width": 1982,
+        "height": 712,
+        "visibleWidthM": 4.854,
+        "visibleHeightM": 1.68,
+        "topY": 1.6800000000000002,
+        "bottomY": 0,
+        "coverage": 0.684550787764632
+      },
+      "rear": {
+        "width": 912,
+        "height": 712,
+        "visibleWidthM": 2.18,
+        "visibleHeightM": 1.68,
+        "topY": 1.6800000000000002,
+        "bottomY": 0,
+        "coverage": 0.7185954565312364
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=55",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

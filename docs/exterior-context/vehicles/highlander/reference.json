@@ -1,0 +1,98 @@
+{
+  "id": "highlander",
+  "name": "Toyota Highlander",
+  "trim": "2024 · LE · FWD",
+  "plate": 66,
+  "page": 68,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/highlander/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/toyota/highlander/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4950,
+    "width": 1930,
+    "height": 1730,
+    "wheelbase": 2850,
+    "source": "Catalog / Toyota US brochure",
+    "url": "https://www.toyota.com/content/dam/toyota/brochures/pdf/2024/highlander_ebrochure.pdf",
+    "note": "The gas LE height excludes the antenna.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4952,
+    "widthWithMirrors": 2236,
+    "height": 1730,
+    "wheelbase": 2850
+  },
+  "checks": {
+    "front": "Sweep the narrow lamps back from the soft corners of the LE grille.",
+    "side": "Arc the shoulder over the rear axle beneath tapering quarter glass.",
+    "rear": "Trace the slender lamp tips onto the curved liftgate above the plate recess."
+  },
+  "caution": "The gas LE height excludes the antenna.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    411.5,
+    1551.5
+  ],
+  "capture": {
+    "id": "highlander",
+    "name": "Toyota Highlander",
+    "make": "Toyota",
+    "spec": "2024  ·  LE  ·  FWD",
+    "color": "#697277",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 934,
+        "height": 732,
+        "visibleWidthM": 2.236,
+        "visibleHeightM": 1.73,
+        "topY": 1.73,
+        "bottomY": 0,
+        "coverage": 0.7359115679320007
+      },
+      "side": {
+        "width": 2021,
+        "height": 732,
+        "visibleWidthM": 4.952,
+        "visibleHeightM": 1.73,
+        "topY": 1.73,
+        "bottomY": 0,
+        "coverage": 0.7142304854931038
+      },
+      "rear": {
+        "width": 934,
+        "height": 732,
+        "visibleWidthM": 2.236,
+        "visibleHeightM": 1.73,
+        "topY": 1.73,
+        "bottomY": 0,
+        "coverage": 0.7359105338806912
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=68",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

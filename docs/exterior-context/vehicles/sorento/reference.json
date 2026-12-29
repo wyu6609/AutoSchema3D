@@ -1,0 +1,98 @@
+{
+  "id": "sorento",
+  "name": "Kia Sorento",
+  "trim": "2024 · LX · FWD",
+  "plate": 29,
+  "page": 31,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/sorento/exploded/",
+  "gallery": {
+    "kind": "Kia model media, mixed trims",
+    "url": "https://www.kiamedia.com/us/en/models/sorento/2024"
+  },
+  "nominal": {
+    "length": 4816,
+    "width": 1900,
+    "height": 1694,
+    "wheelbase": 2814,
+    "source": "Catalog / Kia US specs",
+    "url": "https://www.kiamedia.com/us/en/models/sorento/2024/specifications",
+    "note": "Use the front-drive LX with 17-inch wheels.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4816,
+    "widthWithMirrors": 2200,
+    "height": 1694,
+    "wheelbase": 2813
+  },
+  "checks": {
+    "front": "Bend the running light line around the vertical LX headlamp modules.",
+    "side": "Trace the small pillar fin rising into the lower edge of the side glass.",
+    "rear": "Split each vertical lamp pair at the seam between the gate and rear fender."
+  },
+  "caution": "Check the rear side glass for a light triangular gap. Verify the split tail lamps against an LX rear view.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    390.5,
+    1516
+  ],
+  "capture": {
+    "id": "sorento",
+    "name": "Kia Sorento",
+    "make": "Kia",
+    "spec": "2024  ·  LX  ·  FWD",
+    "color": "#344d46",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 920,
+        "height": 718,
+        "visibleWidthM": 2.2,
+        "visibleHeightM": 1.694,
+        "topY": 1.694,
+        "bottomY": 0,
+        "coverage": 0.7330320918750671
+      },
+      "side": {
+        "width": 1966,
+        "height": 718,
+        "visibleWidthM": 4.816,
+        "visibleHeightM": 1.694,
+        "topY": 1.694,
+        "bottomY": 0,
+        "coverage": 0.7296374344471596
+      },
+      "rear": {
+        "width": 920,
+        "height": 718,
+        "visibleWidthM": 2.2,
+        "visibleHeightM": 1.694,
+        "topY": 1.694,
+        "bottomY": 0,
+        "coverage": 0.7330342384887839
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=31",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

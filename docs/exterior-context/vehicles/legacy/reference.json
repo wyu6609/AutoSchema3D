@@ -1,0 +1,98 @@
+{
+  "id": "legacy",
+  "name": "Subaru Legacy",
+  "trim": "2024 · Base · AWD",
+  "plate": 52,
+  "page": 54,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/legacy/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/subaru/legacy/2024/pictures"
+  },
+  "nominal": {
+    "length": 4855,
+    "width": 1840,
+    "height": 1500,
+    "wheelbase": 2750,
+    "source": "Catalog / Subaru US brochure",
+    "url": "https://www.subaru.com/content/dam/subaru/downloads/pdf/brochures/2024/MY24_Legacy_Brochure.pdf",
+    "note": "Use the Base sedan on 17-inch wheels.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4856,
+    "widthWithMirrors": 2140,
+    "height": 1500,
+    "wheelbase": 2750
+  },
+  "checks": {
+    "front": "Match the upright hexagonal grille and stacked outer bumper recesses.",
+    "side": "Step the rear glass down to a separate deck with a shallow trunk lip.",
+    "rear": "Taper the lamps toward the plate recess above the dark lower valance."
+  },
+  "caution": "Check the facelift grille, swept headlights and dark outer bumper trim against a 2024 Base front photo.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    425,
+    1525
+  ],
+  "capture": {
+    "id": "legacy",
+    "name": "Subaru Legacy",
+    "make": "Subaru",
+    "spec": "2024  ·  Base  ·  AWD",
+    "color": "#afb5be",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 896,
+        "height": 640,
+        "visibleWidthM": 2.14,
+        "visibleHeightM": 1.5,
+        "topY": 1.5,
+        "bottomY": 0,
+        "coverage": 0.7280971962616822
+      },
+      "side": {
+        "width": 1982,
+        "height": 640,
+        "visibleWidthM": 4.856,
+        "visibleHeightM": 1.5,
+        "topY": 1.5,
+        "bottomY": 0,
+        "coverage": 0.6952240527182867
+      },
+      "rear": {
+        "width": 896,
+        "height": 640,
+        "visibleWidthM": 2.14,
+        "visibleHeightM": 1.5,
+        "topY": 1.5,
+        "bottomY": 0,
+        "coverage": 0.7280971962616822
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=54",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

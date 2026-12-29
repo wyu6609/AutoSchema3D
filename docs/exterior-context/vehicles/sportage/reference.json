@@ -1,0 +1,98 @@
+{
+  "id": "sportage",
+  "name": "Kia Sportage",
+  "trim": "2024 · LX · FWD",
+  "plate": 31,
+  "page": 33,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/sportage/exploded/",
+  "gallery": {
+    "kind": "Kia model media, mixed trims",
+    "url": "https://www.kiamedia.com/us/en/models/sportage/2024"
+  },
+  "nominal": {
+    "length": 4660,
+    "width": 1865,
+    "height": 1660,
+    "wheelbase": 2755,
+    "source": "Catalog / Kia US specs",
+    "url": "https://www.kiamedia.com/us/en/models/sportage/2024/specifications",
+    "note": "Use the US front-drive LX with 17-inch wheels.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4662,
+    "widthWithMirrors": 2164,
+    "height": 1660,
+    "wheelbase": 2755
+  },
+  "checks": {
+    "front": "Wrap the boomerang lights around the outer edges of the broad grille.",
+    "side": "Kick the window trim upward as the rear side glass narrows.",
+    "rear": "Point the lamps inward above the low black plate panel and angular LX valance."
+  },
+  "caution": "Check the low plate recess and black bumper surround against an LX photo. The illustration may simplify this area.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    382,
+    1484
+  ],
+  "capture": {
+    "id": "sportage",
+    "name": "Kia Sportage",
+    "make": "Kia",
+    "spec": "2024  ·  LX  ·  FWD",
+    "color": "#234f57",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 906,
+        "height": 704,
+        "visibleWidthM": 2.164,
+        "visibleHeightM": 1.66,
+        "topY": 1.6600000000000001,
+        "bottomY": 0,
+        "coverage": 0.7304623299111418
+      },
+      "side": {
+        "width": 1905,
+        "height": 704,
+        "visibleWidthM": 4.662,
+        "visibleHeightM": 1.66,
+        "topY": 1.6600000000000001,
+        "bottomY": 0,
+        "coverage": 0.720253472060701
+      },
+      "rear": {
+        "width": 906,
+        "height": 704,
+        "visibleWidthM": 2.164,
+        "visibleHeightM": 1.66,
+        "topY": 1.6600000000000001,
+        "bottomY": 0,
+        "coverage": 0.7304645569338352
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=33",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

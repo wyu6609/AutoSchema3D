@@ -1,0 +1,98 @@
+{
+  "id": "sentra",
+  "name": "Nissan Sentra",
+  "trim": "2024 · S · FWD",
+  "plate": 45,
+  "page": 47,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/sentra/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/nissan/sentra/2024/pictures"
+  },
+  "nominal": {
+    "length": 4646,
+    "width": 1816,
+    "height": 1445,
+    "wheelbase": 2708,
+    "source": "Catalog / Nissan US specs",
+    "url": "https://usa.nissannews.com/en-US/releases/2024-nissan-sentra-specifications",
+    "note": "Use the S column for the 16-inch wheel tracks.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4646,
+    "widthWithMirrors": 2116,
+    "height": 1446,
+    "wheelbase": 2708
+  },
+  "checks": {
+    "front": "Match the horizontal grille bars and their stepped ends below the lamps.",
+    "side": "Shorten the deck behind the narrow black insert in the rear pillar.",
+    "rear": "Taper the lamps toward the plate and widen the pale lower bumper insert."
+  },
+  "caution": "Use the S column for the 16-inch wheel tracks.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    389.5,
+    1472.5
+  ],
+  "capture": {
+    "id": "sentra",
+    "name": "Nissan Sentra",
+    "make": "Nissan",
+    "spec": "2024  ·  S  ·  FWD",
+    "color": "#365e8d",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 886,
+        "height": 618,
+        "visibleWidthM": 2.116,
+        "visibleHeightM": 1.446,
+        "topY": 1.446,
+        "bottomY": 0,
+        "coverage": 0.7422980283266268
+      },
+      "side": {
+        "width": 1898,
+        "height": 618,
+        "visibleWidthM": 4.646,
+        "visibleHeightM": 1.446,
+        "topY": 1.446,
+        "bottomY": 0,
+        "coverage": 0.7251675916283672
+      },
+      "rear": {
+        "width": 886,
+        "height": 618,
+        "visibleWidthM": 2.116,
+        "visibleHeightM": 1.446,
+        "topY": 1.446,
+        "bottomY": 0,
+        "coverage": 0.7423032575359443
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=47",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

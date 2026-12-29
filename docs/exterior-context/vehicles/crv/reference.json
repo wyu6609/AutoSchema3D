@@ -1,0 +1,98 @@
+{
+  "id": "crv",
+  "name": "Honda CR-V",
+  "trim": "2026 · Sport Touring Hybrid AWD",
+  "plate": 14,
+  "page": 16,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/crv/exploded/",
+  "gallery": {
+    "kind": "Honda trim photo",
+    "url": "https://hondanews.com/en-US/releases/release-0d29cf91ab5515b985a1c286910cc6fb/photos/23"
+  },
+  "nominal": {
+    "length": 4694,
+    "width": 1867,
+    "height": 1689,
+    "wheelbase": 2700,
+    "source": "Honda US 2026 CR-V specifications",
+    "url": "https://hondanews.com/en-US/honda-automobiles/releases/release-2ecca7d29f72bf212c56033cca000993-2026-honda-cr-v-specifications-features-updated",
+    "note": "Sport Touring Hybrid AWD with 19-inch wheels. Use 66.5 inches for AWD.",
+    "basis": "External reference"
+  },
+  "model": {
+    "length": 4696,
+    "widthWithMirrors": 2236,
+    "height": 1690,
+    "wheelbase": 2700
+  },
+  "checks": {
+    "front": "Match the Sport Touring grille rim and bright bumper corner inserts.",
+    "side": "Trace the long shoulder above the door recess and taper the quarter glass.",
+    "rear": "Follow the tall pillar lamps inward across the liftgate above the plate."
+  },
+  "caution": "Sport Touring Hybrid AWD with 19-inch wheels. Use 66.5 inches for AWD.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    401.5,
+    1481.5
+  ],
+  "capture": {
+    "id": "crv",
+    "name": "Honda CR-V",
+    "make": "Honda",
+    "spec": "2026  ·  Sport Touring Hybrid AWD",
+    "color": "#405a72",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 934,
+        "height": 716,
+        "visibleWidthM": 2.236,
+        "visibleHeightM": 1.69,
+        "topY": 1.69,
+        "bottomY": 0,
+        "coverage": 0.726441976902965
+      },
+      "side": {
+        "width": 1918,
+        "height": 716,
+        "visibleWidthM": 4.696,
+        "visibleHeightM": 1.69,
+        "topY": 1.69,
+        "bottomY": 0,
+        "coverage": 0.7122849107385866
+      },
+      "rear": {
+        "width": 934,
+        "height": 716,
+        "visibleWidthM": 2.236,
+        "visibleHeightM": 1.69,
+        "topY": 1.69,
+        "bottomY": 0,
+        "coverage": 0.726441976902965
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=16",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

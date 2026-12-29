@@ -1,0 +1,98 @@
+{
+  "id": "rs5",
+  "name": "Audi RS 5",
+  "trim": "2024 · Sportback · quattro",
+  "plate": 2,
+  "page": 4,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/rs5/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/audi/rs-5/2024/pictures"
+  },
+  "nominal": {
+    "length": 4783,
+    "width": 1866,
+    "height": 1399,
+    "wheelbase": 2826,
+    "source": "Audi RS 5 Sportback factory drawing",
+    "url": "https://www.audi.com/en/publications/dimensions/dimensions-rs-5-sportback-1430/download",
+    "note": "Unladen B9.5 Sportback. Roof height is 1,387 mm plus 12 mm for the aerial.",
+    "basis": "External reference"
+  },
+  "model": {
+    "length": 4784,
+    "widthWithMirrors": 2032,
+    "height": 1400,
+    "wheelbase": 2826
+  },
+  "checks": {
+    "front": "Trace the three slots above the low grille and the diagonal air curtains.",
+    "side": "Follow the long liftback glass and rear door seam over the flared arch.",
+    "rear": "Check the shallow hatch lip and paired oval recesses in the honeycomb trim."
+  },
+  "caution": "Unladen B9.5 Sportback. Roof height is 1,387 mm plus 12 mm for the aerial.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    387.5,
+    1518.5
+  ],
+  "capture": {
+    "id": "rs5",
+    "name": "Audi RS 5",
+    "make": "Audi",
+    "spec": "2024  ·  Sportback  ·  quattro",
+    "color": "#b71a23",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 853,
+        "height": 600,
+        "visibleWidthM": 2.032,
+        "visibleHeightM": 1.4,
+        "topY": 1.4,
+        "bottomY": 0,
+        "coverage": 0.7999859392575928
+      },
+      "side": {
+        "width": 1954,
+        "height": 600,
+        "visibleWidthM": 4.784,
+        "visibleHeightM": 1.4,
+        "topY": 1.4,
+        "bottomY": 0,
+        "coverage": 0.7027221691352126
+      },
+      "rear": {
+        "width": 853,
+        "height": 600,
+        "visibleWidthM": 2.032,
+        "visibleHeightM": 1.4,
+        "topY": 1.4,
+        "bottomY": 0,
+        "coverage": 0.799984533183352
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=4",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

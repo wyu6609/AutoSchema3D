@@ -1,0 +1,98 @@
+{
+  "id": "passport",
+  "name": "Honda Passport",
+  "trim": "2024 · EX-L · AWD",
+  "plate": 16,
+  "page": 18,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/passport/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.thecarconnection.com/photos/honda_passport_2024"
+  },
+  "nominal": {
+    "length": 4803,
+    "width": 1996,
+    "height": 1834,
+    "wheelbase": 2817,
+    "source": "Catalog / Honda US specs",
+    "url": "https://hondanews.com/en-US/honda-automobiles/releases/release-7b0d03d783f6d642dbbefc6b2a130141-2024-honda-passport-specifications-features",
+    "note": "The EX-L uses all-wheel drive and 20-inch wheels.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4804,
+    "widthWithMirrors": 2296,
+    "height": 1834,
+    "wheelbase": 2818
+  },
+  "checks": {
+    "front": "Match the thick grille border to the blunt hood edge on the EX-L.",
+    "side": "Check the short cargo window and rear overhang against the tall cabin.",
+    "rear": "Flank the black EX-L valance with round outlets below the corner reflectors."
+  },
+  "caution": "Check the plate recess below the Honda emblem and the two round exhaust outlets on an EX-L tailgate view.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    392,
+    1519
+  ],
+  "capture": {
+    "id": "passport",
+    "name": "Honda Passport",
+    "make": "Honda",
+    "spec": "2024  ·  EX-L  ·  AWD",
+    "color": "#243d65",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 958,
+        "height": 774,
+        "visibleWidthM": 2.296,
+        "visibleHeightM": 1.834,
+        "topY": 1.834,
+        "bottomY": 0,
+        "coverage": 0.7481780461207012
+      },
+      "side": {
+        "width": 1962,
+        "height": 774,
+        "visibleWidthM": 4.804,
+        "visibleHeightM": 1.834,
+        "topY": 1.834,
+        "bottomY": 0,
+        "coverage": 0.7420715379858842
+      },
+      "rear": {
+        "width": 958,
+        "height": 774,
+        "visibleWidthM": 2.296,
+        "visibleHeightM": 1.834,
+        "topY": 1.834,
+        "bottomY": 0,
+        "coverage": 0.7481780461207012
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=18",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

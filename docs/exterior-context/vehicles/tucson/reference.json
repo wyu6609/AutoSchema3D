@@ -1,0 +1,98 @@
+{
+  "id": "tucson",
+  "name": "Hyundai Tucson",
+  "trim": "2024 · SE · FWD",
+  "plate": 23,
+  "page": 25,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/tucson/exploded/",
+  "gallery": {
+    "kind": "Mixed-grade gallery",
+    "url": "https://www.edmunds.com/hyundai/tucson/2024/pictures/"
+  },
+  "nominal": {
+    "length": 4630,
+    "width": 1865,
+    "height": 1665,
+    "wheelbase": 2755,
+    "source": "Catalog / Hyundai 2WD manual",
+    "url": "https://cdn.dealereprocess.org/cdn/servicemanuals/hyundai/ca/2024-tucson.pdf",
+    "note": "The catalog uses matching Canadian 2WD metric dimensions for the US SE.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4630,
+    "widthWithMirrors": 2160,
+    "height": 1666,
+    "wheelbase": 2755
+  },
+  "checks": {
+    "front": "Trace the stepped grille light cells above the separate low beam pockets.",
+    "side": "Carry the angular door folds into the wedge below the rear quarter glass.",
+    "rear": "Drop two claw shapes at each end of the dark strip across the liftgate."
+  },
+  "caution": "The catalog uses matching Canadian 2WD metric dimensions for the US SE.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    378,
+    1480
+  ],
+  "capture": {
+    "id": "tucson",
+    "name": "Hyundai Tucson",
+    "make": "Hyundai",
+    "spec": "2024  ·  SE  ·  FWD",
+    "color": "#405969",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 904,
+        "height": 706,
+        "visibleWidthM": 2.16,
+        "visibleHeightM": 1.666,
+        "topY": 1.666,
+        "bottomY": 0,
+        "coverage": 0.7328531412565026
+      },
+      "side": {
+        "width": 1892,
+        "height": 706,
+        "visibleWidthM": 4.63,
+        "visibleHeightM": 1.666,
+        "topY": 1.666,
+        "bottomY": 0,
+        "coverage": 0.7124707334337623
+      },
+      "rear": {
+        "width": 904,
+        "height": 706,
+        "visibleWidthM": 2.16,
+        "visibleHeightM": 1.666,
+        "topY": 1.666,
+        "bottomY": 0,
+        "coverage": 0.7328553643679694
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=25",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

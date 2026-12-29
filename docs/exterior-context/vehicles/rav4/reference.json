@@ -1,0 +1,98 @@
+{
+  "id": "rav4",
+  "name": "Toyota RAV4",
+  "trim": "2022 · Hybrid SE AWD",
+  "plate": 67,
+  "page": 69,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/rav4/exploded/",
+  "gallery": {
+    "kind": "Toyota Hybrid SE album",
+    "url": "https://pressroom.toyota.com/album/2022-toyota-rav4-hybrid/"
+  },
+  "nominal": {
+    "length": 4595,
+    "width": 1854,
+    "height": 1702,
+    "wheelbase": 2690,
+    "source": "Toyota USA 2022 RAV4, p. 26",
+    "url": "https://www.toyota.com/content/dam/toyota/brochures/pdf/2022/rav4_ebrochure.pdf#page=26",
+    "note": "Hybrid SE AWD, 18-inch wheels. Use the 67.0-inch brochure height. Exclude add-on racks and hitch.",
+    "basis": "External reference"
+  },
+  "model": {
+    "length": 4636,
+    "widthWithMirrors": 2212,
+    "height": 1756,
+    "wheelbase": 2690
+  },
+  "checks": {
+    "front": "Trace the SE badge recess and the inset lower grille below it.",
+    "side": "Keep the angular arches, dark rear pillar, custom wheels and trim.",
+    "rear": "Match stepped lamp corners and retain the custom hitch below the valance."
+  },
+  "caution": "Keep the custom equipment. Check roof and rear bumper separately from the rails, wheels and hitch before changing the body.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    406.5,
+    1482.5
+  ],
+  "capture": {
+    "id": "rav4",
+    "name": "Toyota RAV4",
+    "make": "Toyota",
+    "spec": "2022  ·  Hybrid SE AWD",
+    "color": "#ebebea",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 925,
+        "height": 742,
+        "visibleWidthM": 2.212,
+        "visibleHeightM": 1.756,
+        "topY": 1.756,
+        "bottomY": 0,
+        "coverage": 0.7060597198136485
+      },
+      "side": {
+        "width": 1894,
+        "height": 742,
+        "visibleWidthM": 4.636,
+        "visibleHeightM": 1.756,
+        "topY": 1.756,
+        "bottomY": 0,
+        "coverage": 0.7274966047629623
+      },
+      "rear": {
+        "width": 925,
+        "height": 742,
+        "visibleWidthM": 2.212,
+        "visibleHeightM": 1.756,
+        "topY": 1.756,
+        "bottomY": 0,
+        "coverage": 0.7060566304316485
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=69",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

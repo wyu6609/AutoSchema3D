@@ -1,0 +1,98 @@
+{
+  "id": "civic",
+  "name": "Honda Civic",
+  "trim": "2024 · LX · FWD",
+  "plate": 13,
+  "page": 15,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/civic/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/honda/civic/2024/pictures"
+  },
+  "nominal": {
+    "length": 4674,
+    "width": 1801,
+    "height": 1415,
+    "wheelbase": 2736,
+    "source": "Catalog / Honda US specs",
+    "url": "https://hondanews.com/en-US/releases/release-5003aaa39c009393f5d06d620f091c7d-2024-honda-civic-sedan-specifications-features",
+    "note": "LX sedan clearance is a viewer estimate because Honda omits it from the US table.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4676,
+    "widthWithMirrors": 2100,
+    "height": 1416,
+    "wheelbase": 2735
+  },
+  "checks": {
+    "front": "Set the narrow grille under the low hood and widen the separate lower intake.",
+    "side": "Trace the low cowl and long roof taper past the fixed rear quarter glass.",
+    "rear": "Wrap the hooked lamp corners around the trunk above the slim reflectors."
+  },
+  "caution": "LX sedan clearance is a viewer estimate because Honda omits it from the US table.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    384.5,
+    1479
+  ],
+  "capture": {
+    "id": "civic",
+    "name": "Honda Civic",
+    "make": "Honda",
+    "spec": "2024  ·  LX  ·  FWD",
+    "color": "#8393a1",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 880,
+        "height": 606,
+        "visibleWidthM": 2.1,
+        "visibleHeightM": 1.416,
+        "topY": 1.416,
+        "bottomY": 0,
+        "coverage": 0.7156591337099811
+      },
+      "side": {
+        "width": 1910,
+        "height": 606,
+        "visibleWidthM": 4.676,
+        "visibleHeightM": 1.416,
+        "topY": 1.416,
+        "bottomY": 0,
+        "coverage": 0.6985556731573174
+      },
+      "rear": {
+        "width": 880,
+        "height": 606,
+        "visibleWidthM": 2.1,
+        "visibleHeightM": 1.416,
+        "topY": 1.416,
+        "bottomY": 0,
+        "coverage": 0.7156698950766748
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=15",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

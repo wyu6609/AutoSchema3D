@@ -1,0 +1,98 @@
+{
+  "id": "seltos",
+  "name": "Kia Seltos",
+  "trim": "2024 · LX · AWD",
+  "plate": 28,
+  "page": 30,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/seltos/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/kia/seltos/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4384,
+    "width": 1801,
+    "height": 1610,
+    "wheelbase": 2629,
+    "source": "Catalog / Kia US specs",
+    "url": "https://www.kiamedia.com/us/en/models/seltos/2024/specifications",
+    "note": "Use the all-wheel-drive LX with 17-inch wheels.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4384,
+    "widthWithMirrors": 2100,
+    "height": 1610,
+    "wheelbase": 2630
+  },
+  "checks": {
+    "front": "Step the grille edges into the lamp housings at the LX hood line.",
+    "side": "Square the rear quarter window where the roof meets the back pillar.",
+    "rear": "Turn the red band across the liftgate down into the tall outer clusters."
+  },
+  "caution": "Use the all-wheel-drive LX with 17-inch wheels.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    366,
+    1418
+  ],
+  "capture": {
+    "id": "seltos",
+    "name": "Kia Seltos",
+    "make": "Kia",
+    "spec": "2024  ·  LX  ·  AWD",
+    "color": "#b65833",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 880,
+        "height": 684,
+        "visibleWidthM": 2.1,
+        "visibleHeightM": 1.61,
+        "topY": 1.6099999999999999,
+        "bottomY": 0,
+        "coverage": 0.7360709849157054
+      },
+      "side": {
+        "width": 1794,
+        "height": 684,
+        "visibleWidthM": 4.384,
+        "visibleHeightM": 1.61,
+        "topY": 1.6099999999999999,
+        "bottomY": 0,
+        "coverage": 0.7173380332774176
+      },
+      "rear": {
+        "width": 880,
+        "height": 684,
+        "visibleWidthM": 2.1,
+        "visibleHeightM": 1.61,
+        "topY": 1.6099999999999999,
+        "bottomY": 0,
+        "coverage": 0.7360709849157054
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=30",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

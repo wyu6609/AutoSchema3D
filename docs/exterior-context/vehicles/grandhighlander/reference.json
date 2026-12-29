@@ -1,0 +1,98 @@
+{
+  "id": "grandhighlander",
+  "name": "Toyota Grand Highlander",
+  "trim": "2024 · XLE · FWD",
+  "plate": 65,
+  "page": 67,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/grandhighlander/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/toyota/grand-highlander/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 5116,
+    "width": 1989,
+    "height": 1831,
+    "wheelbase": 2949,
+    "source": "Catalog / Toyota US brochure",
+    "url": "https://www.toyota.com/content/dam/toyota/brochures/pdf/2024/grand_highlander_ebrochure.pdf",
+    "note": "The roof reaches 1,781 mm and the antenna sets the 1,831 mm total.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 5118,
+    "widthWithMirrors": 2268,
+    "height": 1832,
+    "wheelbase": 2949
+  },
+  "checks": {
+    "front": "Recess the outer cheeks beside the wide trapezoid below the slim lamp bridge.",
+    "side": "Square the arch tops and extend the high roof over the tall cargo window.",
+    "rear": "Join the hooked lamps with a dark badge strip above the squared plate recess."
+  },
+  "caution": "Check body height separately from the antenna. Trace the bumper corners in three-quarter photos before shaping the tailgate.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    407,
+    1586.5
+  ],
+  "capture": {
+    "id": "grandhighlander",
+    "name": "Toyota Grand Highlander",
+    "make": "Toyota",
+    "spec": "2024  ·  XLE  ·  FWD",
+    "color": "#b9bdc2",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 947,
+        "height": 773,
+        "visibleWidthM": 2.268,
+        "visibleHeightM": 1.832,
+        "topY": 1.8319999999999999,
+        "bottomY": 0,
+        "coverage": 0.7298410387930039
+      },
+      "side": {
+        "width": 2087,
+        "height": 773,
+        "visibleWidthM": 5.118,
+        "visibleHeightM": 1.832,
+        "topY": 1.8319999999999999,
+        "bottomY": 0,
+        "coverage": 0.7307136726102411
+      },
+      "rear": {
+        "width": 947,
+        "height": 773,
+        "visibleWidthM": 2.268,
+        "visibleHeightM": 1.832,
+        "topY": 1.8319999999999999,
+        "bottomY": 0,
+        "coverage": 0.7298391133907873
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=67",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "id": "cx50",
+  "name": "Mazda CX-50",
+  "trim": "2024 · 2.5 S Select · AWD",
+  "plate": 38,
+  "page": 40,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/cx50/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/mazda/cx-50/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4720,
+    "width": 1920,
+    "height": 1613,
+    "wheelbase": 2815,
+    "source": "Catalog / Mazda US manual",
+    "url": "https://www.mazdausa.com/static/manuals/2024/cx-50/contents/10020105.html",
+    "note": "The 17-inch column includes the roof rail or antenna in overall height.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4722,
+    "widthWithMirrors": 2220,
+    "height": 1614,
+    "wheelbase": 2815
+  },
+  "checks": {
+    "front": "Stretch the grille between slim lamps and recess the outer bumper vents.",
+    "side": "Flatten the arch cladding tops below the low roof and broad rear haunches.",
+    "rear": "Set tall corner recesses outside the reflectors below the round lamp elements."
+  },
+  "caution": "The 17-inch column includes the roof rail or antenna in overall height.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    404.5,
+    1530.5
+  ],
+  "capture": {
+    "id": "cx50",
+    "name": "Mazda CX-50",
+    "make": "Mazda",
+    "spec": "2024  ·  2.5 S Select  ·  AWD",
+    "color": "#978d79",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 928,
+        "height": 686,
+        "visibleWidthM": 2.22,
+        "visibleHeightM": 1.614,
+        "topY": 1.6139999999999999,
+        "bottomY": 0,
+        "coverage": 0.7213280194692834
+      },
+      "side": {
+        "width": 1929,
+        "height": 686,
+        "visibleWidthM": 4.722,
+        "visibleHeightM": 1.614,
+        "topY": 1.6139999999999999,
+        "bottomY": 0,
+        "coverage": 0.700079303972494
+      },
+      "rear": {
+        "width": 928,
+        "height": 686,
+        "visibleWidthM": 2.22,
+        "visibleHeightM": 1.614,
+        "topY": 1.6139999999999999,
+        "bottomY": 0,
+        "coverage": 0.7213280194692834
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=40",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

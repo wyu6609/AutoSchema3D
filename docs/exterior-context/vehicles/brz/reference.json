@@ -1,0 +1,98 @@
+{
+  "id": "brz",
+  "name": "Subaru BRZ",
+  "trim": "2024 · Premium · RWD",
+  "plate": 48,
+  "page": 50,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/brz/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/subaru/brz/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4265,
+    "width": 1775,
+    "height": 1310,
+    "wheelbase": 2575,
+    "source": "Catalog / Subaru US brochure",
+    "url": "https://www.subaru.com/content/dam/subaru/downloads/pdf/brochures/2024/2024_BRZ_Brochure_121423.pdf",
+    "note": "The Premium coupe shares its overall dimensions and wheelbase with the GR86.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4268,
+    "widthWithMirrors": 2072,
+    "height": 1310,
+    "wheelbase": 2575
+  },
+  "checks": {
+    "front": "Round the smiling grille corners beside the upright bumper vents.",
+    "side": "Set the low front fenders ahead of the compact cabin and short rear deck.",
+    "rear": "Center the low lamp between the round outlets below the bumper plate recess."
+  },
+  "caution": "The Premium coupe shares its overall dimensions and wheelbase with the GR86.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    358.5,
+    1388.5
+  ],
+  "capture": {
+    "id": "brz",
+    "name": "Subaru BRZ",
+    "make": "Subaru",
+    "spec": "2024  ·  Premium  ·  RWD",
+    "color": "#b81826",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 869,
+        "height": 564,
+        "visibleWidthM": 2.072,
+        "visibleHeightM": 1.31,
+        "topY": 1.31,
+        "bottomY": 0,
+        "coverage": 0.7233192843879866
+      },
+      "side": {
+        "width": 1747,
+        "height": 564,
+        "visibleWidthM": 4.268,
+        "visibleHeightM": 1.31,
+        "topY": 1.31,
+        "bottomY": 0,
+        "coverage": 0.6916459789521882
+      },
+      "rear": {
+        "width": 869,
+        "height": 564,
+        "visibleWidthM": 2.072,
+        "visibleHeightM": 1.31,
+        "topY": 1.31,
+        "bottomY": 0,
+        "coverage": 0.7233192843879866
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=50",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

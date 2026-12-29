@@ -1,0 +1,98 @@
+{
+  "id": "juniper",
+  "name": "Tesla Model Y",
+  "trim": "2026 · Juniper Premium AWD",
+  "plate": 57,
+  "page": 59,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/juniper/exploded/",
+  "gallery": {
+    "kind": "Premium in mixed gallery",
+    "url": "https://www.edmunds.com/tesla/model-y/2026/pictures/exterior/"
+  },
+  "nominal": {
+    "length": 4790,
+    "width": 1920,
+    "height": 1624,
+    "wheelbase": 2890,
+    "source": "Tesla US Model Y owner’s manual",
+    "url": "https://service.tesla.com/docs/Public/OwnersManual/modely/en_us/GUID-1E76B638-7B12-4D9A-8767-94B7F1E92A0E.html",
+    "note": "Five-seat Juniper Premium AWD. Tesla’s nominal dimensions exclude accessories.",
+    "basis": "External reference"
+  },
+  "model": {
+    "length": 4790,
+    "widthWithMirrors": 2132,
+    "height": 1624,
+    "wheelbase": 2890
+  },
+  "checks": {
+    "front": "Check the thin upper light bar above the two separate headlamps.",
+    "side": "Follow the glass roof arc into the hatch and the rising lower door recess.",
+    "rear": "Check the indirect light bar under the lip and both lower corner lamps."
+  },
+  "caution": "Check the rear lamp in a lit photo. Model its indirect glow and the shadow below the lip separately.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    375.5,
+    1531.5
+  ],
+  "capture": {
+    "id": "juniper",
+    "name": "Tesla Model Y",
+    "make": "Tesla",
+    "spec": "2026  ·  Juniper Premium AWD",
+    "color": "#b0b6bf",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 893,
+        "height": 690,
+        "visibleWidthM": 2.132,
+        "visibleHeightM": 1.624,
+        "topY": 1.624,
+        "bottomY": 0,
+        "coverage": 0.7867702104455679
+      },
+      "side": {
+        "width": 1956,
+        "height": 690,
+        "visibleWidthM": 4.79,
+        "visibleHeightM": 1.624,
+        "topY": 1.624,
+        "bottomY": 0,
+        "coverage": 0.7143227372296553
+      },
+      "rear": {
+        "width": 893,
+        "height": 690,
+        "visibleWidthM": 2.132,
+        "visibleHeightM": 1.624,
+        "topY": 1.624,
+        "bottomY": 0,
+        "coverage": 0.7867702104455679
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=59",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

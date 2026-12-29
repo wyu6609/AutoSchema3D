@@ -1,0 +1,98 @@
+{
+  "id": "mustang",
+  "name": "Ford Mustang",
+  "trim": "2024 · GT Fastback · RWD",
+  "plate": 11,
+  "page": 13,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/mustang/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/ford/mustang/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4810.76,
+    "width": 1915.16,
+    "height": 1397,
+    "wheelbase": 2717.8,
+    "source": "Catalog / Ford US specs",
+    "url": "https://media.ford.com/content/dam/fordmedia/North%20America/US/2022/09/14/2024-mustang-technical-specifications.pdf#page=2",
+    "note": "The standard GT Fastback overhang split is estimated from its profile.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4812,
+    "widthWithMirrors": 2080,
+    "height": 1398,
+    "wheelbase": 2718
+  },
+  "checks": {
+    "front": "Check the GT hood extractor and three light elements in each narrow housing.",
+    "side": "Run the long hood into a low fastback over the raised rear haunches.",
+    "rear": "Cut the triple bars into the scalloped tail panel above the steep diffuser."
+  },
+  "caution": "Use the S650 GT. Check all three headlamp segments and the single central hood extractor in real photos before shaping the front.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    403,
+    1490
+  ],
+  "capture": {
+    "id": "mustang",
+    "name": "Ford Mustang",
+    "make": "Ford",
+    "spec": "2024  ·  GT Fastback  ·  RWD",
+    "color": "#135baa",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 872,
+        "height": 599,
+        "visibleWidthM": 2.08,
+        "visibleHeightM": 1.398,
+        "topY": 1.398,
+        "bottomY": 0,
+        "coverage": 0.7779960382964675
+      },
+      "side": {
+        "width": 1965,
+        "height": 599,
+        "visibleWidthM": 4.812,
+        "visibleHeightM": 1.398,
+        "topY": 1.398,
+        "bottomY": 0,
+        "coverage": 0.6874159379805137
+      },
+      "rear": {
+        "width": 872,
+        "height": 599,
+        "visibleWidthM": 2.08,
+        "visibleHeightM": 1.398,
+        "topY": 1.398,
+        "bottomY": 0,
+        "coverage": 0.7779974138879718
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=13",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

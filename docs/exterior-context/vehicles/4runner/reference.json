@@ -1,0 +1,98 @@
+{
+  "id": "4runner",
+  "name": "Toyota 4Runner",
+  "trim": "2024 · TRD Pro · 4WD",
+  "plate": 58,
+  "page": 60,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/4runner/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/toyota/4runner/2024/pictures"
+  },
+  "nominal": {
+    "length": 4859,
+    "width": 1925,
+    "height": 1829,
+    "wheelbase": 2789,
+    "source": "Toyota USA 2024 4Runner, p. 21",
+    "url": "https://www.toyota.com/content/dam/toyota/brochures/pdf/2024/4runner_ebrochure.pdf#page=21",
+    "note": "TRD Pro 4WD. Height excludes the factory roof rack and rails. Measure the roof separately.",
+    "basis": "External reference"
+  },
+  "model": {
+    "length": 4862,
+    "widthWithMirrors": 2196,
+    "height": 1990,
+    "wheelbase": 2789
+  },
+  "checks": {
+    "front": "Align the hood scoop with the heritage grille and both fog lamp pockets.",
+    "side": "Trace the squared flares, stepped cargo glass and high roof basket.",
+    "rear": "Match the clear upper lamp chambers and plate recess on the square hatch."
+  },
+  "caution": "The roof basket adds height in the viewer. Compare bare roof to bare roof before changing the cabin.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    380,
+    1495.5
+  ],
+  "capture": {
+    "id": "4runner",
+    "name": "Toyota 4Runner",
+    "make": "Toyota",
+    "spec": "2024  ·  TRD Pro  ·  4WD",
+    "color": "#52635c",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 918,
+        "height": 836,
+        "visibleWidthM": 2.196,
+        "visibleHeightM": 1.99,
+        "topY": 1.99,
+        "bottomY": 0,
+        "coverage": 0.7312729402934527
+      },
+      "side": {
+        "width": 1985,
+        "height": 836,
+        "visibleWidthM": 4.862,
+        "visibleHeightM": 1.99,
+        "topY": 1.99,
+        "bottomY": 0,
+        "coverage": 0.6835675704726842
+      },
+      "rear": {
+        "width": 918,
+        "height": 836,
+        "visibleWidthM": 2.196,
+        "visibleHeightM": 1.99,
+        "topY": 1.99,
+        "bottomY": 0,
+        "coverage": 0.7312711096465936
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=60",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

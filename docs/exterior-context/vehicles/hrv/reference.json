@@ -1,0 +1,98 @@
+{
+  "id": "hrv",
+  "name": "Honda HR-V",
+  "trim": "2024 · LX · FWD",
+  "plate": 15,
+  "page": 17,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/hrv/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/honda/hr-v/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4567,
+    "width": 1839,
+    "height": 1610,
+    "wheelbase": 2654,
+    "source": "Catalog / Honda US specs",
+    "url": "https://hondanews.com/en-US/releases/release-e888887b6471c0aba407829ba7003b48-2024-honda-hr-v-specifications-features",
+    "note": "Use the US front-drive LX on 17-inch wheels.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4568,
+    "widthWithMirrors": 2132,
+    "height": 1610,
+    "wheelbase": 2654
+  },
+  "checks": {
+    "front": "Round the short upper grille and recess the two deep lower bumper corners.",
+    "side": "Trace the rising beltline and shallow rear spoiler on the US body.",
+    "rear": "Turn the lamps down at their outer ends above the wide dark lower bumper."
+  },
+  "caution": "Use the US front-drive LX on 17-inch wheels.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    392,
+    1454
+  ],
+  "capture": {
+    "id": "hrv",
+    "name": "Honda HR-V",
+    "make": "Honda",
+    "spec": "2024  ·  LX  ·  FWD",
+    "color": "#e2e3e0",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 893,
+        "height": 684,
+        "visibleWidthM": 2.132,
+        "visibleHeightM": 1.61,
+        "topY": 1.6099999999999999,
+        "bottomY": 0,
+        "coverage": 0.72729539813315
+      },
+      "side": {
+        "width": 1867,
+        "height": 684,
+        "visibleWidthM": 4.568,
+        "visibleHeightM": 1.61,
+        "topY": 1.6099999999999999,
+        "bottomY": 0,
+        "coverage": 0.7146071510154355
+      },
+      "rear": {
+        "width": 893,
+        "height": 684,
+        "visibleWidthM": 2.132,
+        "visibleHeightM": 1.61,
+        "topY": 1.6099999999999999,
+        "bottomY": 0,
+        "coverage": 0.72729539813315
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=17",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

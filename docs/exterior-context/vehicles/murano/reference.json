@@ -1,0 +1,98 @@
+{
+  "id": "murano",
+  "name": "Nissan Murano",
+  "trim": "2024 · SV · FWD",
+  "plate": 42,
+  "page": 44,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/murano/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/nissan/murano/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4897,
+    "width": 1915,
+    "height": 1722,
+    "wheelbase": 2824,
+    "source": "Catalog / Nissan US specs",
+    "url": "https://usa.nissannews.com/en-US/releases/2024-nissan-murano-specifications",
+    "note": "Use the front-drive SV with 18-inch wheels.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4900,
+    "widthWithMirrors": 2204,
+    "height": 1722,
+    "wheelbase": 2825
+  },
+  "checks": {
+    "front": "Trace the deep V around the grille and into the angular headlamps.",
+    "side": "Sweep the dark roof bridge back from the curved rear fender shoulder.",
+    "rear": "Bring the sharp lamp tips down toward the raised lip over the plate well."
+  },
+  "caution": "Use the front-drive SV with 18-inch wheels.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    432.5,
+    1562.5
+  ],
+  "capture": {
+    "id": "murano",
+    "name": "Nissan Murano",
+    "make": "Nissan",
+    "spec": "2024  ·  SV  ·  FWD",
+    "color": "#e8e5df",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 922,
+        "height": 729,
+        "visibleWidthM": 2.204,
+        "visibleHeightM": 1.722,
+        "topY": 1.722,
+        "bottomY": 0,
+        "coverage": 0.7381005077875513
+      },
+      "side": {
+        "width": 2000,
+        "height": 729,
+        "visibleWidthM": 4.9,
+        "visibleHeightM": 1.722,
+        "topY": 1.722,
+        "bottomY": 0,
+        "coverage": 0.7158463106496954
+      },
+      "rear": {
+        "width": 922,
+        "height": 729,
+        "visibleWidthM": 2.204,
+        "visibleHeightM": 1.722,
+        "topY": 1.722,
+        "bottomY": 0,
+        "coverage": 0.7381026156644765
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=44",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

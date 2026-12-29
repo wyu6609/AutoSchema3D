@@ -1,0 +1,98 @@
+{
+  "id": "soul",
+  "name": "Kia Soul",
+  "trim": "2024 · LX · FWD",
+  "plate": 30,
+  "page": 32,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/soul/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/kia/soul/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4196,
+    "width": 1801,
+    "height": 1600,
+    "wheelbase": 2601,
+    "source": "Catalog / Kia US specs",
+    "url": "https://www.kiamedia.com/us/en/models/soul/2024/specifications",
+    "note": "Use the LX with 16-inch wheels.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4196,
+    "widthWithMirrors": 2132,
+    "height": 1600,
+    "wheelbase": 2601
+  },
+  "checks": {
+    "front": "Hold the thin upper slit well above the large rounded lower mouth.",
+    "side": "Match the boxy roof and short overhang behind the upright rear glass.",
+    "rear": "Carry the boomerang lamp surrounds up both sides of the rear window."
+  },
+  "caution": "Use facelift LX photos to set the upper lamp band and the painted shelf over the lower grille.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    366,
+    1406.5
+  ],
+  "capture": {
+    "id": "soul",
+    "name": "Kia Soul",
+    "make": "Kia",
+    "spec": "2024  ·  LX  ·  FWD",
+    "color": "#c82432",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 893,
+        "height": 680,
+        "visibleWidthM": 2.132,
+        "visibleHeightM": 1.6,
+        "topY": 1.6,
+        "bottomY": 0,
+        "coverage": 0.733984521575985
+      },
+      "side": {
+        "width": 1718,
+        "height": 680,
+        "visibleWidthM": 4.196,
+        "visibleHeightM": 1.6,
+        "topY": 1.6,
+        "bottomY": 0,
+        "coverage": 0.7373135128693994
+      },
+      "rear": {
+        "width": 893,
+        "height": 680,
+        "visibleWidthM": 2.132,
+        "visibleHeightM": 1.6,
+        "topY": 1.6,
+        "bottomY": 0,
+        "coverage": 0.733983348968105
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=32",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

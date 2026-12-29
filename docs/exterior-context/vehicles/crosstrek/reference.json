@@ -1,0 +1,98 @@
+{
+  "id": "crosstrek",
+  "name": "Subaru Crosstrek",
+  "trim": "2024 · Base · AWD",
+  "plate": 49,
+  "page": 51,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/crosstrek/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/subaru/crosstrek/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4481,
+    "width": 1801,
+    "height": 1595,
+    "wheelbase": 2670,
+    "source": "Catalog / Subaru US trim table",
+    "url": "https://www.subaru.com/services/vehicles/pdf/trimComparison/2024/CTK",
+    "note": "Use the Base configuration with 17-inch wheels.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4482,
+    "widthWithMirrors": 2100,
+    "height": 1596,
+    "wheelbase": 2670
+  },
+  "checks": {
+    "front": "Align the thin upper lamps with the grille above the rugged corner trim.",
+    "side": "Follow the notched arch guards into the high black rocker cladding.",
+    "rear": "Cut angular C-shaped lamp ends above the broad black bumper corners."
+  },
+  "caution": "Verify the C-shaped rear lamp graphics and black bumper corners with photos of the 2024 Base trim.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    381,
+    1449.5
+  ],
+  "capture": {
+    "id": "crosstrek",
+    "name": "Subaru Crosstrek",
+    "make": "Subaru",
+    "spec": "2024  ·  Base  ·  AWD",
+    "color": "#395e88",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 880,
+        "height": 678,
+        "visibleWidthM": 2.1,
+        "visibleHeightM": 1.596,
+        "topY": 1.596,
+        "bottomY": 0,
+        "coverage": 0.7189270796037713
+      },
+      "side": {
+        "width": 1833,
+        "height": 678,
+        "visibleWidthM": 4.482,
+        "visibleHeightM": 1.596,
+        "topY": 1.596,
+        "bottomY": 0,
+        "coverage": 0.6922404180911896
+      },
+      "rear": {
+        "width": 880,
+        "height": 678,
+        "visibleWidthM": 2.1,
+        "visibleHeightM": 1.596,
+        "topY": 1.596,
+        "bottomY": 0,
+        "coverage": 0.7189270796037713
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=51",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

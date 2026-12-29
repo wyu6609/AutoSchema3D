@@ -1,0 +1,98 @@
+{
+  "id": "k5",
+  "name": "Kia K5 GT",
+  "trim": "2026 · GT1 · Front-wheel drive",
+  "plate": 27,
+  "page": 29,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/k5/exploded/",
+  "gallery": {
+    "kind": "GT gallery, package unverified",
+    "url": "https://www.carsdirect.com/kia/k5/2026/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4905,
+    "width": 1859,
+    "height": 1445,
+    "wheelbase": 2850,
+    "source": "Kia America 2026 K5 specifications",
+    "url": "https://www.kiamedia.com/us/en/models/k5/2026/specifications",
+    "note": "GT FWD with the GT1 package. GT1 uses the GT body and 19-inch wheels.",
+    "basis": "External reference"
+  },
+  "model": {
+    "length": 4906,
+    "widthWithMirrors": 2092,
+    "height": 1446,
+    "wheelbase": 2849
+  },
+  "checks": {
+    "front": "Follow the amber zigzag guides down toward the GT corner intake pockets.",
+    "side": "Trace the bright window trim as it rises and wraps into the rear glass.",
+    "rear": "Check the outer lamp drops, low plate recess and two pairs of exhaust tips."
+  },
+  "caution": "GT FWD with the GT1 package. GT1 uses the GT body and 19-inch wheels.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    398,
+    1537.5
+  ],
+  "capture": {
+    "id": "k5",
+    "name": "Kia K5 GT",
+    "make": "Kia",
+    "spec": "2026  ·  GT1  ·  Front-wheel drive",
+    "color": "#8594a2",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 877,
+        "height": 618,
+        "visibleWidthM": 2.092,
+        "visibleHeightM": 1.446,
+        "topY": 1.446,
+        "bottomY": 0,
+        "coverage": 0.7959598443917287
+      },
+      "side": {
+        "width": 2002,
+        "height": 618,
+        "visibleWidthM": 4.906,
+        "visibleHeightM": 1.446,
+        "topY": 1.446,
+        "bottomY": 0,
+        "coverage": 0.7028399470205845
+      },
+      "rear": {
+        "width": 877,
+        "height": 618,
+        "visibleWidthM": 2.092,
+        "visibleHeightM": 1.446,
+        "topY": 1.446,
+        "bottomY": 0,
+        "coverage": 0.795962488991852
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=29",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

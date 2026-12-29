@@ -1,0 +1,98 @@
+{
+  "id": "f150",
+  "name": "Ford F-150",
+  "trim": "2026 · Raptor R · 5.2L V8",
+  "plate": 10,
+  "page": 12,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/f150/exploded/",
+  "gallery": {
+    "kind": "Raptor R photo walkaround",
+    "url": "https://fordauthority.com/2026/08/2026-ford-f-150-raptor-r-live-photo-gallery/"
+  },
+  "nominal": {
+    "length": 5900,
+    "width": 2200,
+    "height": 2050,
+    "wheelbase": 3693,
+    "source": "Ford US 2026 F-150 tech specs, p. 6",
+    "url": "https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2026/specs/2026_Ford_F150_Specs.pdf#page=6",
+    "note": "Raptor R SuperCrew on 37-inch tires. Use the second Raptor figures and empty cab height.",
+    "basis": "External reference"
+  },
+  "model": {
+    "length": 5902,
+    "widthWithMirrors": 2440,
+    "height": 2050,
+    "wheelbase": 3694
+  },
+  "checks": {
+    "front": "Center the raised hood vent over the grille and its three marker lights.",
+    "side": "Check flare clearance over the 37-inch tires and the cab-to-bed gap.",
+    "rear": "Align the tailgate inset, stepped bumper and receiver between the outlets."
+  },
+  "caution": "Raptor R SuperCrew on 37-inch tires. Use the second Raptor figures and empty cab height.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    393.5,
+    1871
+  ],
+  "capture": {
+    "id": "f150",
+    "name": "Ford F-150",
+    "make": "Ford",
+    "spec": "2026  ·  Raptor R  ·  5.2L V8",
+    "color": "#ca0c1b",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 1016,
+        "height": 860,
+        "visibleWidthM": 2.44,
+        "visibleHeightM": 2.05,
+        "topY": 2.05,
+        "bottomY": 0,
+        "coverage": 0.7642447021191523
+      },
+      "side": {
+        "width": 2401,
+        "height": 860,
+        "visibleWidthM": 5.902,
+        "visibleHeightM": 2.05,
+        "topY": 2.05,
+        "bottomY": 0,
+        "coverage": 0.6655665297418816
+      },
+      "rear": {
+        "width": 1016,
+        "height": 860,
+        "visibleWidthM": 2.44,
+        "visibleHeightM": 2.05,
+        "topY": 2.05,
+        "bottomY": 0,
+        "coverage": 0.7642431027588964
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=12",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

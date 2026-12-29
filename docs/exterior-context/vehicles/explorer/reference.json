@@ -1,0 +1,98 @@
+{
+  "id": "explorer",
+  "name": "Ford Explorer",
+  "trim": "2024 · Base · RWD",
+  "plate": 9,
+  "page": 11,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/explorer/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/ford/explorer/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 5049.52,
+    "width": 2004.06,
+    "height": 1783.08,
+    "wheelbase": 3025.14,
+    "source": "Catalog / Car and Driver",
+    "url": "https://www.caranddriver.com/ford/explorer/specs/2024/ford_explorer_ford-explorer_2024",
+    "note": "Use 2024 Base RWD height with the matching 2022 overhangs.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 5052,
+    "widthWithMirrors": 2268,
+    "height": 1784,
+    "wheelbase": 3025
+  },
+  "checks": {
+    "front": "Align the headlamp inner edges with the broad grille shoulders.",
+    "side": "Check the short front overhang, dark A-pillars and wide rear roof support.",
+    "rear": "Wrap the bumper ends beneath the upright lamps beside the tailgate."
+  },
+  "caution": "Use 2024 Base RWD height with the matching 2022 overhangs.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    363,
+    1573
+  ],
+  "capture": {
+    "id": "explorer",
+    "name": "Ford Explorer",
+    "make": "Ford",
+    "spec": "2024  ·  Base  ·  RWD",
+    "color": "#214174",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 947,
+        "height": 754,
+        "visibleWidthM": 2.268,
+        "visibleHeightM": 1.784,
+        "topY": 1.784,
+        "bottomY": 0,
+        "coverage": 0.7445142398430888
+      },
+      "side": {
+        "width": 2061,
+        "height": 754,
+        "visibleWidthM": 5.052,
+        "visibleHeightM": 1.784,
+        "topY": 1.784,
+        "bottomY": 0,
+        "coverage": 0.7323832145684878
+      },
+      "rear": {
+        "width": 947,
+        "height": 754,
+        "visibleWidthM": 2.268,
+        "visibleHeightM": 1.784,
+        "topY": 1.784,
+        "bottomY": 0,
+        "coverage": 0.7445142398430888
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=11",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "id": "venue",
+  "name": "Hyundai Venue",
+  "trim": "2024 · SE · FWD",
+  "plate": 24,
+  "page": 26,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/venue/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/hyundai/venue/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4040,
+    "width": 1770,
+    "height": 1565,
+    "wheelbase": 2520,
+    "source": "Catalog / Hyundai manual",
+    "url": "https://cdn.dealereprocess.org/cdn/servicemanuals/hyundai/2024-venue.pdf#page=23",
+    "note": "Use the SE with 15-inch wheels.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4042,
+    "widthWithMirrors": 2072,
+    "height": 1566,
+    "wheelbase": 2520
+  },
+  "checks": {
+    "front": "Stack slim upper lenses above the larger rectangular corner lamps.",
+    "side": "Check the short rear overhang and upright hatch behind the quarter glass.",
+    "rear": "Set compact square lamps at the outer ends of the flat tailgate face."
+  },
+  "caution": "Use the SE with 15-inch wheels.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    337,
+    1345
+  ],
+  "capture": {
+    "id": "venue",
+    "name": "Hyundai Venue",
+    "make": "Hyundai",
+    "spec": "2024  ·  SE  ·  FWD",
+    "color": "#374a68",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 869,
+        "height": 666,
+        "visibleWidthM": 2.072,
+        "visibleHeightM": 1.566,
+        "topY": 1.5659999999999998,
+        "bottomY": 0,
+        "coverage": 0.7377944446909964
+      },
+      "side": {
+        "width": 1657,
+        "height": 666,
+        "visibleWidthM": 4.042,
+        "visibleHeightM": 1.566,
+        "topY": 1.5659999999999998,
+        "bottomY": 0,
+        "coverage": 0.7356903218630939
+      },
+      "rear": {
+        "width": 869,
+        "height": 666,
+        "visibleWidthM": 2.072,
+        "visibleHeightM": 1.566,
+        "topY": 1.5659999999999998,
+        "bottomY": 0,
+        "coverage": 0.737793211931143
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=26",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

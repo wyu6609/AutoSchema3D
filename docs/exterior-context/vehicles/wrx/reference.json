@@ -1,0 +1,98 @@
+{
+  "id": "wrx",
+  "name": "Subaru WRX",
+  "trim": "2024 · Base · AWD",
+  "plate": 54,
+  "page": 56,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/wrx/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/subaru/wrx/2024/pictures"
+  },
+  "nominal": {
+    "length": 4670,
+    "width": 1825,
+    "height": 1465,
+    "wheelbase": 2670,
+    "source": "Catalog / Subaru US brochure",
+    "url": "https://www.subaru.com/content/dam/subaru/downloads/pdf/brochures/2024/2024_WRX_Brochure_031924.pdf",
+    "note": "Use the Base sedan on 17-inch wheels.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4672,
+    "widthWithMirrors": 2124,
+    "height": 1466,
+    "wheelbase": 2670
+  },
+  "checks": {
+    "front": "Center the open hood scoop over the broad hexagonal grille.",
+    "side": "Trace each flat edge of the polygonal black arch guards above the side skirts.",
+    "rear": "Place two outlets per side in the deep valance beneath the short trunk lip."
+  },
+  "caution": "Use the Base sedan on 17-inch wheels.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    415.5,
+    1483.5
+  ],
+  "capture": {
+    "id": "wrx",
+    "name": "Subaru WRX",
+    "make": "Subaru",
+    "spec": "2024  ·  Base  ·  AWD",
+    "color": "#1355a4",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 890,
+        "height": 626,
+        "visibleWidthM": 2.124,
+        "visibleHeightM": 1.466,
+        "topY": 1.466,
+        "bottomY": 0,
+        "coverage": 0.7316037335923108
+      },
+      "side": {
+        "width": 1909,
+        "height": 626,
+        "visibleWidthM": 4.672,
+        "visibleHeightM": 1.466,
+        "topY": 1.466,
+        "bottomY": 0,
+        "coverage": 0.7154561615802949
+      },
+      "rear": {
+        "width": 890,
+        "height": 626,
+        "visibleWidthM": 2.124,
+        "visibleHeightM": 1.466,
+        "topY": 1.466,
+        "bottomY": 0,
+        "coverage": 0.7315998797604458
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=56",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

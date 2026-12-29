@@ -1,0 +1,98 @@
+{
+  "id": "altima",
+  "name": "Nissan Altima",
+  "trim": "2024 · S · FWD",
+  "plate": 40,
+  "page": 42,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/altima/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/nissan/altima/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4900,
+    "width": 1852,
+    "height": 1440,
+    "wheelbase": 2824,
+    "source": "Catalog / Nissan US specs",
+    "url": "https://usa.nissannews.com/en-US/releases/2024-nissan-altima-specifications",
+    "note": "Use the front-drive S with 16-inch wheels.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4902,
+    "widthWithMirrors": 2148,
+    "height": 1440,
+    "wheelbase": 2825
+  },
+  "checks": {
+    "front": "Fit the wide grille surround between the swept inner headlamp tips.",
+    "side": "Trace the rising shoulder and the dark bridge across the rear pillar.",
+    "rear": "Cut the broad plate recess between the pointed inner ends of the lamps."
+  },
+  "caution": "Use the front-drive S with 16-inch wheels.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    399,
+    1529
+  ],
+  "capture": {
+    "id": "altima",
+    "name": "Nissan Altima",
+    "make": "Nissan",
+    "spec": "2024  ·  S  ·  FWD",
+    "color": "#b02530",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 899,
+        "height": 616,
+        "visibleWidthM": 2.148,
+        "visibleHeightM": 1.44,
+        "topY": 1.44,
+        "bottomY": 0,
+        "coverage": 0.7449694806538382
+      },
+      "side": {
+        "width": 2001,
+        "height": 616,
+        "visibleWidthM": 4.902,
+        "visibleHeightM": 1.44,
+        "topY": 1.44,
+        "bottomY": 0,
+        "coverage": 0.71812525499796
+      },
+      "rear": {
+        "width": 899,
+        "height": 616,
+        "visibleWidthM": 2.148,
+        "visibleHeightM": 1.44,
+        "topY": 1.44,
+        "bottomY": 0,
+        "coverage": 0.7449746534243741
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=42",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

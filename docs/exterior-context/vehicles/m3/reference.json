@@ -1,0 +1,98 @@
+{
+  "id": "m3",
+  "name": "BMW M3 Competition",
+  "trim": "2024 · G80 · Rear-wheel drive",
+  "plate": 3,
+  "page": 5,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/m3/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/bmw/m3/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4803,
+    "width": 1887,
+    "height": 1433,
+    "wheelbase": 2858,
+    "source": "BMW USA G80 M3 Competition sedan",
+    "url": "https://newsroom.bmwgroup.com/americas/the-new-2021-bmw-m3-sedan-and-m4-coupe/",
+    "note": "Pre-facelift RWD specs applied to MY2024. Project metric drawing uses 4,794 × 1,903 × 1,433 mm and a 2,857 mm wheelbase.",
+    "basis": "External reference"
+  },
+  "model": {
+    "length": 4796,
+    "widthWithMirrors": 2068,
+    "height": 1434,
+    "wheelbase": 2856
+  },
+  "checks": {
+    "front": "Follow the hood channels into the tall kidneys down to the lower lip.",
+    "side": "Check the vent behind the front arch and rear door cut around the flare.",
+    "rear": "Match the four close-set tips to their recessed diffuser openings."
+  },
+  "caution": "Pre-facelift RWD specs applied to MY2024. Project metric drawing uses 4,794 × 1,903 × 1,433 mm and a 2,857 mm wheelbase.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    364.5,
+    1507
+  ],
+  "capture": {
+    "id": "m3",
+    "name": "BMW M3 Competition",
+    "make": "BMW",
+    "spec": "2024  ·  G80  ·  Rear-wheel drive",
+    "color": "#0754bf",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 867,
+        "height": 614,
+        "visibleWidthM": 2.068,
+        "visibleHeightM": 1.434,
+        "topY": 1.434,
+        "bottomY": 0,
+        "coverage": 0.8160560469827807
+      },
+      "side": {
+        "width": 1958,
+        "height": 614,
+        "visibleWidthM": 4.796,
+        "visibleHeightM": 1.434,
+        "topY": 1.434,
+        "bottomY": 0,
+        "coverage": 0.7158877167514072
+      },
+      "rear": {
+        "width": 867,
+        "height": 614,
+        "visibleWidthM": 2.068,
+        "visibleHeightM": 1.434,
+        "topY": 1.434,
+        "bottomY": 0,
+        "coverage": 0.816057395822374
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=5",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

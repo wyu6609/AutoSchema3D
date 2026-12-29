@@ -1,0 +1,98 @@
+{
+  "id": "grcorolla",
+  "name": "Toyota GR Corolla",
+  "trim": "2024 · Circuit Edition · GR-FOUR",
+  "plate": 63,
+  "page": 65,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/grcorolla/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.jdpower.com/cars/2024/toyota/gr-corolla/hatchback-5d-circuit-edition-awd/exterior-photos"
+  },
+  "nominal": {
+    "length": 4409,
+    "width": 1849,
+    "height": 1478,
+    "wheelbase": 2639,
+    "source": "Toyota USA 2024 GR Corolla, p. 17",
+    "url": "https://www.toyota.com/content/dam/toyota/brochures/pdf/2024/grcorolla_ebrochure.pdf#page=17",
+    "note": "Circuit Edition on 18-inch wheels. Height includes the antenna. The bare roof is 1,453 mm (57.2 inches).",
+    "basis": "External reference"
+  },
+  "model": {
+    "length": 4412,
+    "widthWithMirrors": 2056,
+    "height": 1480,
+    "wheelbase": 2639
+  },
+  "checks": {
+    "front": "Align the twin hood vents with the grille lip, fog pods and brake ducts.",
+    "side": "Check the front fender duct, rear door flare and contact at the wing feet.",
+    "rear": "Center the oval third outlet between round tips under the hooked lamps."
+  },
+  "caution": "Verify the three exhaust outlets from a rear photo. The center tip should sit between two round outer tips.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    399.5,
+    1455
+  ],
+  "capture": {
+    "id": "grcorolla",
+    "name": "Toyota GR Corolla",
+    "make": "Toyota",
+    "spec": "2024  ·  Circuit Edition  ·  GR-FOUR",
+    "color": "#eeeff0",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 862,
+        "height": 631,
+        "visibleWidthM": 2.056,
+        "visibleHeightM": 1.478,
+        "topY": 1.478,
+        "bottomY": 0,
+        "coverage": 0.7919709566508533
+      },
+      "side": {
+        "width": 1805,
+        "height": 632,
+        "visibleWidthM": 4.412,
+        "visibleHeightM": 1.48,
+        "topY": 1.48,
+        "bottomY": 0,
+        "coverage": 0.7228112518683688
+      },
+      "rear": {
+        "width": 862,
+        "height": 631,
+        "visibleWidthM": 2.056,
+        "visibleHeightM": 1.478,
+        "topY": 1.478,
+        "bottomY": 0,
+        "coverage": 0.7919749056196459
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=65",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

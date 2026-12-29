@@ -1,0 +1,99 @@
+{
+  "id": "k4",
+  "name": "Kia K4",
+  "trim": "2025 · LX · FWD",
+  "plate": 26,
+  "page": 28,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/k4/exploded/",
+  "gallery": {
+    "kind": "Kia design notes",
+    "url": "https://www.kiamedia.com/us/en/media/pressreleases/21990/introducing-the-all-new-2025-kia-k4-elevating-the-compact-sedan-with-more-room-segment-above-tech-an",
+    "additionalPhotoSource": "https://www.carsdirect.com/kia/k4/2025/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4710,
+    "width": 1850,
+    "height": 1420,
+    "wheelbase": 2720,
+    "source": "Catalog / Kia US specs",
+    "url": "https://www.kiamedia.com/us/en/models/k4/2025/specifications",
+    "note": "The US LX model in this catalog is from 2025 and lacks a clearance figure.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4712,
+    "widthWithMirrors": 2176,
+    "height": 1420,
+    "wheelbase": 2720
+  },
+  "checks": {
+    "front": "Turn the thin upper lamp lines down into the upright outer modules.",
+    "side": "Hide the rear door handles high in the C-pillars below the fastback roof.",
+    "rear": "Drop the slim lamp returns down the outside corners of the trunk."
+  },
+  "caution": "Ignore the low rear handle in the showroom thumbnail. Check the concealed C-pillar pull against Kia’s press photos.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    385.5,
+    1473.5
+  ],
+  "capture": {
+    "id": "k4",
+    "name": "Kia K4",
+    "make": "Kia",
+    "spec": "2025  ·  LX  ·  FWD",
+    "color": "#454a52",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 910,
+        "height": 608,
+        "visibleWidthM": 2.176,
+        "visibleHeightM": 1.42,
+        "topY": 1.42,
+        "bottomY": 0,
+        "coverage": 0.7119627692626346
+      },
+      "side": {
+        "width": 1925,
+        "height": 608,
+        "visibleWidthM": 4.712,
+        "visibleHeightM": 1.42,
+        "topY": 1.42,
+        "bottomY": 0,
+        "coverage": 0.7115336330376145
+      },
+      "rear": {
+        "width": 910,
+        "height": 608,
+        "visibleWidthM": 2.176,
+        "visibleHeightM": 1.42,
+        "topY": 1.42,
+        "bottomY": 0,
+        "coverage": 0.7119718309859155
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=28",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

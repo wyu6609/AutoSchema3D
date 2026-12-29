@@ -1,0 +1,98 @@
+{
+  "id": "x6",
+  "name": "BMW X6",
+  "trim": "2024 · M60i xDrive · G06",
+  "plate": 6,
+  "page": 8,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/x6/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/bmw/x6/2024/pictures"
+  },
+  "nominal": {
+    "length": 4953,
+    "width": 2004,
+    "height": 1699,
+    "wheelbase": 2974,
+    "source": "BMW USA 2024 X6 M60i xDrive",
+    "url": "https://newsroom.bmwgroup.com/americas/the-2024-bmw-x5-and-x6/",
+    "note": "US G06 facelift. Project metric drawing uses 4,960 × 2,004 × 1,700 mm and a 2,975 mm wheelbase.",
+    "basis": "External reference"
+  },
+  "model": {
+    "length": 4962,
+    "widthWithMirrors": 2212,
+    "height": 1700,
+    "wheelbase": 2975
+  },
+  "checks": {
+    "front": "Align the slim twin-arrow lamps with the grille and hooked outer intakes.",
+    "side": "Follow the roof arc to the lip and check the angled front fender vent.",
+    "rear": "Check the tailgate step, slim hooked lamps and two divided finishers."
+  },
+  "caution": "US G06 facelift. Project metric drawing uses 4,960 × 2,004 × 1,700 mm and a 2,975 mm wheelbase.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    378,
+    1568
+  ],
+  "capture": {
+    "id": "x6",
+    "name": "BMW X6",
+    "make": "BMW",
+    "spec": "2024  ·  M60i xDrive  ·  G06",
+    "color": "#474d56",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 925,
+        "height": 720,
+        "visibleWidthM": 2.212,
+        "visibleHeightM": 1.7,
+        "topY": 1.7,
+        "bottomY": 0,
+        "coverage": 0.7749494734602702
+      },
+      "side": {
+        "width": 2025,
+        "height": 720,
+        "visibleWidthM": 4.962,
+        "visibleHeightM": 1.7,
+        "topY": 1.7,
+        "bottomY": 0,
+        "coverage": 0.7074334352846338
+      },
+      "rear": {
+        "width": 925,
+        "height": 720,
+        "visibleWidthM": 2.212,
+        "visibleHeightM": 1.7,
+        "topY": 1.7,
+        "bottomY": 0,
+        "coverage": 0.7749473460270184
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=8",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

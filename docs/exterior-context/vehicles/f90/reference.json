@@ -1,0 +1,98 @@
+{
+  "id": "f90",
+  "name": "BMW M5 Competition",
+  "trim": "2023 · F90 · M xDrive",
+  "plate": 5,
+  "page": 7,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/f90/exploded/",
+  "gallery": {
+    "kind": "BMW facelift series, 2021",
+    "url": "https://www.press.bmwgroup.com/usa/photo/compilation/T0309541EN_US/the-new-2021-bmw-m5-sedan"
+  },
+  "nominal": {
+    "length": 4989,
+    "width": 1902,
+    "height": 1468,
+    "wheelbase": 2982,
+    "source": "BMW USA M5 LCI, Competition column",
+    "url": "https://newsroom.bmwgroup.com/americas/the-new-2021-bmw-m5-sedan",
+    "note": "US facelift specs applied to MY2023. Project metric drawing uses 4,983 × 1,903 × 1,469 mm and a 2,982 mm wheelbase.",
+    "basis": "External reference"
+  },
+  "model": {
+    "length": 4984,
+    "widthWithMirrors": 2128,
+    "height": 1470,
+    "wheelbase": 2983
+  },
+  "checks": {
+    "front": "Count two L guides in each lamp and six paired blades in each kidney.",
+    "side": "Follow the black front fender vent into the door crease and rear shoulder.",
+    "rear": "Check the lamp split at the trunk seam and four separate exhaust tips."
+  },
+  "caution": "US facelift specs applied to MY2023. Project metric drawing uses 4,983 × 1,903 × 1,469 mm and a 2,982 mm wheelbase.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    375.5,
+    1568.5
+  ],
+  "capture": {
+    "id": "f90",
+    "name": "BMW M5 Competition",
+    "make": "BMW",
+    "spec": "2023  ·  F90  ·  M xDrive",
+    "color": "#233f6c",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 891,
+        "height": 628,
+        "visibleWidthM": 2.128,
+        "visibleHeightM": 1.47,
+        "topY": 1.47,
+        "bottomY": 0,
+        "coverage": 0.7895299473172728
+      },
+      "side": {
+        "width": 2034,
+        "height": 628,
+        "visibleWidthM": 4.984,
+        "visibleHeightM": 1.47,
+        "topY": 1.47,
+        "bottomY": 0,
+        "coverage": 0.7099911553706555
+      },
+      "rear": {
+        "width": 891,
+        "height": 628,
+        "visibleWidthM": 2.128,
+        "visibleHeightM": 1.47,
+        "topY": 1.47,
+        "bottomY": 0,
+        "coverage": 0.7895759807682472
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=7",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

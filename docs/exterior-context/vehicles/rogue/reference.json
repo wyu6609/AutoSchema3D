@@ -1,0 +1,98 @@
+{
+  "id": "rogue",
+  "name": "Nissan Rogue",
+  "trim": "2024 · S · FWD",
+  "plate": 44,
+  "page": 46,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/rogue/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/nissan/rogue/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4648,
+    "width": 1839,
+    "height": 1689,
+    "wheelbase": 2705,
+    "source": "Catalog / Nissan US specs",
+    "url": "https://usa.nissannews.com/en-US/releases/2024-nissan-rogue-specifications",
+    "note": "Use the front-drive S with 17-inch wheels.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4650,
+    "widthWithMirrors": 2140,
+    "height": 1690,
+    "wheelbase": 2705
+  },
+  "checks": {
+    "front": "Step the horizontal grille bars between the two levels of front lamps.",
+    "side": "Check the dark pillar bridge behind the blunt quarter window and squared arches.",
+    "rear": "Taper the lamps above the spaced lettering and set reflectors low in the bumper."
+  },
+  "caution": "Use the front-drive S with 17-inch wheels.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    416.5,
+    1498.5
+  ],
+  "capture": {
+    "id": "rogue",
+    "name": "Nissan Rogue",
+    "make": "Nissan",
+    "spec": "2024  ·  S  ·  FWD",
+    "color": "#a8b6c6",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 896,
+        "height": 716,
+        "visibleWidthM": 2.14,
+        "visibleHeightM": 1.69,
+        "topY": 1.69,
+        "bottomY": 0,
+        "coverage": 0.7197234972073218
+      },
+      "side": {
+        "width": 1900,
+        "height": 716,
+        "visibleWidthM": 4.65,
+        "visibleHeightM": 1.69,
+        "topY": 1.69,
+        "bottomY": 0,
+        "coverage": 0.715560475917796
+      },
+      "rear": {
+        "width": 896,
+        "height": 716,
+        "visibleWidthM": 2.14,
+        "visibleHeightM": 1.69,
+        "topY": 1.69,
+        "bottomY": 0,
+        "coverage": 0.7197234972073218
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=46",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

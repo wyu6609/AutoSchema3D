@@ -1,0 +1,98 @@
+{
+  "id": "mazda3hatch",
+  "name": "Mazda 3 Hatchback",
+  "trim": "2024 · 2.5 S Select Sport · FWD",
+  "plate": 34,
+  "page": 36,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/mazda3hatch/exploded/",
+  "gallery": {
+    "kind": "Mazda gallery, mixed bodies",
+    "url": "https://news.mazdausa.com/2024-Mazda3"
+  },
+  "nominal": {
+    "length": 4459,
+    "width": 1797,
+    "height": 1440,
+    "wheelbase": 2726,
+    "source": "Catalog / Mazda US specs",
+    "url": "https://filecache.mediaroom.com/mr5mr_mazdausa2/223264/download/2024%20Mazda3%20Spec%20Deck.pdf",
+    "note": "The Select Sport hatch is 203 mm shorter than the sedan on the same wheelbase.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4460,
+    "widthWithMirrors": 2092,
+    "height": 1440,
+    "wheelbase": 2726
+  },
+  "checks": {
+    "front": "Match the dark grille wing to the slim, swept-back lamp housings.",
+    "side": "Sweep the rear door glass up into the wide C-pillar ahead of the raked hatch.",
+    "rear": "Tuck the paired round optics into the shoulders of the rounded hatch."
+  },
+  "caution": "Use hatchback photos only. The sedan shares its wheelbase but has a different roof arc, rear glass and overhang.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    398,
+    1488.5
+  ],
+  "capture": {
+    "id": "mazda3hatch",
+    "name": "Mazda 3 Hatchback",
+    "make": "Mazda",
+    "spec": "2024  ·  2.5 S Select Sport  ·  FWD",
+    "color": "#1f3448",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 877,
+        "height": 616,
+        "visibleWidthM": 2.092,
+        "visibleHeightM": 1.44,
+        "topY": 1.44,
+        "bottomY": 0,
+        "coverage": 0.7290192797960484
+      },
+      "side": {
+        "width": 1824,
+        "height": 616,
+        "visibleWidthM": 4.46,
+        "visibleHeightM": 1.44,
+        "topY": 1.44,
+        "bottomY": 0,
+        "coverage": 0.7231533383158943
+      },
+      "rear": {
+        "width": 877,
+        "height": 616,
+        "visibleWidthM": 2.092,
+        "visibleHeightM": 1.44,
+        "topY": 1.44,
+        "bottomY": 0,
+        "coverage": 0.7290206076056936
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=36",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

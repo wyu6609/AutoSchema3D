@@ -1,0 +1,98 @@
+{
+  "id": "accord",
+  "name": "Honda Accord",
+  "trim": "2024 · LX · FWD",
+  "plate": 12,
+  "page": 14,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/accord/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/honda/accord/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4971,
+    "width": 1862,
+    "height": 1450,
+    "wheelbase": 2830,
+    "source": "Catalog / Honda US specs",
+    "url": "https://hondanews.com/en-US/honda-automobiles/releases/release-e888887b6471c0aba407829ba719f11e-2024-honda-accord-specifications-features",
+    "note": "Use the gas LX with 17-inch wheels.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4972,
+    "widthWithMirrors": 2152,
+    "height": 1452,
+    "wheelbase": 2830
+  },
+  "checks": {
+    "front": "Align the slim lamps with the black grille rim under the flat hood.",
+    "side": "Blend the long rear glass into a short deck above the straight shoulder.",
+    "rear": "Run the thin red strips toward the central badge above the plate recess."
+  },
+  "caution": "Use the gas LX with 17-inch wheels.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    425.5,
+    1557.5
+  ],
+  "capture": {
+    "id": "accord",
+    "name": "Honda Accord",
+    "make": "Honda",
+    "spec": "2024  ·  LX  ·  FWD",
+    "color": "#324453",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 901,
+        "height": 621,
+        "visibleWidthM": 2.152,
+        "visibleHeightM": 1.452,
+        "topY": 1.452,
+        "bottomY": 0,
+        "coverage": 0.7517704076930167
+      },
+      "side": {
+        "width": 2029,
+        "height": 621,
+        "visibleWidthM": 4.972,
+        "visibleHeightM": 1.452,
+        "topY": 1.452,
+        "bottomY": 0,
+        "coverage": 0.713656531673792
+      },
+      "rear": {
+        "width": 901,
+        "height": 621,
+        "visibleWidthM": 2.152,
+        "visibleHeightM": 1.452,
+        "topY": 1.452,
+        "bottomY": 0,
+        "coverage": 0.7517716878142697
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=14",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

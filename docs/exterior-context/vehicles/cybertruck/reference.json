@@ -1,0 +1,98 @@
+{
+  "id": "cybertruck",
+  "name": "Tesla Cybertruck",
+  "trim": "2026 · Premium AWD · Dual motor",
+  "plate": 55,
+  "page": 57,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/cybertruck/exploded/",
+  "gallery": {
+    "kind": "Tesla equipment diagram",
+    "url": "https://www.tesla.com/ownersmanual/cybertruck/en_us/GUID-E051122B-2E44-444A-9E48-4F180882D05D.html"
+  },
+  "nominal": {
+    "length": 5682.9,
+    "width": 2031.6,
+    "height": 1793.8,
+    "wheelbase": 3635,
+    "source": "Tesla US Cybertruck owner’s manual",
+    "url": "https://www.tesla.com/ownersmanual/cybertruck/en_us/GUID-12A976DD-EB60-431B-AFF1-5A37E95006DB.html",
+    "note": "Premium AWD with air suspension set to Medium. The fixed-height Dual Motor AWD is a separate trim.",
+    "basis": "External reference"
+  },
+  "model": {
+    "length": 5688,
+    "widthWithMirrors": 2304,
+    "height": 1802,
+    "wheelbase": 3634
+  },
+  "checks": {
+    "front": "Locate the single wiper and separate the light strip from the low lamps.",
+    "side": "Trace the straight apex-to-tail line above the angular arch guards.",
+    "rear": "Check the tailgate light strip, bumper corners and centered hitch cover."
+  },
+  "caution": "Keep a single straight slope from the roof peak to the tail. Confirm medium suspension height before tracing the arches.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    371.5,
+    1825
+  ],
+  "capture": {
+    "id": "cybertruck",
+    "name": "Tesla Cybertruck",
+    "make": "Tesla",
+    "spec": "2026  ·  Premium AWD  ·  Dual motor",
+    "color": "#b2b3b5",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 962,
+        "height": 761,
+        "visibleWidthM": 2.304,
+        "visibleHeightM": 1.802,
+        "topY": 1.798,
+        "bottomY": -0.0040000000000000036,
+        "coverage": 0.7681019931557529
+      },
+      "side": {
+        "width": 2315,
+        "height": 761,
+        "visibleWidthM": 5.688,
+        "visibleHeightM": 1.802,
+        "topY": 1.798,
+        "bottomY": -0.0040000000000000036,
+        "coverage": 0.7076712700843414
+      },
+      "rear": {
+        "width": 962,
+        "height": 761,
+        "visibleWidthM": 2.304,
+        "visibleHeightM": 1.802,
+        "topY": 1.798,
+        "bottomY": -0.0040000000000000036,
+        "coverage": 0.7681019931557529
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=57",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

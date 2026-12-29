@@ -1,0 +1,98 @@
+{
+  "id": "versa",
+  "name": "Nissan Versa",
+  "trim": "2024 · S · FWD",
+  "plate": 46,
+  "page": 48,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/versa/exploded/",
+  "gallery": {
+    "kind": "S manual body proxy",
+    "url": "https://www.carsdirect.com/nissan/versa/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4495,
+    "width": 1740,
+    "height": 1460,
+    "wheelbase": 2620,
+    "source": "Catalog / Nissan US manual",
+    "url": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/versasedan/2024/2024-nissan-versa-owner-manual.pdf#page=482",
+    "note": "S sedan clearance is a viewer estimate because the catalog leaves it blank.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4496,
+    "widthWithMirrors": 2060,
+    "height": 1460,
+    "wheelbase": 2620
+  },
+  "checks": {
+    "front": "Step the horizontal outer grille accents beneath the slim lamp tips.",
+    "side": "Raise the rear door line toward the high trunk under the tapering roof.",
+    "rear": "Match the lamp notches to the angled edges of the broad plate recess."
+  },
+  "caution": "S sedan clearance is a viewer estimate because the catalog leaves it blank.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    372.5,
+    1420.5
+  ],
+  "capture": {
+    "id": "versa",
+    "name": "Nissan Versa",
+    "make": "Nissan",
+    "spec": "2024  ·  S  ·  FWD",
+    "color": "#b4b8be",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 864,
+        "height": 624,
+        "visibleWidthM": 2.06,
+        "visibleHeightM": 1.46,
+        "topY": 1.46,
+        "bottomY": 0,
+        "coverage": 0.725585849182072
+      },
+      "side": {
+        "width": 1838,
+        "height": 624,
+        "visibleWidthM": 4.496,
+        "visibleHeightM": 1.46,
+        "topY": 1.46,
+        "bottomY": 0,
+        "coverage": 0.7190196460780968
+      },
+      "rear": {
+        "width": 864,
+        "height": 624,
+        "visibleWidthM": 2.06,
+        "visibleHeightM": 1.46,
+        "topY": 1.46,
+        "bottomY": 0,
+        "coverage": 0.7255964888947999
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=48",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}

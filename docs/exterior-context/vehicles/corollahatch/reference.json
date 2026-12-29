@@ -1,0 +1,98 @@
+{
+  "id": "corollahatch",
+  "name": "Toyota Corolla Hatchback",
+  "trim": "2024 · SE · FWD",
+  "plate": 62,
+  "page": 64,
+  "commit": "9844556520dc35d7925db228843700fda69555b4",
+  "viewer": "https://wyu6609.github.io/AutoSchema3D/corollahatch/exploded/",
+  "gallery": {
+    "kind": "Trim-labeled gallery",
+    "url": "https://www.carsdirect.com/toyota/corolla/2024/pictures/exterior"
+  },
+  "nominal": {
+    "length": 4369,
+    "width": 1791,
+    "height": 1450,
+    "wheelbase": 2639,
+    "source": "Catalog / Toyota US brochure",
+    "url": "https://www.toyota.com/content/dam/toyota/brochures/pdf/2024/corollahatchback_ebrochure.pdf",
+    "note": "The SE hatch has a 61 mm shorter wheelbase than the LE sedan.",
+    "basis": "Project catalog"
+  },
+  "model": {
+    "length": 4370,
+    "widthWithMirrors": 2100,
+    "height": 1450,
+    "wheelbase": 2639
+  },
+  "checks": {
+    "front": "Match the SE mesh mouth and deep side pockets beneath the swept lamps.",
+    "side": "Overhang the sloping glass with a short spoiler and omit the trunk shelf.",
+    "rear": "Hook the lamps below the rear wiper and recess the plate in the dark bumper."
+  },
+  "caution": "The SE hatch has a 61 mm shorter wheelbase than the LE sedan.",
+  "units": "mm",
+  "illustrations": "AI estimates from the showroom exteriors. The rear is inferred. Never measure the drawings or assume trim or badges match production. Verify with the linked photos and dimensions for the exact vehicle.",
+  "sideAxlePixels": [
+    391.5,
+    1447
+  ],
+  "capture": {
+    "id": "corollahatch",
+    "name": "Toyota Corolla Hatchback",
+    "make": "Toyota",
+    "spec": "2024  ·  SE  ·  FWD",
+    "color": "#164c97",
+    "profile": "High",
+    "projection": "orthographic",
+    "ppm": 400,
+    "sample": 500,
+    "border": 20,
+    "background": "#f5f6f8",
+    "views": {
+      "front": {
+        "width": 880,
+        "height": 620,
+        "visibleWidthM": 2.1,
+        "visibleHeightM": 1.45,
+        "topY": 1.45,
+        "bottomY": 0,
+        "coverage": 0.7247816091954024
+      },
+      "side": {
+        "width": 1788,
+        "height": 620,
+        "visibleWidthM": 4.37,
+        "visibleHeightM": 1.45,
+        "topY": 1.45,
+        "bottomY": 0,
+        "coverage": 0.7166366290538941
+      },
+      "rear": {
+        "width": 880,
+        "height": 620,
+        "visibleWidthM": 2.1,
+        "visibleHeightM": 1.45,
+        "topY": 1.45,
+        "bottomY": 0,
+        "coverage": 0.7247829228243021
+      }
+    },
+    "commit": "9844556520dc35d7925db228843700fda69555b4"
+  },
+  "files": {
+    "exterior": "exterior.webp",
+    "plate": "../../AutoSchema3D_Exterior_Atlas.pdf#page=64",
+    "illustration": {
+      "front": "illustration-front.webp",
+      "side": "illustration-side.webp",
+      "rear": "illustration-rear.webp"
+    },
+    "model": {
+      "front": "model-front.webp",
+      "side": "model-side.webp",
+      "rear": "model-rear.webp"
+    }
+  }
+}
