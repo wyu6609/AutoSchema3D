@@ -1,3 +1,5 @@
+import {ndSections} from './miataSections.js'
+import {registerTrim} from './panelTools.js'
 import {material,seq} from './bodyKit.js'
 import {interior} from './miataInterior.js'
 import {auxiliaries,wheel,exhaust,fuelTank} from './miataChassis.js'
@@ -51,14 +53,26 @@ function details(c){
     begin(name+' front bumper blade',[-.779,-.212,.838*s])
     patch(black,front,[[.691,.539],[.755,.501],[.809,.381],[.872,.25],[.823,.313],[.764,.445]],.012)
     const marker=(u,v,h)=>flank(s,u,v,h)
-    line(amber,marker,[[fx+.027,.483],[fx+.083,.551]],.009,.011)
-    line(red,marker,[[axis+.402,.512],[axis+.429,.405]],.011,.012)
+    line(amber,marker,[[fx+.032,.424],[fx+.086,.536]],.009,.011)
+    line(red,marker,[[axis+.426,.486],[axis+.381,.344]],.011,.012)
+    begin(name+' triangular repeater and fender crease',[-.507,.192,.916*s])
+    const amberLens=material('Indicator lens',0xe4e1d9,.176,.19)
+    const signal=[[-.817,.663],[-.677,.654],[-.693,.604],[-.746,.618]]
+    patch(gun,marker,signal,.004)
+    patch(amberLens,marker,[[-.803,.657],[-.683,.648],[-.696,.613],[-.749,.63]],.009)
+    line(trim,marker,[[-1.021,.694],[-.825,.663],[-.673,.655]],.002,.002)
+    begin(name+' Club chin extension',[-1.137,-.241,.811*s])
+    skin(black,[[.012,.006],[.006,.038],[-.016,.048],[-.027,.027],[-.01,-.042]].map(([v,d])=>
+      seq(27,t=>front(.421+.579*t,v+.058*t*t,d*Math.sin(t*Math.PI)))))
+    begin(name+' rear valance lip',[1.074,-.295,.757*s])
+    skin(trim,[[.044,.009],[.014,.021],[-.023,.028],[-.034,-.039]].map(([v,d])=>
+      seq(26,t=>back(t,v+.039*t*t,d))))
     begin(name+' front wing ridge',[-.417,.651,s*.78])
     // Broad wing peaks follow the bonnet surface into the scuttle on each side.
     skin(paint,seq(32,t=>seq(16,q=>{
       const v=.879-.082*t+.115*(2*q-1)
       const p=hoodAt(t,s*v)
-      p[1]+=.024*Math.sin(Math.PI*t)**.8*Math.sin(q*Math.PI)**2-.0007
+      p[1]+=.014*Math.sin(Math.PI*t)**.8*Math.sin(q*Math.PI)**2-.0007
       return p
     })))
     strip(trim,seq(31,t=>{
@@ -76,12 +90,12 @@ function details(c){
     line(led,back,[[.59,.761],[.754,.782],[.833,.769],[.936,.729],[.798,.68],[.567,.671]],.022,.006)
     const ring=(u,v)=>back(u,v,.024)
     // Compensate for the different physical scales of tail width and height.
-    const disc=seq(36,t=>[.507+.109*Math.cos(Math.PI*2*t),.72+.13*Math.sin(Math.PI*2*t)]).slice(0,-1)
+    const disc=seq(36,t=>[.524+.109*Math.cos(Math.PI*2*t),.72+.113*Math.sin(Math.PI*2*t)]).slice(0,-1)
     patch(red,back,disc,.022)
-    oval(black,ring,.507,.72,.108,.129,.007)
-    oval(led,ring,.507,.72,.083,.099,.013)
-    oval(red,ring,.507,.72,.042,.05,.012)
-    line(trim,back,[[.403,.746],[.391,.759],[.015,.759]],.006,.003)
+    oval(black,ring,.524,.72,.108,.113,.007)
+    oval(led,ring,.524,.72,.083,.088,.013)
+    oval(red,ring,.524,.72,.042,.043,.012)
+    line(trim,back,[[.415,.746],[.391,.759],[.015,.759]],.006,.003)
     patch(black,back,[[.603,.316],[.782,.274],[.818,.238],[.792,.196],[.744,.196]],.012)
     line(red,back,[[.677,.281],[.761,.25],[.791,.219]],.019,.011)
   }
@@ -140,11 +154,9 @@ function details(c){
 }
 
 export const design={
-  haunch:{front:.52,rear:.59,power:2,flute:[.304,.127]},
-  bonnet:{dome:.011,wing:.05},
-  firstDoor:-.632,division:.673,deck:1.041,roofStart:.139,
-  noseRake:.117,noseHeight:.476,hoodHeight:.601,cowlHeight:.656,waistHeight:.677,quarterHeight:.719,
-  tailHeight:.693,crease:.036,flare:.052,lip:.026,gap:.034,rake:.346,
+  sections:ndSections,register:registerTrim,headerMatch:true,
+  bonnet:{dome:.004,wing:.026},lip:.023,handles:{height:.112,offset:.179},
+  mirrorStation:-.207,mirrorRise:.011,
   mirrorHalfSpan:.959,darkRoof:true,manual:true,fuelSide:1,
   leather:0x1d2026,insert:0x353a40,accent:0x9e2631,
   details,interior,auxiliaries,wheel,exhaust,fuelTank
