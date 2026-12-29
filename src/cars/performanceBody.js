@@ -257,7 +257,8 @@ function flanks(c){
       begin(side+' '+title,[nose?-.477:tail ? .514:i===2?-.234:.284,door ? .097:.384,s*(door?1.389:.971)])
       const regular=range(a,b,Math.ceil((b-a)*(design.sections?37:19)))
       const xs=[...new Set([...regular,...stations.filter(x=>x>a&&x<b)])].sort((x,y)=>x-y)
-      skin(paint,xs.map(profile),flankNormal)
+      if(tail&&c.rearQuarter)c.rearQuarter(c,s,flankNormal)
+      else skin(paint,xs.map(profile),flankNormal)
       if(!nose){
         const edge=profile(a)
         strip(rubber,edge,.0037)
@@ -320,14 +321,14 @@ function flanks(c){
     skin(black,[[.001,.021],[.043,.006],[.043,-.014],[-.151,-.019]]
       .map(([d,h])=>edge.map(x=>flank(s,x,sill+h,d))))
     begin(side+' mirror',[-.382,.494,s*1.537])
-    const x=design.mirrorStation??base+.206,y=belt(x),z=design.mirrorHalfSpan!=null?design.mirrorHalfSpan-.116*1.02:w+.049
+    const x=design.mirrorStation??base+.206,y=belt(x)+(design.mirrorRise??0),z=design.mirrorHalfSpan!=null?design.mirrorHalfSpan-.116*1.02:w+.049
     strip(black,[flank(s,x-.032,y-.043),[x+.008,y+.049,s*(z-.085)],[x,y+.083,s*z]],.027,10)
     // Loft each mirror housing around an inset, slightly canted lens.
     const shell=(depth,r,t)=>{
       const a=t*2*Math.PI,u=Math.cos(a)*r,v=Math.sin(a)*r
       return [x+depth+.019*u,y+.104+.061*v+.009*u,s*(z+.116*u)]
     }
-    skin(black,[[-.074,0],[-.068,.47],[-.045,.83],[-.011,1],[.041,1.02],[.069,.97],[.073,.89]]
+    skin(design.paintedMirrors?paint:black,[[-.074,0],[-.068,.47],[-.045,.83],[-.011,1],[.041,1.02],[.069,.97],[.073,.89]]
       .map(([d,r])=>seq(24,t=>shell(d,r,t))))
     skin(lens,[.89,.47,0].map(r=>seq(24,t=>shell(.073,r,t))))
     strip(daylight,seq(10,t=>shell(-.076+.045*t*t,.88*t,.51)),.0045)
@@ -390,14 +391,14 @@ function greenhouse(c){
   skin(design.darkRoof?black:paint,range(roofStart,roofFinish,28).map(x=>range(-1,1,26).map(v=>roofAt(x,v))))
   for(const s of sides){
     const end=design.sideEnd??mix(roofFinish,cabinEnd,tall ? .573:.496)
-    const beginGlass=base+.126
+    const beginGlass=base+(design.glassInset??.126)
     strip(cap,range(roofStart,roofFinish,26).map(x=>roofAt(x,s)),.026,9)
     const frame=(x,y,d=0)=>sideGlass(s,x,y,d)
     const at=x=>frame(x,top(x))
     // Quarter glass closes into a curved pillar. The X6, M3 and 4Runner
     // have additional mouldings fitted by their own exterior designers.
     const sweep=({f90:.154,g90:.188,rs3:.138,rs5:.245,k5:.233,grcorolla:.092})[c.id]??.058
-    const tip=clamp((top(end)-belt(end))*.45)
+    const tip=clamp((top(end)-belt(end))*(design.quarterTip??.45))
     const turn=x=>curve(end-sweep,end,x)
     const lower=x=>belt(x)+mix(.019+.024*curve(end-.32,end,x),tip,turn(x)**1.55)
     const upper=x=>Math.max(lower(x),mix(top(x)-.039,belt(x)+tip,turn(x)**2))
@@ -418,7 +419,7 @@ function greenhouse(c){
     strip(black,stations.map(topEdge),.012)
     strip(design.chromeWindow?c.satin:black,stations.map(sill),.011)
     const pillars=[[beginGlass,.026,.006],[division,.082,design.pillarRake??.046]]
-    if(design.quarterDivider!==false)pillars.push([end-.271,.023,-.075])
+    if(design.quarterDivider!==false)pillars.push(design.quarterPillar??[end-.271,.023,-.075])
     for(const [center,width,rake] of pillars){
       skin(black,seq(8,t=>[-1,1].map(j=>{
         const x=center+rake*t+j*width*(.5-.071*t)
@@ -445,14 +446,15 @@ function endPanels(c){
       skin(black,[[-.014,-.127],[-.012,.011],[.034,.013],[.061,-.006]]
         .map(([h,d])=>range(bound,inner,11).map(x=>flank(s,x,sill+h,d))))
     }
-    begin(front?'Bonnet':tall?'Liftgate':'Trunk lid',[sign*.422,1.092,0])
+    begin(front?'Bonnet':tall||c.hatch?'Liftgate':'Trunk lid',[sign*.422,1.092,0])
     const sheet=(t,v)=>{
       const x=mix(bound,edge,t),rim=at(v,1),side=widthAt(x,belt(x))
       const a=Math.abs(v),shape=1-v*v
       const sculpt=(front?dome:.018)*shape+(front?wing:.007)*bell((a-.727)/.092)*(1-a**14)
       const crease=front && c.design.hoodCreases ?
         ridge*bell((a-.265-.118*t)/.062)-.008*bell((a-.373-.129*t)/.078):0
-      return [x+(rim[0]-bound)*(1-t),belt(x)+.023*shape+Math.sin(t*Math.PI)*(sculpt+crease),
+      const crown=c.design.headerMatch?mix(rim[1]-belt(bound),.023*shape,t):.023*shape
+      return [x+(rim[0]-bound)*(1-t),belt(x)+crown+Math.sin(t*Math.PI)*(sculpt+crease),
         side*mix(rim[2]/widthAt(bound,belt(bound)),v,t)]
     }
     if(front)c.hoodAt=sheet

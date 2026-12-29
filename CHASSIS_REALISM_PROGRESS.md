@@ -7,7 +7,7 @@ Work on one vehicle at a time. Keep its box open until the factory measurements,
 ## Audi
 
 - [x] #01 | Audi | RS 3 Sedan | 2024 | quattro | Status: [Verified with traced contours](docs/references/01-rs3.md)
-- [ ] #02 | Audi | RS 5 Sportback | 2024 | quattro | Status: Pending
+- [x] #02 | Audi | RS 5 Sportback | 2024 | quattro | Status: [Verified with traced contours](docs/references/02-rs5.md)
 
 ## BMW
 
