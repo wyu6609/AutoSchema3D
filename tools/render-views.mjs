@@ -158,6 +158,12 @@ try{
         shots.seats=[[-1.493,1.864,2.407],[.284,.877,0],34,shots.seats[3]]
         shots.motor=[[-3.131,1.716,1.557],[-1.427,.609,.077],30,shots.motor[3]]
       }
+      if(id==='hrv'){
+        shots.dash=[[.294,1.224,0],[-.726,.861,0],47,p=>cab(p)&&!/mirror|pillar/i.test(p.name)]
+        shots.driver=[[-.037,1.205,.245],[-.726,.912,.155],60,cab]
+        shots.seats=[[-1.498,1.754,2.287],[.259,.884,0],34,shots.seats[3]]
+        shots.motor=[[-3.096,1.624,1.458],[-1.493,.509,.016],28,shots.motor[3]]
+      }
       if(id==='civic'){
         shots.dash=[[.294,1.113,0],[-.716,.765,0],47,p=>cab(p)&&p.name!=='Rearview mirror and camera']
         shots.driver=[[-.216,1.094,.344],[-.697,.791,.217],69,cab]

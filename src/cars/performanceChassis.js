@@ -204,7 +204,7 @@ function suspension({item,floor,style,running:r,low},{front,x,radius:y,z,width,s
     const split=front && r.doubleJoint
     const arm=split?null:item(label+'lower wishbone and bushings','suspension',[d*.104,-.206,.255*s])
     for(const sign of sides) {
-      const a=p(sign*(front ? .155 : .077),-.053,.308)
+      const a=p(sign*(front ? .155 : .077),-.053,front ? r.frontPivot??.308 : .308)
       const link=arm??item(label+(sign<0?'forward':'aft')+' lower ball joint and link','suspension',[sign*.174,-.206,.255*s])
       const offset=split?sign*.037:0
       link.bar(iron,a,p(offset,-.092,pivot),.042,.041)
@@ -386,6 +386,7 @@ function structure(c) {
     else bar.disk(iron,point(d*.253,.04,0),Z,.016,.711)
     const solid=axle.suspension==='solid'
     const sub=item(label+(solid?'lateral rod brackets':'suspension cradle and mounts'),'frame',[d*.233,-.211,0])
+    if(c.design?.cradle)c.design.cradle(sub,axle,r)
     if(solid) {
       const panhard=item('Rear Panhard rod','suspension',[.361,-.103,.03])
       const left=point(.167,.104,r.rail), right=point(.167,.009,-r.rail)
@@ -402,7 +403,7 @@ function structure(c) {
         bar.rod(steel,point(.076*d,.017,s*v),point(.033*d,-.076,s*v),.011)
         bar.disk(black,point(.253*d,.04,s*r.rail),Z,.024,.047)
       }
-      if(solid)continue
+      if(solid||c.design?.cradle)continue
       sub.box(slate,point(0,-.066,s*.307),[.388,.056,.069],.009)
       for(const t of sides) {
         const p=point(.159*t,-.061,s*.306), q=point(.159*t,.122,s*r.rail)
@@ -411,7 +412,7 @@ function structure(c) {
       }
     }
     if(solid)continue
-    for(const t of sides) {
+    if(!c.design?.cradle)for(const t of sides) {
       sub.path(slate,[point(.18*t,-.062,-.307),point(.18*t,-.072,-.204),point(.18*t,-.122,0),
         point(.18*t,-.072,.204),point(.18*t,-.062,.307)],.026)
     }

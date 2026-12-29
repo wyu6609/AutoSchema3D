@@ -4,14 +4,14 @@
 export const additions={
   hrv: {
     make: "Honda", name: "Honda HR-V", year: 2024, trim: "LX", kind: "suv",
-    length: 4567, width: 1839, height: 1610, wheelbase: 2654, frontTrack: 1590, rearTrack: 1605, clearance: 178,
+    length: 4566.92, width: 1838.96, height: 1610.36, wheelbase: 2654.3, frontTrack: 1590.04, rearTrack: 1605.28, clearance: 177.8,
     tire: "215/60R17", drive: "FWD", engine: "2.0L I4", cc: 1996, bore: 86, stroke: 85.9, hp: 158, torque: 138,
     transmission: "CVT", frontSuspension: "MacPherson", rearSuspension: "Multi-link", seats: 5, mpg: [26,32,28],
     sources: [
       "https://hondanews.com/en-US/releases/release-e888887b6471c0aba407829ba7003b48-2024-honda-hr-v-specifications-features",
       "https://www.caranddriver.com/honda/hr-v/specs/2024/honda_hr-v_honda-hr-v_2024",
     ],
-    split: 0.486, spokes: 5,
+    split: 980/1915, spokes: 5, // ZR-V drawing estimate in docs/references/15-hrv.md.
     style: [0xe2e3e0,0.267,0.429,0.551,0.728,0.833,0.798,0.943,0.632,0.49,"hex","swept",0.158,0.074,0.041,0.286,0.927,0.044],
   },
   passport: {

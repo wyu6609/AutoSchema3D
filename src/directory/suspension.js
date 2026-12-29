@@ -82,8 +82,10 @@ export function articulation(build,{part,config,...params}) {
     const node=group.children[0],rest=node.position.clone()
     const top=front?config.running.tower:config.running.seat
     const width=(front?config.trackFront:config.trackRear)-config.running.width*.5-.037
-    const arm=shaft?Math.abs(sign*((front?config.trackFront:config.trackRear)-.064)-rest.z):width-.308
-    const pivot=new Vector3(0,config.tire,sign*.308)
+    const pivotZ=front ? config.running.frontPivot??.308 : .308
+    const arm=shaft?Math.abs(sign*((front?config.trackFront:config.trackRear)-.064)-rest.z):width-pivotZ
+    const pivotY=front&&config.running.frontPivot!==undefined?config.tire-.053:config.tire
+    const pivot=new Vector3(0,pivotY,sign*pivotZ)
     const q=new Quaternion(),axis=new Vector3(1,0,0)
     if(trailing){
       pivot.set(config.axis-.456,config.tire-.01,0)

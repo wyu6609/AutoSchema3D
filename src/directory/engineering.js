@@ -5,6 +5,7 @@ import {bigBendWheel} from './broncoWheel.js'
 import {palisadeWheel} from './palisade.js'
 import {accordWheel,accordBrakes,accordStabilizer,accordSteering,accordPlumbing,
   accordExhaust,accordSpare} from './accordRunning.js'
+import {hrvDesign} from './hrvRunning.js'
 import {civicWheel} from './civicWheel.js'
 import {civicBrakes,civicStabilizer,civicSteering,civicPlumbing,civicExhaust,civicAncillaries,civicTank} from './civicRunning.js'
 import {corollaWheel} from './corollaWheel.js'
@@ -169,6 +170,17 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
       rotor:11.5*.0127,rotorRear:11.1*.0127,rotorThickness:.0254,rotorRearThickness:.01016,
       groundClearance:clearance,radiatorX:-2.195,radiatorY:.52,radiatorWidth:.693,
       tips:2,tip:[2.295,.245,.585],tipRadius:.027})
+  }
+  if(id==='hrv'){
+    // RZ1H3 2WD, naturally aspirated K20Z5 and M-CVT.
+    Object.assign(motor,{frontExhaust:true,finalDrive:5.436,wheelRate:1/5.436,
+      exhaust:[[-1.91,.559,0]],coolant:[[originX-.138,.638,-.326],[originX-.131,.374,-.275]]})
+    Object.assign(design,hrvDesign)
+    Object.assign(running,{rimWidth:6.5,lugs:5,lugRadius:.05715,wheelOffset:.05,pattern:'straight',
+      finish:0xc2c8cc,edge:0xe1e6e9,cap:0xbec6cb,rail:.463,frontPivot:.439,tower:.812,seat:.665,
+      rotor:12.3*.0127,rotorRear:12.2*.0127,rotorThickness:.025,rotorRearThickness:.01,
+      groundClearance:clearance,tankFront:.423,radiatorX:-2.103,radiatorY:.539,radiatorWidth:.698,
+      tips:1,tip:[2.074,.299,-.633],tipRadius:.024})
   }
   if(id==='civic'){
     // US FE2, K20C2 and M-CVT. The existing illustrative pulley sweep
