@@ -39,6 +39,13 @@ test('GR Corolla callouts follow the moving piston, switch languages and clear o
   assert.deepEqual(labels(layer),['Engine','Rear axle'])
   paint(0,0)
   assert.deepEqual(labels(layer),['Wheel'])
+  for(const time of [14,34,66]){
+    paint(time,0)
+    assert.deepEqual(labels(layer),['Wheel'])
+    scene.traverseVisible(node=>{
+      if(node.isMesh)assert.ok(!node.material.uniforms?.fade,'Unexpected X-ray on '+node.name)
+    })
+  }
   const piston=scene.getObjectByName('Cylinder 1 piston and rings').getObjectByProperty('isMesh',true)
   const points=[]
   for(const time of [14,14.25,14.5]){

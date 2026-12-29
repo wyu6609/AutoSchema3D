@@ -127,6 +127,13 @@ test('Ford X-ray reveals moving parts and restores finishes, framing and selecti
   assert.ok(roof.visible)
   installed(15)
   assert.ok(slider.position.distanceTo(seated)<1e-6)
+  // Even the chassis lift chapter must keep the cab seated at zero.
+  for(const time of [15,77]){
+    car.renderFilm(time,film,0,null,null,true,0)
+    assert.ok(roof.visible&&roof.position.length()===0)
+    assert.equal(caseMesh.material,original)
+    roof.traverse(n=>{if(n.isMesh)assert.ok(!n.material.uniforms?.fade)})
+  }
   state.mode='all'
   draw()
   assert.equal(caseMesh.material,original)

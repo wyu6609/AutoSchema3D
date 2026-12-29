@@ -3,6 +3,12 @@ import {shot} from '../flux.js'
 
 export const defaultTransparency = 75
 
+// A manual zero selects the complete painted vehicle, even in a close-up.
+// Only Auto (undefined) may change the finish as the storyboard advances.
+export function paintedShot(percent, exterior = false) {
+  return percent === undefined ? exterior : percent === 0
+}
+
 // Use the renderer's own shot cues for the readout, including paused seeks.
 // The other tours already show the installed powertrain on their first frame.
 export function automaticTransparency(id, time) {

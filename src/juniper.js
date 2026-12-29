@@ -1,6 +1,7 @@
 import {detailSurface,selectionFinishes} from './model/surfaceDetail.js'
 import {fitJuniperSection} from './juniperExterior.js'
 import {focusMount} from './animation/focusMount.js'
+import {paintedShot} from './animation/transparency.js'
 import {createJuniperAnnotations} from './animation/tourAnnotations.js'
 import * as T from 'three'
 import {glassMaterial,wholeCarFade} from './animation/xray.js'
@@ -437,7 +438,9 @@ export async function loadCar({scene,camera,profile,shadow,environment,glassFade
         key=mode+'_rotor';span=1.02;break
       case 'thermal': key='octovalve';span=1.75;break
       case 'suspension': key='fl_damper';span=1.9;start=5.8;break
-      case 'pack': key='cells';span=2.36;break
+      // The cell sample is off to one corner. Frame the tray so the
+      // isolated battery stays in view as the camera rotates past it.
+      case 'pack': key='packTray';span=3.08;break
       case 'charging': key='inlet';span=1.68;break
       case 'cut':
         if(time<137.7||time>=144)return
@@ -455,8 +458,10 @@ export async function loadCar({scene,camera,profile,shadow,environment,glassFade
     const {film=false,time,selected}=state
     const xray=!film && !!state.xray
     const pose=film?shot(time):state
-    const {mode,angle=0,reversing}=pose
-    const installed=film && (mode!=='all' || (state.transparency===undefined ? !pose.exterior : state.transparency>0))
+    const {angle=0,reversing}=pose
+    const painted=film && paintedShot(state.transparency,pose.exterior)
+    const mode=painted?'all':pose.mode
+    const installed=film && !painted
     const inspecting=!film && state.context && (mode!=='all' || !!selected)
     const amount=film ? 0 : pose.amount
     const highlight=(!film && state.highlight) ? mode : undefined

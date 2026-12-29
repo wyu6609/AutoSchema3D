@@ -171,6 +171,14 @@ for(const [id,model] of Object.entries(models)) {
     car.renderFilm(0,filmOrbit,0,null,null,true,60)
     assert.ok(camera.position.equals(origin))
     assert.ok([...materials.keys()].some(n=>n.material.uniforms?.fade===glassFade))
+    // Zero is the painted vehicle, including during a component close-up.
+    for(const time of [15,45,75]){
+      car.renderFilm(time,filmOrbit,0,null,null,true,0)
+      assert.ok(installedParts.every(g=>g.visible&&g.position.length()===0),id+' '+time)
+      assert.ok([...materials.keys()].every(n=>n.material.uniforms?.fade!==glassFade),id+' '+time)
+      car.renderFilm(time,filmOrbit,0,null,null,true,1)
+      assert.ok([...materials.keys()].some(n=>n.material.uniforms?.fade===glassFade),id+' '+time)
+    }
     draw('all',true)
     assert.ok([...materials].some(([n,m])=>n.material!==m&&n.material.transparent))
     for(const [mode] of [['all'],...model.systems,['frame'],['suspension'],['brakes'],['wheels'],['cooling'],...(model.electric?[]:[['exhaust']]),['cab'],['body'],['headlights'],['taillights']]){

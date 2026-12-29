@@ -3,6 +3,7 @@ import { finishBuild } from '../viewerLoading.js'
 import { resolution } from '../renderQuality.js'
 import { createRigCache } from './rigCache.js'
 import { shotAt } from './timeline.js'
+import { paintedShot } from './transparency.js'
 import { createLabels } from './labels.js'
 import { focusMount } from './focusMount.js'
 import { createGlassCar } from './glassCar.js'
@@ -98,12 +99,12 @@ export function* buildTour(studio) {
   function render(seconds, orbit, dt, markers, translations, follow = true, transparency) {
     if (disposed || cache.disposed) return
     const { cue, yaw, pitch, exterior } = shotAt(seconds)
-    const { view } = cue
+    const painted = paintedShot(transparency, exterior)
+    const view = painted ? 'car' : cue.view
     const w = canvas.clientWidth, h = canvas.clientHeight
     if (!w || !h) return
     if (shell.root.parent !== scene) scene.add(shell.root)
     const car = view === 'car'
-    const painted = car && (transparency === undefined ? exterior : transparency === 0)
     // Low prepares motion off-thread during the painted intro. A manual
     // reveal, like a direct seek, needs a complete rig on this very frame.
     if (!glass) {

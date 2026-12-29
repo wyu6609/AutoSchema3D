@@ -227,10 +227,16 @@ function Transparency({v}){
   const t=useText(viewerText)
   const {transparency:value,setTransparency:change,automatic,inspecting}=v
   const reset=inspecting?t('Reset transparency to {n}%',{n:defaultTransparency}):t('Follow the animation’s transparency')
+  // Native ranges do not fire change when Auto already shows the value
+  // the user taps (notably 0 on the opening shot).
+  function pinValue(e){
+    if(!inspecting&&automatic)change(e.currentTarget.valueAsNumber)
+  }
   return <div className="transparency">
     <label htmlFor="glassFade">{t('Transparency')}</label>
     <input type="range" id="glassFade" min="0" max="100" value={value}
       aria-valuetext={t(!inspecting&&automatic?'{n}% transparent, automatic':'{n}% transparent',{n:value})} title={t('Transparency of surrounding components')}
+      onPointerUp={pinValue} onKeyDown={e=>{if(e.key==='Home'&&value===0)pinValue(e)}}
       style={{'--progress':value+'%'}} onChange={e=>change(e.target.valueAsNumber)}/>
     <span aria-hidden="true">{value}%</span>
     <button type="button" className="fadeReset" aria-label={t(inspecting?'Reset transparency':'Auto transparency')} title={reset}
@@ -421,6 +427,8 @@ function App(){
   const setFocus=mobile?setCollapsed:setExpanded
   const track=useSoundtrack(car.id,lang)
   const v=useStudio(car,film,lang,track,labels,view.directEngine,mobile)
+  const manualExterior=film&&!v.automatic&&v.transparency===0
+  const following=v.follow&&!manualExterior
   useEffect(()=>{
     if(mobile&&v.highlight)v.toggleHighlight()
     if(!mobile&&sheet==='more')open(null)
@@ -564,8 +572,8 @@ function App(){
         {v.error&&<div className="error" role="alert">{t(v.error)}<button className="primary" onClick={()=>location.reload()}>{t('Reload')}</button></div>}
       </div>
       {!v.loading&&!v.error&&!mobile&&<div className="orbit">
-        {film?<button type="button" className={'icon xray followPart'+(v.follow?' active':'')} aria-pressed={v.follow}
-          title={t(v.follow?'Show whole car':'Follow the narrated part')} aria-label={t('Follow part')} onClick={v.toggleFollow}>
+        {film?<button type="button" className={'icon xray followPart'+(following?' active':'')} aria-pressed={following}
+          disabled={manualExterior} title={t(manualExterior?'Full car':following?'Show whole car':'Follow the narrated part')} aria-label={t('Follow part')} onClick={v.toggleFollow}>
           <ScanSearch aria-hidden="true" size={18}/>{t('Focus')}</button>:
           <button type="button" className={'icon xray'+(v.xray?' active':'')} aria-label={t('X-ray')} title={t('X-ray')} aria-pressed={v.xray} onClick={v.toggleXray}>
             <ScanLine size={18}/>{t('X-ray')}

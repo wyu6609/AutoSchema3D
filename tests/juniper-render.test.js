@@ -193,6 +193,37 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   assert.equal(hood.material,paint)
   film(16,true)
   assert.equal(hood.material.uniforms.fade,glassFade)
+  // Seeking and toggling Follow must not reinstate an X-ray at manual zero.
+  for(const time of [25,41,99,138,158,165]){
+    film(time,true,0)
+    assert.equal(installedFinish('hood'),paint)
+    assert.ok(shadow.visible)
+    const exterior=camera.position.clone()
+    film(time,false,0)
+    assert.ok(camera.position.equals(exterior))
+    film(time,true,1)
+    assert.equal(installedFinish('hood').uniforms.fade,glassFade)
+    film(time,true,0)
+    assert.equal(installedFinish('hood'),paint)
+    film(time,true)
+    assert.equal(installedFinish('hood').uniforms.fade,glassFade)
+  }
+  for(const time of [40,46,52]){
+    film(time,true,100)
+    camera.updateMatrixWorld()
+    const tray=new Box3()
+    for(const mesh of batches)mesh.userData.keys.forEach((key,i)=>{
+      if(key!=='packTray')return
+      const bounds=new Box3()
+      mesh.getBoundingBoxAt(mesh.getGeometryIdAt(i),bounds)
+      tray.union(bounds.applyMatrix4(mesh.getMatrixAt(i,transform)))
+    })
+    assert.ok(!tray.isEmpty())
+    for(const x of [tray.min.x,tray.max.x])for(const y of [tray.min.y,tray.max.y])for(const z of [tray.min.z,tray.max.z]){
+      point.set(x,y,z).project(camera)
+      assert.ok(Math.max(Math.abs(point.x),Math.abs(point.y))<1,'Battery outside the frame at '+time)
+    }
+  }
   film(20,true)
   assert.equal(installedFinish('cells').transparent,false)
   film(25,true)

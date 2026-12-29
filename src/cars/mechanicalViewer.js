@@ -3,7 +3,7 @@ import {focusMount} from '../animation/focusMount.js'
 import {createMechanicalAnnotations} from '../animation/tourAnnotations.js'
 import * as T from 'three'
 import {glassMaterial,wholeCarFade} from '../animation/xray.js'
-import {defaultTransparency} from '../animation/transparency.js'
+import {defaultTransparency,paintedShot} from '../animation/transparency.js'
 import {resolution} from '../renderQuality.js'
 
 const rad=Math.PI/180
@@ -294,24 +294,25 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     if(renderer.domElement.width!==Math.floor(w*ratio)||renderer.domElement.height!==Math.floor(h*ratio))
       renderer.setDrawingBufferSize(w,h,ratio)
     const index=Math.min(chapters.length-1,Math.floor(time/10))
-    const mode=chapters[index],elapsed=time-index*10
+    const chapter=chapters[index],elapsed=time-index*10
+    glassTour=!paintedShot(transparency)
+    tourGlass=transparency??defaultTransparency
+    // Keep the chapter's orbit and clock, but release the component camera,
+    // flow overlays and separation while looking at the painted exterior.
+    const mode=glassTour?chapter:'all'
     rs3BoostContext=id==='rs3'&&mode==='boost'?T.MathUtils.smootherstep(elapsed,4.2,6.5):0
     rs3HousingOpacity=1-.43*T.MathUtils.smootherstep(elapsed,2.2,3.7)
     const ease=T.MathUtils.smoothstep(elapsed,0,10)
     const lift=mode==='lift'?T.MathUtils.smoothstep(elapsed,0,5.6):0
-    const yaw=(isFlow(mode)?43:[28,25,80,21,20,40,28,29,138][index])+(index===8?-96:66)*ease
-    const pitch=isFlow(mode)?33:[15,9,24,32,18,29,22,30,17][index]
+    const yaw=(isFlow(chapter)?43:[28,25,80,21,20,40,28,29,138][index])+(index===8?-96:66)*ease
+    const pitch=isFlow(chapter)?33:[15,9,24,32,18,29,22,30,17][index]
     if(!handoff)grid.visible=shadow.visible=false
     else if(grid.visible)grid.material.uniforms.pixelRatio.value=ratio
     animate(time,0,mode)
     current?.show(mode,time)
-    // Restore actual paint at zero in whole-car shots. In close-ups the
-    // narrated mechanism must remain visible even with opaque surroundings.
-    glassTour=mode!=='all' || transparency!==0
-    tourGlass=transparency??defaultTransparency
     layout(mode,lift,glassTour ? {xray:true,inCar:true} : {})
     const radius=pose(yaw+orbit.yaw,pitch+orbit.pitch,orbit.zoom,w/h,.92)
-    const shot=follow && mount(mode)
+    const shot=glassTour && follow && mount(mode)
     if(shot?.circuit){
       const reveal=mode==='pack'?T.MathUtils.smootherstep(elapsed,4.1,6.6):rs3BoostContext
       const target=point.copy(shot.target).lerp(shot.circuit.target,reveal)
@@ -321,7 +322,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     frameCamera?.(camera,radius)
     renderer.setViewport(0,0,w,h)
     renderer.render(scene.parent,camera)
-    if(markers&&!markers.hidden)annotate(markers,mode==='all'&&transparency===0?'exterior':id==='rs3'&&mode==='boost'&&rs3BoostContext>.8?'boostCircuit':mode,camera,w,h)
+    if(markers&&!markers.hidden)annotate(markers,!glassTour?'exterior':id==='rs3'&&mode==='boost'&&rs3BoostContext>.8?'boostCircuit':mode,camera,w,h)
   }
   return {
     draw,renderFilm,

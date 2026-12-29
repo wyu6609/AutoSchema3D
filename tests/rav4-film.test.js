@@ -271,8 +271,21 @@ test('a manual reveal works before Play and Auto restores paint without moving t
   assert.ok(model.root.visible)
   frame(7)
   assert.ok(!model.root.visible)
-  frame(104,0)
-  assert.ok(renderer.scene.getObjectByName('Steering').visible)
+  // Zero stays on the real shell across both powertrain and chassis cues.
+  for(const time of [24,104,125]){
+    frame(time,75)
+    const count=renderer.glassFrames
+    frame(time,0)
+    assert.ok(model.root.visible)
+    assert.equal(renderer.glassFrames,count)
+    assert.equal(renderer.scene.getObjectByName('Glass vehicle').visible,false)
+    const visible=new Set()
+    renderer.scene.traverseVisible(node=>visible.add(node.name))
+    assert.ok(!visible.has('Powertrain')&&!visible.has('Steering'))
+    frame(time)
+    assert.ok(!model.root.visible)
+    assert.equal(renderer.glassFrames,count+1)
+  }
   frame(169,100)
   assert.ok(!model.root.visible)
   frame(169)
