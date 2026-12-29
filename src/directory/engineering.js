@@ -9,6 +9,7 @@ import {konaHardware} from './konaRunning.js'
 import {bigBendWheel} from './broncoWheel.js'
 import {palisadeHardware} from './palisadeRunning.js'
 import {santafeHardware} from './santafeRunning.js'
+import {sonataHardware} from './sonataRunning.js'
 import {accordWheel,accordBrakes,accordStabilizer,accordSteering,accordPlumbing,
   accordExhaust,accordSpare} from './accordRunning.js'
 import {hrvDesign} from './hrvRunning.js'
@@ -44,7 +45,7 @@ const split={
 // in docs/directory-silhouettes.md. Rear overhang is always the remainder.
 const measuredFront={
   corolla:935,elantra:920,tucson:894,sportage:904,cx5:965,cx50:960,outback:1021,
-  pilot:1018.54,palisade:965,santafe:915,
+  pilot:1018.54,palisade:965,santafe:915,sonata:950,
 }
 const spokes={
   civic:5,accord:5,corolla:8,altima:10,sentra:6,elantra:5,mazda3:8,rogue:5,tucson:5,
@@ -169,6 +170,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     Object.assign(running,{rimWidth:7,finish:0x525459,edge:0x656970,cap:0x191c20,
       groundClearance:clearance,radiatorY:.555,tip:[rear-.229,clearance+.109,.536]})
   }
+  if(id==='sonata'&&v.trim==='SEL'&&drive==='fwd')sonataHardware(motor,running,design,axis,tire,clearance)
   if(id==='santafe'&&v.trim==='SE'&&drive==='fwd')santafeHardware(motor,running,design,axis,tire,clearance)
   if(id==='palisade'&&v.trim==='SE'&&drive==='fwd')palisadeHardware(motor,running,design,axis,tire,clearance)
   // Kia US 2024 Telluride LX. Convert disc diameters in inches to radii in metres.
@@ -244,7 +246,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   if(id==='elantra'&&v.trim==='SE')elantraHardware(motor,running,design,clearance)
   if(id==='kona'&&v.trim==='SE'&&drive==='fwd')konaHardware(motor,running,design,clearance)
   return {id,front,rear,axis,length,width,height,base:-axis+tire+.11,trackFront,trackRear,
-    floor:id==='santafe'?.391:id==='palisade'?.41:id==='pilot'?.445:id==='passport'?.465:floor,clearance,tire,tireRear,drive,motor,running,design,style:v.kind}
+    floor:id==='sonata'?.235:id==='santafe'?.391:id==='palisade'?.41:id==='pilot'?.445:id==='passport'?.465:floor,clearance,tire,tireRear,drive,motor,running,design,style:v.kind}
 }
 
 export function loadDirectoryCar(studio,id) {

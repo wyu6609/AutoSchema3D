@@ -366,7 +366,7 @@ export const additions={
     style: [0x777f7f,0.244,0.395,0.535,0.764,0.959,0.944,0.985,0.614,0.706,"square","blade",0.081,0.03,0.012,0.18,0.694,0.064],
   },
   sonata: {
-    make: "Hyundai", name: "Hyundai Sonata", year: 2024, trim: "SEL", kind: "sedan",
+    cockpit: true, make: "Hyundai", name: "Hyundai Sonata", year: 2024, trim: "SEL", kind: "sedan",
     length: 4910, width: 1860, height: 1445, wheelbase: 2840, frontTrack: 1623, rearTrack: 1630, clearance: 135,
     tire: "215/55R17", drive: "FWD", engine: "2.5L I4", cc: 2497, bore: 88.5, stroke: 101.5, hp: 191, torque: 181,
     transmission: "8-speed automatic", frontSuspension: "MacPherson", rearSuspension: "Multi-link", seats: 5, mpg: [25,36,29],
@@ -374,9 +374,9 @@ export const additions={
       "https://ownersmanual.hyundai.com/full_webhelp/DN8/2024/en_US/id86a9c619564.html",
       "https://xr793.com/wp-content/uploads/2024/03/2024-Hyundai-Sonata.pdf",
       "https://www.new-cars.com/hyundai/sonata/2024/specs.html",
-      "https://www.vadenhyundaiofbrunswick.com/new-Brunswick-2024-Hyundai-Sonata-SEL-KMHL14JA5RA414340",
+      "https://www.auto-data.net/en/hyundai-sonata-viii-dn8-facelift-2023-g2.5-gdi-191hp-automatic-52589",
     ],
-    split: 0.458, spokes: 5,
+    spokes: 5,
     style: [0x982234,0.283,0.452,0.548,0.714,0.805,0.636,0.906,0.664,0.763,"low","strip",0.17,0.092,0.026,0.37,0.99,0.018],
   },
   sonatahybrid: {
