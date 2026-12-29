@@ -75,8 +75,9 @@ function offlineAssets() {
       // Include copied public files and route metadata so changes to model
       // assets, audio or the list of links also install a new worker.
       const worker = readFileSync(new URL('./tools/cache-worker.js', import.meta.url), 'utf8')
+      const logos = readdirSync(join(dir, 'makes')).filter(name => name.endsWith('.svg')).map(name => 'makes/' + name)
       const shell = Object.keys(bundle).filter(path => /\.(html|js|css)$/.test(path))
-        .concat('fonts/dm-sans.woff2', 'mark.svg','favicon.ico','apple-touch-icon.png').sort()
+        .concat(logos, 'fonts/dm-sans.woff2', 'mark.svg','favicon.ico','apple-touch-icon.png').sort()
       const files = ['thumbs','juniper','media'].flatMap(folder =>
         readdirSync(join(dir, folder), {withFileTypes:true})
           .filter(entry => entry.isFile() && entry.name !== 'index.html')

@@ -2,6 +2,7 @@ import * as T from 'three'
 import {deviceProfile, resolution} from './renderQuality.js'
 import {studioMap, groundShadow, studioGrid} from './lights.js'
 import {createGlassFade} from './animation/transparency.js'
+import {createViewTransition} from './animation/viewTransition.js'
 
 const loaders={
   rav4:()=>import('./rav4.js'), juniper:()=>import('./juniper.js'), f150:()=>import('./f150.js'),
@@ -60,6 +61,7 @@ export function createViewer(canvas,quality) {
   const size=resolution(profile,true)
   const slots=new Map()
   const glassFade=createGlassFade()
+  const handoff=createViewTransition()
   const constrained=profile.tier==='Low'||profile.recommended==='Low'
   let active
 
@@ -85,7 +87,8 @@ export function createViewer(canvas,quality) {
         const mod=await loaders[id]()
         progress(.06,'Preparing components')
         shadow.scale.set(1,1,1)
-        job.car=await mod.loadCar({renderer,profile,shadow,grid,glassFade,environment:map.texture,scene:group,camera,build,progress,prepared})
+        job.car=await mod.loadCar({renderer,profile,shadow,grid,glassFade,environment:map.texture,scene:group,camera,build,progress,prepared,
+          frameCamera:handoff.frameCamera,handoff})
         progress(.97,'Rendering vehicle')
         job.report=null
         return job
@@ -102,6 +105,7 @@ export function createViewer(canvas,quality) {
     profile,
     ready(vehicle){return !!slots.get(vehicle)?.presented},
     async load(vehicle,report,prepared) {
+      handoff.reset()
       if(active && active!==slots.get(vehicle)) {
         active.group.visible=false
         if(constrained) {
@@ -118,15 +122,28 @@ export function createViewer(canvas,quality) {
       if(!active.presented)await tick()
     },
     draw(state,dt=0) {
-      const {film,time,orbit,amount,mode,spin}=state
       const w=canvas.clientWidth,h=canvas.clientHeight
       if(!w||!h||!active)return
+      const next=handoff.begin(state)
+      if(state.film&&!next.film&&state.markers) {
+        for(const tag of state.markers.children)tag.hidden=true
+      }
+      state=next
+      const {film,time,orbit,amount,spin}=state
       const car=active.car
       if(film || state.context)glassFade.set(state.transparency)
+      const inspection=film?state.inspection:state
+      const ground=1-handoff.filmWeight
+      grid.visible=ground>0 && inspection?.mode==='all' && !inspection.xray && !inspection.thumbnail && inspection.orbit.pitch>0
+      grid.position.y=-.008-1.85*amount
+      grid.material.uniforms.strength.value=1.2*ground
+      shadow.scale.set(active.id==='f150'?1.27:1,active.id==='f150'?1.17:1,1)
+      shadow.visible=ground>0 && inspection?.mode==='all' && !inspection.context && !inspection.xray && !inspection.highlight && amount<.18
+      shadow.material.opacity=ground*Math.max(0,1-amount/.18)
       if(film && car.renderFilm){
         car.renderFilm(time,orbit,dt,state.markers,state.labels,state.follow,state.transparency)
         active.presented=true
-        return
+        return handoff.active
       }
       const exploding=!!state.transition && active.id!=='rav4'
       const ratio=size(w,h,dt,false,!!(dt||spin||exploding),true,exploding)
@@ -134,16 +151,11 @@ export function createViewer(canvas,quality) {
         renderer.setDrawingBufferSize(w,h,ratio)
       }
       camera.aspect=w/h
-      shadow.scale.set(active.id==='f150'?1.27:1,active.id==='f150'?1.17:1,1)
-      shadow.visible=!state.context && mode==='all' && amount<.18
-      shadow.material.opacity=Math.max(0,1-amount/.18)
       car.draw(state,orbit)
-      grid.visible=!state.xray && !state.thumbnail && mode==='all' && !film && orbit.pitch>0
-      grid.position.y=-.008-1.85*amount
       grid.material.uniforms.pixelRatio.value=ratio
-      grid.material.uniforms.strength.value=1.2
       renderer.render(scene,camera)
       active.presented=true
+      return handoff.active
     },
     pick(x,y,language){return active.car.pick(x,y,language)},
   }

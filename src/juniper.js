@@ -1,5 +1,6 @@
 import {fitJuniperSection} from './juniperExterior.js'
 import {focusMount} from './animation/focusMount.js'
+import {createJuniperAnnotations} from './animation/tourAnnotations.js'
 import * as T from 'three'
 import {glassMaterial} from './animation/xray.js'
 import {fitGlass,fitSeal,matchGlassEdges} from './juniperGlass.js'
@@ -242,7 +243,7 @@ function addSection(root, batch, part, geometry, mat, finish) {
   part.instances.push({mesh,instance})
 }
 
-export async function loadCar({scene,camera,shadow,environment,glassFade,build,progress=()=>{}}) {
+export async function loadCar({scene,camera,shadow,environment,glassFade,build,progress=()=>{},frameCamera}) {
   progress(.12,'Reading component data')
   const [data,bytes]=await Promise.all([
     read('assemblies.json').then(r=>r.json()),
@@ -380,6 +381,7 @@ export async function loadCar({scene,camera,shadow,environment,glassFade,build,p
   const out=new T.Vector3(), right=new T.Vector3(), up=new T.Vector3(), point=new T.Vector3()
   const box=new T.Box3(), center=new T.Vector3(), delta=new T.Vector3()
   const rad=Math.PI/180
+  const annotate=createJuniperAnnotations(parts)
   function followComponent(time,mode) {
     const elapsed=time%18
     let key,span,start=0
@@ -512,6 +514,8 @@ export async function loadCar({scene,camera,shadow,environment,glassFade,build,p
     camera.near=.005*radius
     camera.far=4*radius
     camera.updateProjectionMatrix()
+    frameCamera?.(camera,radius)
+    if(film&&state.markers&&!state.markers.hidden)annotate(state.markers,mode,camera,time,installed)
   }
   return {
     draw,

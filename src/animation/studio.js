@@ -33,7 +33,7 @@ export function* buildTour(studio) {
   const shell = {
     root: model.root,
     frame(camera, a, e, zoom, pose) {
-      model.frame(camera, a, e, zoom, { ...pose, film: true })
+      return model.frame(camera, a, e, zoom, { ...pose, film: true })
     },
   }
   const cache = studio.rigCache ?? createRigCache()
@@ -153,8 +153,9 @@ export function* buildTour(studio) {
       power.root.visible = car ? !painted : !chassisViews.has(view) || view === 'rear'
       chassis.root.visible = chassisViews.has(view)
     }
-    shell.frame(camera, a, e, orbit.zoom, { mode: 'all', amount: 0 })
+    const radius = shell.frame(camera, a, e, orbit.zoom, { mode: 'all', amount: 0 })
     if (car) {
+      studio.frameCamera?.(camera, radius)
       contact.material.opacity = 1
       if (power?.root.visible) {
         power.update('all', seconds)
@@ -172,11 +173,12 @@ export function* buildTour(studio) {
         const field = view === 'steering' ? Math.max(span, 2.35 / Math.max(1, camera.aspect)) : span
         focusMount(camera, mount.set(x,y,z), field, seconds - start, duration)
       }
+      studio.frameCamera?.(camera, radius)
       glass.draw(view, camera, w, h)
     }
     renderer.render(scene, camera)
     if (markers && !markers.hidden) {
-      if (labels) labels(markers, view, camera, w, h, translations)
+      if (labels) labels(markers, car && !painted ? 'awd' : view, camera, w, h, translations)
       else for (const tag of markers.children) tag.hidden = true
     }
   }

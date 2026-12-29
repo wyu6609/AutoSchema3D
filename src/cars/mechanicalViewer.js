@@ -1,6 +1,8 @@
 import {focusMount} from '../animation/focusMount.js'
+import {createMechanicalAnnotations} from '../animation/tourAnnotations.js'
 import * as T from 'three'
 import {glassMaterial} from '../animation/xray.js'
+import {defaultTransparency} from '../animation/transparency.js'
 import {resolution} from '../renderQuality.js'
 
 const rad=Math.PI/180
@@ -33,7 +35,7 @@ function visibleIn(part,mode) {
 
 // A single hierarchy drives picking, component separation and the film camera.
 // Keep original finishes by reference so a cutaway never changes stored colors.
-export async function mechanicalViewer({renderer,profile,scene,camera,shadow,grid,progress,glassFade},
+export async function mechanicalViewer({renderer,profile,scene,camera,shadow,grid,progress,glassFade,frameCamera,handoff},
     {id,motor:createEngine,chassis,cabin,exterior,chapters,flow}) {
   const parts=[], materials=new Set(), geometry=new Set(), hits=[]
   const skin=glassMaterial(.84,1,glassFade)
@@ -79,6 +81,23 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   const right=new T.Vector3(),up=new T.Vector3(),delta=new T.Vector3(),ray=new T.Raycaster()
   const visible=[]
   const current=flow?.(scene)
+  // Paint is opaque, while the tour's glass shader sits behind the active
+  // mechanism. Ease the actual finishes out before bringing up the glass
+  // rims. Copies share textures and never mutate the original materials.
+  const fading=new Map()
+  let painted=false, glassTour=false, tourGlass
+  function softened(base,opacity) {
+    if(Array.isArray(base))return base.map(m=>softened(m,opacity))
+    let finish=fading.get(base)
+    if(!finish) {
+      finish=base.clone()
+      finish.transparent=true
+      finish.forceSinglePass=true
+      fading.set(base,finish)
+    }
+    finish.opacity=base.opacity*opacity
+    return finish
+  }
   // Heavy panels and narrow links need different weights at the same setting.
   function surroundingGlass({system,group}){
     if(system==='body')return skin
@@ -89,6 +108,11 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   function layout(mode,amount,{xray=false,selected,highlight=false,inCar=false,context=false}) {
     visible.length=hits.length=0
     box.makeEmpty()
+    const mix=painted && glassTour && handoff?.active && (inCar||handoff.filmWeight>0) ? handoff.filmWeight : null
+    // Hand off at low but visible paint opacity. Both sides must retain the
+    // silhouette, including when the switch falls between display frames.
+    const opacity=mix===null || mix>=.82 ? 0 : .045+.955*(1-T.MathUtils.smoothstep(mix,0,.82))**2
+    if(mix!==null && !inCar)glassFade.set(tourGlass)
     for(const p of parts) {
       const {group,system,meshes,bounds}=p
       const match=visibleIn(p,mode)
@@ -126,13 +150,15 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       if(inCar && (override===cast || override===ghost))override=structure
       // Highlight moving internals without hiding the charge or hybrid flow cues.
       if(inCar && !override && p.accent && !(mode==='ev' && power.has(system)) && !p.name.endsWith('stator windings'))override=focus
+      const fade=mix!==null && (shell.has(system)||landmarks.has(system)) && (!inCar || override?.isShaderMaterial)
+      if(fade&&!inCar)override=surroundingGlass(p)
       for(const {mesh,base} of meshes) {
         // The charge animation controls its own color, opacity and visibility.
         if(mesh.name.endsWith(' charge') || mesh.name==='Energy pulse') {
           if(highlight || surrounding || (inCar && !match))mesh.visible=false
           continue
         }
-        mesh.material=override||base
+        mesh.material=fade && opacity>0 ? (opacity===1?base:softened(base,opacity)) : override||base
         if(pickable && mesh.visible)hits.push(mesh)
       }
       if(context && !match){
@@ -173,19 +199,23 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     camera.near=.005*radius
     camera.far=4*radius
     camera.updateProjectionMatrix()
+    return radius
   }
   function animate(t,spread,phase) {
     motor(t,spread,phase)
     runningGear?.(t,spread,phase)
   }
   function draw({mode,amount,selected,xray,highlight,context,engineTime=0,thumbnail},orbit) {
+    painted=mode==='all' && !xray && !highlight && !context && !selected
     animate(engineTime,amount)
     current?.show(null)
     layout(mode,amount,{xray,selected,highlight,context})
     if(xray||highlight||context)shadow.visible=false
-    pose(orbit.yaw,orbit.pitch,orbit.zoom,camera.aspect,thumbnail ? .965 : .90)
+    const radius=pose(orbit.yaw,orbit.pitch,orbit.zoom,camera.aspect,thumbnail ? .965 : .90)
+    frameCamera?.(camera,radius)
   }
   const size=resolution(profile)
+  const annotate=createMechanicalAnnotations(parts)
   // Frame only the narrated assembly. The rest of the car remains at its
   // installed coordinates. Bounds are static, even while the hardware turns.
   const mounts=new Map()
@@ -222,17 +252,22 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     const lift=mode==='lift'?T.MathUtils.smoothstep(elapsed,0,5.6):0
     const yaw=(isFlow(mode)?43:[28,25,80,21,20,40,28,29,138][index])+(index===8?-96:66)*ease
     const pitch=isFlow(mode)?33:[15,9,24,32,18,29,22,30,17][index]
-    grid.visible=shadow.visible=false
+    if(!handoff)grid.visible=shadow.visible=false
+    else if(grid.visible)grid.material.uniforms.pixelRatio.value=ratio
     animate(time,0,mode)
     current?.show(mode,time)
     // Restore actual paint at zero in whole-car shots. In close-ups the
     // narrated mechanism must remain visible even with opaque surroundings.
-    layout(mode,lift,mode==='all' && transparency===0 ? {} : {xray:true,inCar:true})
-    pose(yaw+orbit.yaw,pitch+orbit.pitch,orbit.zoom,w/h,.92)
+    glassTour=mode!=='all' || transparency!==0
+    tourGlass=transparency??defaultTransparency
+    layout(mode,lift,glassTour ? {xray:true,inCar:true} : {})
+    const radius=pose(yaw+orbit.yaw,pitch+orbit.pitch,orbit.zoom,w/h,.92)
     const shot=follow && mount(mode)
     if(shot)focusMount(camera,shot.target,shot.span,elapsed,3.35)
+    frameCamera?.(camera,radius)
     renderer.setViewport(0,0,w,h)
     renderer.render(scene.parent,camera)
+    if(markers&&!markers.hidden)annotate(markers,mode==='all'&&transparency===0?'exterior':mode,camera,w,h)
   }
   return {
     draw,renderFilm,
@@ -246,7 +281,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     dispose(){
       current?.dispose()
       for(const g of geometry)g.dispose()
-      for(const m of [...materials,focus,veil,cast,ghost,lifting,skin,tires,hardware,structure])m.dispose()
+      for(const m of [...materials,...fading.values(),focus,veil,cast,ghost,lifting,skin,tires,hardware,structure])m.dispose()
       scene.clear()
     }
   }

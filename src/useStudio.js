@@ -9,7 +9,7 @@ import { automaticTransparency, defaultTransparency } from './animation/transpar
 // The renderer owns the frame clock. Idle inspections submit no frames.
 // Narration is the master clock for both playback and frame-accurate seeks.
 export function useStudio(car, film, lang, track, labels, directEngine=false) {
-  const canvas=useRef(), audio=useRef(), markers=useRef()
+  const canvas=useRef(), audio=useRef(), markers=useRef(), glow=useRef()
   const [progress,setProgress]=useState(3)
   const [status,setStatus]=useState('Starting viewer')
   const [loading,setLoading]=useState('startup'), [error,setError]=useState('')
@@ -19,7 +19,10 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
   const [highlight,setHighlight]=useState(false)
   const [follow,setFollow]=useState(true)
   // Undefined follows the storyboard. Zero and 75 are valid manual choices.
-  const [override,setTransparency]=useState()
+  const [glass,setGlass]=useState({})
+  const glassKey=film?'tour':'inspection'
+  const override=glass[glassKey]
+  const setTransparency=value=>setGlass(prev=>({...prev,[glassKey]:value}))
   const inspecting=!film && (mode!=='all' || !!selected)
   const [time,setTime]=useState(0), [playing,setPlaying]=useState(false)
   const transparency=override ?? (film ? automaticTransparency(car.id,time) : defaultTransparency)
@@ -85,8 +88,6 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
     const a=audio.current
     if(!s.ready || s.film || !a)return
     if(a.getAttribute('src')!==track.source)a.src=track.source
-    if(a.currentTime)a.currentTime=0
-    s.time=0
     play()
   }
   function play() {
@@ -129,9 +130,19 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
       s.time=Math.min(s.duration,audio.current.currentTime)
       if(!s.report || now-s.report>=50) {setTime(s.time);s.report=now}
     }
+    // Move one backdrop with the orbit, using the existing frame clock.
+    if(glow.current){
+      const angle=(s.orbit.yaw+(s.film?s.time*5:0))*Math.PI/180
+      const shift=s.reducedMotion.matches?0:Math.round(Math.sin(angle)*220)/10
+      if(shift!==s.lightShift){
+        glow.current.style.transform='translateX('+shift+'%)'
+        s.lightShift=shift
+      }
+    }
     s.markers=markers.current
-    try {s.viewer.draw(s,dt)} catch(e){fail(e);return}
-    if(s.spin||s.transition||running||live)paint()
+    let transitioning
+    try {transitioning=s.viewer.draw(s,dt)} catch(e){fail(e);return}
+    if(transitioning||s.spin||s.transition||running||live)paint()
     else if(dt) {
       // Recover full idle resolution after an orbit or drag.
       clearTimeout(s.timer)
@@ -198,23 +209,46 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
   // It never re-enters the vehicle loader or remounts the audio element.
   useLayoutEffect(()=>{
     const a=audio.current
+    const sameCar=s.carId===car.id
+    if(!sameCar){
+      s.inspection=null
+      s.time=0
+      setGlass({})
+    }else if(film&&!s.film){
+      // Keep inspection controls independent of the scripted camera and assembly.
+      const {mode,amount,spin,xray,restoreXray,highlight,selected,context,transparency,orbit}=s
+      s.inspection={mode,amount,spin,xray,restoreXray,highlight,selected,context,transparency,orbit:{...orbit}}
+    }else if(s.film&&!film){
+      s.time=Math.min(s.duration,a.currentTime)
+    }
+    if(!film)a.pause()
     s.film=film
-    s.time=0
+    s.carId=car.id
     s.last=0
     s.report=0
-    setTime(0)
-    if(!film){a.pause();a.muted=false}
+    s.transition=null
+    setTime(s.time)
     setPlaying(!a.paused)
-    s.carId=car.id
-    highlightMode(false)
-    system(directEngine?'engine':'all')
+    if(!film && s.inspection && directEngine===!!(models[car.id]?.part && s.inspection.mode==='engine')){
+      Object.assign(s,s.inspection)
+      setMode(s.mode)
+      setAmount(s.amount)
+      setSpin(s.spin)
+      setHighlight(s.highlight)
+      setXray(s.xray)
+      setSelected(s.selected)
+      paint()
+    }else{
+      highlightMode(false)
+      system(directEngine?'engine':'all')
+    }
+    if(!film)s.inspection=null
   },[car,film,directEngine])
   useEffect(()=>{
     const a=audio.current
     const resume=!a.paused
     s.lang=lang
     s.labels=track.labels
-    select(null)
     setAudioError(false)
     if(a.getAttribute('src')!==track.source) {
       a.src=track.source
@@ -230,7 +264,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
     s.transparency=override
     paint()
   },[inspecting,override])
-  useEffect(paint,[labels])
+  useEffect(paint,[labels,loading])
   const audioProps={
     ref:audio,preload:'none',
     onPlay:()=>{setPlaying(true);paint()},
@@ -239,7 +273,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
     onSeeked:paint,
     onError:()=>{if(audio.current?.hasAttribute('src'))setAudioError(true)}
   }
-  return {canvas,audioProps,markers,loading:!!loading,switching:loading==='switch',progress,status,error,mode,spin,selected,amount,time,playing,audioError,
-    follow,toggleFollow:()=>setFollow(on=>!on),inspecting,transparency,setTransparency,automatic:override===undefined,
+  return {canvas,audioProps,markers,glow,loading:!!loading,switching:loading==='switch',progress,status,error,mode,spin,selected,amount,time,playing,audioError,
+    inspectionMode:s.inspection?.mode,follow,toggleFollow:()=>setFollow(on=>!on),inspecting,transparency,setTransparency,automatic:override===undefined,
     xray,toggleXray,highlight,toggleHighlight:()=>highlightMode(!s.highlight),select,rotate,system,spread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),reset:()=>s.controls.reset()}
 }

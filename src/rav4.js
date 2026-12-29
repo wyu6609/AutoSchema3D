@@ -42,7 +42,7 @@ export async function loadCar(studio) {
   const rigCache=createRigCache(motion)
   const tour=await build(buildTour({
     renderer:studio.renderer,environment:studio.environment,grid:studio.grid,
-    shadow:studio.shadow,profile,model,adaptive:true,rigCache,glassFade:studio.glassFade,
+    shadow:studio.shadow,profile,model,adaptive:true,rigCache,glassFade:studio.glassFade,frameCamera:studio.frameCamera,
     prepareMotion:motion ? null : signal=>prepareRav4(undefined,{...profile,motionOnly:true,signal})
   }),step=>{if(Array.isArray(step))progress(.8+step[0]*.0016)})
   const rad=Math.PI/180
@@ -52,7 +52,8 @@ export async function loadCar(studio) {
       if(model.root.parent!==scene)scene.add(model.root)
       model.root.visible=true
       if(xray||highlight||context)studio.shadow.visible=false
-      model.frame(camera,yaw*rad,pitch*rad,zoom,{mode,amount,xray,highlight,context,part:selected?.name})
+      const radius=model.frame(camera,yaw*rad,pitch*rad,zoom,{mode,amount,xray,highlight,context,part:selected?.name})
+      studio.frameCamera?.(camera,radius)
     },
     pick(x,y) {
       const name=model.pick(camera,x,y)

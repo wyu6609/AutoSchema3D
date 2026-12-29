@@ -49,7 +49,6 @@ const targets = {
 targets.generator = targets.motor
 
 export function createLabels(scene) {
-  const pointer = new Vector3()
   const groups = new Map()
   for (const [view, list] of Object.entries(targets)) {
     // Both axles have paired coils and carriers. Resolve the near side of
@@ -61,15 +60,24 @@ export function createLabels(scene) {
       label, point: new Vector3(...xyz), screen: new Vector3(),
     })))
   }
+  return createLabelLayout(groups)
+}
+
+export function createLabelLayout(groups, useMargins = false) {
+  const pointer = new Vector3()
   return function position(container, view, camera, w, h, translations) {
     const visible = groups.get(view)
-    const compact = w < 570
+    // Match the CSS breakpoint even when the stage is inset in landscape.
+    const viewport = container.ownerDocument?.defaultView?.innerWidth ?? w
+    const compact = viewport <= 720
     const pad = compact ? 8 : 18
     const width = compact ? 105 : 128
+    const right = compact ? pad : Math.min(85, viewport * .0375) + 62
+    const maxX = w - right - width
     const used = []
     const centerX = w / 2
     const top = 35
-    const bottom = h - (h < 350 ? 58 : 20)
+    const bottom = h - (h >= 200 && h < 350 ? 58 : 20)
     for (const anchor of visible ?? []) {
       if (!anchor.node) continue
       pointer.copy(anchor.point).applyMatrix4(anchor.node.matrixWorld).project(camera)
@@ -78,12 +86,13 @@ export function createLabels(scene) {
     for (let i = 0; i < container.children.length; i++) {
       const tag = container.children[i]
       const anchor = visible?.[i]
-      if (!anchor?.node || h < 200 || w < width + 2 * pad || (compact && i === 2)) {
+      if (!anchor?.node || h < 96 || maxX < pad || (h < 120 && used.length) || ((compact || h < 200) && i === 2)) {
         tag.hidden = true
         continue
       }
       const { x, y, z } = anchor.screen
-      if (x < 0 || x > w || y < 0 || y > h || Math.abs(z) > 1) {
+      if (!(x >= 0 && x <= w && y >= 0 && y <= h && Math.abs(z) <= 1) ||
+          (useMargins && i && anchor.screen.distanceToSquared(visible[0].screen) < 100)) {
         tag.hidden = true
         continue
       }
@@ -92,16 +101,20 @@ export function createLabels(scene) {
       // The rack moves across the centerline. Keep its label on one side
       // and place both steering labels clear of the turning front tires.
       const steering = view === 'steering'
-      const left = steering || view === 'split' || view === 'shaft' ? !i : x < centerX
+      const left = useMargins || steering || view === 'split' || view === 'shaft' ? !i : x < centerX
       const dx = Math.min(w * .18, h * .38)
-      const labelX = onLeft => Math.max(pad, Math.min(w - pad - width, x + (onLeft ? -dx - width : dx)))
+      const labelX = onLeft => Math.max(pad, Math.min(maxX, x + (onLeft ? -dx - width : dx)))
       const direction = Math.max(-1, Math.min(1, (y / h - .5) * 6))
-      const preferred = steering ? y + (i ? 1 : -1) * Math.min(w * .26, h * .31)
+      // Keep the cards on stable rows while the targets cross the centerline.
+      // Only the leaders should follow a fast piston during a close-up.
+      const preferred = useMargins ? h * (i ? .83 : .17)
+        : steering ? y + (i ? 1 : -1) * Math.min(w * .26, h * .31)
         : view === 'split' ? h * (i ? .18 : .72)
         : view === 'shaft' ? h * [.23, .77, .68][i] : y + direction * Math.min(65, h * .14)
       // Near a narrow screen edge the callout can sit directly over its
       // marker. Move to the nearest clear row without leaving the viewport.
-      let posX = labelX(left), posY
+      const margin = Math.max(pad, centerX - h * .6 - width)
+      let posX = useMargins ? (left ? margin : Math.min(maxX, w - margin - width)) : labelX(left), posY
       const limit = 2 * Math.ceil((bottom - top) / 34) + 1
       const start = Math.max(top, Math.min(bottom, preferred))
       for (let side = 0; side < 2 && posY === undefined; side++) {

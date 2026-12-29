@@ -33,6 +33,7 @@ function setup(t,prepareMotion,tier) {
     renderLists:{dispose(){}},
     render(scene,camera) {
       scene.updateMatrixWorld()
+      camera.updateMatrixWorld()
       if (target) {this.glass=scene;this.glassCamera=camera;this.glassFrames++}
       else {this.scene=scene;this.camera=camera}
     },
@@ -43,6 +44,20 @@ function setup(t,prepareMotion,tier) {
   t.after(()=>{tour.dispose();model.dispose()})
   return {group,model,tour,renderer,glassFade}
 }
+
+test('RAV4 uses the existing AWD markers in transparent whole-car shots only',t=>{
+  const {tour}=setup(t)
+  const markers={children:Array.from({length:3},()=>({
+    style:{},firstElementChild:{style:{}},lastElementChild:{style:{}},
+  }))}
+  const visible=()=>markers.children.filter(t=>!t.hidden).map(t=>t.lastElementChild.textContent)
+  for(const time of [0,144,169]){
+    tour.render(time,orbit,0,markers,null,true,80)
+    assert.deepEqual(visible(),['Front motor','Traction battery','Rear motor'])
+    tour.render(time,orbit,0,markers,null,true,0)
+    assert.deepEqual(visible(),[])
+  }
+})
 
 test('RAV4 highlights the battery in place and restores isolated materials',t=>{
   const model=makeExploded([],wheels,null,null,null,[],{prepared})

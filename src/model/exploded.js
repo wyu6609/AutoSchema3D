@@ -694,7 +694,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     const { object, faceIndex } = hit
     const part = object.userData.ranges.find((p) => p.until > faceIndex * 3)
     if (!part) return null
-    selection = { object, part, picked: hit.point.clone() }
+    selection = { object, part, mode: previousMode, picked: hit.point.clone() }
     focus.copy(hit.point)
     // The deck rotates about a moving edge. Retain the picked point and
     // highlight in its closed coordinate frame for reversible scrubbing.
@@ -858,7 +858,9 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
   function frame(camera, a, e, zoom, { mode, amount, part, film, xray, highlight = false, context = false }, bike, roof, kind = 'box') {
     const box = roof && kind === 'box'
     const tent = roof && kind === 'tent'
-    if (!part || mode !== previousMode) selection = null
+    // The tour temporarily borrows the same assembly. Keep the exact picked
+    // point for the return trip, but never draw or focus it during playback.
+    if (!film && selection && (part !== selection.part.name || mode !== selection.mode)) selection = null
     const glass = !film && context && (mode !== 'all' || !!selection)
     const equipmentMask = (bike ? 1 : 0) | (box ? 2 : 0) | (tent ? 4 : 0) | (film ? 8 : 0) | (xray ? 16 : 0) | (glass ? 32 : 0)
     const changed = mode !== previousMode || highlight !== previousHighlight || previousEquipment !== equipmentMask ||
@@ -870,13 +872,13 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
       selected.material.depthWrite = solid
       selected.material.opacity = solid ? 1 : .63
       previousHighlight = highlight
-      if (selection && !selection.object.visible) selection = null
+      if (!film && selection && !selection.object.visible) selection = null
       previousMode = mode
       previousEquipment = equipmentMask
       previousCount = batches.length
     }
     if (highlight) accent.color.setHex(selection ? 0x8793a0 : 0xe40920)
-    selected.visible = !!selection
+    selected.visible = !film && !!selection
     const moved = changed || amount !== previousAmount
     if (moved) {
       pose(amount, mode)
@@ -894,7 +896,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
       camera.near = Math.max(0.02, (radius - 12) * 0.12)
       camera.far = Math.max(140, radius + 24)
     }
-    if (selection) {
+    if (selected.visible) {
       // The fit camera recenters an isolated system as it leaves the car.
       // Trace local travel within that system, cancelling the camera pan.
       guideStart.copy(home).add(center).sub(assembled.getCenter(point))
@@ -911,6 +913,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     camera.position.copy(center).addScaledVector(out, radius)
     camera.lookAt(center)
     camera.updateProjectionMatrix()
+    return radius
   }
   // Screen-space witness line from the assembled mounting point to the
   // exact spot touched. Project it again after each orbit and separation.

@@ -1,0 +1,81 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Group,PerspectiveCamera,Scene,Vector3} from 'three'
+import {loadCar} from '../src/grcorolla.js'
+import {renderProfile} from '../src/renderQuality.js'
+import {createJuniperAnnotations} from '../src/animation/tourAnnotations.js'
+
+const markers=()=>({
+  clientWidth:390,clientHeight:440,dataset:{language:'en'},
+  children:Array.from({length:3},()=>({
+    style:{},firstElementChild:{style:{}},lastElementChild:{style:{}},
+  })),
+})
+const labels=m=>m.children.filter(t=>!t.hidden).map(t=>t.lastElementChild.textContent)
+const xy=tag=>tag.style.transform.match(/[-+e\d.]+(?=px)/g).map(Number)
+
+test('GR Corolla callouts follow the moving piston, switch languages and clear on chapter changes',async t=>{
+  const scene=new Group(),world=new Scene(),camera=new PerspectiveCamera(18)
+  world.add(scene)
+  const layer=markers(),orbit={yaw:0,pitch:0,zoom:1}
+  const renderer={
+    domElement:layer,setDrawingBufferSize(){},setViewport(){},
+    render(){world.updateMatrixWorld();camera.updateMatrixWorld()},
+  }
+  const previous=globalThis.requestAnimationFrame
+  globalThis.requestAnimationFrame=queueMicrotask
+  t.after(()=>{globalThis.requestAnimationFrame=previous})
+  const profile=renderProfile({dpr:1,cores:4,memory:4},'Low')
+  const car=await loadCar({scene,camera,renderer,profile,progress(){},grid:{},shadow:{}})
+  t.after(()=>car.dispose())
+  const paint=(time,fade)=>car.renderFilm(time,orbit,0,layer,null,true,fade)
+  paint(0)
+  assert.deepEqual(labels(layer),['Engine','Rear axle'])
+  paint(0,0)
+  assert.deepEqual(labels(layer),['Wheel'])
+  const piston=scene.getObjectByName('Cylinder 1 piston and rings').getObjectByProperty('isMesh',true)
+  const points=[]
+  for(const time of [14,14.25,14.5]){
+    paint(time)
+    assert.deepEqual(labels(layer),['Piston','Crankshaft'])
+    const projected=piston.geometry.boundingBox.getCenter(new Vector3()).applyMatrix4(piston.matrixWorld).project(camera)
+    const [x,y]=xy(layer.children[0])
+    assert.ok(Math.abs(x-(1+projected.x)*layer.clientWidth/2)<1e-5)
+    assert.ok(Math.abs(y-(1-projected.y)*layer.clientHeight/2)<1e-5)
+    points.push(y)
+  }
+  assert.ok(Math.max(...points)-Math.min(...points)>1)
+  for(const language of ['cmn','zh','hi','bn-BD']){
+    layer.dataset.language=language
+    paint(14)
+    assert.ok(labels(layer).every(text=>text && !/[a-z]/i.test(text)))
+  }
+  layer.dataset.language='en'
+  layer.clientWidth=844
+  layer.clientHeight=196
+  paint(34)
+  assert.deepEqual(labels(layer),['Turbocharger'])
+  layer.clientWidth=403
+  layer.clientHeight=104
+  paint(14)
+  assert.deepEqual(labels(layer),['Piston'])
+  const [dotX,dotY]=xy(layer.children[0])
+  const [offsetX,offsetY]=xy(layer.children[0].lastElementChild)
+  assert.ok(dotY+offsetY>=35 && dotY+offsetY<=layer.clientHeight-14)
+  assert.ok(dotX+offsetX>=0 && dotX+offsetX+105<=layer.clientWidth)
+})
+
+test('Juniper updates a batched part anchor before rendering and hides it outside the camera',()=>{
+  const camera=new PerspectiveCamera(45,1),layer=markers(),node=new Group()
+  const annotate=createJuniperAnnotations(new Map([['fl_caliper',{node}]]))
+  node.position.set(0,0,-5)
+  annotate(layer,'cut',camera,140,true)
+  assert.deepEqual(labels(layer),['Caliper'])
+  assert.deepEqual(xy(layer.children[0]),[195,220])
+  camera.position.x=1
+  annotate(layer,'cut',camera,140,true)
+  assert.ok(xy(layer.children[0])[0]<195)
+  node.position.z=1
+  annotate(layer,'cut',camera,140,true)
+  assert.deepEqual(labels(layer),[])
+})
