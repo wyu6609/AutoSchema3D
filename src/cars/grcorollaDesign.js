@@ -42,9 +42,15 @@ function details(c){
   for(let i=0;i<3;i++)line(gun,nose,[[-.359,.353+i*.046],[.359,.353+i*.046]],.034,.007)
   patch(black,nose,both([[.47,.07],[.718,.071],[.938,.047],[.953,-.003],[.758,-.021],[.483,-.024]]),.065,.059)
   begin('Rear diffuser and exhaust bezels',[1.014,-.21,0])
-  patch(black,tail,both([[.433,.352],[.56,.325],[.608,.162],[.744,.074],[.817,.039],[.836,-.02],[.619,-.021],[.53,.016],[.39,-.018]]),.025,.025)
-  patch(trim,tail,both([[.229,.553],[.284,.496],[.238,.369]]),.014)
-  box(gun,2.12,.547,0,.018,.15,.305,.011)
+  // The Circuit Edition's black diffuser includes the plate pocket and
+  // slopes down around the outer round exhaust outlets. Photo-fit contours.
+  patch(black,tail,both([[.508,.493],[.623,.466],[.676,.354],[.744,.074],[.817,.039],[.836,-.02],[.619,-.021],[.53,.016],[.39,-.018]]),.030,.025)
+  patch(trim,tail,[[-.244,.464],[.244,.464],[.244,.268],[-.244,.268]],.035,.008)
+  patch(gun,tail,[[-.169,.432],[.169,.432],[.169,.301],[-.169,.301]],.037,.003)
+  for(const sign of sides){
+    const at=(u,v,d)=>tail(sign*u,v,d)
+    line(trim,at,[[.49,.457],[.603,.427],[.65,.315]],.032,.006)
+  }
   begin('Rear hatch garnish and badge',[.982,.419,0])
   patch(black,tail,seq(30,t=>[.094*Math.cos(t*Math.PI*2),.855+.063*Math.sin(t*Math.PI*2)]),.022)
   emblem(tail,.855,.031)
@@ -79,8 +85,10 @@ function details(c){
     patch(red,b,[[.235,.886],[.663,.951],[.949,.953],[.857,.799],[.685,.803],[.541,.855],[.306,.851]],.032)
     line(led,b,[[.275,.878],[.546,.889],[.69,.848],[.804,.85],[.902,.939]],.041,.01)
     line(satin,b,[[.555,.923],[.72,.924]],.038,.008)
-    patch(red,b,[[.743,.389],[.765,.412],[.78,.122],[.751,.098]],.021)
-    line(led,b,[[.751,.379],[.764,.131]],.026,.006)
+    // Gloss-black rear aero vent bezel surrounding the vertical reflector.
+    patch(black,b,[[.729,.424],[.788,.438],[.831,.393],[.834,.087],[.762,.063],[.736,.114]],.024,.013)
+    patch(red,b,[[.757,.379],[.779,.392],[.797,.132],[.773,.107]],.033,.008)
+    line(led,b,[[.766,.363],[.787,.141]],.038,.005)
     box(black,2.095,.185,.234*s,.068,.105,.022,.005)
 
     begin(side+' fender extractor and side sill',[.047,-.081,1.557*s])

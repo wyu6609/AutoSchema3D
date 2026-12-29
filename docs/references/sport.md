@@ -18,6 +18,8 @@ Bore and stroke are in millimetres. Power is in US horsepower and torque is in l
 
 ## 2024 Toyota GR Corolla Circuit Edition
 
+- [Toyota 2024 US brochure, design and Circuit Edition photographs](https://www.toyota.com/content/dam/toyota/brochures/pdf/2024/grcorolla_ebrochure.pdf#page=8) confirms the dark rear diffuser/plate pocket and gloss-black rear aero vents surrounding the vertical reflectors. The revised meshes follow the photo silhouettes; their exact edge radii and depth are inferred, not measured. Published body dimensions and exhaust geometry remain unchanged.
+
 - [Front and cabin](https://www.jdpower.com/cars/new-car-previews/2024-toyota-gr-corolla-circuit-edition-preview), [side](https://www.motortrend.com/news/2024-toyota-gr-corolla-circuit-edition-first-look-blue-flame-paint) and [high front view](https://www.builtforbackroads.com/listing/2024-toyota-gr-corolla-3) establish the triple lamp modules, tapered side graphics, paired hood outlets, dark roof and high manual selector. The example roof rack is an accessory and is excluded.
 - [Toyota grade details](https://pressroom.toyota.com/gr-corolla-circuit-edition-burns-bright-for-2024/) identify the forged carbon roof and blue interior stitching. The model approximates the composite with a satin finish.
 - [Toyota specifications](https://www.toyota.com/content/dam/toyota/brochures/pdf/2024/grcorolla_ebrochure.pdf#page=16) give the 1.6 G16E-GTS turbo inline-three, 87.5 × 89.7, 300 hp, 273 lb-ft, six-speed manual and GR-FOUR AWD.

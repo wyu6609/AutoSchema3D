@@ -65,6 +65,13 @@ for(const tier of ['Low','High']){
       get(side+' louvred hood vent')
       get(side+' fender extractor and side sill')
     }
+    const diffuser=get('Rear diffuser and exhaust bezels')
+    const db=bounds(diffuser)
+    assert.ok(db.max.y>.48 && db.min.z<-.62 && db.max.z>.62)
+    for(const side of ['Driver','Passenger']){
+      const lamp=get(side+' wraparound tail lamp')
+      assert.ok(lamp.children.some(m=>m.material.name==='Gloss black' || /black/i.test(m.material.name)),side)
+    }
     get('Center exhaust bypass valve and oval tailpipe')
     const seats=[...parts.values()].filter(p=>p.name.endsWith(' seat'))
     assert.equal(new Set(seats.map(p=>p.userData.offset.join())).size,5)
