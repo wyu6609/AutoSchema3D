@@ -7,7 +7,7 @@ export const showroomColors={
   rav4:0xebebea,juniper:0xb0b6bf,f150:0xca0c1b,crv:0x405a72,camry:0xf3f1ea,
   f90:0x233f6c,g90:0x496459,x6:0x474d56,m3:0x0754bf,rs5:0xb71a23,
   rs3:0x9ba6ae,'4runner':0x52635c,k5:0x8594a2,miata:0xb50e24,grcorolla:0xeeeff0,
-  ...Object.fromEntries(Object.keys(vehicles).map(id=>[id,styleFor(id).color])),
+  ...Object.fromEntries(Object.keys(vehicles).map(id=>[id,styleFor(id,vehicles[id]).color])),
 }
 export const colorHex=n=>'#'+n.toString(16).padStart(6,'0')
 export const validRgb=n=>Number.isInteger(n)&&n>=0&&n<=0xffffff

@@ -4,41 +4,8 @@ import {deviceProfile, resolution} from './renderQuality.js'
 import {studioMap, groundShadow, studioGrid} from './lights.js'
 import {createGlassFade} from './animation/transparency.js'
 import {createViewTransition} from './animation/viewTransition.js'
+import {loaders} from './vehicleLoaders.js'
 
-const loaders={
-  accord:()=>import('./accord.js'),
-  altima:()=>import('./altima.js'),
-  civic:()=>import('./civic.js'),
-  corolla:()=>import('./corolla.js'),
-  cx5:()=>import('./cx5.js'),
-  cx50:()=>import('./cx50.js'),
-  elantra:()=>import('./elantra.js'),
-  explorer:()=>import('./explorer.js'),
-  forester:()=>import('./forester.js'),
-  highlander:()=>import('./highlander.js'),
-  mazda3:()=>import('./mazda3.js'),
-  mustang:()=>import('./mustang.js'),
-  outback:()=>import('./outback.js'),
-  palisade:()=>import('./palisade.js'),
-  pilot:()=>import('./pilot.js'),
-  rogue:()=>import('./rogue.js'),
-  sentra:()=>import('./sentra.js'),
-  sportage:()=>import('./sportage.js'),
-  telluride:()=>import('./telluride.js'),
-  tucson:()=>import('./tucson.js'),
-  rav4:()=>import('./rav4.js'), juniper:()=>import('./juniper.js'), f150:()=>import('./f150.js'),
-  crv:()=>import('./crv.js'), camry:()=>import('./camry.js'),
-  f90:()=>import('./f90.js'),
-  g90:()=>import('./g90.js'),
-  x6:()=>import('./x6.js'),
-  m3:()=>import('./m3.js'),
-  "rs5":()=>import('./rs5.js'),
-  "rs3":()=>import('./rs3.js'),
-  "4runner":()=>import('./4runner.js'),
-  "k5":()=>import('./k5.js'),
-  "miata":()=>import('./miata.js'),
-  "grcorolla":()=>import('./grcorolla.js'),
-}
 const tick=()=>new Promise(requestAnimationFrame)
 async function build(steps, stepProgress) {
   let last=performance.now()

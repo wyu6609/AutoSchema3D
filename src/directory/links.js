@@ -79,5 +79,125 @@ export const links={
   "Toyota Highlander": {
     "label": "LE rear lower control arm and mounting hardware",
     "url": "https://toyota.oempartsonline.com/v-2024-toyota-highlander--le--2-4l-l4-gas/suspension--rear-suspension"
-  }
+  },
+  "Honda HR-V": {
+    "label": "LX rear knuckle and trailing arm mounts",
+    "url": "https://www.hondaautomotiveparts.com/v-2024-honda-hr-v--lx--2-0l-l4-gas/suspension--rear-suspension"
+  },
+  "Honda Passport": {
+    "label": "Rear crossmember and hub assemblies",
+    "url": "https://www.hondaautomotiveparts.com/v/2024/honda/passport/suspension--rear-suspension?assembly=2"
+  },
+  "Toyota Corolla Cross": {
+    "label": "FWD rear suspension components",
+    "url": "https://www.toyotapartsnow.com/parts-list/2024-toyota-corolla-cross/suspension/rear-suspension-components"
+  },
+  "Toyota Grand Highlander": {
+    "label": "XLE rear knuckle and subframe",
+    "url": "https://toyota.oempartsonline.com/v-2024-toyota-grand-highlander--xle--2-4l-l4-gas/suspension--rear-suspension"
+  },
+  "Mazda CX-30": {
+    "label": "2.5 S rear axle and shock absorber",
+    "url": "https://mazda.oempartsonline.com/v-2024-mazda-cx-30--2-5-s--2-5l-l4-gas/suspension--rear-suspension"
+  },
+  "Nissan Kicks": {
+    "label": "Rear axle beam and shock absorber",
+    "url": "https://parts.nissanusa.com/v/2024/nissan/kicks/suspension--rear-suspension?assembly=2"
+  },
+  "Nissan Murano": {
+    "label": "SV rear suspension crossmember and trailing arm",
+    "url": "https://parts.nissanusa.com/v-2024-nissan-murano--sv--3-5l-v6-gas/suspension--rear-suspension?assembly=1"
+  },
+  "Nissan Pathfinder": {
+    "label": "S rear knuckle and radius arm",
+    "url": "https://parts.nissanusa.com/v-2024-nissan-pathfinder--s--3-5l-v6-gas/suspension--rear-suspension"
+  },
+  "Subaru Crosstrek": {
+    "label": "Base rear knuckle and crossmember",
+    "url": "https://subaru.oempartsonline.com/v-2024-subaru-crosstrek--base--2-0l-h4-gas/suspension--rear-suspension"
+  },
+  "Subaru Ascent": {
+    "label": "Rear suspension and hub assembly",
+    "url": "https://parts.subaruonlineparts.com/v/2024/subaru/ascent/suspension--rear-suspension"
+  },
+  "Hyundai Kona": {
+    "label": "SE rear springs and dampers, 2WD configuration",
+    "url": "https://www.hyundaipartsdeal.com/parts-list/2024-hyundai-kona/chassis/rear_spring_strut.html"
+  },
+  "Kia Seltos": {
+    "label": "LX rear springs and dampers, AWD configuration",
+    "url": "https://www.kiapartsnow.com/parts-list/2024-kia-seltos/chassis/rear_spring_strut.html"
+  },
+  "Kia Forte": {
+    "label": "LX sedan rear springs and shock absorbers",
+    "url": "https://www.kiapartsnow.com/parts-list/2024-kia-forte/chassis/rear_spring_strut.html"
+  },
+  "Mazda CX-9": {
+    "label": "Touring rear crossmember, hub and lower control arm",
+    "url": "https://www.realmazdaparts.com/v/2023/mazda/cx-9/suspension--rear-suspension"
+  },
+  "Kia Soul": {
+    "label": "LX rear springs and shock absorbers",
+    "url": "https://www.kiapartsnow.com/parts-list/2024-kia-soul/chassis/rear_spring_strut.html"
+  },
+  "Hyundai Venue": {
+    "label": "SE rear springs and shock absorbers",
+    "url": "https://www.hyundaipartsdeal.com/parts-list/2024-hyundai-venue/chassis/rear_spring_strut.html"
+  },
+  "Ford Edge": {
+    "label": "Rear integral link, lateral link and coil spring insulator",
+    "url": "https://ford.oempartsonline.com/v/2024/ford/edge/suspension--rear-suspension"
+  },
+  "Ford Bronco Sport": {
+    "label": "Big Bend rear trailing arm bushing, knuckle and shock mounts",
+    "url": "https://ford.oempartsonline.com/v/2024/ford/bronco-sport/suspension--rear-suspension"
+  },
+  "Kia Sorento": {
+    "label": "LX rear hub, knuckle and control arm fasteners",
+    "url": "https://worldkiaparts.worldoemparts.com/v-2024-kia-sorento--lx--2-5l-l4-gas/suspension--rear-suspension"
+  },
+  "Nissan Versa": {
+    "label": "S sedan rear axle beam and coil spring",
+    "url": "https://www.nissanpartsdeal.com/parts-list/2024-nissan-versa/rear-suspension-suspension-components.html"
+  },
+  "Subaru Impreza": {
+    "label": "RS rear suspension arms and crossmember",
+    "url": "https://www.subarupartsdeal.com/parts-list/2024-subaru-impreza--2_5l_h4-rs_eyesight/suspension_axle_brake/rear_suspension.html"
+  },
+  "Subaru Legacy": {
+    "label": "Legacy rear suspension assembly",
+    "url": "https://parts.subaruonlineparts.com/v/2024/subaru/legacy/suspension--rear-suspension?assembly=2"
+  },
+  "Subaru WRX": {
+    "label": "WRX Base six-speed rear suspension",
+    "url": "https://www.subarupartsdeal.com/parts-list/2024-subaru-wrx--2_4l_h4_6mt-base_eyesight/suspension_axle_brake/rear_suspension.html"
+  },
+  "Subaru BRZ": {
+    "label": "BRZ Premium six-speed rear suspension",
+    "url": "https://www.subarupartsdeal.com/parts-list/2024-subaru-brz--2_4l_h4_6mt-premium_eyesight/suspension_axle_brake/rear_suspension.html"
+  },
+  "Toyota GR86": {
+    "label": "GR86 rear springs and dampers",
+    "url": "https://www.toyotapartsdeal.com/parts-list/2024-toyota-gr86/power_train_chassis/rear_spring_shock_absorber.html"
+  },
+  "Toyota Corolla Hatchback": {
+    "label": "Hatchback rear springs and dampers",
+    "url": "https://www.toyotapartsdeal.com/parts-list/2024-toyota-corolla-hatchback/power_train_chassis/rear_spring_shock_absorber.html"
+  },
+  "Hyundai Santa Fe": {
+    "label": "Santa Fe rear suspension control arms",
+    "url": "https://www.hyundaipartsdeal.com/parts-list/2024-hyundai-santa_fe/chassis/rear_suspension_control_arm.html"
+  },
+  "Hyundai Sonata": {
+    "label": "SEL rear suspension assembly",
+    "url": "https://hyundai.oempartsonline.com/v-2024-hyundai-sonata--sel--2-5l-l4-gas/suspension--rear-suspension"
+  },
+  "Kia K4": {
+    "label": "K4 coupled torsion beam and springs",
+    "url": "https://www.kiak4manuals.com/kia_k4_rear_suspension_system_coupled_torsion_beam_axle-1194.html"
+  },
+  "Mazda 3 Hatchback": {
+    "label": "Mazda 3 rear beam and suspension components",
+    "url": "https://www.mazdapartsnow.com/parts-list/2024-mazda-3/suspension/rear-suspension-components"
+  },
 }

@@ -188,3 +188,13 @@ These parts catalogs show the arrangement of the rear suspension. Trim-specific 
 | Subaru Outback | [Rear trailing arm, upper control arms and coil springs](https://www.subaruparts.com/v/2024/subaru/outback/suspension--rear-suspension) |
 | Toyota Corolla | [LE axle beam and hub locations](https://parts.americantoyota.com/v-2024-toyota-corolla--le--2-0l-l4-gas/suspension--rear-suspension?assembly=1) |
 | Toyota Highlander | [LE rear lower control arm and mounting hardware](https://toyota.oempartsonline.com/v-2024-toyota-highlander--le--2-4l-l4-gas/suspension--rear-suspension) |
+
+## Extra US configurations
+
+The [30 additional vehicle records](../src/directory/additions.js) group engine measurements, dimensions, wheel and tire data, seating and efficiency with a source list for each trim. The CX-9 represents 2023 and the K4 represents 2025. The other 28 represent 2024. Some manufacturer specifications round measurements to tenths of an inch. Conversions to millimeters reflect that precision. The Nissan V6 bore and stroke use the corresponding engine manuals for extra precision. Unknown clearances remain null in the data. The viewer uses a 145 mm packaging estimate in those cases.
+
+The [rear suspension links](../src/directory/links.js) identify the diagrams for each vehicle. Profile stations, inferred overhang splits, spokes, lamp shapes, paint and trim details use photo references. The [exterior details](../src/directory/exteriorDetails.js) and [lighting](../src/directory/lampSignatures.js) complement the dimensional model. Showroom cutaways are generated illustrations. Library cards and component thumbnails are rendered from the actual WebGL assemblies.
+
+- [WRX specifications](https://www.sube.net/media/wysiwyg/landing_pages/wrx/2024_WRX_Specifications.pdf) and [Ascent specifications](https://s3.amazonaws.com/subarumedia.iconicweb.com/mediasite/attachments/2024_Ascent_Specs_-FINAL.pdf) inform the turbo boxer layouts. The WRX manual has its own center differential and viscous coupling.
+- [Corolla Cross powertrain](https://pressroom.toyota.com/2022-toyota-corolla-cross-makes-u-s-debut-and-expands-corolla-lineup/) documents the launch gear in this generation. The gasoline Corolla Cross, Corolla sedan and hatchback models use the separate gear before the variator takes over.
+- The BRZ and GR86 share primary dimensions. Each has a distinct exterior profile and a rear-drive flat four. Pipe routing, engine offsets, transfer geometry and angular speeds illustrate the mechanisms. Use the manufacturer's service information for repairs.

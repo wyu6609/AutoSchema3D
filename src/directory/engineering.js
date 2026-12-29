@@ -4,6 +4,7 @@ import {performanceMotor} from '../cars/performanceMotor.js'
 import {vehicles} from './vehicles.js'
 import {exterior} from './exterior.js'
 import {variator,boxerManifolds} from './transaxle.js'
+import {manualCentreDrive} from './boxerDrive.js'
 import {torsionBeam,articulation} from './suspension.js'
 import {compressionLinkage} from './variableCompression.js'
 import {mustangIntake} from './mustangIntake.js'
@@ -39,7 +40,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   const front=-axis-.001*(v.frontOverhang??measuredFront[id]??(v.length-v.wheelbase)*(v.split??split[id]??.48))
   const rear=front+length,trackFront=v.frontTrack*.0005,trackRear=v.rearTrack*.0005
   const section=tireCode[1]*.001,rim=Number(tireCode[3]),tire=rim*.0127+section*tireCode[2]*.01
-  // The two missing clearances use the exterior's illustration estimate.
+  // Missing clearances use the exterior's illustration estimate.
   // Keep the measurements null in the catalog.
   const clearance=(v.clearance??145)*.001,floor=clearance+.125
   const drive=v.drive.toLowerCase()
@@ -47,32 +48,48 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   const boxer=layout==='H4',transverse=!boxer && drive!=='rwd'
   const cvt=/CVT|IVT|continuously variable/i.test(v.transmission)
   const turbo=/turbo/i.test(v.engine)
-  const transmission=cvt?'cvt':/manual/i.test(v.transmission)?'manual':'automatic'
+  const dualClutch=/dual[- ]clutch|\bDCT\b/i.test(v.transmission)
+  const transmission=cvt?'cvt':dualClutch?'dct':/manual/i.test(v.transmission)?'manual':'automatic'
   const gears=cvt?1:Number(v.transmission.match(/\d+/)?.[0])
   const bore=v.bore
   // Nominal stroke. The Rogue's control shaft varies its actual stroke.
   const stroke=id==='rogue'?90.1:v.stroke
   if(!layout||!bore||!stroke||!gears)throw Error('Incomplete engine dimensions for '+id)
-  const originX=transverse?-axis-.213:boxer?-axis-.343:-axis+.062
-  const y=Math.max(tire+.045,clearance+.19)
+  // The BRZ and GR86 carry the crank farther back and lower than an AWD
+  // Subaru. These package offsets are illustrative, relative to the axle.
+  const coupeBoxer=boxer&&drive==='rwd'
+  const originX=transverse?-axis-.213:coupeBoxer?-axis+.032:boxer?-axis-.343:-axis+.062
+  const y=Math.max(tire+(coupeBoxer?.021:.045),clearance+.19)
   const output=transverse?[-axis,tire,.128]:[originX+(boxer?.816:.858),tire,0]
   const motor={
     engine:v.engine,layout,transverse,output,origin:[originX,y,transverse?-.14:0],
     bore,stroke,turbos:turbo?1:0,transmission,gears,accent:turbo?0x902e2a:0x404c58,
-    spacing:bore+(boxer?18:10),frontOutput:boxer?[-axis,tire,0]:undefined,
-    dualInjection:['corolla','mustang','tucson','sportage','highlander'].includes(id),
-    portOnly:['civic','elantra'].includes(id),launchGear:id==='corolla',
-    chain:boxer||id==='rogue'||id==='elantra',
+    spacing:bore+(boxer?18:10),
+    dualInjection:coupeBoxer||['corolla','corollahatch','corollacross','mustang','tucson',
+      'sportage','highlander','grandhighlander','santafe','sorento','sonata','broncosport'].includes(id),
+    portOnly:['civic','hrv','elantra','kona','venue','seltos','forte','soul','k4',
+      'kicks','versa','murano'].includes(id),
+    launchGear:cvt&&['corolla','corollahatch','corollacross'].includes(id),
+    chain:cvt&&(boxer||['rogue','murano','elantra','kona','venue','seltos','forte','soul','k4'].includes(id)),
+    twinScroll:turbo&&(boxer||id==='edge'),
+    atkinson:['k4','forte','seltos','soul','kona'].includes(id),
     // Demonstration speed in wheel revolutions per second.
     wheelRate:1/3.4,finalDrive:3.4,
   }
   if(id==='mustang')Object.assign(motor,{numbering:'bank',firing:[1,5,4,8,6,3,7,2]})
-  if(id==='pilot')Object.assign(motor,{numbering:'bank',firing:[1,4,2,5,3,6]})
+  if(id==='pilot'||id==='passport')Object.assign(motor,{numbering:'bank',firing:[1,4,2,5,3,6]})
+  if(id==='broncosport')motor.firing=[1,2,3]
   if(id==='rogue')Object.assign(motor,{firing:[1,2,3],rod:149})
-  if(boxer)motor.exhaust=[-1,1].map(s=>[-axis+.006,y-.1,.218*s])
+  if(boxer){
+    if(drive==='awd')motor.frontOutput=[-axis,tire,0]
+    // Single downpipe for the turbo, single overpipe for the sport coupes.
+    const pipes=turbo||coupeBoxer?[-1]:[-1,1]
+    motor.exhaust=pipes.map(s=>[originX+.349,y-.1,.218*s])
+  }
   const beam=/torsion|twist/i.test(v.rearSuspension)
-  const rearSuspension=beam?'beam':/wishbone/i.test(v.rearSuspension)?'wishbone':'multi'
+  const rearSuspension=beam?'beam':/wishbone|short and long arm/i.test(v.rearSuspension)?'wishbone':'multi'
   const sport=id==='mustang',large=v.seats>5
+  const twinTips=large||coupeBoxer||['cx5','cx50','cx30','cx9','mazda3','mazda3hatch','explorer','edge','murano'].includes(id)
   const spokeCount=v.spokes??spokes[id]??5
   const running={
     width:section,rim,spokes:spokeCount,pattern:spokeCount>6?'straight':'split',
@@ -81,7 +98,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     doubleJoint:/double-ball/i.test(v.frontSuspension),integralLink:/integral/i.test(v.rearSuspension),
     rotor:sport?.176:large?.167:.145,rotorRear:sport?.165:large?.159:.14,
     caliper:sport?0x282b32:0x646a70,pistons:sport?4:large?2:1,pistonsRear:1,
-    ventedRear:large||sport,tips:sport?4:large||['cx5','cx50','mazda3','explorer'].includes(id)?2:1,
+    ventedRear:large||sport||coupeBoxer||id==='wrx',tips:sport||id==='wrx'?4:twinTips?2:1,
     tip:[rear-.022,clearance+.101,width*.284],tipRadius:sport?.045:.034,
     tower:Math.min(height*.51,tire+.39),seat:tire+.302,
   }
@@ -90,6 +107,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   if(id==='rogue')design.linkage=compressionLinkage
   if(cvt)design.transmission=variator
   if(boxer)design.plumbing=boxerManifolds
+  if(boxer&&drive==='awd'&&transmission==='manual')design.transfer=manualCentreDrive
   if(beam)design.rearSuspension=torsionBeam
   return {id,front,rear,axis,length,width,height,base:-axis+tire+.11,trackFront,trackRear,
     floor,clearance,tire,tireRear:tire,drive,motor,running,design,style:v.kind}
@@ -98,7 +116,8 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
 export function loadDirectoryCar(studio,id) {
   const vehicle=vehicles[id],config=directoryConfig(id,vehicle)
   return mechanicalViewer(studio,{
-    id,chapters,rearSuspensionView:true,
+    id,chapters:config.motor.turbos?chapters.map(mode=>mode==='intake'?'air':mode):chapters,
+    rearSuspensionView:true,
     motor:args=>performanceMotor({...args,config}),
     chassis:args=>articulation(performanceChassis,{...args,config}),
     exterior:args=>exterior({...args,vehicle,config}),

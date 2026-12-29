@@ -4,6 +4,7 @@ import {bodySurfaces} from './surfacing.js'
 import {styleFor} from './styles.js'
 import {fascia} from './fascia.js'
 import {interior} from './interior.js'
+import {exteriorDetails} from './exteriorDetails.js'
 
 // All geometry in metres. Front is -X, the left side is +Z. Body dimensions
 // exclude mirrors. Tire apertures follow the measured axle stations.
@@ -20,8 +21,9 @@ export function exterior({part,id,vehicle:v,config,profile}){
   const front=config.front+.039,rear=config.rear-.043
   const H=v.height/1000,W=v.width/2000
   const st=styleFor(id,v),suv=v.kind==='suv'||v.kind==='wagon',coupe=v.kind==='coupe'
+  const liftgate=suv||v.kind==='hatchback'
   const ground=(v.clearance??145)/1000,low=ground+(suv?.073:.052)
-  const {station,base,top,end,deck,pillar,rearCut,belt,rail,width,zSide,opening,radiusX}=
+  const {station,base,top,end,deck,pillar,rearCut,belt,rail:roofline,width,zSide:wall,opening,radiusX}=
     bodySurfaces({id,st,suv,coupe,axis,tire,front,rear,H,W,low})
   const paint=material('Metallic pearl',st.color,.43,.217)
   const seal=material('Rubber molding',0x101319,.12,.46)
@@ -31,6 +33,12 @@ export function exterior({part,id,vehicle:v,config,profile}){
   const glass=material('Laminated glass',0x213649,.235,.105,0,.52)
   const tint=material('Privacy glass',0x101f30,.26,.12,0,.78)
   const colors={paint,seal,black,trim,glass,tint,liner}
+  const details=exteriorDetails(id,{...kit,...colors})
+  // Bronco Sport steps up behind the front row. Use the same line for
+  // glazing, roof pressings, rack supports and interior clearances.
+  const rail=details.safari?x=>roofline(x)-.058*curve(base,top,x)*(1-curve(pillar-.071,pillar+.134,x)):roofline
+  const zSide=details.sculpt?(x,t)=>wall(x,t)+details.sculpt(x,t,base,axis):wall
+  const archFinish=suv||id==='wrx'?seal:paint
   const short=profile?.tier==='Low', sideName=s=>s>0?'Left':'Right'
   const gap=st.lip
   const side=(s,x,y,d=0)=>[x,y,s*(zSide(x,clamp((y-low)/(belt(x)-low)))+d)]
@@ -52,7 +60,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
   // outer arch and roll inwards toward the shock towers.
   const lip=(s,cx,a,r=0,d=0)=>side(s,...opening(cx,a,r),d)
   const leftArch=-axis+radiusX,rightArch=axis-radiusX
-  const doorStart=Math.max(leftArch+.008,base-.035)
+  const doorStart=Math.max(leftArch+(details.fenderClearance??.008),base-.035)
   // Split the rear arch exactly at the trailing door edge. The lower door
   // skin follows the wheel cutout and shares its vertices with the quarter.
   const cutAngle=coupe?Math.PI:Math.acos(-(clamp((axis-rearCut)/radiusX)**(1/st.power)))
@@ -70,7 +78,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
         [...boundary,...run(cx+radiusX,rear,16)]
       surface(path)
       const ring=(r,h)=>seq(44,t=>lip(s,cx,Math.PI*t,r,h))
-      skin(suv?seal:paint,[ring(-.003,-.026),ring(0,.003),ring(.012,.005),ring(gap,.001)])
+      skin(archFinish,[ring(-.003,-.026),ring(0,.003),ring(.012,.005),ring(gap,.001)])
       const inner=ring(-.018,-.316)
       skin(liner,[ring(.006,-.02),ring(.015,-.145),ring(.012,-.257),inner])
       // Close the daylight behind the tread while leaving the axle and
@@ -85,8 +93,9 @@ export function exterior({part,id,vehicle:v,config,profile}){
         const down=side(s,edge[0],low)
         skin(liner,[[edge,down],[edge,down].map(([x,y,z])=>[x,y,z-.29*s])])
         const x=edge[0]+Math.cos(a)*gap
-        skin(suv?seal:paint,[[edge,down],[side(s,x,tire,.003),side(s,x,low,.003)]])
+        skin(archFinish,[[edge,down],[side(s,x,tire,.003),side(s,x,low,.003)]])
       }
+      if(d<0)details.outlet?.(side,s,leftArch,doorStart,low,belt)
     }
     const doors=[[doorStart,pillar],[pillar,corner[0]]]
     for(const [index,[a,b]] of doors.entries()){
@@ -96,20 +105,22 @@ export function exterior({part,id,vehicle:v,config,profile}){
       surface(back?doorPath:run(a,b,20))
       bead(seal,seq(18,t=>flank(a,t,.0008)),.0028)
       if(back&&!coupe)bead(seal,seq(16,t=>side(s,b,mix(corner[1],belt(b),t),.001)),.0028)
-      if(!coupe||!back){
+      if(!back||(!coupe&&id!=='k4')){
         const [x,y,z]=flank(handleAt,.852,.009)
         box(black,x,y,z,.184,.031,.027,.012)
         box(paint,x,y+.007,z+s*.014,.169,.029,.034,.014)
       }
     }
     begin(sideName(s)+' rocker and scuff plate',[0,-.32,s*.7])
-    skin(suv?seal:paint,[[-.027,-.012],[-.044,.016],[.027,.016],[.049,.003]].map(([y,d])=>
+    details.rocker?.(side,s,leftArch,rightArch,low)
+    skin(archFinish,[[-.027,-.012],[-.044,.016],[.027,.016],[.049,.003]].map(([y,d])=>
       seq(21,t=>side(s,mix(leftArch,rightArch,t),low+y,d))))
     bead(suv?trim:black,seq(24,t=>side(s,mix(leftArch,rightArch,t),low+.009,.018)),.006)
   }
   for(const tail of [false,true]){
     const a=tail?deck:front,b=tail?rear:base
-    begin(tail?(suv?'Liftgate lower panel':'Trunk lid'):'Hood and pressed reinforcement', [tail?.77:-.65,1.12,0])
+    begin(tail?(liftgate?'Liftgate lower panel':'Trunk lid'):'Hood and pressed reinforcement', [tail?.77:-.65,1.12,0])
+    if(!tail)details.scoop?.(lid,front,base)
     skin(paint,seq(24,t=>seq(32,u=>lid(mix(a,b,t),2*u-1))))
     for(const s of [-1,1]){
       const seam=t=>lid(mix(a,b,t),s*mix(.74,.95,tail?1-t:t))
@@ -130,30 +141,32 @@ export function exterior({part,id,vehicle:v,config,profile}){
     const windowEnd=Math.min(deck-.04,Math.max(rearCut+.157,station(st.lightEnd)))
     const A=u=>base+.081+.031*u
     const B=u=>pillar+(coupe?-.068:.059)*u
-    const C=u=>rearCut-(suv?.144:.05)*u
-    const D=u=>windowEnd-Math.min(suv?.24:.248,(windowEnd-rearCut)*.78)*u**1.44
-    const cWidth=id==='pilot'||id==='palisade'?.082:suv?.054:.019
+    const C=u=>rearCut-(details.rake??(suv?.144:.05))*u
+    const D=u=>windowEnd-Math.min(details.squared?.064:suv?.24:.248,(windowEnd-rearCut)*.78)*u**1.44
+    const kick=details.kick??(suv?.171:.287)
+    const cWidth=details.squared?.087:id==='pilot'||id==='palisade'?.082:suv?.054:.019
     const shift=(edge,delta)=>u=>edge(u)+delta
     const at=(a,b,t,u,d=0)=>cabinSide(s,mix(a(u),b(u),t),u,d)
     const strip=(mat,a,b,lo=0,hi=1,d=0)=>skin(mat,seq(10,u=>
       seq(20,t=>at(a,b,t,mix(lo,hi,u),d))))
     const pane=(a,b,mat,last=false)=>{
+      const riseAt=id==='mazda3hatch'?.568:.16
       const shape=(t,u,d)=>{
-        const lift=last?(suv?.171:.287)*curve(.16,1,t):0
+        const lift=last?kick*curve(riseAt,1,t):0
         return at(a,b,t,mix(lift,1,u),d)
       }
       for(const [finish,lo,hi] of [[black,0,.042],[mat,.042,.905],[seal,.905,.934],[paint,.934,1]]){
         skin(finish,seq(finish===mat?9:2,u=>seq(20,t=>shape(t,mix(lo,hi,u),0))))
       }
       if(last){
-        skin(paint,seq(6,u=>seq(20,t=>at(a,b,t,u*(suv?.171:.287)*curve(.16,1,t)))))
+        skin(paint,seq(6,u=>seq(20,t=>at(a,b,t,u*kick*curve(riseAt,1,t)))))
         bead(black,seq(16,t=>shape(t,.036,.005)),.008)
       }
     }
     strip(paint,()=>base,A)
     pane(A,shift(B,-.052),glass)
     strip(black,shift(B,-.052),shift(B,.052))
-    if(coupe)pane(shift(B,.052),D,tint,true)
+    if(coupe||id==='mazda3hatch')pane(shift(B,.052),D,coupe?tint:glass,true)
     else{
       pane(shift(B,.052),shift(C,-cWidth),suv?tint:glass)
       strip(id==='pilot'||id==='palisade'?paint:black,shift(C,-cWidth),shift(C,cWidth))
@@ -169,6 +182,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
     if(['rogue','altima','sentra'].includes(id)){
       strip(black,D,()=>deck,.18,id==='rogue'?.39:.32,.006)
     }
+    details.windows?.({A,C,D,deck,strip,at,shift})
     const span=seq(56,t=>mix(base,deck,t))
     bead(black,span.map(x=>sill(s,x)),.013)
     bead(trim,span.map(x=>cabinSide(s,x,.015,.013)),.005)
@@ -194,9 +208,9 @@ export function exterior({part,id,vehicle:v,config,profile}){
     }else{
       for(const s of [-1,1]){
         bead(seal,seq(28,t=>cabinTop(mix(top,end,t),s*.935)),.004)
-        if(suv&&['outback','cx50','explorer','highlander'].includes(id)){
+        if(suv&&['outback','cx50','explorer','highlander','broncosport','ascent','grandhighlander'].includes(id)){
           const path=seq(24,t=>cabinTop(mix(top+.088,end-.09,t),s*.87))
-          const rise=id==='outback'?.068:.028
+          const rise=id==='outback'||details.safari?.068:id==='ascent'?.051:.028
           bead(black,path.map(([x,y,z],i)=>[x,y+rise*(.4+.6*curve(0,3,i)*curve(24,21,i)),z]),.023)
           for(const i of [1,12,23]){
             const [x,y,z]=path[i]
@@ -206,7 +220,9 @@ export function exterior({part,id,vehicle:v,config,profile}){
       }
     }
   }
-  if(['rogue','cx5','cx50','sportage','tucson','telluride','accord','civic','mustang'].includes(id)){
+  if(['rogue','cx5','cx50','sportage','tucson','telluride','accord','civic','mustang',
+    'k4','wrx','impreza','brz','gr86','mazda3hatch','sonata','corollahatch','legacy','cx30','cx9',
+    'santafe','kona','sorento','crosstrek','hrv','murano','corollacross','grandhighlander'].includes(id)){
     begin('Roof antenna',[.031,1.85,0])
     const x=end-.148
     const fin=[[-.08,0],[-.014,.043],[.047,.058],[.058,0]]
@@ -216,7 +232,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
         [x+dx,cabinTop(x+dx,0)[1]+dy*u,s*(.022-.26*dy*u)])))
     }
   }
-  if(suv){
+  if(liftgate){
     begin('Liftgate roof extension and stop light',[.79,1.02,0])
     // Follow the transverse roof crown over the rake of the backlight.
     const extension=Math.min(.203,(deck-end)*.37)
@@ -225,17 +241,30 @@ export function exterior({part,id,vehicle:v,config,profile}){
       return [x+mix(-.018,extension,t),y+.006-.016*t+dy,z*(1-.061*t)]
     }
     const row=(t,h)=>seq(24,u=>spoiler(t,2*u-1,h))
-    skin(paint,[row(0,0),row(.7,.002),row(1,0),row(1,-.023),row(.08,-.046)])
+    skin(id==='mazda3hatch'?black:paint,[row(0,0),row(.7,.002),row(1,0),row(1,-.023),row(.08,-.046)])
     for(const s of [-1,1])skin(black,[[spoiler(0,s),spoiler(1,s)],[spoiler(.08,s,-.046),spoiler(1,s,-.023)]])
     const [x,y]=spoiler(1,0)
     box(material('Brake lens',0xa40917),x+.003,y-.013,0,.009,.018,.37,.004)
-    const blade=seq(16,t=>{
-      const [x,y,z]=cabinTop(mix(end,deck,.81-.058*t),-.08+.673*t)
-      return [x+.019,y+.017,z]
-    })
-    bead(black,blade,.009)
-    rod(seal,blade[8],[blade[0][0]+.062,blade[0][1]-.031,0],.014)
-    rod(black,[blade[0][0]+.062,blade[0][1]-.031,0],cabinTop(mix(end,deck,.91),0),.021)
+    if(details.wiper){
+      const hidden=details.wiper==='upper'
+      const onGlass=(t,u,h)=>{
+        const [X,Y,Z]=cabinTop(mix(end,deck,t),u)
+        return [X+h,Y+h*(hidden?.15:.65),Z]
+      }
+      const blade=seq(16,t=>onGlass((hidden?.13:.819)-.046*t,-.091+.708*t,.017))
+      const pivot=hidden?.056:.911
+      bead(black,blade,.009)
+      rod(seal,blade[8],onGlass(pivot,0,.027),.014)
+      rod(black,onGlass(pivot,0,.027),onGlass(pivot,0,0),.021)
+    }else{
+      const blade=seq(16,t=>{
+        const [x,y,z]=cabinTop(mix(end,deck,.81-.058*t),-.08+.673*t)
+        return [x+.019,y+.017,z]
+      })
+      bead(black,blade,.009)
+      rod(seal,blade[8],[blade[0][0]+.062,blade[0][1]-.031,0],.014)
+      rod(black,[blade[0][0]+.062,blade[0][1]-.031,0],cabinTop(mix(end,deck,.91),0),.021)
+    }
   }
   const args={...kit,...colors,front,rear,axis,W,H,id,v,st,base,low,ground,deck,belt,width,zSide,suv,coupe,lid,short}
   fascia(args)

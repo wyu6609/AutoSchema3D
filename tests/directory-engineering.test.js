@@ -43,9 +43,9 @@ test('CVT pulleys change ratio without changing belt length or drifting on seek'
   }
 })
 
-test('the 20 installations preserve axle, wheel, bore, and bumper measurements',()=>{
-  assert.equal(Object.keys(vehicles).length,20)
-  const geometry=new Set()
+test('the 50 installations preserve axle, wheel, bore, and bumper measurements',()=>{
+  assert.equal(Object.keys(vehicles).length,50)
+  const geometry=new Map()
   for(const [id,v] of Object.entries(vehicles)){
     const c=directoryConfig(id)
     const [width,ratio,rim]=v.tire.split(/[/R]/).map(Number)
@@ -57,9 +57,14 @@ test('the 20 installations preserve axle, wheel, bore, and bumper measurements',
     close(c.running.width,width/1000)
     const {layout,bore,stroke}=c.motor
     close(Math.PI*bore**2*stroke*Number(layout[1])/4000,v.cc,3)
-    geometry.add([c.axis,c.trackFront,c.trackRear,c.tire,c.front,c.height].join('/'))
+    const key=[c.axis,c.trackFront,c.trackRear,c.tire,c.front,c.height].join('/')
+    if(!geometry.has(key))geometry.set(key,[])
+    geometry.get(key).push(id)
   }
-  assert.equal(geometry.size,20)
+  // These two production coupes share their chassis dimensions.
+  const shared=[...geometry.values()].filter(ids=>ids.length>1).map(ids=>ids.sort())
+  assert.deepEqual(shared,[['brz','gr86']])
+  assert.notDeepEqual(vehicles.brz.style,vehicles.gr86.style)
   for(const [id,mm] of [['outback',1021],['sportage',904]]){
     const c=directoryConfig(id)
     close(-c.front-c.axis,mm/1000)
@@ -97,9 +102,19 @@ test('all directory cars restore their real wheel stations, animate engine and s
     assert.equal(!!find(/Rear left CV half/),v.drive!=='FWD')
     assert.equal(!!find(/Rear propeller shaft/),v.drive!=='FWD')
     assert.equal(!!find(/lower ball joint/),id==='mustang')
-    assert.equal(!!find(/integral link/),id==='mustang')
+    assert.equal(!!find(/integral link/),v.rearSuspension==='Integral-link',id)
     assert.equal(!!find(/lower link and control rod/),id==='rogue')
-    assert.equal(!!find(/Direct Shift launch gear/),id==='corolla')
+    assert.equal(!!find(/Direct Shift launch gear/),['corolla','corollacross','corollahatch'].includes(id),id)
+    if(id==='wrx'||id==='ascent'){
+      assert.ok(find(/Top-mounted charge air intercooler/),id)
+      assert.equal(!!find(/Centre differential and viscous coupling/),id==='wrx',id)
+    }
+    if(id==='brz'||id==='gr86'){
+      assert.equal(c.motor.frontOutput,undefined)
+      assert.ok(c.motor.origin[0]>-c.axis)
+      assert.equal(c.motor.transmission,'manual')
+    }
+    if(id==='santafe')assert.equal(c.motor.transmission,'dct')
     const wheel=find(/^Rear left .*wheel and tire/)
     const hub=wheel.children[0]
     close(hub.position.x,c.axis)

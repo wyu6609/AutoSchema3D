@@ -1,5 +1,6 @@
 import {BoxGeometry,InstancedMesh,MeshStandardMaterial,Object3D} from 'three'
 import {joint} from '../cars/motorCore.js'
+import {turboBoxer} from './boxerDrive.js'
 
 const steel=0x9eabb4,metal=0x525f68,iron=0x404850,black=0x262d34,bronze=0xc0914c
 const {PI,cos,sin,sqrt,asin}=Math,tau=2*PI
@@ -168,12 +169,13 @@ export function variator({spec,surface,make,moving,crankEnd,transverse,output,lo
   })
 }
 
-export function boxerManifolds({make,mounts,local,surface,deck,journals}) {
+export function boxerManifolds(rig) {
+  const {make,mounts,local,surface,deck,journals,turbos}=rig
   const inlet=make('intake','Boxer intake manifold and four runners',[0,.42,0],true)
   surface(inlet,({disk,tube,box})=>{
     box(black,0,174,0,173,76,198)
     disk(metal,0,174,116,42,55)
-    tube(black,33,[[0,174,133],[-124,175,181],[-241,163,148],[-302,158,94]])
+    if(!turbos)tube(black,33,[[0,174,133],[-124,175,181],[-241,163,148],[-302,158,94]])
     box(iron,-302,162,43,124,86,152)
     for(let i=-3;i<=3;i++)box(metal,-302,207,43+i*18,117,8,5)
     for(const {number,z} of journals){
@@ -181,14 +183,26 @@ export function boxerManifolds({make,mounts,local,surface,deck,journals}) {
       tube(black,21,[[s*68,173,z],[s*171,184,z],[s*(deck+28),142,z],[s*(deck+28),68,z]])
     }
   },true)
+  if(turbos)return turboBoxer(rig)
+  // The naturally aspirated sports coupes collect both banks into one
+  // overpipe. The AWD cars retain their individual bank connections.
+  const single=mounts.exhaust.length===1
   for(const s of sides){
-    const outlet=local(mounts.exhaust[s>0?0:1])
+    const outlet=single?[128,-131,213]:local(mounts.exhaust[s>0?0:1])
     const collector=make('engine',(s>0?'Right':'Left')+' exhaust collector',[s*.27,-.23,.09])
     surface(collector,({tube,disk})=>{
       for(const {z,number} of journals)if((number%2?1:-1)===s)
         tube(bronze,19,[[s*(deck+31),-72,z],[s*(deck+22),-123,z],[s*194,-142,z+55],[s*218,-113,174]])
-      tube(metal,27,[[s*218,-113,174],[s*226,-124,215],outlet])
-      disk(steel,...outlet,35,14)
+      const bend=single?[s*169,-147,202]:[s*226,-124,215]
+      tube(metal,27,[[s*218,-113,174],bend,outlet])
+      if(!single)disk(steel,...outlet,35,14)
+    })
+  }
+  if(single){
+    const outlet=local(mounts.exhaust[0])
+    surface(make('exhaust','Boxer header junction and overpipe',[.22,-.19,.18]),({tube,disk})=>{
+      tube(steel,29,[[128,-131,213],[171,-99,247],[217,-79,311],outlet])
+      disk(metal,...outlet,37,12)
     })
   }
 }

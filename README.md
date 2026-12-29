@@ -4,6 +4,10 @@
 
 [![AutoSchema3D animation showing the RAV4 Hybrid, its electric drive units, moving pistons and steering linkage](docs/animation-demo.gif)](https://wyu6609.github.io/AutoSchema3D/rav4/animation/en/)
 
+Browse all **65 vehicles** from **Showroom**. Swipe the car, scroll the thumbnail strip, or select the model name to jump by make. With a preview focused, use Left, Right, Home or End. **Vehicles** and **Animations** open separate searchable libraries.
+
+The studio cutaways are illustrations. In the 3D explorer, published overall dimensions, wheelbase, track widths and tire sizes constrain the body. Panel curves, internal packaging, and component shapes are approximations. See [the model references](docs/directory-references.md) and [the additional US trim data](src/directory/additions.js).
+
 Select **Animation** to play a narrated tour in the current viewer. **Exit animation** restores your component selection and separation. Playback keeps the original component colors. Use **Labels** to identify the moving parts or **Focus** to switch between a close-up and the whole car.
 
 Tap the vehicle name in either view to open the picker. Use **All manufacturers** to filter by brand or restore the full list. The current vehicle stays loaded until you select another one.
@@ -18,7 +22,7 @@ In **Animation**, **Auto** follows the film. The slider reads 0% on painted exte
 
 Open the [animated V8 cutaway](https://wyu6609.github.io/AutoSchema3D/f150/exploded/?part=v8) or select **V8 engine** on the Raptor R. Use **X-ray** to switch between the external castings and the moving parts. Select **Full vehicle** and turn on **X-ray** to trace the driveline under the cab. See the [engine and chassis schematic](docs/f150.md) for component relationships, sources and modeling assumptions.
 
-**Animation** opens the vehicle's narrated film. Choose English, Mandarin, Cantonese, Hindi or Bengali. All 15 cars have spoken narration and captions in each of the five languages. Changing languages keeps the playhead at the same position. The audio clock drives the models, chapter jumps and captions. The Mandarin and Cantonese RAV4 tracks share Simplified Chinese text.
+**Animation** opens the vehicle's narrated film. Choose English, Mandarin, Cantonese, Hindi or Bengali. All 65 cars have spoken narration and captions in each of the five languages. Changing languages keeps the playhead at the same position. The audio clock drives the models, chapter jumps and captions. The Mandarin and Cantonese RAV4 tracks share Simplified Chinese text.
 
 ## Sharing and downloads
 
@@ -87,7 +91,7 @@ The modeling notes link published dimensions, powertrain specifications, manufac
 
 The [Juniper study](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/juniper.html) shows the front lamps, glass and X-ray camera views. The [F90](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/f90.html), [G90](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/g90.html) and [X6](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/x6.html) studies include reference drawings, sources, assembly notes and 12 rendered views per vehicle. Published dimensions anchor each mesh. Surface contours and hidden hard points remain estimates. HUD displays show example readings.
 
-Where available, select **Dashboard**, **Dashboard & HUD** or **Seats** to isolate those parts. To regenerate the galleries from the repository root with the same Chromium installation as the movie renderer, run `node tools/render-views.mjs juniper f90 g90 x6 m3 rs5 rs3 4runner k5 miata grcorolla`. The [film releases](https://github.com/wyu6609/AutoSchema3D/releases) include the transparent assemblies for all 15 cars. Earlier releases remain available.
+Where available, select **Dashboard**, **Dashboard & HUD** or **Seats** to isolate those parts. To regenerate the galleries from the repository root with the same Chromium installation as the movie renderer, run `node tools/render-views.mjs juniper f90 g90 x6 m3 rs5 rs3 4runner k5 miata grcorolla`. The [film releases](https://github.com/wyu6609/AutoSchema3D/releases) include the transparent assemblies for the original 15 cars. Earlier releases remain available.
 
 ## Loading and repeat visits
 

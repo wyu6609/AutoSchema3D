@@ -3,10 +3,16 @@ import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {readFileSync,statSync} from 'node:fs'
 import {Scene, Group, PerspectiveCamera} from 'three'
+import {loaders} from '../src/vehicleLoaders.js'
 import {ids,models} from '../src/cars/models.js'
 import {renderProfile} from '../src/renderQuality.js'
 import {specs,specDetails} from '../src/specs/index.js'
 import {automaticTransparency,createGlassFade,defaultTransparency} from '../src/animation/transparency.js'
+
+test('the production viewer has exactly one lazy loader per vehicle',()=>{
+  assert.deepEqual(Object.keys(loaders).sort(),[...ids].sort())
+  for(const id of ids)assert.equal(typeof loaders[id],'function',id)
+})
 
 test('automatic transparency reports the visible shot when playing or seeking',()=>{
   for(const id of ids){
@@ -48,7 +54,7 @@ test('every US trim has sourced specs with the appropriate efficiency units',()=
     const {mpg,mpge,seats,hp,fuel}=specs[id]
     assert.equal(metrics.length,3)
     assert.equal(metrics[2][1],seats)
-    if(['highlander','pilot','telluride','palisade'].includes(id))assert.equal(seats,8)
+    if(['highlander','pilot','telluride','palisade','ascent','pathfinder'].includes(id))assert.equal(seats,8)
     else assert.ok(seats>=2 && seats<=7)
     assert.ok(metrics.every(([,value])=>value>0))
     assert.ok(rows.every(([,value])=>value&&!value.includes('undefined')),id)
@@ -93,7 +99,7 @@ test('every vehicle has thumbnails for both lighting groups',()=>{
 for(const [id,model] of Object.entries(models)) {
   if(!model.systems)continue
   test(id+' has five caption tracks and matching audio, selectable systems and reversible X-ray',async t=>{
-    const {loadCar}=await import('../src/'+id+'.js')
+    const {loadCar}=await loaders[id]()
     const tour=JSON.parse(readFileSync('src/cars/'+id+'-tour.json','utf8'))
     for(const language of ['en','cmn','zh','hi','bn-BD']){
       const chapters=tour[language]

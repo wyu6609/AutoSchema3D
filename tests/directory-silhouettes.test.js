@@ -4,6 +4,7 @@ import {Box3,Group} from 'three'
 import {vehicles} from '../src/directory/vehicles.js'
 import {directoryConfig} from '../src/directory/engineering.js'
 import {exterior} from '../src/directory/exterior.js'
+import {showroomColors} from '../src/paint.js'
 import {styleFor} from '../src/directory/styles.js'
 import {bodySurfaces} from '../src/directory/surfacing.js'
 
@@ -35,6 +36,7 @@ test('Directory side elevations keep the tires clear and roof tangents continuou
       ...c,id,st,suv,coupe,front:c.front+.039,rear:c.rear-.043,
       H:c.height,W:c.width/2,low:c.clearance+(suv?.073:.052),
     })
+    assert.equal(showroomColors[id],st.color,id+' showroom and viewer finishes')
     assert.ok(base<top&&top<pillar&&pillar<end&&end<deck,id+' roof ordering')
     if(!coupe)assert.ok(c.axis-radiusX<rearCut&&rearCut<c.axis,id+' rear door misses the wheel housing')
     for(const x of [top,end]){

@@ -1,3 +1,5 @@
+import {additions} from './additions.js'
+
 // 2024 US configurations. Dimensions, bore and stroke in mm, torque in lb-ft.
 // See docs/directory-references.md for measurement definitions and sources.
 export const vehicles = {
@@ -217,4 +219,5 @@ export const vehicles = {
       'https://www.fueleconomy.gov/feg/pdfs/guides/feg2024.pdf',
     ],
   },
+  ...additions,
 }
