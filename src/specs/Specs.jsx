@@ -70,6 +70,9 @@ export function Specs({car,image}) {
       <details>
         <summary>{t('Sources')}</summary>
         <ModelCredits id={car.id}/>
+        {car.make==='Tesla'&&<a href="./THIRD-PARTY-NOTICES.txt" target="_blank" rel="noopener noreferrer">
+          Low Poly cars pack · matisosanimation · CC BY 4.0<ArrowUpRight size={13} aria-hidden="true"/>
+        </a>}
         {sources.map((url,i)=>{
           const host=new URL(url).hostname.replace(/^www\./,'')
           const label=host==='ford.com' && i>0?t('Ford comparison'):publishers[host]||host

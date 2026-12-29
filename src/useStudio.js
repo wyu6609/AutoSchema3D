@@ -202,7 +202,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
         if(cancelled)return
         setProgress(7)
         setStatus('Setting up 3D graphics')
-        s.viewer=createViewer(canvas.current,preset)
+        s.viewer=createViewer(canvas.current,preset,paint)
       }
       await s.viewer.load(car.id,report,prepared)
       if(cancelled)return

@@ -4,6 +4,7 @@ import {createTeslaCompute} from './teslaCompute.js'
 import {chaseLens,computerReveal,juniperReveal} from './teslaSequence.js'
 import {createLabelLayout} from './labels.js'
 import {createTeslaRoad,teslaDrive} from './teslaRoad.js'
+import {createTeslaMirror} from './teslaMirror.js'
 import {createDriveDisplay} from './teslaDisplay.js'
 import {disposeTree} from '../model/renderResources.js'
 
@@ -123,43 +124,6 @@ function callouts(body,group,center){
   return (markers,shot,camera,w,h)=>place(markers,shot,camera,w,h,text[markers.dataset.language])
 }
 
-// Fit the reflective face, including the factory yaw toward the driver.
-// Render just the eight road batches at low resolution. The Cybertruck
-// has its vault closed so its optical rear mirror stays dark.
-function rearView(id,group){
-  const face={
-    model3:[-.295,1.217,.008,.181,.044,.29,-.131],
-    modelx:[-.105,1.486,0,.206,.06,0,0],
-    juniper:[-.193,1.437,0,.224,.054,.34,.024]
-  }[id]
-  if(!face)return
-  const [x,y,z,w,h,yaw,pitch]=face
-  const target=new T.WebGLRenderTarget(256,64)
-  target.texture.repeat.x=-1
-  target.texture.offset.x=1
-  const rear=new T.PerspectiveCamera(18,4,.1,175)
-  rear.position.set(2.65,y,0)
-  rear.lookAt(22,.68,0)
-  const surface=new T.Mesh(new T.PlaneGeometry(w,h),
-    new T.MeshBasicMaterial({map:target.texture,color:0xb5c4cd,toneMapped:false}))
-  surface.position.set(x,y,z)
-  surface.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(1,pitch,yaw).normalize())
-  group.add(surface)
-  let previous
-  return {
-    render(renderer,road,seconds){
-      const frame=Math.floor(seconds*15)
-      if(frame===previous)return
-      previous=frame
-      const output=renderer.getRenderTarget()
-      renderer.setRenderTarget(target)
-      try{renderer.render(road,rear)}
-      finally{renderer.setRenderTarget(output)}
-    },
-    dispose(){target.dispose()}
-  }
-}
-
 // Small trim details only visible at the very close film camera distance.
 function cabinDetails(id,body){
   const group=new T.Group()
@@ -180,7 +144,7 @@ function cabinDetails(id,body){
   if(id==='model3')trim(-.469,.342,0,1.164,.116,1.266)
   if(id==='cybertruck'){
     trim(-.402,1.74,0,.172,.047,1.426)
-    trim(-.594,1.659,0,.082,.113,.156)
+    trim(-.594,1.676,0,.082,.084,.156)
     trim(-.619,1.702,0,.045,.063,.193)
     trim(-.508,1.717,0,.268,.048,.164)
   }
@@ -202,7 +166,9 @@ function cabinDetails(id,body){
   return {group,highlight}
 }
 
-export function createTeslaVision(id,model){
+export function createTeslaVision(id,model,invalidate){
+  // Start the traffic download during the camera survey.
+  const road=createTeslaRoad(invalidate)
   const body=fit[id]
   const group=new T.Group()
   const cabin=cabinDetails(id,body)
@@ -233,7 +199,7 @@ export function createTeslaVision(id,model){
       }
     })
   }
-  let road,display,mirror,dissolve
+  let display,mirror,dissolve
   function draw(args){
     const {time:t,state,renderer}=args
     const auto=state.transparency===undefined
@@ -294,13 +260,12 @@ export function createTeslaVision(id,model){
     if(computing)compute.update(t)
     cabin.group.visible=inside
     cabin.highlight.visible=inside && t<15.65
-    if(!tour && !road){
-      road=createTeslaRoad()
+    if(!tour && !display){
       display=createDriveDisplay(body.screen)
-      mirror=rearView(id,cabin.group)
+      mirror=createTeslaMirror(id,cabin.group)
       group.add(road.group,display.panel)
     }
-    if(road){
+    if(display){
       road.group.visible=!tour
       display.panel.visible=inside
       if(!tour)road.update(seconds)
@@ -324,11 +289,16 @@ export function createTeslaVision(id,model){
       camera.near=.10
       for(const seat of seats)seat.setDrawRange(0,seat.userData.ranges.cushion)
       if(!glass.size)readGlass()
-      camera.position.set(ex,ey+.023*(1-u),ez-.055*(1-u)+.036*lean)
+      // The closest mirrors sit above the lens. Ease back toward the
+      // centre console during the portrait dashboard shot to keep both
+      // ends in frame, without widening the close-up of the cabin lens.
+      const back=id==='model3'?0:id==='modelx'?.42:1
+      const portrait=back*u*(1-smoothstep(aspect,.82,1.43))
+      camera.position.set(ex+.043*portrait,ey+.023*(1-u),ez-.055*(1-u)+.036*lean-.072*portrait)
       // Maintain the wheel and screen across both portrait and wide frames.
       const span=lerp(72,tall?94:83,u)-2*lean
-      camera.fov=clamp(2*Math.atan(Math.tan(span*.5*rad)/aspect)/rad,lerp(42,60,u),110)
-      camera.lookAt(lerp(body.cabin[0],sx,u),lerp(body.cabin[1]-.045,sy+.086,u),lerp(0,.16,u)-.024*lean)
+      camera.fov=clamp(2*Math.atan(Math.tan(span*.5*rad)/aspect)/rad,lerp(42,60,u),110+9*u)
+      camera.lookAt(lerp(body.cabin[0],sx,u),lerp(body.cabin[1]-.045,sy+.086,u),lerp(0,.16,u)-.024*lean-.03*portrait)
       camera.rotateY(-clamp(yaw,-65,65)*rad)
       camera.rotateX(clamp(pitch,-34,34)*rad)
       if(!driving && t<15.65)shot='attention'
@@ -384,7 +354,7 @@ export function createTeslaVision(id,model){
   return {draw,dispose(){
     dissolve?.dispose()
     mirror?.dispose()
-    road?.dispose()
+    road.dispose()
     display?.panel.removeFromParent()
     display?.dispose()
     disposeTree(group)

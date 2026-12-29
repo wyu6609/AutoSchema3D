@@ -21,7 +21,7 @@ async function build(steps, stepProgress) {
   }
 }
 
-export function createViewer(canvas,quality) {
+export function createViewer(canvas,quality,invalidate) {
   const renderer=new T.WebGLRenderer({
     canvas,alpha:true,antialias:deviceProfile(quality).antialias,
     powerPreference:'high-performance'
@@ -139,7 +139,7 @@ export function createViewer(canvas,quality) {
       shadow.material.opacity=ground*Math.max(0,1-amount/.18)
       const vision=film ? visionTime(active.id,time) : null
       if(vision!==null){
-        active.vision??=active.createVision(active.id,active.group)
+        active.vision??=active.createVision(active.id,active.group,invalidate)
         const ratio=size(w,h,dt,true)
         if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setDrawingBufferSize(w,h,ratio)
         camera.aspect=w/h

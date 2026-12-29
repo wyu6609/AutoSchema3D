@@ -116,3 +116,13 @@ AutoSchema3D adapted the exterior and bed for its 2026 Premium AWD illustration.
 Changes include scaling, geometry separation, material replacement, omitted
 plates and sample swatches, and integration with existing illustrative
 interior, running gear and mechanical systems. This is not factory CAD.
+
+Tesla supervised driving scene
+Low Poly cars pack by matisosanimation
+https://sketchfab.com/matisosanimation
+https://sketchfab.com/3d-models/low-poly-cars-pack-1d942e1a2f564690a5d703fdc08657b3
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+AutoSchema3D separated five vehicles, rescaled and oriented each for the
+road, baked surface colors and lighting, adjusted paint and lamps, added
+glazing, plates, rotating spokes and animated brake lights, and compressed the indexed geometry.

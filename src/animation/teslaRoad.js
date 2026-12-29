@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {decodeTraffic,loadTraffic} from './teslaTraffic.js'
 
 // Integrate four seconds of deceleration analytically. Absolute time makes
 // reverse scrubs, dropped frames and chapter jumps match the cabin display.
@@ -10,6 +11,8 @@ export function teslaDrive(seconds){
   }
   const distance=travel(6)
   return {speed:16-8*T.MathUtils.smoothstep(t,6,10),distance,
+    // The following car reacts one second after the host slows down.
+    following:21+distance-travel(7),
     gap:20+travel(5)-distance,adjacent:[7+distance-18.3*t,-12+distance-13.6*t,-45+distance-15.2*t],braking:t>=5&&t<9}
 }
 
@@ -66,13 +69,14 @@ function batch(){
       vertexShader:`
         varying vec3 tint;
         uniform float travel,brake;
+        uniform vec3 axles;
         ${curve}
         ${haze}
         void main(){
           vec3 p=position;
           ${transform}
           vec4 eye=modelViewMatrix*vec4(p,1.);
-          vec3 paint=color;
+          vec3 paint=color.b>1.5 ? vec3(.021,.033,.047) : color;
           if(paint.r>1.5)paint=mix(vec3(.35,.006,.012),vec3(1.,.115,.045),brake);
           tint=air(paint,length(eye.xyz));
           gl_Position=projectionMatrix*eye;
@@ -186,10 +190,10 @@ function roadside(travel){
 
 // A single analytic road surface keeps the lane dashes, edge lines, shadows
 // and blue path coplanar, even at grazing angles behind the windscreen.
-function roadway(travel,traffic){
+function roadway(travel,traffic,following){
   const surface=new T.PlaneGeometry(320,320).rotateX(-Math.PI/2)
   return new T.Mesh(surface,new T.ShaderMaterial({
-    uniforms:{travel,traffic},
+    uniforms:{travel,traffic,following},
     vertexShader:`
       varying vec3 point;
       void main(){
@@ -200,6 +204,7 @@ function roadway(travel,traffic){
       varying vec3 point;
       uniform float travel;
       uniform vec4 traffic;
+      uniform float following;
       ${curve}
       ${haze}
       float line(float v,float width,float pixel){
@@ -234,9 +239,10 @@ function roadway(travel,traffic){
         float shade=shadow(vec2(x,z),vec2(3.1,1.24));
         shade+=.21*line(z-6.1,.18,.3);
         shade+=shadow(vec2(x+traffic.x,z),vec2(2.7,1.16));
-        shade+=shadow(vec2(x-traffic.y,z-3.64),vec2(2.68,1.16));
-        shade+=shadow(vec2(x-traffic.z,z+3.64),vec2(2.68,1.16));
-        shade+=shadow(vec2(x-traffic.w,z+3.64),vec2(2.68,1.16));
+        shade+=shadow(vec2(x-traffic.y,z-3.64),vec2(3.06,1.2));
+        shade+=shadow(vec2(x-traffic.z,z+3.64),vec2(2.48,1.14));
+        shade+=shadow(vec2(x-traffic.w,z+3.64),vec2(2.42,1.1));
+        shade+=shadow(vec2(x-following,z),vec2(2.58,1.15));
         surface*=1.-.75*shade;
         gl_FragColor=vec4(air(surface,length(cameraPosition-point)),1.);
         ${output}
@@ -244,9 +250,14 @@ function roadway(travel,traffic){
   }))
 }
 
-// Faceted crossover, with a recessed lower valance, glazed greenhouse,
-// roof lip, inset plate, continuous rear lamps and a high brake light.
-function vehicle(color,brake){
+// Lightweight fallback for a direct seek before the pack arrives, or
+// an offline first visit. Keep the same orientation and brake uniform.
+// Axle X coordinates and rolling radius in metres for each imported mesh.
+const axleStations=[
+  [-1.34049,1.58370,.35081],[-1.83987,1.34340,.36158],[-1.35058,1.45979,.32318],
+  [-1.31977,1.13168,.29079],[-1.60367,1.26489,.33783],
+]
+function vehicle(color,brake,stations){
   const {box,face,mesh}=batch()
   const glass=0x243543,lower=0x283137
   const sections=[[-2.24,.8,.76],[-1.92,.92,.91],[-1.22,.95,.97],[1.56,.95,1.01],[2.17,.91,.96],[2.24,.82,.72]]
@@ -292,7 +303,15 @@ function vehicle(color,brake){
   box(0xff0000,2.239,.843,0,.035,.042,1.38)
   box(0xff0000,1.797,1.515,0,.025,.043,.64)
   box(color,-2.227,.53,0,.077,.455,1.55)
-  return mesh({brake},'')
+  // Spin the wheel spokes in the same draw as the body. Derive phase
+  // from world distance, so playback rate and reverse seeks stay exact.
+  return mesh({brake,travel:{value:0},axles:{value:new T.Vector3(...stations)}},`
+    if(color.b>1.5){
+      vec2 hub=vec2(p.x<0.?axles.x:axles.y,axles.z);
+      float a=travel/axles.z;
+      float c=cos(a), s=sin(a);
+      p.xy=hub+mat2(c,s,-s,c)*(p.xy-hub);
+    }`)
 }
 
 // Corner marks stay on the tracked vehicle, including through deceleration.
@@ -314,23 +333,50 @@ function trackingFrame(){
   return node
 }
 
-export function createTeslaRoad(){
+export function createTeslaRoad(invalidate,source=loadTraffic()){
   const group=new T.Group()
   group.name='Supervised driving scene'
   const travel={value:0},traffic={value:new T.Vector4()},brake={value:0}
-  const cars=[vehicle(0x729099,brake),vehicle(0xefece3,{value:0}),vehicle(0xb26c4e,{value:0}),vehicle(0x495b75,{value:0})]
+  const following={value:0}
+  const lanes=[0,3.64,-3.64,-3.64,0]
+  const roles=['Lead hatchback','Passing pickup','Adjacent crossover','Distant van','Following car']
+  const cars=[0x729099,0xefece3,0xb26c4e,0x495b75,0x828893].map((color,i)=>{
+    const mesh=vehicle(color,i===0?brake:{value:0},axleStations[i])
+    mesh.name=roles[i]
+    return mesh
+  })
   const track=trackingFrame()
-  group.add(horizon(),landscape(),roadside(travel),roadway(travel,traffic),...cars,track)
+  group.add(horizon(),landscape(),roadside(travel),roadway(travel,traffic,following),...cars,track)
+  let disposed=false
+  group.userData.trafficReady=false
+  const ready=source.then(bytes=>{
+    if(!bytes||disposed)return false
+    let fleet
+    try{fleet=decodeTraffic(bytes)}catch{return false}
+    // Swap only geometry to preserve the exact time, transforms, tracking
+    // and brake state even on a paused deep link or a backwards seek.
+    fleet.forEach((geometry,i)=>{
+      cars[i].geometry.dispose()
+      cars[i].geometry=geometry
+      cars[i].frustumCulled=true
+    })
+    group.userData.trafficReady=true
+    invalidate?.()
+    return true
+  })
   function update(seconds){
-    const {distance,gap,braking,adjacent}=teslaDrive(seconds)
+    const state=teslaDrive(seconds)
+    const {distance,gap,braking,adjacent}=state
     travel.value=distance
     brake.value=braking?1:0
-    const xs=[-gap,...adjacent]
-    traffic.value.set(gap,xs[1],xs[2],xs[3])
+    following.value=state.following
+    const xs=[-gap,...adjacent,state.following]
+    traffic.value.set(gap,...adjacent)
     cars.forEach((car,i)=>{
       const x=xs[i]
-      car.position.set(x,0,x*x/480+[0,3.64,-3.64,-3.64][i])
+      car.position.set(x,0,x*x/480+lanes[i])
       car.rotation.y=-Math.atan(x/240)
+      car.material.uniforms.travel.value=distance-x
     })
     track.position.copy(cars[0].position)
     track.quaternion.copy(cars[0].quaternion)
@@ -339,7 +385,8 @@ export function createTeslaRoad(){
     track.visible=track.material.opacity>0
   }
   update(0)
-  return {group,update,dispose(){
+  return {group,update,ready,dispose(){
+    disposed=true
     for(const child of group.children){
       child.geometry.dispose()
       child.material.dispose()

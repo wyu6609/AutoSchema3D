@@ -34,16 +34,23 @@ export function createDriveDisplay([x,y,z,w,h,tilt]){
     c.lineWidth=width
     c.stroke()
   }
-  function vehicle(x,y,k,paint,lit=false){
+  function vehicle(x,y,k,paint,lit=false,profile='hatch'){
     c.save()
     c.translate(x,y)
     c.scale(k,k)
     box(-28,-12,56,19,'#a1acb6',6)
-    box(-24,-35,48,27,paint,10)
-    box(-21,-33,42,18,'#344454',7)
-    box(-28,-21,56,23,paint,7)
+    const van=profile==='van',pickup=profile==='pickup'
+    const roof=van?-45:pickup?-41:-35
+    box(-24,roof,48,32,paint,van?5:10)
+    if(!van)box(-21,roof+3,42,16,'#344454',5)
+    if(pickup)box(-25,-25,50,10,'#707880',2)
+    box(-28,pickup?-17:-21,56,pickup?19:23,paint,van||pickup?3:7)
+    if(van)box(-1,-39,2,30,'#313e51')
     box(-23,-4,46,5,'#263141',2)
-    for(const s of [-1,1])box(s*18-8,-16,16,4,lit?'#ff2600':'#aa4141',2)
+    for(const s of [-1,1]){
+      if(van||pickup)box(s*24-2,-15,4,10,'#aa4141',1)
+      else box(s*18-8,-16,16,4,lit?'#ff2600':'#aa4141',2)
+    }
     c.restore()
   }
   let last
@@ -76,7 +83,7 @@ export function createDriveDisplay([x,y,z,w,h,tilt]){
     for(const [i,x] of adjacent.entries()){
       if(x>-.5 || x< -45)continue
       const [cx,cy]=pix(-x)
-      vehicle(cx+(i?1:-1)*1570/(8-x),cy,14/(8-x),['#eeeae3','#ba684a','#566478'][i])
+      vehicle(cx+(i?1:-1)*1570/(8-x),cy,14/(8-x),['#eeeae3','#b96639','#495b75'][i],false,['pickup','hatch','van'][i])
     }
     vehicle(...pix(.65),1.55,'#d9e1e9')
     label(mph,18,61,54,speed<16&&speed>8?'#c4491a':black)
