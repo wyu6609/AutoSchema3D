@@ -108,6 +108,9 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   if(id==='palisade'){
     // Hyundai 2024 Palisade US specifications. SE rim width in inches,
     // 340 mm vented front and 305 mm solid rear disc diameters.
+    // MY24 Lambda II 3.8 GDI supports Atkinson operation. Illustrate late
+    // intake closing with the existing rig, not a measured CVVT map.
+    motor.atkinson=true
     design.wheel=palisadeWheel
     Object.assign(running,{rimWidth:7.5,rotor:.17,rotorRear:.1525,ventedRear:false,finish:0xc6cbd2})
   }

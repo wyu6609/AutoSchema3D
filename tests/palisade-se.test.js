@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Box3,Group} from 'three'
+import {Box3,Group,Vector3} from 'three'
+import {performanceMotor} from '../src/cars/performanceMotor.js'
 import {performanceChassis} from '../src/cars/performanceChassis.js'
 import {directoryConfig} from '../src/directory/engineering.js'
 import {articulation} from '../src/directory/suspension.js'
@@ -76,3 +77,28 @@ for(const tier of ['Low','High']){
     }
   })
 }
+
+test('Palisade V6 keeps each intake open into compression in its Atkinson demonstration',()=>{
+  const intakes=new Map()
+  const animate=performanceMotor({id,config:directoryConfig(id),profile:{tier:'Low'},part(name){
+    const group=new Group()
+    const match=name.match(/intake valve train, cylinder (\d+)$/)
+    if(match)intakes.set(Number(match[1]),group)
+    return group
+  }})
+  assert.equal(intakes.size,6)
+  // One crank revolution per second. Compare the moving valve assembly
+  // against its seated position, independent of bank orientation.
+  for(const [number,group] of intakes){
+    const fire=(number-1)/3
+    const position=time=>{
+      animate(fire+time)
+      return new Box3().setFromObject(group,true).getCenter(new Vector3())
+    }
+    const seated=position(0)
+    const lift=position(1.55).distanceTo(seated)
+    assert.ok(lift>.0005 && lift<position(1.3).distanceTo(seated))
+    assert.ok(position(1.75).distanceTo(seated)<1e-6)
+    assert.ok(Math.abs(position(1.55).distanceTo(seated)-lift)<1e-6)
+  }
+})
