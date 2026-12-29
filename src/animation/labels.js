@@ -49,6 +49,10 @@ const targets = {
 }
 targets.generator = targets.motor
 
+// Pin callouts to a side for the entire RAV4 shot. On these assemblies
+// the first anchor is on the right in the guided camera's viewing angle.
+const rightFirst = new Set(['battery', 'motor', 'generator', 'rear', 'disc'])
+
 export function createLabels(scene) {
   const groups = new Map()
   for (const [view, list] of Object.entries(targets)) {
@@ -56,9 +60,10 @@ export function createLabels(scene) {
     // the selected axle, including its moving rear damper, once per tour.
     const axle = view === 'front' ? 'Front suspension' : view === 'rear' ? 'Rear suspension' : null
     const suspension = axle && scene.getObjectByName(axle)
-    groups.set(view, list.map(([name, label, xyz]) => ({
+    groups.set(view, list.map(([name, label, xyz], i) => ({
       node: suspension ? suspension.getObjectsByProperty('name',name).at(-1) : scene.getObjectByName(name),
       label, point: new Vector3(...xyz), screen: new Vector3(),
+      left: rightFirst.has(view) ? i !== 0 : i === 0,
     })))
   }
   return createLabelLayout(groups)
@@ -102,7 +107,7 @@ export function createLabelLayout(groups, useMargins = false) {
       // The rack moves across the centerline. Keep its label on one side
       // and place both steering labels clear of the turning front tires.
       const steering = view === 'steering'
-      const left = useMargins || steering || view === 'split' || view === 'shaft' ? !i : x < centerX
+      const left = useMargins ? !i : anchor.left
       const dx = Math.min(w * .18, h * .38)
       const labelX = onLeft => Math.max(pad, Math.min(maxX, x + (onLeft ? -dx - width : dx)))
       const direction = Math.max(-1, Math.min(1, (y / h - .5) * 6))
