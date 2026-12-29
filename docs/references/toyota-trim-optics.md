@@ -1,0 +1,9 @@
+# Toyota trim optics and aero review
+
+Reference photographs and published dimensions, not OEM surface CAD. Front, side and rear camera comparisons on the 2024 Camry TRD and GR Corolla Circuit Edition. The Camry TRD aero kit photo is from the introduction of the US generation; later model-year brochure confirms the kit. GR photographs show the 2024 Blue Flame Circuit Edition.
+
+- [Toyota 2024 Camry brochure](https://www.toyota.com/content/dam/toyota/brochures/pdf/2024/camry_ebrochure.pdf): TRD gloss-black pedestal wing, splitter, side aero, diffuser.
+- [Toyota TRD launch photography](https://www.theautochannel.com/news/2019/09/09/692380-track-inspired-styling-and-performance-unveiled-for-toyota-camry-trd.html), [red rear and wing photograph](https://www.thetorquereport.com/2020-toyota-camry-trd-review-surprisingly-sporty/): X-shaped black front surround, tapered single-projector housing and multi-facet inner reflector; clear outer rear chambers and low swept wing with raised outboard mounts.
+- [Toyota 2024 GR Corolla gallery](https://pressroom.toyota.com/album/2024-toyota-gr-corolla/), [front photo](https://www.roadandtrack.com/news/a44224358/2024-toyota-gr-corolla/), [rear photo](https://www.toyotagr86.org/media/2024-toyota-gr-corolla-circuit-edition.330/): one projector, hooked DRL, grille upper lip drops under emblem, integrated fog pods and blue chin, C-shaped rear light guide, three outlets and raised wing end plates.
+
+The body hard points, overall length and height tests, suspension and engine animations are preserved. Exact chamber depths, aero-section coordinates and internal optical surfaces are not publicly dimensioned; their contours are photo-estimated. The new lamp/wing test checks mirrored geometry and fit at both quality tiers. No photo textures are shipped.

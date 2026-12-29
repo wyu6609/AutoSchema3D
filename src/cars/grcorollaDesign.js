@@ -13,7 +13,7 @@ const lift=(fn,h)=>(x,y,d=0)=>{
 
 function details(c){
   const {begin,patch,line,oval,mesh,box,rod,skin,strip,hoodAt,flank,roofAt,detail,
-    trim,black,rubber,gun,satin,alloy,red,led,daylight,amber,lens}=c
+    paint,trim,black,rubber,gun,satin,alloy,red,led,daylight,amber,lens}=c
   // Keep the deep grille mesh and curved lens inserts inside the bumper datums.
   const nose=(u,v,d=0)=>c.nose(u,v,.633*d)
   const tail=(u,v,d=0)=>c.tail(u,v,.752*d)
@@ -31,60 +31,84 @@ function details(c){
     }
   }
   begin('GR mesh grille and lower chin',[-1.12,-.18,0])
-  const grille=both([[.475,.735],[.558,.701],[.599,.589],[.63,.347],[.708,.236],[.717,.121],[.677,.082],[.458,.066]])
-  patch(rubber,nose,grille,.023,.022)
-  mesh(trim,nose,grille,detail===1?.078:.049,.032)
-  line(black,nose,close(grille),.032,.012)
-  patch(black,nose,both([[.141,.946],[.379,.981],[.385,.914],[.105,.817],[.065,.779]]),.022)
-  patch(black,nose,seq(32,t=>[.108*Math.cos(t*Math.PI*2),.873+.102*Math.sin(t*Math.PI*2)]),.028)
-  emblem(nose,.875,.035)
-  plaque(nose,.422,.58,.042)
-  for(let i=0;i<3;i++)line(gun,nose,[[-.359,.353+i*.046],[.359,.353+i*.046]],.034,.007)
-  patch(black,nose,both([[.47,.07],[.718,.071],[.938,.047],[.953,-.003],[.758,-.021],[.483,-.024]]),.065,.059)
+  // The upper corners rise on either side of the recessed Toyota badge.
+  // The lower outboard fog lamp pods are integral to the black grille.
+  const grille=both([[0,.735],[.097,.752],[.15,.803],[.441,.814],[.526,.793],
+    [.584,.727],[.624,.568],[.64,.366],[.711,.284],[.744,.19],[.732,.1],[.683,.075],[0,.062]])
+  patch(black,nose,grille,.029,.022)
+  const cells=both([[0,.68],[.51,.693],[.553,.638],[.587,.47],[.603,.256],
+    [.592,.144],[.53,.119],[0,.108]])
+  patch(rubber,nose,cells,.035,.006)
+  mesh(gun,nose,cells,detail===1?.086:.061,.044)
+  line(black,nose,close(grille),.034,.009)
+  patch(black,nose,both([[0,.927],[.145,.91],[.373,.948],[.386,.898],
+    [.218,.852],[.098,.828],[0,.833]]),.022)
+  patch(black,nose,seq(32,t=>[.104*Math.cos(t*Math.PI*2),.865+.096*Math.sin(t*Math.PI*2)]),.028)
+  emblem(nose,.867,.035)
+  plaque(nose,.422,.56,.046)
+  for(const y of [.736,.774])line(gun,nose,[[-.477,y],[-.164,y]],.037,.004)
+  for(const y of [.736,.774])line(gun,nose,[[.164,y],[.477,y]],.037,.004)
+  patch(black,nose,both([[0,.121],[.642,.12],[.806,.078],[.817,.037],[.65,.045],[0,.036]]),.042,.022)
+  patch(paint,nose,both([[0,.069],[.67,.069],[.837,.104],[.928,.141],[.968,.057],
+    [.908,.013],[.65,-.013],[0,-.016]]),.06,.024)
   begin('Rear diffuser and exhaust bezels',[1.014,-.21,0])
   // The Circuit Edition's black diffuser includes the plate pocket and
   // slopes down around the outer round exhaust outlets. Photo-fit contours.
-  patch(black,tail,both([[.508,.493],[.623,.466],[.676,.354],[.744,.074],[.817,.039],[.836,-.02],[.619,-.021],[.53,.016],[.39,-.018]]),.030,.025)
-  patch(trim,tail,[[-.244,.464],[.244,.464],[.244,.268],[-.244,.268]],.035,.008)
-  patch(gun,tail,[[-.169,.432],[.169,.432],[.169,.301],[-.169,.301]],.037,.003)
+  patch(black,tail,both([[0,.48],[.472,.48],[.544,.462],[.592,.398],[.662,.195],
+    [.75,.143],[.827,.169],[.851,.073],[.826,-.014],[.635,-.014],[0,-.01]]),.034,.021)
+  patch(trim,tail,both([[0,.171],[.506,.176],[.568,.14],[.65,.018],[.604,-.018],[0,-.015]]),.047,.016)
+  patch(gun,tail,[[-.192,.413],[.192,.413],[.192,.288],[-.192,.288]],.037,.003)
   for(const sign of sides){
     const at=(u,v,d)=>tail(sign*u,v,d)
-    line(trim,at,[[.49,.457],[.603,.427],[.65,.315]],.032,.006)
+    line(gun,at,[[.46,.453],[.529,.435],[.572,.386]],.043,.004)
+    line(gun,at,[[.03,.189],[.466,.19],[.55,.167],[.58,.121]],.049,.005)
+    // Tapered vanes beside the three factory exhaust outlets.
+    for(const u of [.205,.38])patch(black,at,[[u,.024],[u+.048,.014],[u+.026,.127],[u+.01,.15]],.054,.015)
   }
   begin('Rear hatch garnish and badge',[.982,.419,0])
   patch(black,tail,seq(30,t=>[.094*Math.cos(t*Math.PI*2),.855+.063*Math.sin(t*Math.PI*2)]),.022)
   emblem(tail,.855,.031)
   plaque(tail,-.409,.582,.034)
-  line(trim,tail,both([[.25,.392],[.456,.453],[.568,.722],[.6,.991]]),.01,.003)
+  line(trim,tail,both([[.6,.991],[.568,.755],[.486,.63],[.354,.553],[.23,.528],[0,.526]]),.013,.003)
 
   for(const s of sides){
     const side=s>0?'Driver':'Passenger'
     const f=(u,v,d)=>nose(s*u,v,d),b=(u,v,d)=>tail(s*u,v,d)
-    begin(side+' triple LED headlamp',[-.91,.253,.714*s])
-    const lamp=[[.246,.957],[.465,.991],[.749,1.023],[.927,1.013],[.894,.947],[.752,.763],[.634,.69],[.657,.788],[.598,.846],[.397,.875]]
-    patch(black,f,lamp,.024,.022)
-    patch(lens,f,[[.405,.941],[.741,.973],[.815,.938],[.725,.833],[.68,.797],[.633,.871]],.031)
-    for(const u of [.596,.669,.731]){
-      const center=(x,y)=>f(x,y,.04)
-      rod(lens,f(u,.914,.032),f(u,.914,.039),.024)
-      oval(satin,center,u,.914,.027,.033,.004)
-      line(daylight,f,[[u-.014,.906],[u+.014,.909]],.044,.0035)
-    }
-    line(daylight,f,[[.353,.927],[.539,.945],[.705,.959],[.779,.974]],.042,.008)
-    line(daylight,f,[[.735,.923],[.717,.829],[.681,.791]],.044,.009)
-    line(amber,f,[[.794,.924],[.908,1.001]],.035,.007)
-    patch(black,f,[[.603,.16],[.552,.29],[.637,.346],[.709,.25],[.706,.17]],.038)
-    rod(gun,f(.643,.238,.028),f(.643,.238,.05),.035)
-    rod(daylight,f(.643,.238,.048),f(.643,.238,.058),.021)
-    patch(rubber,f,[[.813,.474],[.854,.514],[.855,.149],[.816,.092],[.799,.186]],.014)
-    line(black,f,[[.815,.466],[.813,.143]],.019,.009)
+    begin(side+' LED projector headlight',[-.91,.253,.714*s])
+    // Single bi-beam projector and the Corolla's hooked DRL, with a
+    // long narrow inner strip and a separate amber outer chamber.
+    const lamp=[[.245,.939],[.433,.962],[.7,1.014],[.929,1.032],[.89,.971],
+      [.816,.856],[.747,.771],[.649,.72],[.683,.827],[.641,.867],[.393,.884]]
+    patch(black,f,lamp,.025,.018)
+    patch(gun,f,[[.357,.925],[.729,.998],[.885,1.012],[.817,.91],[.734,.801],
+      [.681,.773],[.706,.842],[.646,.889]],.032,.004)
+    const center=(x,y)=>f(x,y,.052)
+    rod(black,f(.741,.928,.033),f(.741,.928,.044),.043,28)
+    rod(lens,f(.741,.928,.044),f(.741,.928,.052),.032,28)
+    oval(satin,center,.741,.928,.036,.046,.0035)
+    line(daylight,f,[[.727,.951],[.743,.96],[.757,.946]],.057,.003)
+    patch(amber,f,[[.837,.973],[.899,1.008],[.858,.931],[.811,.886],[.785,.861]],.044,.004)
+    patch(daylight,f,[[.323,.929],[.804,1.002],[.836,1.004],[.809,.969],[.782,.87],
+      [.744,.82],[.675,.759],[.689,.794],[.732,.836],[.753,.876],[.779,.965],[.329,.915]],.047,.004)
+    patch(black,f,[[.595,.124],[.586,.286],[.638,.321],[.702,.276],[.731,.205],[.719,.13]],.041,.016)
+    rod(gun,f(.669,.206,.035),f(.669,.206,.055),.034)
+    rod(daylight,f(.669,.206,.052),f(.669,.206,.06),.021)
+    patch(rubber,f,[[.81,.453],[.861,.473],[.867,.164],[.841,.107],[.806,.109]],.026,.012)
+    line(black,f,[[.818,.447],[.817,.145],[.841,.119]],.034,.006)
 
     begin(side+' wraparound tail lamp',[.912,.378,.681*s])
-    const tailLens=[[.205,.898],[.622,.966],[.884,.993],[.981,.959],[.886,.772],[.668,.777],[.531,.829],[.321,.835]]
-    patch(black,b,tailLens,.024,.02)
-    patch(red,b,[[.235,.886],[.663,.951],[.949,.953],[.857,.799],[.685,.803],[.541,.855],[.306,.851]],.032)
-    line(led,b,[[.275,.878],[.546,.889],[.69,.848],[.804,.85],[.902,.939]],.041,.01)
-    line(satin,b,[[.555,.923],[.72,.924]],.038,.008)
+    const tailLens=[[.198,.891],[.28,.937],[.598,.981],[.881,.99],[.968,.964],
+      [.938,.893],[.855,.792],[.747,.761],[.602,.771],[.66,.839],[.596,.86],[.29,.875]]
+    patch(black,b,tailLens,.025,.017)
+    patch(red,b,[[.226,.9],[.304,.925],[.604,.963],[.882,.974],[.946,.957],
+      [.915,.897],[.837,.807],[.744,.778],[.633,.785],[.681,.84],[.6,.878],[.307,.887]],.033,.007)
+    patch(gun,b,[[.651,.902],[.772,.927],[.816,.897],[.785,.838],[.71,.825]],.04,.005)
+    for(let i=0;i<4;i++)line(satin,b,[[.693+i*.021,.861],[.705+i*.021,.898]],.045,.0027)
+    // Top guide turns around the outer clear chamber, terminating in
+    // a narrow lower blade. It is not the generic bottom-edge zigzag.
+    patch(led,b,[[.262,.912],[.613,.949],[.832,.958],[.873,.938],[.851,.884],
+      [.809,.832],[.753,.809],[.649,.793],[.68,.813],[.752,.832],[.787,.852],
+      [.816,.894],[.825,.931],[.613,.932],[.277,.901]],.047,.004)
     // Gloss-black rear aero vent bezel surrounding the vertical reflector.
     patch(black,b,[[.729,.424],[.788,.438],[.831,.393],[.834,.087],[.762,.063],[.736,.114]],.024,.013)
     patch(red,b,[[.757,.379],[.779,.392],[.797,.132],[.773,.107]],.033,.008)
@@ -125,10 +149,19 @@ function details(c){
   skin(carbon,seq(28,t=>seq(28,v=>roof(-.176+1.468*t,(v*2-1)*.921))))
   for(const s of sides)strip(rubber,seq(27,t=>roof(-.176+1.468*t,s*.921)),.004)
   begin('Circuit Edition roof wing',[.975,1.092,0])
-  skin(black,[[1.284,.012],[1.373,.026],[1.546,.036],[1.599,.042],[1.591,.019],[1.389,.013],[1.284,.012]].map(
-    ([x,h])=>seq(34,t=>[x-.043*(2*t-1)**2,roofAt(1.301,(t*2-1)*.974)[1]+h,(2*t-1)*.688])))
-  for(const s of sides)box(black,1.364,1.384,.644*s,.128,.082,.054,.022)
-  box(led,1.589,1.439,0,.022,.019,.357,.008)
+  // Raised Circuit wing is a distinct span with deep swept end plates,
+  // mounted on the rear roof shoulders and clear of the rear window.
+  skin(black,[[1.322,1.399],[1.378,1.431],[1.565,1.452],[1.704,1.459],
+    [1.707,1.439],[1.57,1.422],[1.398,1.412],[1.322,1.399]].map(
+    ([x,y])=>seq(36,t=>{const u=2*t-1;return [x-.046*u*u,y-.038*u*u,.683*u]})))
+  for(const s of sides){
+    const plate=[[1.279,1.372],[1.339,1.415],[1.65,1.428],[1.678,1.412],
+      [1.582,1.327],[1.498,1.259],[1.438,1.273]]
+    patch(black,(x,y,d)=>[x,y,s*(.662+.017*(y-1.25)/.18+d)],plate,.012,.037)
+    line(gun,(x,y,d)=>[x,y,s*(.662+.017*(y-1.25)/.18+d)],
+      [[1.335,1.405],[1.527,1.417],[1.652,1.425]],.017,.003)
+  }
+  box(led,1.635,1.415,0,.013,.011,.357,.004)
   begin('Shark fin antenna',[.302,1.578,0])
   skin(black,[[.915,.004,.003],[.981,.022,.042],[1.041,.028,.04855],[1.058,.001,.001]].map(
     ([x,w,h])=>seq(16,t=>[x,roofAt(x,0)[1]-.002+h*Math.sin(t*Math.PI),w*Math.cos(t*Math.PI)])))

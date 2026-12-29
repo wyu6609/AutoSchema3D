@@ -60,7 +60,7 @@ for(const tier of ['Low','High']){
       near(mesh.quaternion.angleTo(q),0)
     }
     for(const side of ['Driver','Passenger']){
-      get(side+' triple LED headlamp')
+      get(side+' LED projector headlight')
       get(side+' wraparound tail lamp')
       get(side+' louvred hood vent')
       get(side+' fender extractor and side sill')
