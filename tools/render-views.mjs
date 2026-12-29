@@ -158,6 +158,14 @@ try{
         shots.seats=[[-1.493,1.864,2.407],[.284,.877,0],34,shots.seats[3]]
         shots.motor=[[-3.131,1.716,1.557],[-1.427,.609,.077],30,shots.motor[3]]
       }
+      if(id==='santafe'){
+        shots.angle[2]=21.5
+        shots.front[2]=shots.back[2]=17.6
+        shots.dash=[[.536,1.341,.014],[-.654,.926,.013],43,p=>cab(p)&&!/mirror|headlining/i.test(p.name)]
+        shots.driver=[[.054,1.344,.389],[-.752,.926,.133],64,cab]
+        shots.seats=[[-1.625,2.132,3.105],[.616,.984,0],31,shots.seats[3]]
+        shots.motor=[[-3.181,1.854,1.416],[-1.526,.549,.011],30,p=>['engine','intake','gearbox'].includes(p.userData.system)&&!/battery|fuse/i.test(p.name)]
+      }
       if(id==='palisade'){
         shots.angle[2]=21.8
         shots.dash=[[.636,1.399,.008],[-.625,.962,.017],43,p=>cab(p)&&!/mirror|headlining/i.test(p.name)]

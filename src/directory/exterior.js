@@ -1,3 +1,4 @@
+import {santafeBody} from './santafeBody.js'
 import {palisadeBody} from './palisadeBody.js'
 import {konaBody} from './konaBody.js'
 import {elantraBody} from './elantraBody.js'
@@ -27,6 +28,7 @@ import {exteriorDetails} from './exteriorDetails.js'
 // All geometry in metres. Front is -X, the left side is +Z. Body dimensions
 // exclude mirrors. Tire apertures follow the measured axle stations.
 export function exterior({part,id,vehicle:v,config,profile}){
+  if(id==='santafe')return santafeBody({part,config,vehicle:v,profile})
   if(id==='palisade')return palisadeBody({part,config,vehicle:v,profile})
   if(id==='kona')return konaBody({part,config,vehicle:v,profile})
   if(id==='elantra')return elantraBody({part,config,vehicle:v,profile})
@@ -300,7 +302,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
   }
   if(['rogue','cx5','cx50','sportage','tucson','telluride','is350','is500',
     'k4','wrx','impreza','brz','gr86','mazda3hatch','sonata','corollahatch','legacy','cx30','cx9',
-    'santafe','sorento','crosstrek','murano','corollacross','grandhighlander'].includes(id)){
+    'sorento','crosstrek','murano','corollacross','grandhighlander'].includes(id)){
     begin('Roof antenna',[.031,1.85,0])
     const x=end+(isLexus?.046:-.148)
     const fin=[[-.08,0],[-.014,.043],[.047,.058],[.058,0]]

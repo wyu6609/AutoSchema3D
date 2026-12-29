@@ -33,7 +33,7 @@ test('US 2WD LX runs a naturally aspirated port-injected K20Z5 with M-CVT',()=>{
   near(c.front,-2.305932,1e-6)
   near(c.rear,2.260988,1e-6)
   // Check that the subframe and wishbone hooks stay local to RZ1H3.
-  const pivots={sonatahybrid:.451,elantra:.448,kona:.445,palisade:.316}
+  const pivots={sonatahybrid:.451,elantra:.448,kona:.445,palisade:.316,santafe:.435}
   for(const name of Object.keys(vehicles)){
     if(name===id)continue
     const {running,design}=directoryConfig(name)

@@ -350,7 +350,7 @@ export const additions={
     style: [0x164c97,0.231,0.434,0.568,0.753,0.803,0.768,0.942,0.647,0.71,"low","hook",0.224,0.117,0.034,0.337,0.997,0.019],
   },
   santafe: {
-    make: "Hyundai", name: "Hyundai Santa Fe", year: 2024, trim: "SE", kind: "suv",
+    cockpit: true, make: "Hyundai", name: "Hyundai Santa Fe", year: 2024, trim: "SE", kind: "suv",
     length: 4830, width: 1900, height: 1720, wheelbase: 2815, frontTrack: 1646, rearTrack: 1656, clearance: 178,
     tire: "235/60R18", drive: "FWD", engine: "2.5L turbo I4", cc: 2497, bore: 88.5, stroke: 101.5, hp: 277, torque: 311,
     transmission: "8-speed dual-clutch automatic", frontSuspension: "MacPherson", rearSuspension: "Multi-link", seats: 7, mpg: [20,29,24],
@@ -362,7 +362,7 @@ export const additions={
       "https://www.new-cars.com/hyundai/santa-fe/2024/specs.html",
       "https://www.koeppelhyundai.com/new-hyundai/santa-fe-long-island-city-ny.htm",
     ],
-    split: 0.454, spokes: 5,
+    spokes: 5,
     style: [0x777f7f,0.244,0.395,0.535,0.764,0.959,0.944,0.985,0.614,0.706,"square","blade",0.081,0.03,0.012,0.18,0.694,0.064],
   },
   sonata: {
