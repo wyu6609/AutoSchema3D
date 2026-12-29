@@ -48,7 +48,7 @@ Use **Share** in the viewer toolbar. Animation links include the language select
 
 The final animation path segment uses the project's existing audio keys. English uses `en`, Mandarin `cmn`, Cantonese `zh`, Hindi `hi` and Bengali `bn-BD`. The short animation link without a language uses the visitor's saved preference.
 
-The download icon saves the complete film with its selected narration, chapters and optional subtitles. The [updated RAV4 films](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-rav4-v7) and [other localized films](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-pearl-v9) use the scripted cameras and omit the browser controls and interactive markers. Prebuilt downloads require a connection and never run during viewer startup. Newer directory models may instead use the browser's on-demand MP4 recording feature on compatible desktop browsers.
+The download icon saves the complete film with its selected narration, chapters and optional subtitles. The [updated RAV4 films](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-rav4-v8) and [other localized films](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-pearl-v9) use the scripted cameras and omit the browser controls and interactive markers. Prebuilt downloads require a connection and never run during viewer startup. Newer directory models may instead use the browser's on-demand MP4 recording feature on compatible desktop browsers.
 
 ### Tesla camera and driving chapters
 
