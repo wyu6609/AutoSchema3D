@@ -14,7 +14,19 @@ The [U.S. Model Y Premium](https://www.tesla.com/modely/premium) and the [owner 
 | Front and rear track | 1,636 |
 | Unladen clearance | 167 |
 
-The origin lies midway between axle centers at ground level. The front axle is at -1.445 m and the rear axle at +1.445 m. The optical cover, camera and curtain use the pre-existing fitted registration. Refinements preserve the 204 registered part envelopes, original triangle connectivity, offsets and pivots.
+The origin lies midway between axle centers at ground level. The front axle is at -1.445 m and the rear axle at +1.445 m. The imported outer panels, interior, glazing, wheels and lamps use the same coordinate frame as the original Flux battery, drive units, chassis and sensors. The new undertray brings the selectable assembly count to 205. The full-vehicle view moves panels clear of the frame before the structural shell becomes visible.
+
+## Imported geometry
+
+The production models adapt the following GLBs served by Visionless. The metadata in each source names the artist and the [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/). The credits record the original links and modifications. The illustrated showroom cutaways use the WebGL renders as visual references. The interactive mechanical components are educational approximations.
+
+| Viewer | Asset and artist | Rebuild with the corresponding local GLB |
+| --- | --- | --- |
+| 2026 Model Y Premium AWD | [Tesla Model Y 2025 by joyemeng](../../public/juniper/CREDITS.txt) | `node tools/import-juniper.mjs model-y-juniper-long-range-awd.glb` |
+| 2024 Model 3 Long Range AWD | [2024 Tesla Model 3 by RBLXSupercars](../../public/model3/CREDITS.txt) | `node tools/import-model3.mjs model3-highland-parts.glb` |
+| 2026 Cybertruck Premium AWD | [Tesla Cybertruck 2025 by Nieve5677](../../public/cybertruck/CREDITS.txt) | `node tools/import-cybertruck.mjs cybertruck-2025.glb` |
+
+Run the commands from the repository root. The Juniper converter also reads the retained Flux data in `tools/juniper-base/`. Each viewer downloads its own optimized geometry on demand. The two 2025 source vehicles represent the same generation as the respective 2026 catalog entries. Trim details may differ.
 
 ## Visual references
 

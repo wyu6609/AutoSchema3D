@@ -5,10 +5,10 @@ export const commonText={
   'AutoSchema3D Beta':['AutoSchema3D 测试版','AutoSchema3D बीटा','AutoSchema3D বিটা'],
   'BETA':['测试版','बीटा','বিটা'],
   'Welcome to':['欢迎使用','स्वागत है','স্বাগতম'],
-  'AutoSchema3D is an experiment in agentic software development. I led the product vision, defined requirements, and directed AI agents to generate all application code, 3D models, and animations.':[
-    'AutoSchema3D 是一次用 AI 智能体开发软件的实验。我确定了产品方向和需求，并指导 AI 智能体生成了全部应用代码、3D 模型和动画。',
-    'AutoSchema3D एआई एजेंटों से सॉफ़्टवेयर बनवाने का एक प्रयोग है। मैंने उत्पाद की दिशा और ज़रूरतें तय कीं और एआई एजेंटों को पूरे ऐप का कोड, 3D मॉडल और एनिमेशन बनाने के निर्देश दिए।',
-    'AutoSchema3D হলো এআই এজেন্ট দিয়ে সফটওয়্যার তৈরির একটি পরীক্ষা। আমি পণ্যের লক্ষ্য ও প্রয়োজনীয়তা নির্ধারণ করেছি এবং এআই এজেন্টদের দিয়ে অ্যাপের সমস্ত কোড, 3D মডেল ও অ্যানিমেশন তৈরি করিয়েছি।'],
+  'AutoSchema3D is an experiment in agentic software development. I led the product vision, defined requirements, and directed AI agents to write the code, create animations, and build or adapt 3D models.':[
+    'AutoSchema3D 是一次用 AI 智能体开发软件的实验。我确定了产品方向和需求，并指导 AI 智能体编写代码、制作动画以及创建或改编 3D 模型。',
+    'AutoSchema3D एआई एजेंटों से सॉफ़्टवेयर बनवाने का एक प्रयोग है। मैंने उत्पाद की दिशा और ज़रूरतें तय कीं और एआई एजेंटों को कोड लिखने, एनिमेशन बनाने और 3D मॉडल बनाने या उनमें बदलाव करने के निर्देश दिए।',
+    'AutoSchema3D হলো এআই এজেন্ট দিয়ে সফটওয়্যার তৈরির একটি পরীক্ষা। আমি পণ্যের লক্ষ্য ও প্রয়োজনীয়তা নির্ধারণ করেছি এবং এআই এজেন্টদের দিয়ে কোড লিখিয়েছি, অ্যানিমেশন তৈরি করিয়েছি এবং 3D মডেল তৈরি বা পরিবর্তন করিয়েছি।'],
   'Vehicle models and animations are continuously being refined. Some details may differ from real-world specifications.':[
     '车辆模型和动画仍在持续完善中。部分细节可能与实车规格有所不同。',
     'गाड़ियों के मॉडल और एनिमेशन में लगातार सुधार हो रहा है। कुछ विवरण असली गाड़ियों से अलग हो सकते हैं।',

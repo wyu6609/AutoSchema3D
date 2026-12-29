@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Group,PerspectiveCamera,Scene,Vector3} from 'three'
-import {loadCar} from '../src/grcorolla.js'
 import {renderProfile} from '../src/renderQuality.js'
 import {createJuniperAnnotations} from '../src/animation/tourAnnotations.js'
+import {localizedPart} from '../src/partText.js'
 
 const markers=()=>({
   clientWidth:390,clientHeight:440,dataset:{language:'en'},
@@ -14,7 +14,8 @@ const markers=()=>({
 const labels=m=>m.children.filter(t=>!t.hidden).map(t=>t.lastElementChild.textContent)
 const xy=tag=>tag.style.transform.match(/[-+e\d.]+(?=px)/g).map(Number)
 
-test('GR Corolla callouts follow the moving piston, switch languages and clear on chapter changes',async t=>{
+async function film(t,id){
+  const {loadCar}=await import('../src/'+id+'.js')
   const scene=new Group(),world=new Scene(),camera=new PerspectiveCamera(18)
   world.add(scene)
   const layer=markers(),orbit={yaw:0,pitch:0,zoom:1}
@@ -29,6 +30,11 @@ test('GR Corolla callouts follow the moving piston, switch languages and clear o
   const car=await loadCar({scene,camera,renderer,profile,progress(){},grid:{},shadow:{}})
   t.after(()=>car.dispose())
   const paint=(time,fade)=>car.renderFilm(time,orbit,0,layer,null,true,fade)
+  return {paint,layer,scene,camera}
+}
+
+test('GR Corolla callouts follow the moving piston, switch languages and clear on chapter changes',async t=>{
+  const {paint,layer,scene,camera}=await film(t,'grcorolla')
   paint(0)
   assert.deepEqual(labels(layer),['Engine','Rear axle'])
   paint(0,0)
@@ -78,4 +84,25 @@ test('Juniper updates a batched part anchor before rendering and hides it outsid
   node.position.z=1
   annotate(layer,'cut',camera,140,true)
   assert.deepEqual(labels(layer),[])
+})
+
+for(const id of ['model3','cybertruck'])test(id+' localizes selectable parts and shows callouts for every film chapter',async t=>{
+  const {paint,layer,scene}=await film(t,id)
+  const overview=['Battery','Rear motor']
+  const chapters=[overview,['Battery'],['Front motor','Rear motor'],['Reduction gears'],['Half shaft'],
+    [id==='model3'?'Damper':'Air spring'],['Caliper'],['Charge port'],overview]
+  for(const lang of ['en','cmn','zh','hi','bn-BD']){
+    layer.dataset.language=lang
+    for(const {name} of scene.children){
+      if(!name||lang==='en')continue
+      assert.notEqual(localizedPart(name,lang),name,id+' '+lang+' '+name)
+    }
+    for(const [index,expected] of chapters.entries()){
+      paint(index*10+5)
+      assert.deepEqual(labels(layer),expected.map(label=>localizedPart(label,lang)))
+      if(lang!=='en')assert.ok(labels(layer).every(label=>!/[a-z]/i.test(label)))
+    }
+    paint(0,0)
+    assert.deepEqual(labels(layer),[localizedPart('Wheel',lang)])
+  }
 })

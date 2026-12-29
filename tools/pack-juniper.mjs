@@ -38,7 +38,7 @@ for(let axis=0;axis<6;axis++){
   }
 }
 const packed=gzipSync(out,{level:9})
-fs.writeFileSync('public/juniper/geometry.dat',packed)
-fs.writeFileSync('public/juniper/assemblies.json',JSON.stringify(data))
+fs.writeFileSync('tools/juniper-base/geometry.dat',packed)
+fs.writeFileSync('tools/juniper-base/assemblies.json',JSON.stringify(data))
 fs.copyFileSync(join(base,'Tour.json'),'src/juniper-tour.json')
 console.log({vertices,indices,parts:new Set(sections.map(s=>s.key)).size, compressed:packed.length})

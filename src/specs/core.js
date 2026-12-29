@@ -22,6 +22,11 @@ export const core = {
       'https://www.edmunds.com/tesla/model-y/2026/st-402097353/features-specs/',
     ],
   },
+  model3:{
+    body:'sedan',seats:5,drive:'AWD',fuel:'ev',engine:'Dual electric motors',transmission:'single',
+    mpge:[137,124,130],range:342,
+    sources:['https://www.fueleconomy.gov/feg/noframes/47908.shtml','https://service.tesla.com/docs/Public/OwnersManual/model3/en_us/GUID-56562137-FC31-4110-A13C-9A9FC6657BF0.html']
+  },
   modelx:{
     body:'suv',seats:6,drive:'AWD',fuel:'ev',engine:'Tri electric motors',transmission:'single',
     mpge:[105,94,100],range:335,

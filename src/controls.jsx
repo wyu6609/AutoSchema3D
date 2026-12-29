@@ -41,7 +41,7 @@ export function Welcome({close,startup=false}){
       <div className="welcomeCar"/>
       <strong>{t('BETA')}</strong>
       <h2>{t('Welcome to')}<br/>AutoSchema3D</h2>
-      <p>{t('AutoSchema3D is an experiment in agentic software development. I led the product vision, defined requirements, and directed AI agents to generate all application code, 3D models, and animations.')}</p>
+      <p>{t('AutoSchema3D is an experiment in agentic software development. I led the product vision, defined requirements, and directed AI agents to write the code, create animations, and build or adapt 3D models.')}</p>
       <p>{t('Vehicle models and animations are continuously being refined. Some details may differ from real-world specifications.')}</p>
       <small>{t('For repairs, follow the manufacturer’s service manual.')}</small>
       <button className="primary apply" onClick={close}>{startup?<>{t('Explore showroom')} <ArrowRight size={18} aria-hidden="true"/></>:t('Close')}</button>

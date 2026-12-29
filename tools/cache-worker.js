@@ -58,12 +58,12 @@ async function prime({lang, small, saveData, id}) {
   // scene and its GPU resources is deferred until a vehicle is selected.
   const fresh = firstInstall
   firstInstall = false
-  const geometry = build.files.filter(name => name.startsWith('juniper/'))
+  const geometry = build.files.filter(name => name.startsWith(id+'/') && /\.(dat|json|glb)$/.test(name))
   const thumbs = build.files.filter(name => name.startsWith('thumbs/'))
   const track = audioFiles.get('media/' + id + '-' + lang + '.mp3')
   const queue = small || saveData
     ? thumbs.filter(name => name.startsWith('thumbs/'+id+'-'))
-    : [...(track ? [track] : []), ...(id==='juniper'?geometry:[]), ...thumbs.filter(name=>name.startsWith('thumbs/'+id+'-'))]
+    : [...(track ? [track] : []), ...geometry, ...thumbs.filter(name=>name.startsWith('thumbs/'+id+'-'))]
   // One low-priority fetch at a time. Stop the old queue on language change.
   for (const file of queue) {
     if (batch !== generation) return

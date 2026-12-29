@@ -23,7 +23,10 @@ function movingPart(parts,match,label) {
   const center=node.geometry.boundingBox.getCenter(new Vector3())
   // Long, bent pipes and harnesses can miss the center of their bounds.
   // Attach the callout to the nearest vertex on the actual run.
-  if(label==='HV cables'||label==='Exhaust pipe') {
+  if(label==='HV cables'||label==='Exhaust pipe'||label==='Charge port') {
+    // The port shares a mesh with the cable and onboard charger. The
+    // socket is at the upper, outboard corner on the left rear fender.
+    if(label==='Charge port')center.copy(node.geometry.boundingBox.max)
     const vertices=node.geometry.attributes.position
     const point=new Vector3(),nearest=new Vector3()
     let best=Infinity
@@ -48,8 +51,24 @@ function layout(views,beforeRender=false) {
   }
 }
 
-export function createMechanicalAnnotations(parts,rearSuspensionView=false) {
+export function createMechanicalAnnotations(parts,rearSuspensionView=false,id) {
   const part=(label,match)=>movingPart(parts,match,label)
+  if(id==='model3'||id==='cybertruck'){
+    const battery=part('Battery',/^high[- ]voltage cell/i)
+    const front=part('Front motor',/^front (traction )?motor rotor/i)
+    const rear=part('Rear motor',/^rear (traction )?motor rotor/i)
+    return layout({
+      all:[battery,rear],
+      exterior:[part('Wheel',/^(front left|driver front) .*tire/i)],
+      battery:[battery],
+      hybrid:[front,rear],
+      gearbox:[part('Reduction gears',/^front reduction gear/i)],
+      drive:[part('Half shaft',/^(front left|driver front) CV half shaft/i)],
+      suspension:[part(id==='model3'?'Damper':'Air spring',/^(front left|driver front) (damper|air spring)/i)],
+      brakes:[part('Caliper',/^(front left|driver front) brake caliper/i)],
+      charging:[part('Charge port',/charging socket/i)],
+    })
+  }
   const piston=part('Piston',/^Cylinder 1 .*piston/i)
   const engine=part('Engine',/crankshaft/i)
   const transmission=part('Transmission',/planetary gearset 1|primary CVT pulley|countershaft and driven gears|torque converter impeller/i)

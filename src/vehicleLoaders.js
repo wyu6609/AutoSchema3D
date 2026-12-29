@@ -7,6 +7,7 @@ export const loaders={
   'ascent':()=>import('./ascent.js'),
   'broncosport':()=>import('./broncosport.js'),
   'brz':()=>import('./brz.js'),
+  'model3':()=>import('./model3.js'),
   'modelx':()=>import('./modelx.js'),
   'cybertruck':()=>import('./cybertruck.js'),
   'camry':()=>import('./camry.js'),

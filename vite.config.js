@@ -117,7 +117,7 @@ function offlineAssets() {
       const shell = chunks.shell
         .concat(logos, 'fonts/dm-sans.woff2', 'mark.svg','favicon.ico','apple-touch-icon.png').sort()
       const files = chunks.files
-      for (const folder of ['thumbs','juniper','media','showroom/hero','showroom/exterior','showroom/strip']) {
+      for (const folder of ['thumbs','juniper','model3','cybertruck','media','showroom/hero','showroom/exterior','showroom/strip']) {
         if (!existsSync(join(dir, folder))) continue
         for (const entry of readdirSync(join(dir, folder), {withFileTypes:true})) {
           if (!entry.isFile() || entry.name === 'index.html') continue

@@ -8,7 +8,7 @@ import {surface,material} from '../src/juniper.js'
 import {fitGlass, fitSeal, matchGlassEdges} from '../src/juniperGlass.js'
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url))
-const data = JSON.parse(read('public/juniper/assemblies.json'))
+const data = JSON.parse(read('public/juniper/juniper-v2.json'))
 
 test('Juniper lighting filters include both sides and the corresponding light bar',()=>{
   for(const [mode,keys] of [
@@ -31,7 +31,7 @@ test('Juniper keeps its dark roof and clear windshield, with smoke tint on the s
   assert.equal(surface({key:'rearBar',finish:'roof'}),'lens')
   assert.equal(surface({key:'headlightL',finish:'roof'}),'lens')
   const smoked=data.sections.filter(s=>surface(s)==='smoke')
-  assert.deepEqual(smoked.map(s=>s.key),['frontDoorL','rearDoorL','windowL','frontDoorR','rearDoorR','windowR','screenRear'])
+  assert.deepEqual(new Set(smoked.map(s=>s.key)),new Set(['windowL','windowR','screenRear']))
   assert.deepEqual(data.sections.filter(s=>surface(s)==='glass').map(s=>s.key),['screenFront'])
   const window=material('smoke')
   assert.ok(window.transparent && window.forceSinglePass && !window.depthWrite)
@@ -41,8 +41,9 @@ test('Juniper keeps its dark roof and clear windshield, with smoke tint on the s
   roof.dispose()
 })
 
-test('Juniper glazing meets at both seams and retains the curved windshield and tapered hatch', () => {
-  const raw = gunzipSync(read('public/juniper/geometry.dat'))
+test('Juniper base export glazing meets at both seams and retains the curved windshield and tapered hatch', () => {
+  const data=JSON.parse(read('tools/juniper-base/assemblies.json'))
+  const raw = gunzipSync(read('tools/juniper-base/geometry.dat'))
   const unpack = decode(data, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength))
   const [front,roof,hatch] = ['screenFront','sunroof','screenRear'].map(key => {
     const pane = unpack(data.sections.find(s=>s.key===key && ['glass','roof'].includes(s.finish)))
@@ -89,7 +90,7 @@ test('delta decoding preserves signed wrap, millimetre scale and section-local w
 })
 
 test('all published Juniper parts decode with valid triangles, normals and vehicle dimensions', () => {
-  const raw = gunzipSync(read('public/juniper/geometry.dat'))
+  const raw = gunzipSync(read('public/juniper/juniper-v2.dat'))
   const unpack = decode(data, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength))
   const min = [Infinity, Infinity, Infinity]
   const max = [-Infinity, -Infinity, -Infinity]
@@ -118,7 +119,7 @@ test('all published Juniper parts decode with valid triangles, normals and vehic
   }
   assert.equal(indices, data.indices)
   assert.equal(vertices, data.vertices)
-  assert.equal(parts.size, 204)
+  assert.equal(parts.size, 205)
   assert.deepEqual(max.map((v,i) => Math.round(1000 * (v - min[i]))), [4790,1624,2129])
 })
 

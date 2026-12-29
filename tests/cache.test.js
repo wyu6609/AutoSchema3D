@@ -13,7 +13,8 @@ const build = {
   routes:routeDirectories, preload:Object.fromEntries(['main','viewer',...ids].map(id=>[id,'<link rel="modulepreload" href="./'+id+'.js">'])),
   setup:{viewer:['assets/main.js','assets/viewer.js'],...Object.fromEntries(ids.map(id=>[id,['assets/'+id+'.js']]))},
   version:'v2', shell:['index.html','assets/app.js'],
-  files:['media/4runner-en.mp3','media/f150-hi.mp3','thumbs/f150-all.webp','juniper/geometry.dat','thumbs/rav4-all.webp',
+  files:['media/4runner-en.mp3','media/f150-hi.mp3','thumbs/f150-all.webp','juniper/juniper-v2.dat','juniper/juniper-v2.json','thumbs/rav4-all.webp',
+    'model3/geometry.dat','cybertruck/geometry.dat','cybertruck/CREDITS.txt',
     'media/rav4-en.mp3','media/juniper-en.mp3','media/rav4-hi.mp3','media/juniper-hi.mp3',
     'showroom/exterior/grcorolla.webp','showroom/strip/grcorolla.webp','showroom/hero/coupe.webp','showroom/hero/coupe.webm','showroom/hero/coupe.mp4',
     'assets/main.js','assets/viewer.js',...ids.map(id=>'assets/'+id+'.js')].map(playbackFile),
@@ -74,13 +75,13 @@ test('installation publishes the new shell, deletes only matching old caches and
   assert.equal(await get('/pearl-garage/assets/app.js'), undefined)
   assert.equal(await get('unlisted.json'), undefined)
   assert.equal(await get('assets/app.js?user=other'), undefined)
-  await get('juniper/geometry.dat')
+  await get('juniper/juniper-v2.dat')
   self.offline = true
   for (const url of [scope, scope+'index.html?theme=light']) {
     const html = await dispatch('fetch',{request:{mode:'navigate',method:'GET',url}})
     assert.equal(await html.text(),scope+'index.html')
   }
-  assert.equal(await (await get('juniper/geometry.dat')).text(),scope+'juniper/geometry.dat')
+  assert.equal(await (await get('juniper/juniper-v2.dat')).text(),scope+'juniper/juniper-v2.dat')
 })
 
 test('offline deep links reuse the installed release and resolve assets from the project root', async () => {
@@ -127,7 +128,15 @@ test('small devices skip speculative audio and geometry while capable devices wa
   await warm()
   assert.deepEqual(requests,[...modules,'thumbs/rav4-all.webp','media/rav4-hi.mp3'])
   await warm({id:'juniper'})
-  assert.deepEqual(requests,[...modules,'thumbs/rav4-all.webp','media/rav4-hi.mp3','assets/juniper.js','media/juniper-hi.mp3?v=pearl2','juniper/geometry.dat'])
+  assert.deepEqual(requests,[...modules,'thumbs/rav4-all.webp','media/rav4-hi.mp3','assets/juniper.js','media/juniper-hi.mp3?v=pearl2','juniper/juniper-v2.dat','juniper/juniper-v2.json'])
+  for(const id of ['model3','cybertruck']){
+    const before=requests.length
+    await warm({id,small:true})
+    assert.deepEqual(requests.slice(before),['assets/'+id+'.js'])
+    await warm({id})
+    await warm({id})
+    assert.deepEqual(requests.slice(before+1),[id+'/geometry.dat'])
+  }
   await warm({id:'f150'})
   assert.deepEqual(requests.slice(-2),['media/f150-hi.mp3?v=pearl2','thumbs/f150-all.webp'])
 })

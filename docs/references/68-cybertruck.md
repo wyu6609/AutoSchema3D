@@ -12,7 +12,11 @@ The load floor is 1824.6 x 1295.4 mm. The sloped inner sidewall lips sit 727.9 a
 - [2026 AWD side and rear photographs](https://ev.dteenergy.com/vehicles/Tesla_Cybertruck_Dual_Motor_AWD_BEV_2026) for the fixed front glass, mirror silhouette, short folded rocker, broad rear bumper returns and lights. The photos show another AWD configuration, so suspension and cargo equipment follow the Premium table.
 - [Charge flap close-up](https://car.watch.impress.co.jp/docs/news/photo/1569245.html) and [front camera detail](https://images.frandroid.com/wp-content/uploads/2023/11/cybertruck-camera-avant-928x592.jpg) for the angled left rear arch opening, revised wiring route and lower intake lens.
 
-## Verification
+## Production exterior
+
+The interactive viewer uses the [imported exterior](tesla.md#imported-geometry) fitted to the Premium AWD chassis, cargo bed and cabin. The inlet sits behind the left rear flare. The bed shares the original load floor, sidewalls and tie-downs, with the imported tonneau and separate tailgate above it. See `tests/cybertruck.test.js` for the combined model.
+
+## Procedural reference verification
 
 Reviewed front, rear, side, top, assembled and exploded renders from tools/chassis-check.mjs cybertruck. An early pass exposed the bed through the tailgate and sail panel. Moved the bulkhead forward and tapered the liner under the cover rails. Rechecked the doors, triangular mirrors, wiper, tonneau, bed, bumpers, socket and flares. Rebuilt the WebGL review card and directory thumbnails.
 

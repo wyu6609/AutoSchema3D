@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Box3, Color, Group, Matrix4, PerspectiveCamera, Vector3} from 'three'
-import {loadCar} from '../src/juniper.js'
+import {loadCar,separationFor} from '../src/juniper.js'
 import {renderProfile, resolution} from '../src/renderQuality.js'
 import {createGlassFade} from '../src/animation/transparency.js'
 
@@ -18,7 +18,7 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
     progress:f=>steps.push(f)})
   t.after(()=>car.dispose())
   assert.ok(steps.at(-1)>.9 && steps.every((x,i)=>!i||x>=steps[i-1]))
-  const data=JSON.parse(read('juniper/assemblies.json'))
+  const data=JSON.parse(read('juniper/juniper-v2.json'))
   const batches=[]
   scene.traverse(m=>{if(m.isBatchedMesh)batches.push(m)})
   assert.ok(batches.length>0 && batches.length<60)
@@ -29,35 +29,36 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
     camera.updateMatrixWorld()
     scene.updateMatrixWorld()
   }
-  for(const amount of [0,.18,.25,1,0]){
+  for(const amount of [0,.18,.23,.25,.5,1,0]){
     draw(amount)
     let triangles=0
     for(const [i,m] of batches.entries()){
       assert.equal(m.geometry.index.array,buffers[i])
       assert.ok(buffers[i] instanceof Uint16Array)
       for(const [id,key] of m.userData.keys.entries()){
-        const visible=!key.startsWith('shell_')||amount>.18
+        const visible=!key.startsWith('shell_')||amount>.23
         assert.equal(m.getVisibleAt(id),visible,key)
         if(!visible)continue
         triangles+=m.getGeometryRangeAt(m.getGeometryIdAt(id)).count/3
-        const offset=data.sections.find(s=>s.key===key).offset
+        const section=data.sections.find(s=>s.key===key)
         point.setFromMatrixPosition(m.getMatrixAt(id,transform))
-        assert.ok(point.distanceTo(new Vector3(...offset).multiplyScalar(.001*amount))<1e-5,key)
+        assert.ok(point.distanceTo(new Vector3(...section.offset).multiplyScalar(.001*separationFor(section,amount)))<1e-5,key)
       }
     }
     scene.traverseVisible(m=>{if(m.isMesh && !m.isBatchedMesh)triangles+=m.geometry.index.count/3})
-    const hidden=data.sections.filter(s=>s.key.startsWith('shell_') && amount<=.18)
+    const hidden=data.sections.filter(s=>s.key.startsWith('shell_') && amount<=.23)
     assert.equal(triangles,(data.indices-hidden.reduce((n,s)=>n+s.count,0))/3)
   }
-  // The two white lamp faces are part of the moving headlight assemblies.
+  // Imported headlights use separate projector emitters and curved lenses.
   const panels=[]
-  scene.traverse(m=>{if(m.userData.finish==='diffuser')panels.push(m)})
+  scene.traverse(m=>{if(m.userData.finish==='lens'&&/^headlight[LR]$/.test(m.userData.key))panels.push(m)})
   assert.deepEqual(panels.map(m=>m.userData.key).sort(),['headlightL','headlightR'])
   draw(1,'headlights')
   for(const m of panels) {
-    assert.equal(m.geometry.index.count,48*8*6)
-    assert.ok(m.material.emissiveIntensity>1 && m.parent.visible)
-    const offset=data.sections.find(s=>s.key===m.userData.key).offset
+    assert.ok(m.geometry.index.count>0 && m.material.transparent && m.parent.visible)
+    const key=m.userData.key
+    assert.ok(batches.some(b=>b.userData.keys.includes(key)&&b.userData.finish.emissive.getHex()>0))
+    const offset=data.sections.find(s=>s.key===key).offset
     assert.ok(m.parent.position.clone().add(m.position).distanceTo(new Vector3(...offset).multiplyScalar(.001))<1e-5)
   }
   draw(0,'pack')
@@ -150,7 +151,8 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   draw(0,'all',{key:'hood'},false,true)
   assert.equal(installedFinish('hood').userData.inspected,true)
   assert.equal(installedFinish('frontDoorL').uniforms.fade,glassFade)
-  assert.equal(car.pick(.32,-.1)?.key,'frontDoorL')
+  point.set(-.4,.85,.905).project(camera)
+  assert.equal(car.pick(point.x,point.y)?.key,'frontDoorL')
   draw(1,'all')
   const separated=hood.getMatrixAt(hoodIndex,new Matrix4())
   draw(1,'all',{key:'frontDoorL'},false,true)
@@ -227,4 +229,19 @@ test('short motion reacts to sustained slow frames and restores full High detail
   assert.equal(animate(.016),2)
   assert.equal(size(440,550,0),3)
   assert.equal(animate(.016),3)
+})
+
+test('Juniper exterior clears the chassis first and all paths finish at the exported offsets',()=>{
+  const panels={key:'frontDoorL',id:'body'},frame={key:'packTray',id:'pack'}
+  assert.ok(separationFor(panels,.2)>separationFor(frame,.2))
+  for(const part of [panels,frame,{key:'undertray'},{key:'shell_cowl'},{key:'shell_roof_front'}]){
+    let prior=0
+    assert.equal(separationFor(part,0),0)
+    for(let i=1;i<=100;i++){
+      const position=separationFor(part,i/100)
+      assert.ok(prior<=position&&position<=1)
+      prior=position
+    }
+    assert.equal(prior,1)
+  }
 })

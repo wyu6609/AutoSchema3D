@@ -250,7 +250,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     frameCamera?.(camera,radius)
   }
   const size=resolution(profile)
-  const annotate=createMechanicalAnnotations(parts,rearSuspensionView)
+  const annotate=createMechanicalAnnotations(parts,rearSuspensionView,id)
   // Frame only the narrated assembly. The rest of the car remains at its
   // installed coordinates. Bounds are static, even while the hardware turns.
   const mounts=new Map()

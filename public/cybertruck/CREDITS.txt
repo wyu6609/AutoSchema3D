@@ -1,0 +1,9 @@
+Tesla Cybertruck 2025 by Nieve5677 (https://sketchfab.com/niev)
+https://sketchfab.com/3d-models/tesla-cybertruck-2025-0fe4980c8cbc441382bfb7d4cf9f092e
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Source GLB via Visionless https://vision-less.com/models/cybertruck-2025.glb
+AutoSchema3D adapted the exterior and bed for its 2026 Premium AWD illustration.
+Changes include scaling, geometry separation, material replacement, omitted
+plates and sample swatches, and integration with existing illustrative
+interior, running gear and mechanical systems. This is not factory CAD.

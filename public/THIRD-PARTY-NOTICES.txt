@@ -90,3 +90,29 @@ ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
 WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+
+Tesla 3D models adapted from GLBs served by Visionless
+
+Tesla Model Y 2025 by joyemeng, https://sketchfab.com/3d-models/tesla-model-y-2025-a66f7673a09d4fcb84d37111433f05a9
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Adapted GLB from Visionless https://vision-less.com/model-y?lang=en
+AutoSchema3D: scaled and reoriented, separated into assemblies, re-materialed, front plate omitted and combined with existing mechanical systems.
+
+2024 Tesla Model 3 by RBLXSupercars
+https://sketchfab.com/3d-models/2024-tesla-model-3-fd22be415215453693d67e33aa7812d0
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Adapted model from Visionless, https://vision-less.com/model-3?lang=en
+https://vision-less.com/models/model3-highland-parts.glb
+AutoSchema3D adaptations include realignment, scaling, regrouping separate meshes into selectable assemblies, new finishes, compression and schematic mechanical systems. Original textures are omitted. This educational illustration is not factory CAD.
+
+Tesla Cybertruck 2025 by Nieve5677 (https://sketchfab.com/niev)
+https://sketchfab.com/3d-models/tesla-cybertruck-2025-0fe4980c8cbc441382bfb7d4cf9f092e
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Source GLB via Visionless https://vision-less.com/models/cybertruck-2025.glb
+AutoSchema3D adapted the exterior and bed for its 2026 Premium AWD illustration.
+Changes include scaling, geometry separation, material replacement, omitted
+plates and sample swatches, and integration with existing illustrative
+interior, running gear and mechanical systems. This is not factory CAD.

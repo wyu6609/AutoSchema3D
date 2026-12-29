@@ -32,8 +32,11 @@ async function capture({id,directory}){
     world.add(light)
   }
   const build=async iterator=>{let s;do{s=iterator.next()}while(!s.done);return s.value}
-  const car=await loadCar({build,scene,camera,renderer,profile,environment:map.texture,shadow:{},grid:{},
+  const car=await loadCar({build,scene,camera,renderer,profile,environment:map.texture,shadow:{material:{}},grid:{},
     glassFade:createGlassFade(),progress(){},prepared:id==='rav4'?{}:undefined})
+  // Use the same default paint as the interactive showroom.
+  const {bodyFinish,showroomColors}=await import('/src/paint.js')
+  bodyFinish(scene,id).apply(showroomColors[id])
   const dst=document.createElement('canvas')
   dst.width=w;dst.height=h
   const ctx=dst.getContext('2d'),thumbs={}

@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs'
 import {decode} from '../src/flux.js'
 import {fitJuniperSection} from '../src/juniperExterior.js'
 
-const read=name=>readFileSync(new URL('../public/juniper/'+name,import.meta.url))
+const read=name=>readFileSync(new URL('../tools/juniper-base/'+name,import.meta.url))
 
 // Existing assembly corrections move the nose camera, the left intake
 // curtain and the outer lens surfaces. Keep these installed extents in mm.
@@ -26,7 +26,7 @@ function measure(map,key,p) {
   map.set(key,b)
 }
 
-test('Juniper surface fitting keeps the original triangles and 204 registered part envelopes',()=>{
+test('Juniper base export surface fitting keeps the original triangles and 204 registered part envelopes',()=>{
   const data=JSON.parse(read('assemblies.json'))
   const unpack=decode(data,gunzipSync(read('geometry.dat')).buffer)
   const source=new Map(),fitted=new Map()

@@ -26,7 +26,8 @@ function partLabel({key,name,description},language) {
 
 // The Flux export groups the panoramic panel, rear window and lamp covers
 // under one name. Exclude optics and the windshield from the privacy tint.
-export function surface({key,id,finish}) {
+export function surface({key,id,finish,imported}) {
+  if(imported)return finish
   if (finish==='black' && ['screenFront','screenRear','sunroof'].includes(key))return 'frit'
   if (/^[fr][lr]_cover$/.test(key) && finish==='satin')return 'graphite'
   if (key==='frontLightbar' && (finish==='led' || finish==='white'))return 'runningLight'
@@ -40,6 +41,7 @@ export function surface({key,id,finish}) {
 }
 
 const finishes = {
+  intake:[0x08090a,0,.86],
   graphite:[0x52575e,.68,.26],
   runningLight:[0xffffff,.03,.16,0xffffff],
   diffuser:[0x24303e,.06,.14,0x04090e],
@@ -250,11 +252,25 @@ function addSection(root, batch, part, geometry, mat, finish) {
   part.instances.push({mesh,instance})
 }
 
+// Clear the undertray and outer panels before moving the frame through
+// the cabin. Each path is reversible so scrubbing never changes the fit.
+export function separationFor({key,id},amount) {
+  const s=amount+2.5*amount*(1-amount)**4
+  if(key==='undertray')return 1-(1-s)**11
+  if(key==='steering_column')return 1-(1-s)**5
+  if(key==='rearCam')return 1-(1-s)**4
+  if(key==='shell_roof_front')return s
+  if(/^(shell_|aiCover|aiComputer)/.test(key))return 1-(1-s)**3
+  if(id==='cabin'||id==='body'||id==='sensors'||(id==='wheels'&&!key.endsWith('_hub')))
+    return .12*s+.88*(1-(1-s)**5)
+  return s
+}
+
 export async function loadCar({scene,camera,profile,shadow,environment,glassFade,build,progress=()=>{},frameCamera}) {
   progress(.12,'Reading component data')
   const [data,bytes]=await Promise.all([
-    read('assemblies.json').then(r=>r.json()),
-    read('geometry.dat').then(r=>{
+    read('juniper-v2.json').then(r=>r.json()),
+    read('juniper-v2.dat').then(r=>{
       const total=Number(r.headers.get('Content-Length'))
       let stream=r.body
       if(total>0 && typeof TransformStream!=='undefined') {
@@ -281,6 +297,8 @@ export async function loadCar({scene,camera,profile,shadow,environment,glassFade
   // instead of the brighter studio setting used for the white bodywork.
   materials.panorama.envMap=materials.smoke.envMap=environment
   materials.panorama.envMapIntensity=.30
+  materials.intake.envMap=environment
+  materials.intake.envMapIntensity=.04
   materials.glass.envMap=environment
   materials.glass.envMapIntensity=.46
   for(const mat of Object.values(materials)) {
@@ -307,11 +325,11 @@ export async function loadCar({scene,camera,profile,shadow,environment,glassFade
     let next=0
     for(const s of data.sections) {
       const raw=unpack(s)
-      fitJuniperSection(s,raw)
+      if(!s.imported)fitJuniperSection(s,raw)
       const finish=surface(s)
       let fitted
       if(finish==='frit') fitted=fitSeal(s.key,raw,glazing[s.key])
-      else if(s.key==='screenFront' || s.finish==='roof' && finish!=='lens') {
+      else if(!s.imported && (s.key==='screenFront' || s.finish==='roof' && finish!=='lens')) {
         fitted=glazing[s.key]=fitGlass(s.key,raw)
       }
       const {position,normal}=fitted||raw
@@ -362,6 +380,12 @@ export async function loadCar({scene,camera,profile,shadow,environment,glassFade
   }
   for(const p of parts.values()) {
     p.center=p.bounds.getCenter(new T.Vector3())
+    // The asymmetrical wheel trim still turns around the axle.
+    if(p.imported && /_(cover|rotor|rim)$/.test(p.key) && p.id==='wheels'){
+      const axle=parts.get(p.key.slice(0,3)+'tire').bounds.getCenter(new T.Vector3())
+      p.center.x=axle.x
+      p.center.y=axle.y
+    }
     p.spin=({rotor:9,gear:-3,wheel:1}[p.motion]||0)
     for(const m of p.node.children) m.position.copy(p.center).negate()
   }
@@ -462,7 +486,7 @@ export async function loadCar({scene,camera,profile,shadow,environment,glassFade
       }
       // A system can separate while the rest of the vehicle stays mounted.
       // A pick in Full vehicle never moves parts out of their current pose.
-      const separation=inspecting&&!match ? 0 : spread
+      const separation=inspecting&&!match ? 0 : mode==='all' ? separationFor(p,spread) : spread
       delta.copy(p.offset).multiplyScalar(separation)
       // Rewriting even one unchanged instance forces a batch texture upload.
       // A seek or filter can restore visibility without changing the pose.
