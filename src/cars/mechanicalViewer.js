@@ -36,7 +36,7 @@ function visibleIn(part,mode) {
 // A single hierarchy drives picking, component separation and the film camera.
 // Keep original finishes by reference so a cutaway never changes stored colors.
 export async function mechanicalViewer({renderer,profile,scene,camera,shadow,grid,progress,glassFade,frameCamera,handoff},
-    {id,motor:createEngine,chassis,cabin,exterior,chapters,flow,rearSuspensionView=false}) {
+    {id,motor:createEngine,chassis,cabin,exterior,chapters,flow,tourSpans={},rearSuspensionView=false}) {
   const parts=[], materials=new Set(), geometry=new Set(), hits=[]
   const skin=glassMaterial(.84,1,glassFade)
   const tires=glassMaterial(1.03,.58,glassFade)
@@ -228,7 +228,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   const mounts=new Map()
   function mount(mode) {
     if(mounts.has(mode))return mounts.get(mode)
-    const span={engine:1.35,valves:.98,boost:1.16,blower:1.14,air:1.47,
+    const span=tourSpans[mode]??{engine:1.35,valves:.98,boost:1.16,blower:1.14,air:1.47,
       intake:1.28,gearbox:1.18,differential:.87,hybrid:1.05,
       pack:id==='x6'?1:2.65,suspension:1.82,drive:3.18,exhaust:3.26,
       regen:3.12,series:2.65,combined:3.1,direct:2.5,ev:3.1}[mode]

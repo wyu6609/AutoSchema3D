@@ -30,7 +30,7 @@ export const cars = {
   ...Object.fromEntries(Object.entries(models).filter(([,m])=>m.systems).map(([id,m])=>[id,{
     ...m,id,duration:90,systems:[
       ['all','Full vehicle'],...m.systems,['frame','Chassis'],['suspension','Suspension'],
-      ['brakes','Brakes'],['wheels','Wheels'],['cooling','Cooling'],['exhaust','Exhaust'],
+      ['brakes','Brakes'],['wheels','Wheels'],['cooling','Cooling'],...(m.electric?[]:[['exhaust','Exhaust']]),
       ['cab','Interior'],...(m.cockpit?[['cockpit',m.hud===false?'Dashboard':'Dashboard & HUD'],['seats','Seats']]:[]),
       ['body','Body'],...lights,
     ],

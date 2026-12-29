@@ -234,7 +234,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
     s.transition=null
     setTime(s.time)
     setPlaying(!a.paused)
-    if(!film && s.inspection && directEngine===!!(models[car.id]?.part && s.inspection.mode==='engine')){
+    if(!film && s.inspection && directEngine===!!(models[car.id]?.part && s.inspection.mode===(car.electric?'hybrid':'engine'))){
       Object.assign(s,s.inspection)
       setMode(s.mode)
       setAmount(s.amount)
@@ -245,7 +245,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
       paint()
     }else{
       highlightMode(false)
-      system(directEngine?'engine':'all')
+      system(directEngine?(car.electric?'hybrid':'engine'):'all')
     }
     if(!film)s.inspection=null
   },[car,film,directEngine])

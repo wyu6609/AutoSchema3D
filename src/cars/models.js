@@ -14,6 +14,8 @@ export const models={
   "k5":{make:'Kia',"cockpit":true,"hud":false,"name":"Kia K5 GT","spec":"2026  \u00b7  GT1  \u00b7  Front-wheel drive","title":"Kia K5 GT","part":"i4","systems":[["engine","2.5L four-cylinder"],["boost","Turbocharger"],["intake","Intake"],["gearbox","8-speed wet DCT"],["drive","Drivetrain"]]},
   "miata":{make:'Mazda',"cockpit":true,"hud":false,"name":"Mazda MX-5 Miata","spec":"2024  \u00b7  Club  \u00b7  6-speed manual","title":"Mazda MX-5 Miata Club","part":"i4","systems":[["engine","SKYACTIV-G 2.0"],["intake","Intake"],["gearbox","6-speed manual"],["drive","Drivetrain"],["differential","Asymmetric LSD"]]},
   "grcorolla":{make:'Toyota',"cockpit":true,"hud":false,"name":"Toyota GR Corolla","spec":"2024  \u00b7  Circuit Edition  \u00b7  GR-FOUR","title":"Toyota GR Corolla Circuit Edition","part":"i3","systems":[["engine","G16E-GTS three-cylinder"],["boost","Turbocharger"],["intake","Intake"],["gearbox","6-speed manual"],["drive","GR-FOUR"],["differential","Differential"]]},
+  modelx:{make:'Tesla',name:'Tesla Model X Plaid',title:'Tesla Model X Plaid',spec:'2026  ·  Plaid  ·  Tri motor AWD',electric:true,part: 'motor',cockpit:true,hud:false,systems:[['hybrid','Electric motor'],['battery','Battery'],['gearbox','Reduction gears'],['drive','AWD drivetrain'],['charging','Charging']]},
+  cybertruck:{make:'Tesla',name:'Tesla Cybertruck',title:'Tesla Cybertruck Premium AWD',spec:'2026  ·  Premium AWD  ·  Dual motor',electric:true,part: 'motor',cockpit:true,hud:false,systems:[['hybrid','Electric motor'],['battery','Battery'],['gearbox','Reduction gears'],['drive','AWD drivetrain'],['charging','Charging']]},
   ...directoryModels,
 }
 export const ids=['rav4','juniper',...Object.keys(models)]

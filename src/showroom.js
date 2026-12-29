@@ -2,6 +2,8 @@ import {ids} from './cars/models.js'
 
 // Locations on the illustrative cutaways, in percent of the image frame.
 const markers={
+  modelx:[['Battery pack',50,67],['Rear motors',68,54]],
+  cybertruck:[['Battery pack',50,68],['Rear motor',66,51]],
   grcorolla:[['Turbocharger',34,51],['GR-FOUR AWD',76,64]],
   m3:[['Twin-turbo six',35,40],['Rear differential',80,54]],
   juniper:[['Battery pack',55,72],['Rear motor',76,58]],

@@ -22,6 +22,16 @@ export const core = {
       'https://www.edmunds.com/tesla/model-y/2026/st-402097353/features-specs/',
     ],
   },
+  modelx:{
+    body:'suv',seats:6,drive:'AWD',fuel:'ev',engine:'Tri electric motors',transmission:'single',
+    mpge:[105,94,100],range:335,
+    sources:['https://www.tesla.com/modelx','https://www.tesla.com/ownersmanual/modelx/en_us/GUID-91E5877F-3CD2-4B3B-B2B8-B5DB4A6C0A05.html','https://www.fueleconomy.gov/feg/noframes/49746.shtml']
+  },
+  cybertruck:{
+    body:'pickup',seats:5,drive:'AWD',fuel:'ev',engine:'Dual electric motors',transmission:'single',
+    mpge:[85,72,79],range:325,
+    sources:['https://www.tesla.com/cybertruck','https://www.tesla.com/ownersmanual/cybertruck/en_us/GUID-12A976DD-EB60-431B-AFF1-5A37E95006DB.html','https://www.fueleconomy.gov/feg/noframes/50039.shtml']
+  },
   f150: {
     body: 'pickup', seats: 5, drive: '4WD', fuel: 'gas',
     engine: '5.2 L supercharged V8', transmission: 'automatic', speeds: 10,

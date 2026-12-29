@@ -143,7 +143,7 @@ for(const [id,model] of Object.entries(models)) {
     assert.ok([...materials.keys()].some(n=>n.material.uniforms?.fade===glassFade))
     draw('all',true)
     assert.ok([...materials].some(([n,m])=>n.material!==m&&n.material.transparent))
-    for(const [mode] of [['all'],...model.systems,['frame'],['suspension'],['brakes'],['wheels'],['cooling'],['exhaust'],['cab'],['body'],['headlights'],['taillights']]){
+    for(const [mode] of [['all'],...model.systems,['frame'],['suspension'],['brakes'],['wheels'],['cooling'],...(model.electric?[]:[['exhaust']]),['cab'],['body'],['headlights'],['taillights']]){
       draw(mode,false,1)
       assert.ok(scene.children.some(g=>g.visible&&g.name&&g.children.length),mode)
       assert.ok(camera.position.toArray().every(Number.isFinite))

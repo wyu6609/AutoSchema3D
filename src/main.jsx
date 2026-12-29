@@ -110,7 +110,7 @@ function Components({car,v,choosePart,film}){
   return <section className="components" inert={film} aria-label={t('Filter by component')}>
     <div className="row"><h2>{t('Components')}</h2>
       <button className="highlightMode" type="button" onClick={()=>{
-        if(!v.highlight && v.mode==='all')choosePart(car.id==='juniper'?'cut':car.id==='rav4'?'hybrid':'engine')
+        if(!v.highlight && v.mode==='all')choosePart(car.id==='juniper'?'cut':car.id==='rav4'||car.electric?'hybrid':'engine')
         v.toggleHighlight()
       }} aria-pressed={v.highlight}
         disabled={v.loading||!!v.error} title={t('Highlight selected components on the vehicle')}>
@@ -373,7 +373,7 @@ function App(){
       const url=new URL(routePath(next.car.id,next.film,next.lang),root)
       url.search=location.search
       if(models[car.id])url.searchParams.delete('part')
-      next.directEngine=!!(!next.film && next.car===car && models[car.id]?.part && v.inspectionMode==='engine')
+      next.directEngine=!!(!next.film && next.car===car && models[car.id]?.part && v.inspectionMode===(car.electric?'hybrid':'engine'))
       if(next.directEngine)url.searchParams.set('part',models[car.id].part)
       history.pushState(null,'',url)
     }
@@ -427,10 +427,10 @@ function App(){
         </div>
         {(film||v.inspecting)&&<Transparency v={v}/>}
         <div className="viewTools">
-          {film&&(vehicles[car.id]
+          {film&&((vehicles[car.id]||car.electric)
             ? <DirectoryDownload key={car.id+'-'+lang} car={car} lang={lang} v={v}/>
             : <DownloadFilm car={car} lang={lang}/>)}
-          <Share key={car.id+(film?lang:v.mode)} car={car} lang={film?lang:undefined} directEngine={models[car.id]&&v.mode==='engine'}/>
+          <Share key={car.id+(film?lang:v.mode)} car={car} lang={film?lang:undefined} directEngine={models[car.id]&&v.mode===(car.electric?'hybrid':'engine')}/>
           <Icon label={t(focus?'Exit expanded view':'Expand view')} icon={focus?Minimize:Maximize} onClick={()=>setFocus(!focus)}/>
         </div>
       </div>
