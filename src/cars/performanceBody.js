@@ -321,7 +321,9 @@ function flanks(c){
     skin(black,[[.001,.021],[.043,.006],[.043,-.014],[-.151,-.019]]
       .map(([d,h])=>edge.map(x=>flank(s,x,sill+h,d))))
     begin(side+' mirror',[-.382,.494,s*1.537])
-    const x=design.mirrorStation??base+.206,y=belt(x)+(design.mirrorRise??0),z=design.mirrorHalfSpan!=null?design.mirrorHalfSpan-.116*1.02:w+.049
+    const x=design.mirrorStation??base+.206,y=belt(x)+(design.mirrorRise??0)
+    const reach=design.mirrorReach?.(s)??design.mirrorHalfSpan
+    const z=reach!=null?reach-.116*1.02:w+.049
     strip(black,[flank(s,x-.032,y-.043),[x+.008,y+.049,s*(z-.085)],[x,y+.083,s*z]],.027,10)
     // Loft each mirror housing around an inset, slightly canted lens.
     const shell=(depth,r,t)=>{
@@ -397,11 +399,11 @@ function greenhouse(c){
     const at=x=>frame(x,top(x))
     // Quarter glass closes into a curved pillar. The X6, M3 and 4Runner
     // have additional mouldings fitted by their own exterior designers.
-    const sweep=({f90:.154,g90:.188,rs3:.138,rs5:.245,k5:.233,grcorolla:.092})[c.id]??.058
+    const sweep=design.quarterSweep??({f90:.154,g90:.188,rs3:.138,rs5:.245,k5:.233,grcorolla:.092})[c.id]??.058
     const tip=clamp((top(end)-belt(end))*(design.quarterTip??.45))
     const turn=x=>curve(end-sweep,end,x)
-    const lower=x=>belt(x)+mix(.019+.024*curve(end-.32,end,x),tip,turn(x)**1.55)
-    const upper=x=>Math.max(lower(x),mix(top(x)-.039,belt(x)+tip,turn(x)**2))
+    const lower=x=>c.windowSill?.(x,end)??belt(x)+mix(.019+.024*curve(end-.32,end,x),tip,turn(x)**1.55)
+    const upper=x=>c.windowArch?.(x,end)??Math.max(lower(x),mix(top(x)-.039,belt(x)+tip,turn(x)**2))
     // Keep the painted pillars and black window surrounds on disjoint spans.
     const stations=[...range(beginGlass,end-sweep,42),...range(end-sweep,end,12).slice(1)]
     const topEdge=x=>frame(x,Math.min(top(x),upper(x)))
@@ -451,7 +453,7 @@ function endPanels(c){
       const x=mix(bound,edge,t),rim=at(v,1),side=widthAt(x,belt(x))
       const a=Math.abs(v),shape=1-v*v
       const sculpt=(front?dome:.018)*shape+(front?wing:.007)*bell((a-.727)/.092)*(1-a**14)
-      const crease=front && c.design.hoodCreases ?
+      const crease=front && c.hoodRelief ? c.hoodRelief(t,a):front && c.design.hoodCreases ?
         ridge*bell((a-.265-.118*t)/.062)-.008*bell((a-.373-.129*t)/.078):0
       const crown=c.design.headerMatch?mix(rim[1]-belt(bound),.023*shape,t):.023*shape
       return [x+(rim[0]-bound)*(1-t),belt(x)+crown+Math.sin(t*Math.PI)*(sculpt+crease),
@@ -462,7 +464,7 @@ function endPanels(c){
     skin(paint,seq(27,t=>range(-1,1,64).map(v=>sheet(t,v))))
     strip(trim,section(1),.0039)
     for(const s of sides){
-      const seam=seq(24,t=>sheet(t,s*(front ? .782:.776)))
+      const seam=seq(24,t=>sheet(t,s*(front ? c.hoodSplit?.(t)??.782:.776)))
       strip(trim,seam,.0034)
       const inner=seq(24,t=>sheet(t,s*.762))
       skin(trim,[inner,inner.map(([x,y,z])=>[x,y-.022,z])])

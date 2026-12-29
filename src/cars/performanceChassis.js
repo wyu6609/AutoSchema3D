@@ -766,7 +766,7 @@ function cooling(c) {
 }
 
 function exhaust({item,floor,axis:a,running:r,motor,drive}) {
-  const h=Math.max(.174,floor-.068)
+  const h=Math.max(.174,floor-.068,(r.groundClearance??0)+.066)
   const outlets=motor.exhaust
   const single=outlets.length===1
   const join=[a-.272,h+.021,0]

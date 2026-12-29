@@ -47,7 +47,7 @@ export function auxiliaries(c){
     for(const v of [.297,.366,.569,.624,.682])pan.box(steel,p(.042,y-.018,v),[1.663,.014,.018],.006)
     bridge.box(alloy,p(.1,y,.221),[1.623,.076,.009])
     bridge.bar(steel,p(.027,.137,.21),p(.027,y-.006,.526),.066,.022)
-    bolt(bridge,p(.027,.135,.199))
+    bolt(bridge,p(.027,.138,.199))
     const brace=item(name+' rear carrier and luggage floor braces','frame',[.446,-.204,.287*s])
     const pivot=p(a+.137,.372,r.rail)
     const tail=p(side,.434,.192)

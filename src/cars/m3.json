@@ -44,11 +44,12 @@
     "frontSuspension": "strut",
     "rearSuspension": "multi",
     "tips": 4,
-    "tip": [2.504, 0.214, 0.363],
+    "tip": [2.46, 0.32, 0.327],
     "tipColor": 3160127,
     "tipRadius": 0.05,
     "drilled": true,
     "pistons": 6,
+    "groundClearance": 0.12,
     "tower": 0.777
   }
 }

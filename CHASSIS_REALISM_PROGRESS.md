@@ -11,7 +11,7 @@ Work on one vehicle at a time. Keep its box open until the factory measurements,
 
 ## BMW
 
-- [ ] #03 | BMW | M3 Competition | 2024 | G80 RWD | Status: Pending
+- [x] #03 | BMW | M3 Competition | 2024 | G80 RWD | Status: [Verified with traced contours](docs/references/03-m3.md)
 - [ ] #04 | BMW | M5 | 2025 | G90 M Hybrid | Status: Pending
 - [ ] #05 | BMW | M5 Competition | 2023 | F90 M xDrive | Status: Pending
 - [ ] #06 | BMW | X6 | 2024 | M60i xDrive G06 | Status: Pending

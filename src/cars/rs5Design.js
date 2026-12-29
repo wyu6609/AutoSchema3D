@@ -1,12 +1,13 @@
 import {CylinderGeometry, ExtrudeGeometry, Shape, Vector2, TorusGeometry} from 'three'
 import {seq,mix} from './bodyKit.js'
 import {interior} from './rs5Interior.js'
-import {sportback,registerSportback} from './rs5Sections.js'
+import {sportback} from './rs5Sections.js'
+import {registerTrim} from './panelTools.js'
 import {rs5Front} from './rs5Front.js'
 import {rs5Rear} from './rs5Rear.js'
 
 export const design={
-  sections:sportback,register:registerSportback,headerMatch:true,
+  sections:sportback,register:registerTrim,headerMatch:true,
   bonnet:{dome:.026,wing:.013,ridge:.012},
   details,interior,wheel,auxiliaries,hoodCreases:true,
   mirrorHalfSpan:1.0145,mirrorStation:-.52,mirrorRise:-.037,paintedMirrors:true,
