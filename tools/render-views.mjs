@@ -5,8 +5,43 @@ import {createRequire} from 'node:module'
 import {mkdir,writeFile} from 'node:fs/promises'
 import {models} from '../src/cars/models.js'
 
+// Capture the same camera, light materials and animation poses as the app.
+async function juniperViews() {
+  const {createViewer}=await import('/src/viewer.js')
+  const {home}=await import('/src/catalog.js')
+  const canvas=document.createElement('canvas')
+  canvas.style.cssText='width:1568px;height:882px'
+  document.body.appendChild(canvas)
+  const viewer=createViewer(canvas,'High')
+  const preview=document.createElement('canvas')
+  preview.width=784
+  preview.height=441
+  const ctx=preview.getContext('2d')
+  const result={}
+  await viewer.load('juniper')
+  const angles={
+    driver:[42,11],front:[0,3],high:[47,24],side:[90,3],low:[61,6],
+    top:[0,80],rear:[143,16],back:[180,4],lamp:[26,10],
+  }
+  const capture=(name,pose)=>{
+    viewer.draw(pose,0)
+    if(canvas.getContext('webgl2').getError())throw Error('WebGL error on '+name)
+    ctx.fillStyle='#f6f7f9'
+    ctx.fillRect(0,0,784,441)
+    ctx.drawImage(canvas,0,0,784,441)
+    result[name]=preview.toDataURL('image/webp',.94).split(',')[1]
+  }
+  for(const [name,[yaw,pitch]] of Object.entries(angles)){
+    capture(name,{mode:name==='lamp'?'headlights':'all',amount:0,orbit:{yaw,pitch,zoom:1}})
+  }
+  for(const [name,time] of Object.entries({battery:60,motor:99,cabin:166})){
+    capture(name,{film:true,follow:true,time,mode:'all',amount:0,orbit:home('all',true)})
+  }
+  return result
+}
+
 const ids=process.argv.slice(2)
-if(!ids.length||!ids.every(id=>models[id]?.cockpit))throw Error('Expected a vehicle with cockpit views')
+if(!ids.length||!ids.every(id=>id==='juniper'||models[id]?.cockpit))throw Error('Expected a vehicle with cockpit views')
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||'playwright')
 const server=await createServer({configFile:false,cacheDir:'node_modules/.vite-views',server:{port:0,host:'127.0.0.1',watch:null,hmr:false}})
 let browser
@@ -21,7 +56,7 @@ try{
     page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,200))})
     await page.route('**/proof.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
     await page.goto(server.resolvedUrls.local[0]+'proof.html')
-    const pictures=await page.evaluate(async id=>{
+    const pictures=id==='juniper'?await page.evaluate(juniperViews):await page.evaluate(async id=>{
       const T=await import('/node_modules/three/build/three.module.js')
       const {performanceBody}=await import('/src/cars/performanceBody.js')
       const {performanceChassis}=await import('/src/cars/performanceChassis.js')

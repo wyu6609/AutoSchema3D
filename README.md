@@ -16,7 +16,7 @@ Use Share beside the vehicle name for the exploded view or beside the chapter ti
 | --- | --- | --- |
 | Toyota RAV4 Hybrid | [Explore](https://wyu6609.github.io/AutoSchema3D/rav4/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/rav4/animation/en/) |
 | Ford F-150 Raptor R | [Explore](https://wyu6609.github.io/AutoSchema3D/f150/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/f150/animation/en/) |
-| Tesla Model Y Juniper | [Explore](https://wyu6609.github.io/AutoSchema3D/juniper/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/juniper/animation/en/) |
+| [Tesla Model Y Juniper](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/juniper.html) | [Explore](https://wyu6609.github.io/AutoSchema3D/juniper/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/juniper/animation/en/) |
 | Honda CR-V Sport Touring Hybrid | [Explore](https://wyu6609.github.io/AutoSchema3D/crv/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/crv/animation/en/) |
 | Toyota Camry TRD | [Explore](https://wyu6609.github.io/AutoSchema3D/camry/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/camry/animation/en/) |
 | 2023 BMW M5 Competition F90 | [Explore](https://wyu6609.github.io/AutoSchema3D/f90/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/f90/animation/en/) |
@@ -65,9 +65,9 @@ Each render command creates a 24 fps master and exports the vehicle's timeline d
 
 ## Engineering studies
 
-The [F90](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/f90.html), [G90](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/g90.html) and [X6](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/x6.html) studies include reference drawings, sources, assembly notes and 12 rendered views per vehicle. Published dimensions anchor each mesh. Surface contours and hidden hard points remain estimates. HUD displays show example readings.
+The [Juniper study](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/juniper.html) shows the front lamps, glass and X-ray camera views. The [F90](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/f90.html), [G90](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/g90.html) and [X6](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/x6.html) studies include reference drawings, sources, assembly notes and 12 rendered views per vehicle. Published dimensions anchor each mesh. Surface contours and hidden hard points remain estimates. HUD displays show example readings.
 
-Select **Dashboard & HUD** or **Seats** to isolate those parts. To regenerate the galleries from the repository root with the same Chromium installation as the movie renderer, run `node tools/render-views.mjs f90 g90 x6 rs3 4runner k5 miata grcorolla rs5 m3`. The [Juniper downloads](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-juniper) include the updated front lighting and bodywork. Other current films use `films-v4`. Earlier releases remain available.
+Where available, select **Dashboard**, **Dashboard & HUD** or **Seats** to isolate those parts. To regenerate the galleries from the repository root with the same Chromium installation as the movie renderer, run `node tools/render-views.mjs juniper f90 g90 x6 m3 rs5 rs3 4runner k5 miata grcorolla`. The [Juniper downloads](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-juniper) include the updated front lighting and bodywork. Other current films use `films-v4`. Earlier releases remain available.
 
 ## Loading and repeat visits
 
