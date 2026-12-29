@@ -61,7 +61,7 @@ export function createMechanicalAnnotations(parts,rearSuspensionView=false) {
     all:[engine,axle||transmission],
     exterior:[part('Wheel',/^Front left .*tire/i)],
     engine:[piston,part('Crankshaft',/crankshaft/i)],
-    valves:[part('Camshaft',/intake camshaft/i),piston],
+    valves:[part('Camshaft',/(?:intake|SOHC) camshaft/i),piston],
     boost:[part('Turbocharger',/turbine, shaft and compressor/i)],
     boostCircuit:[part('Turbocharger',/turbine, shaft and compressor/i),part('Intercooler',/^Front charge air cooler/i)],
     blower:[part('Rotor',/^Drive four-lobe TVS rotor/i)],

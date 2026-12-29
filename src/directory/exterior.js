@@ -1,3 +1,4 @@
+import {passportBody} from './passportBody.js'
 import {hrvBody} from './hrvBody.js'
 import {sonataHybridBody} from './sonataHybridBody.js'
 import {civicBody} from './civicBody.js'
@@ -21,6 +22,7 @@ import {exteriorDetails} from './exteriorDetails.js'
 // All geometry in metres. Front is -X, the left side is +Z. Body dimensions
 // exclude mirrors. Tire apertures follow the measured axle stations.
 export function exterior({part,id,vehicle:v,config,profile}){
+  if(id==='passport')return passportBody({part,config,vehicle:v,profile})
   if(id==='hrv')return hrvBody({part,config,vehicle:v,profile})
   if(id==='sonatahybrid')return sonataHybridBody({part,config,vehicle:v,profile})
   if(id==='civic')return civicBody({part,config,vehicle:v,profile})

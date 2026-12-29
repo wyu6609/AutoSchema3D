@@ -8,6 +8,7 @@ import {palisadeWheel} from './palisade.js'
 import {accordWheel,accordBrakes,accordStabilizer,accordSteering,accordPlumbing,
   accordExhaust,accordSpare} from './accordRunning.js'
 import {hrvDesign} from './hrvRunning.js'
+import {passportHardware} from './passportRunning.js'
 import {civicWheel} from './civicWheel.js'
 import {civicBrakes,civicStabilizer,civicSteering,civicPlumbing,civicExhaust,civicAncillaries,civicTank} from './civicRunning.js'
 import {corollaWheel} from './corollaWheel.js'
@@ -185,6 +186,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
       groundClearance:clearance,radiatorX:-2.195,radiatorY:.52,radiatorWidth:.693,
       tips:2,tip:[2.295,.245,.585],tipRadius:.027})
   }
+  if(id==='passport')passportHardware(motor,running,design,axis,tire,clearance)
   if(id==='hrv'){
     // RZ1H3 2WD, naturally aspirated K20Z5 and M-CVT.
     Object.assign(motor,{frontExhaust:true,finalDrive:5.436,wheelRate:1/5.436,
@@ -236,7 +238,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   if(boxer&&drive==='awd'&&transmission==='manual')design.transfer=manualCentreDrive
   if(beam)design.rearSuspension=torsionBeam
   return {id,front,rear,axis,length,width,height,base:-axis+tire+.11,trackFront,trackRear,
-    floor,clearance,tire,tireRear,drive,motor,running,design,style:v.kind}
+    floor:id==='passport'?.465:floor,clearance,tire,tireRear,drive,motor,running,design,style:v.kind}
 }
 
 export function loadDirectoryCar(studio,id) {

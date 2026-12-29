@@ -20,6 +20,13 @@ try{
   await page.goto(root.href)
   const rail=page.locator('.vehicleStrip')
   await rail.waitFor()
+  // A fresh desktop profile sees the beta notice before keyboard navigation.
+  const enter=page.locator('.betaNotice button')
+  await enter.click()
+  await page.locator('.betaNotice').waitFor({state:'detached'})
+  await page.reload()
+  await rail.waitFor()
+  assert.equal(await page.locator('.betaNotice').count(),0,'Remember the desktop dismissal')
   assert.deepEqual(await page.locator('nav a').evaluateAll(links=>links.map(a=>a.hash)),['#showroom','#vehicles'])
   const active=page.locator('.displayArt:not([aria-hidden=true])')
   const checkCutaway=async id=>{
@@ -169,10 +176,12 @@ try{
     await picker.selectOption('grandhighlander')
     await checkCutaway('grandhighlander')
     assert.ok(await page.locator('.hero').evaluate(hero=>{
-      const rect=s=>hero.querySelector(s).getBoundingClientRect()
-      const model=rect('.featureName'),prev=rect('.heroControls button')
-      const overlap=prev.left<model.right&&prev.right>model.left&&prev.bottom>model.top
-      return !overlap&&hero.scrollWidth<=hero.clientWidth+1
+      const model=hero.querySelector('.featureName').getBoundingClientRect()
+      const controls=[...hero.querySelectorAll('.heroControls button')]
+      return controls.length===2&&controls.every(button=>{
+        const r=button.getBoundingClientRect()
+        return r.right<=model.left||r.left>=model.right||r.bottom<=model.top||r.top>=model.bottom
+      })&&hero.scrollWidth<=hero.clientWidth+1
     }),'Vehicle controls overlap at '+width)
   }
   await page.click('nav a[href$="#vehicles"]')
@@ -222,7 +231,7 @@ try{
   assert.equal(await cards.count(),ids.length)
   // Test the real loader, rather than importing each model outside the app.
   // Monitor the network so eager downloads of unrelated tours fail this check.
-  for(const [id,lang] of [['4runner','en'],['wrx','en'],['grandhighlander','zh'],['brz','hi'],['is500','en'],['is350','en'],['sonatahybrid','en']]){
+  for(const [id,lang] of [['4runner','en'],['wrx','en'],['passport','en'],['grandhighlander','zh'],['brz','hi'],['is500','en'],['is350','en'],['sonatahybrid','en']]){
     await page.goto(new URL(id+'/animation/'+lang+'/',root).href,{waitUntil:'domcontentloaded'})
     await page.locator('.viewport canvas:visible').waitFor({timeout:45000})
     await page.waitForFunction(()=>document.querySelector('.caption')?.innerText.trim()

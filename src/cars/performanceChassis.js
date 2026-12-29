@@ -264,7 +264,7 @@ function suspension({item,floor,style,running:r,low},{front,x,radius:y,z,width,s
     coil(damper,r.spring,a,b,.061,low)
     damper.bar(iron,base,p(0,0,pivot),.046,.039)
   } else {
-    coil(damper,r.spring,lerp(base,top,.292),lerp(base,top,.914),.068,low)
+    coil(damper,r.spring,lerp(base,top,.292),lerp(base,top,.914),front?r.frontCoilRadius??.068:.068,low)
   }
   if(r.terrain&&!front) {
     const a=add(lerp(base,top,.362),X,.089),b=add(lerp(base,top,.836),X,.089)

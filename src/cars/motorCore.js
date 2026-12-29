@@ -122,7 +122,7 @@ export function tooling(low) {
 export function combustionCore({
   surface,unit,intake,moving,block,crank,bore,throwR,rodLength,deck,crankEnd,
   centers,firing,stride,inline,halfAngle=PI/6,byBank=false,hotV=false,frontExhaust=false,atkinson=false,
-  dualInjection=false,portOnly=false,accent=rubber,banksNamed=['Rear','Front'],linkage
+  dualInjection=false,portOnly=false,accent=rubber,banksNamed=['Rear','Front'],linkage,valvetrain
 }){
   surface(block,({box,disk})=>{
     box(cast,0,-69,0,198,24,2*crankEnd+24)
@@ -169,7 +169,7 @@ export function combustionCore({
         }
       }
     })
-    const crown=head('DOHC cylinder head',.105,.2,true)
+    const crown=head(valvetrain?'SOHC cylinder head':'DOHC cylinder head',.105,.2,true)
     surface(crown,({box,disk,sleeve})=>{
       box(cast,0,deck+36,0,151,45,2*crankEnd+11)
       box(iron,0,deck+61,0,171,8,2*crankEnd+16)
@@ -182,35 +182,38 @@ export function combustionCore({
         }
       }
     })
-    const lid=head('valve cover and coil packs',.25,.39,true)
-    surface(lid,({box,disk,tube})=>{
-      const top=deck+124
-      box(deep,0,top-36,0,181,9,2*crankEnd+24)
-      box(trim,0,top-17,0,171,33,2*crankEnd+22)
-      for(const s of sides){
-        box(accent,s*47,top,0,57,19,2*crankEnd-1)
-        for(const q of [-1,0,1])box(trim,s*47+q*14,top+11,0,6,6,2*crankEnd-36)
-        for(let j=-2;j<=2;j++)disk(steel,s*80,top,j*crankEnd*.43,6,8,0,6)
-      }
-      tube(deep,5,[[28,top+15,-crankEnd],[28,top+16,0],[28,top+13,crankEnd]])
-      for(const {z} of row){
-        disk(rubber,0,top,z,15,19,0)
-        box(deep,0,top+13,z,36,15,34)
-        box(iron,20,top+16,z,16,11,20)
-        box(red,22,top+22,z,8,3,13)
-      }
-      disk(deep,-53,top+21,-crankEnd+43,23,20,0)
-      box(steel,-53,top+33,-crankEnd+43,29,6,7)
-    },true)
-    const plugs=head('spark plugs and insulators',.17,.32)
-    surface(plugs,({disk})=>{
-      for(const {z} of row){
-        disk(silver,0,deck+23,z,5,29,0)
-        disk(iron,0,deck+48,z,8,24,0,6)
-        disk(0xf6f4dd,0,deck+72,z,6,24,0)
-        disk(trim,0,deck+101,z,10,39,0)
-      }
-    })
+    if(valvetrain)valvetrain.covers({surface,head,side,row,deck,crankEnd})
+    else {
+      const lid=head('valve cover and coil packs',.25,.39,true)
+      surface(lid,({box,disk,tube})=>{
+        const top=deck+124
+        box(deep,0,top-36,0,181,9,2*crankEnd+24)
+        box(trim,0,top-17,0,171,33,2*crankEnd+22)
+        for(const s of sides){
+          box(accent,s*47,top,0,57,19,2*crankEnd-1)
+          for(const q of [-1,0,1])box(trim,s*47+q*14,top+11,0,6,6,2*crankEnd-36)
+          for(let j=-2;j<=2;j++)disk(steel,s*80,top,j*crankEnd*.43,6,8,0,6)
+        }
+        tube(deep,5,[[28,top+15,-crankEnd],[28,top+16,0],[28,top+13,crankEnd]])
+        for(const {z} of row){
+          disk(rubber,0,top,z,15,19,0)
+          box(deep,0,top+13,z,36,15,34)
+          box(iron,20,top+16,z,16,11,20)
+          box(red,22,top+22,z,8,3,13)
+        }
+        disk(deep,-53,top+21,-crankEnd+43,23,20,0)
+        box(steel,-53,top+33,-crankEnd+43,29,6,7)
+      },true)
+      const plugs=head('spark plugs and insulators',.17,.32)
+      surface(plugs,({disk})=>{
+        for(const {z} of row){
+          disk(silver,0,deck+23,z,5,29,0)
+          disk(iron,0,deck+48,z,8,24,0,6)
+          disk(0xf6f4dd,0,deck+72,z,6,24,0)
+          disk(trim,0,deck+101,z,10,39,0)
+        }
+      })
+    }
     for(const {number,fire,z,angle} of row){
       const lateral=inline?(number%2?1:-1):side
       const piston=unit('Cylinder '+number+' piston and rings',[.35*lateral,.27,.001*z])
@@ -261,9 +264,10 @@ export function combustionCore({
       })
     }
 
+    if(valvetrain)valvetrain.bank({surface,head,row,deck,side,crankEnd,moving})
     // Cam lobes run at half crank speed. The Atkinson intake stays open
     // into the compression stroke. Each bucket carries two poppets.
-    for(const s of sides){
+    else for(const s of sides){
       const isIntake=inline?(frontExhaust?s>0:s<0):s===(hotV?side:-side)
       const type=isIntake?'intake':'exhaust'
       const cam=joint(head(type+' camshaft and phaser',.18,.34),s*33,deck+81,0)
@@ -338,8 +342,8 @@ export function combustionCore({
     disk(cast,0,0,crankEnd+8,44,14)
   })
   moving.push(({theta})=>{crank.rotation.z=theta})
-  const timing=unit('Primary timing chains and tensioners',[-.07,.04,-.22])
-  surface(timing,({beam,disk})=>{
+  if(valvetrain)valvetrain.drive({unit,surface,deck,halfAngle,crankEnd,moving})
+  else surface(unit('Primary timing chains and tensioners',[-.07,.04,-.22]),({beam,disk})=>{
     const f=-crankEnd-23
     const dx=(sin(halfAngle)-.5)*(deck+81), dy=(cos(halfAngle)-sqrt(.75))*(deck+81)
     for(const s of sides){
@@ -353,7 +357,7 @@ export function combustionCore({
     if(inline)beam(iron,f,[-33,deck+112],[33,deck+112],7,12)
     else for(const s of sides)beam(iron,f,[s*(98+dx),307+dy],[s*(203+dx),276+dy],8,12)
   })
-  const front=unit('Front chain case and oil seal',[0,.1,-.35],true)
+  const front=unit(valvetrain?'Front timing belt covers and oil seal':'Front chain case and oil seal',[0,.1,-.35],true)
   surface(front,({box,disk})=>{
     const f=-crankEnd-39
     box(cast,0,21,f,154,161,12)
@@ -369,7 +373,8 @@ export function combustionCore({
     disk(trim,0,0,f-7,35,7)
   })
   surface(crank,({disk,circle,gear})=>{
-    gear(steel,-crankEnd-23,16,13)
+    if(valvetrain)gear(steel,-crankEnd-23,30,24,18)
+    else gear(steel,-crankEnd-23,16,13)
     disk(rubber,0,0,-crankEnd-58,62,23)
     disk(iron,0,0,-crankEnd-71,54,6)
     circle(cast,0,0,-crankEnd-74,33,38,13,6,6)

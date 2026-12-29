@@ -16,14 +16,14 @@ export const additions={
   },
   passport: {
     make: "Honda", name: "Honda Passport", year: 2024, trim: "EX-L", kind: "suv",
-    length: 4803, width: 1996, height: 1834, wheelbase: 2817, frontTrack: 1694, rearTrack: 1694, clearance: 206,
+    length: 4803.14, width: 1996.44, height: 1833.88, wheelbase: 2816.86, frontTrack: 1694.18, rearTrack: 1694.18, clearance: 205.74,
     tire: "265/45R20", drive: "AWD", engine: "3.5L V6", cc: 3471, bore: 89, stroke: 93, hp: 280, torque: 262,
     transmission: "9-speed automatic", frontSuspension: "MacPherson", rearSuspension: "Multi-link", seats: 5, mpg: [19,24,21],
     sources: [
       "https://hondanews.com/en-US/honda-automobiles/releases/release-7b0d03d783f6d642dbbefc6b2a130141-2024-honda-passport-specifications-features",
       "https://www.hondainfocenter.com/2024/Passport/Feature-Guide/Specifications/",
     ],
-    split: 0.468, spokes: 5,
+    split: 989/1986.28, spokes: 5, // Profile estimate, see docs/references/16-passport.md.
     style: [0x243d65,0.245,0.389,0.523,0.711,0.864,0.859,0.968,0.615,0.589,"hex","blade",0.122,0.067,0.019,0.227,0.866,0.057],
   },
   corollacross: {

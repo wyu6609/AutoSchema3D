@@ -22,7 +22,7 @@ function visibleIn(part,mode) {
   if(isFlow(mode))return electric.includes(part.system) || (mode!=='regen'&&mode!=='ev'&&power.has(part.system))
   if(mode==='hybrid')return ['hybrid','gearbox'].includes(part.system)
   if(mode==='engine')return power.has(part.system)
-  if(mode==='valves')return part.system==='engine' && /camshaft|valve train|piston|connecting rod|crankshaft|timing chains/.test(part.name)
+  if(mode==='valves')return part.system==='engine' && /camshaft|valve train|piston|connecting rod|crankshaft|timing chains|rocker pair|timing belt(?! covers)/.test(part.name)
   if(mode==='lift')return shell.has(part.system)||visibleIn(part,'frame')
   if(mode==='suspension')return part.system==='suspension'||part.name.includes('solid axle tubes')
   if(mode==='air')return ['intake','boost'].includes(part.system)

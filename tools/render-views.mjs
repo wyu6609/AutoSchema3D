@@ -158,6 +158,12 @@ try{
         shots.seats=[[-1.493,1.864,2.407],[.284,.877,0],34,shots.seats[3]]
         shots.motor=[[-3.131,1.716,1.557],[-1.427,.609,.077],30,shots.motor[3]]
       }
+      if(id==='passport'){
+        shots.dash=[[.442,1.475,.022],[-.537,1.007,.035],48,p=>cab(p)&&!/mirror|pillar/i.test(p.name)]
+        shots.driver=[[-.123,1.381,.285],[-.811,1.022,.187],65,cab]
+        shots.seats=[[-1.736,1.968,2.671],[.38,1.005,0],32,shots.seats[3]]
+        shots.motor=[[-3.285,1.738,1.405],[-1.653,.637,-.072],24,p=>['engine','intake','gearbox'].includes(p.userData.system)&&!/battery|fuse/i.test(p.name)]
+      }
       if(id==='hrv'){
         shots.dash=[[.294,1.224,0],[-.726,.861,0],47,p=>cab(p)&&!/mirror|pillar/i.test(p.name)]
         shots.driver=[[-.037,1.205,.245],[-.726,.912,.155],60,cab]
