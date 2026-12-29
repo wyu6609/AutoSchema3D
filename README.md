@@ -26,6 +26,7 @@ Use Share beside the vehicle name for the exploded view or beside the chapter ti
 | [2024 Audi RS 5 Sportback](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/rs5.html) | [Explore](https://wyu6609.github.io/AutoSchema3D/rs5/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/rs5/animation/en/) |
 | [2024 Audi RS 3 Sedan](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/rs3.html) | [Explore](https://wyu6609.github.io/AutoSchema3D/rs3/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/rs3/animation/en/) |
 | [2024 Toyota 4Runner TRD Pro](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/4runner.html) | [Explore](https://wyu6609.github.io/AutoSchema3D/4runner/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/4runner/animation/en/) |
+| [2026 Kia K5 GT](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/k5.html) | [Explore](https://wyu6609.github.io/AutoSchema3D/k5/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/k5/animation/en/) |
 
 The final animation path segment uses the project's existing audio keys. English uses `en`, Mandarin `cmn`, Cantonese `zh`, Hindi `hi` and Bengali `bn-BD`. The short animation link without a language uses the visitor's saved preference.
 
@@ -52,6 +53,7 @@ node tools/render-film.mjs ../AutoSchemaFilms m3
 node tools/render-film.mjs ../AutoSchemaFilms rs5
 node tools/render-film.mjs ../AutoSchemaFilms rs3
 node tools/render-film.mjs ../AutoSchemaFilms 4runner
+node tools/render-film.mjs ../AutoSchemaFilms k5
 node tools/mux-films.mjs ../AutoSchemaFilms
 ```
 
@@ -61,7 +63,7 @@ Each render command creates a 24 fps master and exports the vehicle's timeline d
 
 The [F90](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/f90.html), [G90](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/g90.html) and [X6](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/x6.html) studies include reference drawings, sources, assembly notes and 12 rendered views per vehicle. Published dimensions anchor each mesh. Surface contours and hidden hard points remain estimates. HUD displays show example readings.
 
-Select **Dashboard & HUD** or **Seats** to isolate those parts. To regenerate the galleries from the repository root with the same Chromium installation as the movie renderer, run `node tools/render-views.mjs f90 g90 x6 rs3 4runner rs5 m3`. The [Juniper downloads](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-juniper) include the updated front lighting and bodywork. Other current films use `films-v4`. Earlier releases remain available.
+Select **Dashboard & HUD** or **Seats** to isolate those parts. To regenerate the galleries from the repository root with the same Chromium installation as the movie renderer, run `node tools/render-views.mjs f90 g90 x6 rs3 4runner k5 rs5 m3`. The [Juniper downloads](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-juniper) include the updated front lighting and bodywork. Other current films use `films-v4`. Earlier releases remain available.
 
 ## Loading and repeat visits
 

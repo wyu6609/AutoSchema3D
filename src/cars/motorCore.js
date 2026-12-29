@@ -266,7 +266,7 @@ export function combustionCore({
       moving.push(({theta})=>{ cam.rotation.z=theta/2 })
     }
     const inlet=inline?-1:hotV?side:-side
-    const rail=joint(intake(bank+(portOnly?' port injection rail':dualInjection?' D-4S port and direct injectors':' direct injection rail'),
+    const rail=joint(intake(bank+(portOnly?' port injection rail':dualInjection?' port and direct injectors':' direct injection rail'),
       [.2*inlet,.32,-.11]),0,0,0,lean)
     surface(rail,({disk,tube,box})=>{
       if(!portOnly)disk(steel,76*inlet,deck+75,0,9,crankEnd*2)

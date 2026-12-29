@@ -10,6 +10,7 @@ export const models={
   "rs5":{"cockpit":true,"hud":true,"audio":"en","name":"Audi RS 5","spec":"2024  \u00b7  Sportback  \u00b7  quattro","title":"Audi RS 5 Sportback","part":"v6","systems":[["engine","2.9 TFSI V6"],["boost","Twin turbos"],["intake","Intake"],["gearbox","Tiptronic"],["drive","quattro"],["differential","Sport differential"]]},
   "rs3":{"cockpit":true,"hud":true,"audio":"en","name":"Audi RS 3","spec":"2024  \u00b7  Sedan  \u00b7  quattro","title":"Audi RS 3 Sedan","part":"i5","systems":[["engine","2.5 TFSI five-cylinder"],["boost","Turbocharger"],["intake","Intake"],["gearbox","S tronic"],["drive","quattro"],["differential","Torque splitter"]]},
   "4runner":{"cockpit":true,"hud":false,"audio":"en","name":"Toyota 4Runner","spec":"2024  \u00b7  TRD Pro  \u00b7  4WD","title":"Toyota 4Runner TRD Pro","part":"v6","systems":[["engine","1GR-FE V6"],["intake","Intake"],["gearbox","5-speed automatic"],["drive","Part-time 4WD"],["differential","Rear locker"]]},
+  "k5":{"cockpit":true,"hud":false,"audio":"en","name":"Kia K5 GT","spec":"2026  \u00b7  GT1  \u00b7  Front-wheel drive","title":"Kia K5 GT","part":"i4","systems":[["engine","2.5L four-cylinder"],["boost","Turbocharger"],["intake","Intake"],["gearbox","8-speed wet DCT"],["drive","Front drive"]]},
 }
 export const ids=['rav4','juniper',...Object.keys(models)]
 export const modelName=id=>models[id]?.title??(id==='juniper'?'Tesla Model Y Juniper':'Toyota RAV4 Hybrid')

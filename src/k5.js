@@ -1,0 +1,8 @@
+import {touringCar} from './cars/touringCar.js'
+import {design} from './cars/k5Design.js'
+import config from './cars/k5.json' with {type:'json'}
+
+export function loadCar(studio){
+  return touringCar(studio,'k5',config,design,
+    ['all','engine','valves','boost','gearbox','drive','suspension','exhaust','all'])
+}

@@ -1,0 +1,129 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Box3,Group,Vector3} from 'three'
+import data from '../src/cars/k5.json' with {type:'json'}
+import tour from '../src/cars/k5-tour.json' with {type:'json'}
+import {design} from '../src/cars/k5Design.js'
+import {performanceBody} from '../src/cars/performanceBody.js'
+import {performanceMotor} from '../src/cars/performanceMotor.js'
+import {performanceChassis} from '../src/cars/performanceChassis.js'
+
+const close=(a,b,t=.0001)=>assert.ok(Math.abs(a-b)<t,a+' vs '+b)
+const bounds=node=>new Box3().setFromObject(node,true)
+function build(tier){
+  const scene=new Group(),body=new Group(),parts=new Map()
+  scene.add(body)
+  const part=(name,system,offset)=>{
+    assert.ok(!parts.has(name),name)
+    assert.ok(offset.every(Number.isFinite),name)
+    const node=new Group()
+    node.name=name
+    node.userData={offset,system}
+    parts.set(name,node)
+    const parent=system==='body'?body:scene
+    parent.add(node)
+    return node
+  }
+  const options={part,config:{...data,design},id:'k5',profile:{tier}}
+  performanceBody(options)
+  const motor=performanceMotor(options),chassis=performanceChassis(options)
+  scene.updateMatrixWorld(true)
+  const get=name=>{
+    const node=parts.get(name)
+    assert.ok(node?.children.length,name)
+    return node
+  }
+  return {scene,body,parts,get,motor,chassis}
+}
+
+for(const tier of ['Low','High'])test('K5 GT '+tier+' geometry, cockpit and running gear',()=>{
+  const {scene,body,get,parts,chassis}=build(tier)
+  const box=bounds(body)
+  close(box.min.x,-(112.2/2+37.2)*.0254,.001)
+  close(box.max.x,(112.2/2+43.7)*.0254,.001)
+  close(box.max.y,56.9*.0254,.001)
+  close(data.width,73.2*.0254)
+  scene.traverse(node=>{
+    if(!node.isMesh)return
+    for(const attr of Object.values(node.geometry.attributes))assert.ok(attr.array.every(Number.isFinite),node.name)
+    if(node.parent.parent!==body)return
+    const points=node.geometry.attributes.position
+    for(let i=0;i<points.count;i++){
+      if(Math.abs(points.getZ(i))<.68)continue
+      const r=Math.hypot(Math.abs(points.getX(i))-data.axis,points.getY(i)-data.tire)
+      assert.ok(r>data.tire+.025,node.name+' clearance')
+    }
+  })
+  const wheels=[...parts.values()].filter(p=>p.userData.system==='wheels')
+  assert.equal(wheels.length,4)
+  for(const wheel of wheels){
+    const {x,y,z}=wheel.children[0].position
+    close(2*Math.abs(x),112.2*.0254)
+    close(2*Math.abs(z),(x<0?63.4:63.7)*.0254)
+    close(y,19*.0127+.245*.4)
+    close(bounds(wheel).min.y,0,.003)
+  }
+  const wheel=wheels[0].children[0],start=wheel.quaternion.clone()
+  chassis(.385,0)
+  assert.ok(start.angleTo(wheel.quaternion)>.1)
+  chassis(0,0)
+  close(start.angleTo(wheel.quaternion),0)
+  for(const side of ['Driver','Passenger']){
+    get(side+' Star Map LED headlight')
+    get(side+' Star Map rear lamp')
+    get(side+' GT sport seat')
+  }
+  const seats=[...parts.values()].filter(p=>p.userData.system==='cab'&&/seat/i.test(p.name))
+  assert.equal(new Set(seats.map(p=>p.userData.offset.join())).size,5)
+  const column=bounds(get('D-shaped steering wheel, paddles and column'))
+  assert.ok(column.intersectsBox(bounds(get('Steering intermediate shaft and two universal joints'))))
+  assert.ok(bounds(get('Accelerator pedal')).max.z<bounds(get('Brake pedal')).min.z)
+  const instruments=get('Curved cockpit instruments and navigation display')
+  const pixels=instruments.children.find(p=>p.material.name==='Instrument display').geometry.attributes.position
+  for(const driver of [true,false]){
+    const panel=new Box3()
+    for(let i=0;i<pixels.count;i++)if((pixels.getZ(i)>.2)===driver)
+      panel.expandByPoint(new Vector3().fromBufferAttribute(pixels,i))
+    const size=panel.getSize(new Vector3())
+    close(Math.hypot(size.y,size.z),12.3*.0254)
+  }
+  close(bounds(get('Front left ventilated rotor')).getSize(new Vector3()).y,.345,.003)
+  close(bounds(get('Rear left solid rotor')).getSize(new Vector3()).y,.325,.003)
+})
+
+test('K5 GT transverse turbo four, wet DCT, front differential and exhaust',()=>{
+  const {motor,get,parts}=build('High')
+  close(Math.PI*data.motor.bore**2*data.motor.stroke/1000,2497,1)
+  assert.equal(data.motor.dualInjection,true)
+  assert.equal(data.motor.turbos,1)
+  const pistons=Array.from({length:4},(_,i)=>get('Cylinder '+(i+1)+' piston and rings').children[0].children[0])
+  for(const [i,p] of pistons.entries()){
+    motor(i===0||i===3?0:.5,0)
+    const top=p.position.y
+    motor(i===0||i===3?.5:0,0)
+    close(top-p.position.y,101.5)
+  }
+  get('Concentric odd and even clutches')
+  get('8-speed dual-clutch input shaft')
+  const differential=bounds(get('Front differential and output stubs'))
+  close(differential.getCenter(new Vector3()).x,-data.axis)
+  const cooler=bounds(get('Front charge air cooler and end tanks'))
+  assert.ok(cooler.min.x<bounds(get('Air conditioning condenser')).min.x)
+  assert.ok(cooler.intersectsBox(bounds(get('Turbocharger housings'))))
+  assert.ok(cooler.intersectsBox(bounds(get('Air cleaner and electronic throttle'))))
+  for(const side of ['Left','Right']){
+    assert.ok(differential.intersectsBox(bounds(get('Front '+side.toLowerCase()+' CV half shaft and boots'))))
+    assert.equal(parts.has('Rear '+side.toLowerCase()+' CV half shaft and boots'),false)
+    assert.ok(bounds(get(side+' GT rectangular exhaust surrounds')).intersectsBox(bounds(get(side+' Exhaust outlet trim'))))
+  }
+})
+
+test('K5 subtitles have nine complete chapters in each supported language',()=>{
+  for(const locale of ['en','cmn','zh','hi','bn-BD']){
+    assert.equal(tour[locale].length,9)
+    for(const chapter of tour[locale]){
+      assert.equal(chapter.length,3)
+      assert.ok(chapter.every(s=>s.trim()&&!s.includes('�')))
+    }
+  }
+})
