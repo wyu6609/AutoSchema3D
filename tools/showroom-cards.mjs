@@ -1,5 +1,6 @@
 // Run from the project root with Playwright and Chromium available.
 // node tools/showroom-cards.mjs [vehicle ids ...] [--sheet=path/to/preview.jpg]
+// Use --strip-only to regenerate the small previews from existing painted cards.
 // PLAYWRIGHT_PATH and CHROME_PATH can point to existing local installations.
 import {createRequire} from 'node:module'
 import {mkdir,readFile,writeFile} from 'node:fs/promises'
@@ -10,7 +11,8 @@ import {ids} from '../src/cars/models.js'
 const paint=showroomColors
 const args=process.argv.slice(2)
 const sheet=args.find(v=>v.startsWith('--sheet='))?.slice(8)
-const subset=args.filter(v=>!v.startsWith('--sheet='))
+const stripOnly=args.includes('--strip-only')
+const subset=args.filter(v=>v!=='--strip-only'&&!v.startsWith('--sheet='))
 const cars=subset.length?subset:ids
 if(!cars.every(id=>ids.includes(id)&&Object.hasOwn(paint,id)))throw Error('Unknown car or missing paint')
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||'playwright')
@@ -101,18 +103,35 @@ async function capture({id,tint}){
 
 let browser
 try {
-  await server.listen()
+  if(!stripOnly)await server.listen()
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,
     args:['--enable-gpu','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--no-proxy-server']})
   const page=await browser.newPage()
   page.on('pageerror',e=>console.error(e.message))
   await page.route('**/cards.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
-  const base=server.resolvedUrls.local[0]
   for(const id of cars){
-    await page.goto(base+'cards.html')
-    const data=Buffer.from(await page.evaluate(capture,{id,tint:paint[id]}),'base64')
-    await writeFile(out+'/'+id+'.webp',data,{flush:true})
-    console.log(id,data.length)
+    const file=out+'/'+id+'.webp'
+    if(!stripOnly){
+      await page.goto(server.resolvedUrls.local[0]+'cards.html')
+      const data=Buffer.from(await page.evaluate(capture,{id,tint:paint[id]}),'base64')
+      await writeFile(file,data,{flush:true})
+    }
+    const preview=await page.evaluate(async src=>{
+      const img=new Image()
+      img.src='data:image/webp;base64,'+src
+      await img.decode()
+      const canvas=document.createElement('canvas')
+      canvas.width=240
+      canvas.height=120
+      const ctx=canvas.getContext('2d')
+      ctx.imageSmoothingQuality='high'
+      const scale=Math.min(canvas.width/img.width,canvas.height/img.height)
+      const w=img.width*scale,h=img.height*scale
+      ctx.drawImage(img,(canvas.width-w)/2,(canvas.height-h)/2,w,h)
+      return canvas.toDataURL('image/webp',.85).split(',')[1]
+    },(await readFile(file)).toString('base64'))
+    await writeFile(out+'/'+id+'-small.webp',Buffer.from(preview,'base64'))
+    console.log(id)
   }
   if(sheet){
     const previews=await Promise.all(cars.map(async id=>[id,(await readFile(out+'/'+id+'.webp')).toString('base64')]))

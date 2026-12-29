@@ -1,4 +1,4 @@
-// Regenerate the small strip previews without loading the 3D engine.
+// Regenerate the lightweight placeholders for the large showroom cutaway.
 // PLAYWRIGHT_PATH and CHROME_PATH can point to existing local installations.
 import {createRequire} from 'node:module'
 import {readFile,writeFile,readdir} from 'node:fs/promises'

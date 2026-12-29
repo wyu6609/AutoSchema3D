@@ -18,6 +18,7 @@ try{
   await page.goto(root.href,{waitUntil:'domcontentloaded'})
   const one=s=>page.locator(s)
   const text=s=>one(s).textContent()
+  const active='.displayArt:not([aria-hidden=true]) '
   const choose=async i=>{
     await page.click('.language')
     await one('dialog .option').nth(i).click()
@@ -30,34 +31,35 @@ try{
     assert.equal(await one('html').getAttribute('lang'),uiLocale(code))
     assert.equal(await text('.eyebrow'),t('Interactive engineering'))
     assert.equal(await text('nav a:first-child'),t('Showroom'))
+    assert.equal(await text('nav a[href$="#vehicles"]'),t('Vehicles'))
     assert.equal(await one('.hero').getAttribute('data-car'),'k4')
-    assert.equal(await text('.callout.front span'),markerText(t,featured.find(x=>x.id==='k4').front[0]))
+    assert.equal(await text(active+'.callout.front span'),markerText(t,featured.find(x=>x.id==='k4').front[0]))
     assert.ok((await one('.watchLink').getAttribute('href')).endsWith('/animation/'+code+'/'))
     assert.equal(await one('.exploreLink').getAttribute('href'),'./k4/exploded/')
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('autoschema3d-language-v1'))),code)
     for(const [width,height] of [[320,568],[390,844],[844,390],[1280,800]]){
       await page.setViewportSize({width,height})
-      const clipped=await page.evaluate(()=>{
+      const clipped=await page.evaluate(active=>{
         const edge=s=>document.querySelector(s).getBoundingClientRect()
-        return ['.heroCopy h1 span','.heroActions a','.watchLink','.callout.front span','.callout.rear span','nav','.tools'].filter(s=>{
+        return ['.heroCopy h1 span','.heroActions a','.watchLink',active+'.callout.front span',active+'.callout.rear span','nav','.tools'].filter(s=>{
           const r=edge(s)
           return r.left< -1||r.right>innerWidth+1
         })
-      })
+      },active)
       if(clipped.length)errors.push([code,width,clipped])
       if(snaps)await page.screenshot({path:'qa-'+code+width+'.jpg',quality:82})
     }
-    for(const tab of ['vehicles','animations']){
-      await page.click('nav a[href$="#'+tab+'"]')
-      await one('.searchBox input').fill('kia k4')
-      assert.equal(await one('.carCard').count(),1)
-      assert.equal(await text('#libraryTitle'),t(tab==='vehicles'?'Vehicle library':'Animation library'))
-      assert.ok((await one('.carCard').getAttribute('href')).endsWith(tab==='vehicles'?'k4/exploded/':'k4/animation/'+code+'/'))
-      await one('.searchBox input').fill('zzz')
-      assert.equal(await text('.noResults h3'),t('No vehicles found'))
-      await page.click('.noResults button')
-      assert.equal(await one('.carCard').count(),featured.length)
-    }
+    await page.click('nav a[href$="#vehicles"]')
+    await one('.searchBox input').fill('kia k4')
+    assert.equal(await one('.carCard').count(),1)
+    assert.equal(await text('#libraryTitle'),t('Vehicle library'))
+    assert.equal(await one('.carCard a.cardExplore').getAttribute('href'),'./k4/exploded/')
+    assert.equal(await one('.carCard a.cardWatch').getAttribute('href'),'./k4/animation/'+code+'/')
+    assert.equal(await text('.carCard .cardWatch time'),'1:30')
+    await one('.searchBox input').fill('zzz')
+    assert.equal(await text('.noResults h3'),t('No vehicles found'))
+    await page.click('.noResults button')
+    assert.equal(await one('.carCard').count(),featured.length)
     await page.click('nav a[href$="#showroom"]')
     await page.reload({waitUntil:'domcontentloaded'})
     await one('.hero').waitFor()

@@ -1,8 +1,9 @@
-import {vehiclePreview} from './vehiclePreview.js'
-import React,{useEffect,useState,useRef,useLayoutEffect} from 'react'
+import {vehiclePreview,stripPreview} from './vehiclePreview.js'
+import React,{useEffect,useState,useLayoutEffect} from 'react'
 import {createRoot} from 'react-dom/client'
-import {ArrowRight,ArrowUpRight,ChevronDown,ChevronLeft,ChevronRight,Languages,Play,Search,Settings2,X} from 'lucide-react'
+import {ArrowRight,Box,ChevronDown,ChevronLeft,ChevronRight,Languages,Play,Search,Settings2,X} from 'lucide-react'
 import {cars} from './catalog.js'
+import {useCarousel} from './useCarousel.js'
 import {featured,filterCars,summary} from './showroom.js'
 import {LanguageContext,useText,uiLocale} from './uiText.js'
 import {commonText} from './commonText.js'
@@ -16,9 +17,10 @@ import {MakeFilter,MakeLogo} from './MakeFilter.jsx'
 import './app.css'
 import './home.css'
 
-const tabs={showroom:'Showroom',vehicles:'Vehicles',animations:'Animations'}
+const tabs={showroom:'Showroom',vehicles:'Vehicles'}
 function currentTab(){
   const key=location.hash.slice(1)
+  if(key==='animations')return 'vehicles'
   return Object.hasOwn(tabs,key)?key:'showroom'
 }
 const destination=(car,film,lang)=>'./'+routePath(car.id,film,lang)
@@ -49,11 +51,9 @@ function Marker({part,side}){
   </div>
 }
 
-// Keep only the current preview in the tab order. Native overflow handles
-// trackpads and touch. Use pointer capture for mouse dragging on desktop.
-function VehicleStrip({slides,index,setIndex}){
+// The selected thumbnail is the only tab stop in the strip.
+function VehicleStrip({slides,index,setIndex,rail,handlers}){
   const t=useText(homeText)
-  const rail=useRef(null),drag=useRef(null)
   useLayoutEffect(()=>{
     const node=rail.current,button=node.children[index]
     const left=button.offsetLeft-(node.clientWidth-button.offsetWidth)/2
@@ -62,21 +62,6 @@ function VehicleStrip({slides,index,setIndex}){
     const animate=nearby&&!matchMedia('(prefers-reduced-motion: reduce)').matches
     node.scrollTo({left,behavior:animate?'smooth':'instant'})
   },[index])
-  useEffect(()=>{
-    const node=rail.current
-    // A conventional mouse wheel can browse the rail. Release it at
-    // either end, and leave trackpad swipes and pinch zoom to the browser.
-    function wheel(e){
-      if(e.ctrlKey||e.metaKey||e.shiftKey||e.deltaX||!e.deltaY||!e.cancelable)return
-      const max=node.scrollWidth-node.clientWidth
-      if(e.deltaY<0?node.scrollLeft<1:node.scrollLeft>=max-1)return
-      const unit=e.deltaMode===1?24:e.deltaMode===2?node.clientWidth:1
-      e.preventDefault()
-      node.scrollBy({left:e.deltaY*unit,behavior:'instant'})
-    }
-    node.addEventListener('wheel',wheel,{passive:false})
-    return ()=>node.removeEventListener('wheel',wheel)
-  },[])
   function onKey(e){
     const count=slides.length
     const next={ArrowLeft:(index+count-1)%count,ArrowRight:(index+1)%count,Home:0,End:count-1}[e.key]
@@ -85,31 +70,12 @@ function VehicleStrip({slides,index,setIndex}){
     rail.current.children[next].focus({preventScroll:true})
     setIndex(next)
   }
-  function start(e){
-    drag.current=e.pointerType==='mouse'&&e.button===0?{x:e.clientX,scroll:rail.current.scrollLeft}:null
-  }
-  function move(e){
-    const d=drag.current
-    if(!d||!e.buttons)return
-    const dx=e.clientX-d.x
-    if(!d.active&&Math.abs(dx)>6){
-      d.active=true
-      rail.current.setPointerCapture(e.pointerId)
-      rail.current.dataset.dragging='true'
-    }
-    if(d.active)rail.current.scrollLeft=d.scroll-dx
-  }
-  function stop(){
-    drag.current=null
-    delete rail.current.dataset.dragging
-  }
-  return <div ref={rail} className="vehicleStrip" role="group" aria-label={t('Choose vehicle')} onKeyDown={onKey}
-    onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop}>
-    {slides.map(({id,front},i)=><button key={id} aria-label={t('Show {name}',{name:cars[id].name})} title={cars[id].name}
+  return <div ref={rail} className="vehicleStrip" role="group" aria-label={t('Choose vehicle')} onKeyDown={onKey} {...handlers}>
+    {slides.map(({id},i)=><button key={id} aria-label={t('Show {name}',{name:cars[id].name})} title={cars[id].name}
       tabIndex={i===index?0:-1} aria-current={i===index||undefined} onClick={()=>setIndex(i)}>
-      <img alt="" width="192" height="96" draggable="false" loading={Math.abs(i-index)<=3?'eager':'lazy'} fetchPriority={i===index?'auto':'low'}
+      <img alt="" width="240" height="120" draggable="false" loading={Math.abs(i-index)<=3?'eager':'lazy'} fetchPriority={i===index?'auto':'low'}
         onLoad={e=>{e.currentTarget.dataset.ready='true'}}
-        {...vehiclePreview(id,front)}/>
+        {...stripPreview(id)}/>
     </button>)}
   </div>
 }
@@ -119,17 +85,38 @@ const groups=[...new Set(featured.map(({id})=>cars[id].make))].sort().map(make=>
   make,items:featured.filter(({id})=>cars[id].make===make).map(({id})=>cars[id]).sort((a,b)=>a.name.localeCompare(b.name)),
 }))
 
+// Warm just the two neighbors at low priority. Conserve data on metered
+// connections and keep outgoing artwork mounted during the slide.
+function Artwork({slide,offset}){
+  const t=useText(homeText)
+  const car=cars[slide.id],active=offset===0
+  const [loaded,setLoaded]=useState('')
+  const preload=!navigator.connection?.saveData&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+  return <div className="carPage" style={{transform:'translateX('+offset*100+'%)'}}>
+    <div className="displayArt" data-car={car.id} aria-hidden={!active||undefined}>
+      {!loaded&&<img alt="" className="draftCutaway" fetchPriority={active?'auto':'low'}
+        {...vehiclePreview(car.id,slide.front)}/>}
+      {(active||loaded||preload)&&<img className="cutaway" width="1600" height="800" fetchPriority={active?'high':'low'}
+        alt={slide.front&&loaded!=='fallback'?t('{name} engineering cutaway',{name:car.name}):car.name}
+        src={slide.front?'./showroom/hero/'+car.id+'.webp':'./showroom/cards/'+car.id+'.webp'}
+        onLoad={e=>setLoaded(e.currentTarget.src.includes('/hero/')?'hero':'fallback')}
+        onError={e=>{
+          const img=e.currentTarget
+          if(!img.src.endsWith('-all.webp'))img.src='./thumbs/'+car.id+'-all.webp'
+          else img.hidden=true
+        }}/>}
+      {loaded==='hero'&&<>
+        <Marker side="front" part={slide.front}/>
+        <Marker side="rear" part={slide.rear}/>
+      </>}
+    </div>
+  </div>
+}
+
 function Hero({lang,index,setIndex}){
   const t=useText(homeText)
-  const slide=featured[index],car=cars[slide.id]
-  const touch=useRef(null)
-  const move=dir=>setIndex(i=>(i+dir+featured.length)%featured.length)
-  const [loaded,setLoaded]=useState('')
-  function swipe(e){
-    const start=touch.current,end=e.changedTouches[0]
-    touch.current=null
-    if(start&&end&&Math.abs(end.clientX-start.clientX)>50&&Math.abs(end.clientY-start.clientY)<45)move(end.clientX<start.clientX?1:-1)
-  }
+  const car=cars[featured[index].id]
+  const {rail,track,slots,handlers,move}=useCarousel(index,setIndex,featured.length)
   return <section className="hero" aria-label={t('Featured vehicles')} aria-roledescription={t('carousel')} data-car={car.id}>
     <div className="heroLayout">
       <div className="heroCopy">
@@ -145,22 +132,9 @@ function Hero({lang,index,setIndex}){
           <Play/> {t('Watch animation')}
         </a>
       </div>
-      <div className="displayCar" onTouchStart={e=>touch.current=e.touches.length===1?e.touches[0]:null} onTouchEnd={swipe} onTouchCancel={()=>touch.current=null}>
-        <div className="displayArt" key={car.id}>
-          {slide.front&&loaded!==car.id&&loaded!=='fallback-'+car.id&&<img alt="" className="draftCutaway" onError={e=>{e.currentTarget.hidden=true}} src={'./showroom/hero/'+car.id+'-small.webp'}/>}
-          <img className="cutaway" width="1600" height="800" fetchPriority="high"
-            alt={slide.front?t('{name} engineering cutaway',{name:car.name}):car.name} src={slide.front?'./showroom/hero/'+car.id+'.webp':'./showroom/cards/'+car.id+'.webp'}
-            onLoad={e=>setLoaded(e.currentTarget.src.includes('/hero/')?car.id:'fallback-'+car.id)} onError={e=>{
-              const img=e.currentTarget
-              if(!img.src.endsWith('-all.webp')){
-                img.alt=car.name
-                img.src='./thumbs/'+car.id+'-all.webp'
-              }
-            }}/>
-          {slide.front&&loaded===car.id&&<>
-            <Marker side="front" part={slide.front}/>
-            <Marker side="rear" part={slide.rear}/>
-          </>}
+      <div className="displayCar" {...handlers}>
+        <div className="carTrack" ref={track}>
+          {slots.map(({at,offset})=><Artwork key={featured[at].id} slide={featured[at]} offset={offset}/>)}
         </div>
       </div>
       <div className="heroFooter">
@@ -181,7 +155,7 @@ function Hero({lang,index,setIndex}){
           <Icon label={t('Next featured vehicle')} icon={ChevronRight} onClick={()=>move(1)}/>
         </div>
       </div>
-      <VehicleStrip slides={featured} index={index} setIndex={setIndex}/>
+      <VehicleStrip rail={rail} handlers={handlers} slides={featured} index={index} setIndex={setIndex}/>
     </div>
   </section>
 }
@@ -200,9 +174,17 @@ function Home(){
   const [make,setMake]=useState('')
   const [index,setIndex]=useState(()=>Math.max(0,featured.findIndex(item=>item.id===history.state?.showroomCar)))
   const [tab,setTab]=useState(currentTab)
-  const film=tab==='animations'
   const results=tab==='showroom'?null:filterCars(cars,query,make)
   const close=()=>open(null)
+  function navigate(e,key){
+    if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return
+    e.preventDefault()
+    if(tab===key)return
+    // Carry the selected vehicle into the new history entry, including on
+    // an immediate reload before a native hashchange would have fired.
+    history.pushState({...history.state,showroomCar:featured[index].id},'',e.currentTarget.href)
+    setTab(key)
+  }
   useLayoutEffect(()=>{
     if(tab==='showroom')history.replaceState({...history.state,showroomCar:featured[index].id},'')
     document.documentElement.lang=uiLocale(lang)
@@ -215,7 +197,12 @@ function Home(){
       if(event?.persisted)setLang(savedLanguage())
     }
     const sync=()=>setLang(savedLanguage())
-    const change=()=>setTab(currentTab())
+    const change=()=>{
+      const next=currentTab()
+      if(location.hash==='#animations')history.replaceState(history.state,'','#vehicles')
+      setTab(next)
+    }
+    change()
     reset()
     window.addEventListener('storage',sync)
     window.addEventListener('pageshow',reset)
@@ -231,7 +218,8 @@ function Home(){
     <header>
       <Brand/>
       <nav aria-label={t('Browse')}>
-        {Object.entries(tabs).map(([key,name])=><a key={key} href={location.pathname+location.search+'#'+key} aria-current={key===tab?'page':undefined}>{t(name)}</a>)}
+        {Object.entries(tabs).map(([key,name])=><a key={key} href={location.pathname+location.search+'#'+key}
+          onClick={e=>navigate(e,key)} aria-current={key===tab?'page':undefined}>{t(name)}</a>)}
       </nav>
       <div className="tools">
         <button className="language" onClick={()=>open('language')} aria-label={common('Language')+', '+languages[lang]}>
@@ -244,8 +232,8 @@ function Home(){
     <section key={tab} className="library" aria-labelledby="libraryTitle">
       <div className="libraryTools">
         <div className="libraryTitle">
-          <h1 id="libraryTitle">{t(film?'Animation library':'Vehicle library')}</h1>
-          <span role="status">{t(film?(results.length===1?'{n} animation':'{n} animations'):(results.length===1?'{n} vehicle':'{n} vehicles'),{n:results.length})}</span>
+          <h1 id="libraryTitle">{t('Vehicle library')}</h1>
+          <span role="status">{t(results.length===1?'{n} vehicle':'{n} vehicles',{n:results.length})}</span>
         </div>
         <div className="filters">
           <div className="searchBox">
@@ -257,19 +245,27 @@ function Home(){
         </div>
       </div>
       <div className="vehicleGrid">
-        {results.map((car,i)=><a className="carCard" key={car.id} href={destination(car,film,lang)}
-          onClick={e=>launch(e,car,film,t)}>
+        {results.map((car,i)=><article className="carCard" key={car.id}>
           <div className="cardImage">
             <img src={'./showroom/cards/'+car.id+'.webp'} alt="" width="800" height="450" loading={i<4?'eager':'lazy'}
               onError={e=>{if(!e.currentTarget.src.endsWith('-all.webp'))e.currentTarget.src='./thumbs/'+car.id+'-all.webp'}}/>
-            {film&&<time>{Math.floor(car.duration/60)}:{String(car.duration%60).padStart(2,'0')}</time>}
           </div>
           <div className="cardMeta">
             <MakeLogo make={car.make}/>
             <div><strong>{nameOf(car)}</strong><span>{summary(car)}</span></div>
-            {film?<Play size={18}/>:<ArrowUpRight size={20}/>}
           </div>
-        </a>)}
+          <div className="cardActions">
+            <a className="cardExplore" href={destination(car,false,lang)} onClick={e=>launch(e,car,false,t)}
+              aria-label={t('Explore in 3D')+', '+car.name}>
+              <Box size={16}/><span>{t('Explore in 3D')}</span><b>3D</b>
+            </a>
+            <a className="cardWatch" href={destination(car,true,lang)} onClick={e=>launch(e,car,true,t)}
+              aria-label={t('Watch animation')+', '+car.name}>
+              <Play size={14} fill="currentColor"/><span>{t('Watch')}</span>
+              <time dateTime={'PT'+car.duration+'S'}>{Math.floor(car.duration/60)}:{String(car.duration%60).padStart(2,'0')}</time>
+            </a>
+          </div>
+        </article>)}
       </div>
       {!results.length&&<div className="noResults">
         <h3>{t('No vehicles found')}</h3>
