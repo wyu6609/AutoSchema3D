@@ -1,3 +1,4 @@
+import {vehiclePreview} from './vehiclePreview.js'
 import {localizedPart} from './partText.js'
 import {PaintPicker} from './PaintPicker.jsx'
 import {DirectoryDownload} from './directory/Download.jsx'
@@ -77,7 +78,7 @@ function VehiclePicker({car,choose,close}){
     <div className="vehicleList" key={make}>
       {results.map(c=><button key={c.id} className="option vehicle" aria-current={car===c?'true':undefined}
         onClick={()=>{choose(c);close()}}>
-        <img alt="" loading="lazy" decoding="async" src={image(c.id)}/><span><span className="makeName"><MakeLogo make={c.make}/><span>{c.name}</span></span><small>{c.spec}</small></span>{car===c&&<Check/>}
+        <img alt="" loading="lazy" decoding="async" {...vehiclePreview(c.id)}/><span><span className="makeName"><MakeLogo make={c.make}/><span>{c.name}</span></span><small>{c.spec}</small></span>{car===c&&<Check/>}
       </button>)}
     </div>
   </Sheet>

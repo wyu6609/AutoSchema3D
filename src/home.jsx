@@ -1,3 +1,4 @@
+import {vehiclePreview} from './vehiclePreview.js'
 import React,{useEffect,useState,useRef,useLayoutEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {ArrowRight,ArrowUpRight,ChevronDown,ChevronLeft,ChevronRight,Languages,Play,Search,Settings2,X} from 'lucide-react'
@@ -108,12 +109,7 @@ function VehicleStrip({slides,index,setIndex}){
       tabIndex={i===index?0:-1} aria-current={i===index||undefined} onClick={()=>setIndex(i)}>
       <img alt="" width="192" height="96" draggable="false" loading={Math.abs(i-index)<=3?'eager':'lazy'} fetchPriority={i===index?'auto':'low'}
         onLoad={e=>{e.currentTarget.dataset.ready='true'}}
-        onError={e=>{
-          const img=e.currentTarget
-          if(img.src.includes('/hero/'))img.src='./showroom/cards/'+id+'.webp'
-          else if(img.src.includes('/cards/'))img.src='./thumbs/'+id+'-all.webp'
-        }}
-        src={front?'./showroom/hero/'+id+'-small.webp':'./showroom/cards/'+id+'.webp'}/>
+        {...vehiclePreview(id,front)}/>
     </button>)}
   </div>
 }
