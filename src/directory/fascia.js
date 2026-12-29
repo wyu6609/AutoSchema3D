@@ -1,3 +1,4 @@
+import {civicGrille,civicLamp} from './civicFascia.js'
 import {gtLamp,gtMesh} from './mustangBody.js'
 import {material,seq,mix,clamp} from '../cars/bodyKit.js'
 import {frontDesign} from './lampSignatures.js'
@@ -40,7 +41,8 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
     const design=head&&frontDesign({id,st,black,shadow,trim,metal,light,crystal,indicator,skin,bead,rod,at,short,badge})
     if(head){
       begin('Upper grille and lower cooling intake',[-1.49,.22,0])
-      if(design)design.grille()
+      if(id==='civic')civicGrille({skin,at,metal,shadow,black,short})
+      else if(design)design.grille()
       else{
         const [bottom,top,w1,w2,w3]=grilleCuts[st.face]
         const w=st.grille*.957
@@ -82,7 +84,7 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
         panel(badge,pony,(u,h,d)=>[x0-d,y0+h*.001,-u*.001],.005)
       }else if(id!=='broncosport'){
         // Tiny raised outlines from the same local marks as the manufacturer picker.
-        const size=(suv?.18:.159)/2400
+        const size=(id==='civic'?.126:suv?.18:.159)/2400
         const pos=(u,h,d)=>[x0-d,y0+h*size,u*size]
         // The triangulator omits repeated closing vertices. Use the same
         // open rings in the panel's caps or the cutouts lose registration.
@@ -123,7 +125,12 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
       if(id==='mustang'){
         gtLamp({skin,at,q,head,black,light,red,indicator,short,x,belt,low,zSide})
         continue
-      }else if(!head&&id==='santafe'){
+      }
+      if(id==='civic'){
+        civicLamp({skin,at,q,head,black,light,red,indicator,crystal,short,x,belt,low,zSide})
+        continue
+      }
+      if(!head&&id==='santafe'){
         patch(black,q*.47,q*.976,.249,.443,.021)
         for(const u of [.521,.717,.91])patch(red,q*(u-.022),q*(u+.022),.27,.417,.029)
         line(red,q*.52,q*.91,.343,.031,.01)

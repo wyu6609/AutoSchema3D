@@ -1,3 +1,4 @@
+import {civicWheel} from './civicWheel.js'
 import {mechanicalViewer} from '../cars/mechanicalViewer.js'
 import {performanceChassis} from '../cars/performanceChassis.js'
 import {performanceMotor} from '../cars/performanceMotor.js'
@@ -103,6 +104,11 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     tower:Math.min(height*.51,tire+.39),seat:tire+.302,
   }
   const design={}
+  if(id==='civic'){
+    design.wheel=civicWheel
+    // Honda US MY24 Civic Sedan, chassis table. Disc diameters in inches.
+    Object.assign(running,{rimWidth:7,finish:0x25282e,rotor:11.1*.0127,rotorRear:10.2*.0127})
+  }
   if(id==='mustang')design.plumbing=mustangIntake
   if(id==='rogue')design.linkage=compressionLinkage
   if(cvt)design.transmission=variator
