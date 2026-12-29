@@ -1,0 +1,72 @@
+{
+  "axis": 1.31953,
+  "front": -2.26653,
+  "rear": 2.14291,
+  "width": 1.84912,
+  "height": 1.46088,
+  "tire": 0.3226,
+  "tireRear": 0.3226,
+  "trackFront": 0.79502,
+  "trackRear": 0.79502,
+  "floor": 0.235,
+  "base": -0.907,
+  "style": "hatch",
+  "drive": "awd",
+  "motor": {
+    "layout": "I3",
+    "engine": "G16E-GTS",
+    "transverse": true,
+    "origin": [
+      -1.53253,
+      0.3786,
+      -0.142
+    ],
+    "bore": 87.5,
+    "stroke": 89.7,
+    "spacing": 95,
+    "rod": 140,
+    "turbos": 1,
+    "frontIntercooler": true,
+    "dualInjection": true,
+    "firing": [
+      1,
+      2,
+      3
+    ],
+    "gears": 6,
+    "transmission": "manual",
+    "output": [
+      -1.31953,
+      0.3226,
+      0.135
+    ],
+    "finalDrive": 4.058,
+    "accent": 12981282
+  },
+  "running": {
+    "style": "Forged ten-spoke",
+    "rim": 18,
+    "rimWidth": 8.5,
+    "width": 0.235,
+    "spokes": 10,
+    "edge": 5528164,
+    "finish": 1579552,
+    "caliper": 14161188,
+    "rotor": 0.1778,
+    "rotorRear": 0.14859,
+    "rail": 0.455,
+    "frontSuspension": "strut",
+    "rearSuspension": "wishbone",
+    "tips": 2,
+    "tip": [
+      2.126,
+      0.228,
+      0.419
+    ],
+    "tipRadius": 0.051,
+    "tipColor": 11386564,
+    "pistons": 4,
+    "pistonsRear": 2,
+    "finalDrive": 2.277
+  }
+}

@@ -12,6 +12,7 @@ export const models={
   "4runner":{"cockpit":true,"hud":false,"audio":"en","name":"Toyota 4Runner","spec":"2024  \u00b7  TRD Pro  \u00b7  4WD","title":"Toyota 4Runner TRD Pro","part":"v6","systems":[["engine","1GR-FE V6"],["intake","Intake"],["gearbox","5-speed automatic"],["drive","Part-time 4WD"],["differential","Rear locker"]]},
   "k5":{"cockpit":true,"hud":false,"audio":"en","name":"Kia K5 GT","spec":"2026  \u00b7  GT1  \u00b7  Front-wheel drive","title":"Kia K5 GT","part":"i4","systems":[["engine","2.5L four-cylinder"],["boost","Turbocharger"],["intake","Intake"],["gearbox","8-speed wet DCT"],["drive","Front drive"]]},
   "miata":{"cockpit":true,"hud":false,"audio":"en","name":"Mazda MX-5 Miata","spec":"2024  \u00b7  Club  \u00b7  6-speed manual","title":"Mazda MX-5 Miata Club","part":"i4","systems":[["engine","SKYACTIV-G 2.0"],["intake","Intake"],["gearbox","6-speed manual"],["drive","Rear drive"],["differential","Asymmetric LSD"]]},
+  "grcorolla":{"cockpit":true,"hud":false,"audio":"en","name":"Toyota GR Corolla","spec":"2024  \u00b7  Circuit Edition  \u00b7  GR-FOUR","title":"Toyota GR Corolla Circuit Edition","part":"i3","systems":[["engine","G16E-GTS three-cylinder"],["boost","Turbocharger"],["intake","Intake"],["gearbox","6-speed manual"],["drive","GR-FOUR"],["differential","Rear differential"]]},
 }
 export const ids=['rav4','juniper',...Object.keys(models)]
 export const modelName=id=>models[id]?.title??(id==='juniper'?'Tesla Model Y Juniper':'Toyota RAV4 Hybrid')

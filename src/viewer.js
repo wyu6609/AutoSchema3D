@@ -14,6 +14,7 @@ const loaders={
   "4runner":()=>import('./4runner.js'),
   "k5":()=>import('./k5.js'),
   "miata":()=>import('./miata.js'),
+  "grcorolla":()=>import('./grcorolla.js'),
 }
 const tick=()=>new Promise(requestAnimationFrame)
 async function build(steps, stepProgress) {
