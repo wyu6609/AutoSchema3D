@@ -1,0 +1,44 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {createServer} from 'vite'
+import {featured,filterCars,summary} from '../src/showroom.js'
+import {routePath,parseRoute} from '../src/routes.js'
+import {languages} from '../src/languageOptions.js'
+
+function checkImage(folder,id){
+  const file=new URL('../public/showroom/'+folder+'/'+id+'.webp',import.meta.url)
+  assert.equal(readFileSync(file).toString('ascii',8,12),'WEBP',file.pathname)
+}
+
+test('showroom covers each vehicle and keeps destinations relative to the deployment base',async t=>{
+  const vite=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},optimizeDeps:{noDiscovery:true}})
+  t.after(()=>vite.close())
+  const {cars,manufacturers,vehiclesForMake}=await vite.ssrLoadModule('/src/catalog.js')
+  const items=filterCars(cars,'','')
+  assert.deepEqual(items.map(c=>c.id).sort(),Object.keys(cars).sort())
+  for(const {id,front,rear} of featured){
+    assert.ok(cars[id])
+    checkImage('hero',id)
+    for(const [text,x,y] of [front,rear]){
+      assert.ok(text && x>0 && x<100 && y>0 && y<100)
+    }
+  }
+  for(const car of items){
+    const {id}=car
+    checkImage('cards',id)
+    assert.match(summary(car),/^\d{4} · .+/)
+    assert.doesNotMatch(summary(car),/undefined/)
+    assert.ok(Number.isFinite(car.duration) && car.duration>0)
+    const base='/AutoSchema3D/'
+    assert.deepEqual(parseRoute(base+routePath(id,false),base),{id,film:false,lang:null})
+    for(const lang of Object.keys(languages))
+      assert.deepEqual(parseRoute(base+routePath(id,true,lang),base),{id,film:true,lang})
+  }
+  for(const make of manufacturers)
+    assert.deepEqual(new Set(filterCars(cars,'',make)),new Set(vehiclesForMake(make)))
+  assert.deepEqual(filterCars(cars,' F150 raptor ','Ford'),[cars.f150])
+  assert.deepEqual(filterCars(cars,'model Y 2026',''),[cars.juniper])
+  assert.deepEqual(filterCars(cars,'model Y','Honda'),[])
+  assert.deepEqual(filterCars(cars,'GR-FOUR','Toyota'),[cars.grcorolla])
+})

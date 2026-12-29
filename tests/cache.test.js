@@ -9,16 +9,20 @@ const source = readFileSync(new URL('../tools/cache-worker.js', import.meta.url)
 const scope = 'https://example.org/AutoSchema3D/'
 const prefix = 'autoschema3d-static:' + scope + ':'
 const build = {
-  routes:routeDirectories, preload:Object.fromEntries(ids.map(id=>[id,id+'.js'])),
+  routes:routeDirectories, preload:Object.fromEntries(['main','viewer',...ids].map(id=>[id,'<link rel="modulepreload" href="./'+id+'.js">'])),
+  setup:{viewer:['assets/main.js','assets/viewer.js'],...Object.fromEntries(ids.map(id=>[id,['assets/'+id+'.js']]))},
   version:'v2', shell:['index.html','assets/app.js'],
   files:['media/f150-hi.mp3','thumbs/f150-all.webp','juniper/geometry.dat','thumbs/rav4-all.webp',
-    'media/rav4-en.mp3','media/juniper-en.mp3','media/rav4-hi.mp3','media/juniper-hi.mp3'],
+    'media/rav4-en.mp3','media/juniper-en.mp3','media/rav4-hi.mp3','media/juniper-hi.mp3',
+    'showroom/cards/grcorolla.webp','showroom/hero/coupe.webp','showroom/hero/coupe.webm','showroom/hero/coupe.mp4',
+    'assets/main.js','assets/viewer.js',...ids.map(id=>'assets/'+id+'.js')],
 }
 
 // Exercise the generated worker's public events with real Request/Response
 // streams. The in-memory stores include other Pages projects on this origin.
 function worker(serveAudio) {
   const handlers = {}, files = new Map(), requests = []
+  const http = new Map()
   const keys = new Set([prefix+'old',prefix+'v2','autoschema3d-static:https://example.org/other/:v1','unrelated'])
   const cache = {
     async match(key) { return files.get(key)?.clone() },
@@ -36,10 +40,13 @@ function worker(serveAudio) {
   }
   async function fetch(input, options) {
     const url = typeof input === 'string' ? input : input.url
-    if (options?.cache === 'only-if-cached') throw Error('HTTP cache miss')
+    if (options?.cache === 'only-if-cached') {
+      if (http.has(url)) return http.get(url).clone()
+      throw Error('HTTP cache miss')
+    }
     requests.push(url.slice(scope.length))
     if (self.offline) throw Error('Offline')
-    if (serveAudio && url.endsWith('.mp3')) return serveAudio(input)
+    if (serveAudio && /\.(mp3|mp4|webm)$/.test(url)) return serveAudio(input)
     return url.endsWith('.mp3')
       ? new Response('0123456789',{headers:{'Content-Type':'audio/mpeg'}})
       : new Response(url)
@@ -54,7 +61,7 @@ function worker(serveAudio) {
     return response
   }
   const get = (file, headers) => dispatch('fetch',{request:new Request(new URL(file,scope),{headers})})
-  return {requests,keys,files,self,dispatch,get,handlers}
+  return {requests,keys,files,http,self,dispatch,get,handlers}
 }
 
 test('installation publishes the new shell, deletes only matching old caches and supports offline navigation', async () => {
@@ -78,15 +85,19 @@ test('offline deep links reuse the installed release and resolve assets from the
   const {dispatch,files,self,requests} = worker()
   await dispatch('install')
   assert.deepEqual(requests,build.shell)
-  files.set(scope+'index.html',new Response('<head><base href="./"><link href="./rav4.js"></head>'))
+  const home='<head><base href="./"></head>'
+  files.set(scope+'index.html',new Response(home))
   self.offline = true
   const navigate = path => dispatch('fetch',{request:{mode:'navigate',method:'GET',url:scope+path}})
+  for (const path of ['', 'index.html'])assert.equal(await (await navigate(path)).text(),home)
   for (const directory of build.routes) {
     for (const path of [directory,directory+'index.html?debug=1',directory.slice(0,-1)]) {
       const response = await navigate(path)
       assert.match(response.headers.get('content-type'),/text\/html/)
       const html = await response.text()
       assert.ok(html.includes('<base href="'+scope+'">'))
+      assert.ok(html.includes(build.preload.main))
+      assert.ok(html.includes(build.preload.viewer))
       for(const id of ids)assert.equal(html.includes(id+'.js'),directory.startsWith(id+'/'))
     }
   }
@@ -104,18 +115,70 @@ test('a failed shell download leaves the previous worker intact', async () => {
 
 test('small devices skip speculative audio and geometry while capable devices warm files once', async () => {
   const {dispatch,requests} = worker()
-  const warm = options => dispatch('message',{data:{type:'prime',lang:'hi',...options}})
+  const warm = options => dispatch('message',{data:{type:'prime',lang:'hi',id:'rav4',...options}})
   await warm({saveData:true})
   assert.deepEqual(requests,[])
   await warm({small:true})
-  assert.deepEqual(requests,['thumbs/rav4-all.webp'])
+  const modules=['assets/main.js','assets/viewer.js','assets/rav4.js']
+  assert.deepEqual(requests,[...modules,'thumbs/rav4-all.webp'])
   await warm()
   await warm()
-  assert.deepEqual(requests,['thumbs/rav4-all.webp','media/rav4-hi.mp3'])
+  assert.deepEqual(requests,[...modules,'thumbs/rav4-all.webp','media/rav4-hi.mp3'])
   await warm({id:'juniper'})
-  assert.deepEqual(requests,['thumbs/rav4-all.webp','media/rav4-hi.mp3','media/juniper-hi.mp3','juniper/geometry.dat'])
+  assert.deepEqual(requests,[...modules,'thumbs/rav4-all.webp','media/rav4-hi.mp3','assets/juniper.js','media/juniper-hi.mp3','juniper/geometry.dat'])
   await warm({id:'f150'})
   assert.deepEqual(requests.slice(-2),['media/f150-hi.mp3','thumbs/f150-all.webp'])
+})
+
+test('showroom images and viewer modules cache on demand, no vehicle is primed by default', async () => {
+  const {get,dispatch,requests,self}=worker()
+  await dispatch('install')
+  await dispatch('message',{data:{type:'prime',lang:'en'}})
+  assert.deepEqual(requests,build.shell)
+  const files=['showroom/cards/grcorolla.webp','showroom/hero/coupe.webp']
+  for (const file of files) await get(file)
+  assert.deepEqual(requests,[...build.shell,...files])
+  assert.equal(await get('showroom/cards/unknown.webp'),undefined)
+  await get('assets/main.js')
+  await dispatch('message',{data:{type:'prime',id:'grcorolla',small:true}})
+  assert.deepEqual(requests.slice(-3),['assets/main.js','assets/viewer.js','assets/grcorolla.js'])
+  self.offline=true
+  for (const file of [...files,'assets/grcorolla.js'])assert.equal(await (await get(file)).text(),scope+file)
+})
+
+test('complete showroom video streams replay offline without downloading a second copy', async () => {
+  for (const type of ['webm','mp4']) {
+    const file='showroom/hero/coupe.'+type
+    const {get,requests,self}=worker(()=>new Response('0123456789',{
+      status:206,headers:{'Content-Range':'bytes 0-9/10','Content-Type':'video/'+type},
+    }))
+    await get(file,{Range:'bytes=0-'})
+    self.offline=true
+    const seek=await get(file,{Range:'bytes=3-5'})
+    assert.equal(seek.status,206)
+    assert.equal(seek.headers.get('Content-Type'),'video/'+type)
+    assert.equal(await seek.text(),'345')
+    assert.deepEqual(requests,[file])
+  }
+})
+
+test('a first visit recovers requested showroom images from the HTTP cache without fetching anything else', async () => {
+  const {dispatch,http,files,requests}=worker()
+  const card='showroom/cards/grcorolla.webp'
+  http.set(scope+card,new Response('card'))
+  http.set(scope+'media/rav4-en.mp3',new Response('audio'))
+  await dispatch('message',{data:{type:'showroom',files:[card,card,'media/rav4-en.mp3','showroom/hero/coupe.mp4']}})
+  assert.deepEqual(requests,[])
+  assert.deepEqual([...files.keys()],[scope+card])
+  assert.equal(await files.get(scope+card).text(),'card')
+})
+
+test('a video metadata request never triggers a full speculative download', async () => {
+  const file='showroom/hero/coupe.mp4'
+  const {get,requests,files}=worker(()=>new Response('01',{status:206,headers:{'Content-Range':'bytes 0-1/100'}}))
+  await get(file,{Range:'bytes=0-1'})
+  assert.deepEqual(requests,[file])
+  assert.equal(files.size,0)
 })
 
 test('one complete cached MP3 supports initial metadata, arbitrary seeks and suffix ranges offline', async () => {

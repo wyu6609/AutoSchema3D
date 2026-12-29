@@ -3,10 +3,7 @@ import { cars } from './catalog.js'
 import { parseCaptions, shotAt } from './animation/timeline.js'
 import { translations } from './animation/translations.js'
 
-export const languages = {
-  en:'English', cmn:'普通话', zh:'粤语', hi:'हिन्दी', 'bn-BD':'বাংলা'
-}
-export const langCode = {en:'en',cmn:'zh-Hans',zh:'yue',hi:'hi','bn-BD':'bn-BD'}
+export {languages,langCode} from './languageOptions.js'
 const subs = import.meta.glob('./animation/*.srt',{query:'?raw',import:'default',eager:true})
 const tours = import.meta.glob('./cars/*-tour.json',{import:'default',eager:true})
 const scripts = import.meta.glob('./juniper-tour-*.json',{import:'default',eager:true})

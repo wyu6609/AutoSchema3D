@@ -18,7 +18,7 @@ main{
 .row,header,.tools,.buttons,.arrows,.quality{display:flex;align-items:center}
 .row,header{justify-content:space-between}
 header{height:68px;padding:0 var(--pad);flex:none;border-bottom:1px solid var(--line);position:relative;z-index:3}
-.brand{color:var(--red);display:flex;align-items:center;gap:8px;font-size:22px;font-weight:720;letter-spacing:-.045em}
+.brand{color:var(--red);text-decoration:none;display:flex;align-items:center;gap:8px;font-size:22px;font-weight:720;letter-spacing:-.045em}
 .brand b{font-weight:720}
 .quality{display:flex;gap:3px;background:var(--fill);padding:4px;border-radius:28px}
 .quality button{padding:0 21px;white-space:nowrap;border-radius:24px;height:37px;color:var(--muted)}
@@ -117,11 +117,6 @@ dialog::backdrop{background:#0b12243d;backdrop-filter:blur(5px)}
 .option svg{color:var(--red);margin-left:auto}
 .sheet:has(.vehicleFilter){display:flex;flex-direction:column;max-height:calc(88dvh - 2px);padding:20px 18px 12px}
 .vehicleFilter{display:flex;align-items:center;gap:10px;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid var(--line)}
-.vehicleFilter label{display:flex;align-items:center;position:relative;min-width:0}
-.vehicleFilter svg{position:absolute;pointer-events:none;left:12px;color:var(--red)}
-.vehicleFilter svg:last-child{left:auto;right:11px;color:var(--ink)}
-.vehicleFilter select{appearance:none;cursor:pointer;width:100%;min-height:44px;background:var(--fill);color:var(--ink);border:none;border-radius:13px;font:600 15px DM,sans-serif;padding:0 35px 0 39px}
-.vehicleFilter select:focus-visible{outline:3px solid #e6162c80;outline-offset:2px}
 .vehicleFilter span{flex:none;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .vehicleList{overflow-y:auto;overscroll-behavior:contain;padding:6px 0}
 .vehicle:focus-visible{outline-offset:-3px}
@@ -203,10 +198,6 @@ input.timeline::-moz-range-progress{background:transparent}
 [data-make=Mazda]{--wash:#d5e8ed}
 [data-make=Kia]{--wash:#e4ece6}
 .glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 54% 62% at 50% 36%,#fffffff5,transparent);transition:transform .42s ease-out}
-.makeLogo{width:1em;height:1em;object-fit:contain;opacity:.86;flex:none;vertical-align:middle}
-.vehicle .makeLogo{width:20px;height:20px}
-.makeLogo.wide{width:1.46em;height:1.46em;margin-block:-.23em}
-.vehicle .makeLogo.wide{width:28px;height:28px}
 .modeToggle{background:var(--red);color:white;border-radius:30px;min-width:148px;height:42px;gap:7px}
 .modeToggle:hover{background:#c6061b}
 .film .modeToggle{background:var(--ink)}
@@ -337,7 +328,7 @@ input.timeline::-moz-range-progress{background:transparent}
 @media(max-width:387px){
   main{--pad:10px}
   .tools{gap:3px}
-  .brand svg{display:none}
+  .brand svg{width:17px}
   .modeToggle{min-width:105px}
   .orbit{gap:10px}
   .identity h1{font-size:16px}
@@ -411,9 +402,6 @@ input.timeline::-moz-range-progress{background:transparent}
 @media(max-width:370px){
   .transparency{font-size:12px;gap:5px}
   .sheet:has(.vehicleFilter){padding:14px 12px 8px}
-  .vehicleFilter select{font-size:14px;padding:0 29px 0 33px}
-  .vehicleFilter svg{left:9px}
-  .vehicleFilter svg:last-child{right:8px}
   .vehicleFilter span{font-size:12px}
   .vehicle{gap:8px;padding-inline:6px}
   .components h2{font-size:16px}

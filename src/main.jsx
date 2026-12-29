@@ -2,16 +2,17 @@ import {models} from './cars/models.js'
 import React,{useState,useEffect,useLayoutEffect,useMemo,useRef} from 'react'
 import { createRoot } from 'react-dom/client'
 import {ChevronDown, ChevronLeft, ChevronRight, Layers, Play, Pause, Settings2,
-  Check, RotateCcw, Plus, Minus, CarFront, Maximize, Minimize, X, Volume2, VolumeX,
+  Check, RotateCcw, Plus, Minus, Maximize, Minimize, X, Volume2, VolumeX,
   Captions, Tags, SkipBack, SkipForward, Languages, ListVideo, Rotate3D,
-  Combine, Download, Share2, ScanLine, ScanSearch, Gauge, ListFilter, Github, UserRound, ArrowUpRight} from 'lucide-react'
+  Combine, Download, Share2, ScanLine, ScanSearch, Gauge} from 'lucide-react'
 import {Specs} from './specs/Specs.jsx'
 import {defaultTransparency} from './animation/transparency.js'
 import {engineLink, parseRoute, routePath} from './routes.js'
-import {cars,manufacturers,vehiclesForMake} from './catalog.js'
+import {cars,vehiclesForMake} from './catalog.js'
 import {soundtrack,languages,langCode} from './languages.js'
-import {read,persist} from './storage.js'
-import {presets,graphicsSettings,saveGraphics} from './renderQuality.js'
+import {read} from './storage.js'
+import {Brand,Icon,Sheet,Settings,LanguageSheet} from './controls.jsx'
+import {MakeFilter,MakeLogo} from './MakeFilter.jsx'
 import {registerCache,primeCache} from './registerCache.js'
 import {useStudio} from './useStudio.js'
 import './app.css'
@@ -30,27 +31,6 @@ function readView(){
 
 const stamp=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const image=(id,name='all')=>'./thumbs/'+id+'-'+name+'.webp'
-function Icon({icon:Symbol,label,active=false,...props}){
-  return <button type="button" className={'icon'+(active?' active':'')} aria-label={label} title={label} {...props}>
-    <Symbol size={20} strokeWidth={1.85}/>
-  </button>
-}
-
-function Sheet({title,close,children}){
-  const dialog=useRef()
-  useEffect(()=>{
-    const node=dialog.current
-    node.showModal()
-    return ()=>node.close()
-  },[])
-  return <dialog ref={dialog} aria-label={title} onCancel={close} onClick={e=>{if(e.target===e.currentTarget)close()}}>
-    <div className="sheet">
-      <div className="row"><h2>{title}</h2><Icon icon={X} label="Close" onClick={close}/></div>
-      {children}
-    </div>
-  </dialog>
-}
-
 function Share({car,lang,directEngine=false}){
   const [result,setResult]=useState(null)
   const film=!!lang
@@ -78,56 +58,20 @@ function Share({car,lang,directEngine=false}){
   </>
 }
 
-function MakeLogo({make}){
-  const wide=['Audi','Ford','Kia'].includes(make)
-  return <img alt="" className={wide?'makeLogo wide':'makeLogo'} src={'./makes/'+make.toLowerCase()+'.svg'}/>
-}
-
 function VehiclePicker({car,choose,close}){
   const [make,setMake]=useState('')
   const results=vehiclesForMake(make)
   return <Sheet title="Select vehicle" close={close}>
     <div className="vehicleFilter">
-      <label>
-        <ListFilter size={18} aria-hidden="true"/>
-        <select aria-label="Manufacturer" value={make} onChange={e=>setMake(e.target.value)}>
-          <option value="">All manufacturers</option>
-          {manufacturers.map(name=><option key={name}>{name}</option>)}
-        </select>
-        <ChevronDown size={16} aria-hidden="true"/>
-      </label>
+      <MakeFilter value={make} onChange={setMake}/>
       <span role="status">{results.length} {results.length===1?'vehicle':'vehicles'}</span>
     </div>
     <div className="vehicleList" key={make}>
       {results.map(c=><button key={c.id} className="option vehicle" aria-current={car===c?'true':undefined}
         onClick={()=>{choose(c);close()}}>
-        <img alt="" src={image(c.id)}/><span><span className="makeName"><span>{c.name}</span><MakeLogo make={c.make}/></span><small>{c.spec}</small></span>{car===c&&<Check/>}
+        <img alt="" src={image(c.id)}/><span><span className="makeName"><MakeLogo make={c.make}/><span>{c.name}</span></span><small>{c.spec}</small></span>{car===c&&<Check/>}
       </button>)}
     </div>
-  </Sheet>
-}
-
-function Settings({close}) {
-  const current=graphicsSettings().preset
-  const [quality,choose]=useState(current)
-  return <Sheet title="Display settings" close={close}>
-    <h3>Graphics quality</h3>
-    <div className="quality">{presets.map(q=><button key={q} aria-pressed={q===quality} onClick={()=>choose(q)}>{q}</button>)}</div>
-    <p>{({Auto:'Match resolution to this device.',Low:'Lower resolution for older phones.',Medium:'Smooth edges with moderate GPU use.',High:'Maximum detail with adaptive resolution up to 3×.'})[quality]}</p>
-    {current!==quality && <button className="primary apply" onClick={()=>{saveGraphics({preset:quality,adaptive:true}); location.reload()}}>Apply and reload</button>}
-    <section className="about" aria-labelledby="about-title">
-      <h3 id="about-title">About AutoSchema3D</h3>
-      <a href="https://github.com/wyu6609" target="_blank" rel="noopener noreferrer">
-        <UserRound size={19} aria-hidden="true"/>
-        <span>Created by William Yu<small>@wyu6609</small></span>
-        <ArrowUpRight size={17} aria-label="Opens in a new tab"/>
-      </a>
-      <a href="https://github.com/wyu6609/AutoSchema3D" target="_blank" rel="noopener noreferrer">
-        <Github size={19} aria-hidden="true"/>
-        <span>GitHub repository<small>wyu6609/AutoSchema3D</small></span>
-        <ArrowUpRight size={17} aria-label="Opens in a new tab"/>
-      </a>
-    </section>
   </Sheet>
 }
 
@@ -411,10 +355,20 @@ function App(){
   const percentage=Math.round(v.amount*100)
   const startup=v.loading&&!v.switching
   useIntro(startup,v.progress,v.status,v.error)
+  useEffect(()=>{
+    if(startup)return
+    let entry
+    try{
+      entry=JSON.parse(sessionStorage.getItem('showroom-launch'))
+      sessionStorage.removeItem('showroom-launch')
+    }catch{return}
+    if(!v.error && film && entry?.film && entry.path===location.pathname && Date.now()-entry.when<60000
+      && v.audioProps.ref.current?.paused)v.play()
+  },[startup])
   return <>
   <main inert={startup} aria-busy={startup} className={[film?'film':'',focus?'focus':'',v.switching?'switching':''].join(' ')}>
     <header>
-      <div className="brand"><CarFront size={26}/><span>AutoSchema<b>3D</b></span></div>
+      <Brand/>
       <div className="tools">
         <button className="language" onClick={()=>open('language')} aria-label={'Narration language, '+languages[lang]}><Languages size={20}/><span>{languages[lang]}</span><ChevronDown size={14}/></button>
         <Icon label="Display settings" icon={Settings2} onClick={()=>open('settings')}/>
@@ -428,7 +382,7 @@ function App(){
       <div className="glow" ref={v.glow} aria-hidden="true"/>
       <div className="row identity">
         <div className="vehicleName">
-          <h1><button onClick={()=>open('cars')} aria-haspopup="dialog">{car.name}<MakeLogo make={car.make}/><ChevronDown/></button></h1>
+          <h1><button onClick={()=>open('cars')} aria-haspopup="dialog">{car.name}<ChevronDown/></button></h1>
           <div className="byline">
             <span className="spec">{car.spec}</span>
             <button type="button" className="specButton" onClick={showSpecs} aria-haspopup="dialog">
@@ -489,11 +443,7 @@ function App(){
       <Specs car={car} image={image(car.id)}/>
     </Sheet>}
     {sheet==='cars'&&<VehiclePicker car={car} choose={c=>navigate({car:c})} close={close}/>}
-    {sheet==='language'&&<Sheet title="Narration and captions" close={close}>
-      {Object.entries(languages).map(([code,name],i)=><button className="option" key={code} onClick={()=>{
-        persist('language',code);navigate({lang:code});close()
-      }}><span lang={langCode[code]}>{name}</span><small>{['','Mandarin','Cantonese','Hindi','Bengali'][i]}</small>{lang===code&&<Check/>}</button>)}
-    </Sheet>}
+    {sheet==='language'&&<LanguageSheet lang={lang} select={code=>navigate({lang:code})} close={close}/>}
     {sheet==='settings'&&<Settings close={close}/>}
   </main>
   </>

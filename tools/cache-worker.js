@@ -40,9 +40,16 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
 })()))
 
 let generation = 0
-async function prime({lang, small, saveData, id='rav4'}) {
+async function prime({lang, small, saveData, id}) {
+  if (!id || !build.routes.includes(id + '/')) return
   const batch = ++generation
   const cache = await caches.open(cacheName)
+  // Recover the current vehicle's modules on a direct first visit, before
+  // this worker had control. Never prime other vehicles from the showroom.
+  for (const file of new Set([...build.setup.viewer, ...build.setup[id]])) {
+    if (batch !== generation) return
+    await collect(cache, file, saveData ? 'only-if-cached' : 'force-cache').catch(() => {})
+  }
   // Only warm compressed files on capable devices. Creating a second
   // scene and its GPU resources is deferred until a vehicle is selected.
   const fresh = firstInstall
@@ -60,13 +67,23 @@ async function prime({lang, small, saveData, id='rav4'}) {
   }
 }
 
+async function rememberShowroom(files) {
+  const cache = await caches.open(cacheName)
+  for (const file of new Set(files)) {
+    if (allowed.has(file) && file.startsWith('showroom/'))
+      await collect(cache, file, 'only-if-cached').catch(() => {})
+  }
+}
+
 self.addEventListener('message', event => {
   if (event.data?.type === 'prime') event.waitUntil(prime(event.data).catch(() => {}))
+  if (event.data?.type === 'showroom' && Array.isArray(event.data.files))
+    event.waitUntil(rememberShowroom(event.data.files).catch(() => {}))
 })
 
 // Safari and Chromium request single byte ranges even for initial metadata.
-// A cached full track can satisfy open-ended and suffix seeks while offline.
-async function audioRange(response, range) {
+// A cached full track or hero video supports open-ended and suffix seeks.
+async function mediaRange(response, range) {
   const match = /^bytes=(\d*)-(\d*)$/i.exec(range)
   if (!match || (!match[1] && !match[2])) return response
   const body = await response.blob()
@@ -84,15 +101,15 @@ async function audioRange(response, range) {
   return new Response(body.slice(start,end+1), {status:206, headers})
 }
 
-// Browsers often ask for bytes=0- and receive the entire MP3 as a 206.
+// Browsers often ask for bytes=0- and receive the entire file as a 206.
 // Cache Storage requires a 200. Verify the cloned body in the background
 // so a truncated stream cannot become the source of later offline seeks.
-async function cacheAudioRange(cache, file, live) {
+async function cacheMediaRange(cache, file, live) {
   if (fills.has(file)) return
   const span = /^bytes 0-(\d+)\/(\d+)$/i.exec(live.headers.get('Content-Range'))
   const length = Number(span?.[2])
   if (!span || !Number.isSafeInteger(length) || Number(span[1]) !== length-1 || live.redirected)
-    return collect(cache, file, 'default')
+    return file.startsWith('media/') ? collect(cache, file, 'default') : undefined
   const task = (async () => {
     const body = await live.clone().blob()
     if (body.size !== length) return
@@ -106,17 +123,15 @@ async function cacheAudioRange(cache, file, live) {
   try { await task } finally { fills.delete(file) }
 }
 
-// One cached entry supports all vehicle links. Keep the installed chunk
-// URLs intact, rebasing only the project root and replacing the vehicle hint.
+// One cached entry supports all vehicle links. Rebase the project root
+// and insert only the hints for the vehicle that was actually requested.
 // Absolute scope also handles a missing final slash while offline.
 async function cachedPage(directory) {
   const entry = await caches.match(scope + 'index.html', {cacheName})
   if (!entry || !directory) return entry
-  let html = (await entry.text()).replace('<base href="./">', '<base href="' + scope + '">')
   const id = directory.split('/')[0]
-  if (id !== 'rav4' && build.preload.rav4) {
-    html = html.replace(build.preload.rav4, build.preload[id] || '')
-  }
+  const hints = [build.preload.main, build.preload.viewer, build.preload[id]].filter(Boolean)
+  const html = (await entry.text()).replace('<base href="./">', '<base href="' + scope + '">' + hints.join(''))
   return new Response(html, {headers:{'Content-Type':'text/html; charset=utf-8'}})
 }
 
@@ -141,7 +156,7 @@ async function serve(event, file) {
   const cache = await caches.open(cacheName)
   const url = scope + file
   let response = await cache.match(url)
-  if (file.startsWith('media/')) {
+  if (file.startsWith('media/') || /^showroom\/hero\/.*\.(webm|mp4)$/i.test(file)) {
     if (!response) {
       if (request.headers.get('Save-Data') === 'on' || self.navigator.connection?.saveData)
         return fetch(request)
@@ -149,7 +164,7 @@ async function serve(event, file) {
       // Stream ranges immediately. A partial response is never persisted.
       const live = await fetch(request)
       if (live.status === 206) {
-        event.waitUntil(cacheAudioRange(cache, file, live).catch(() => {}))
+        event.waitUntil(cacheMediaRange(cache, file, live).catch(() => {}))
         return live
       }
       if (live.status !== 200 || live.redirected || live.headers.has('Content-Range')) return live
@@ -158,7 +173,7 @@ async function serve(event, file) {
       response = live
     }
     if (!response) return fetch(request)
-    return audioRange(response, request.headers.get('Range'))
+    return mediaRange(response, request.headers.get('Range'))
   }
   if (response) return response
   // Join an in-flight background transfer if selection happens mid-download.

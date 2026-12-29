@@ -25,13 +25,15 @@ function devRoutes() {
   }
 }
 
-// Write a small HTML entry per Pages directory. Every entry uses the same
-// chunks, but starts fetching only the renderer and its selected vehicle.
+// Keep the showroom independent of the renderer. Only a vehicle URL has
+// enough information to start loading the studio and the selected model.
 export function routeDocument(template, directory, preload) {
   const base = '../'.repeat(directory.split('/').length - 1) || './'
   const route = parseRoute('/' + directory)
-  const id = route?.id ?? 'rav4'
+  const tags = ['<base href="' + base + '">']
   if (route) {
+    const {id} = route
+    tags.push(preload.main, preload.viewer, preload[id])
     // Link previews request static HTML without running React.
     const vehicle = modelName(id)
     const names = {en:'English',cmn:'Mandarin',zh:'Cantonese',hi:'Hindi','bn-BD':'Bengali'}
@@ -39,8 +41,39 @@ export function routeDocument(template, directory, preload) {
     const title = [vehicle, mode, names[route.lang]].filter(Boolean).join(' · ') + ' | AutoSchema3D'
     template = template.replace('<title>AutoSchema3D</title>', '<title>' + title + '</title>')
   }
-  const tags = ['<base href="' + base + '">', preload.viewer, preload[id]]
   return template.replace('<head>', '<head>\n  ' + tags.filter(Boolean).join('\n  '))
+}
+
+// Follow static imports only. In particular, the bootstrap's dynamic
+// imports must not cause a first visit to download every vehicle.
+export function offlineChunks(bundle) {
+  const chunks = Object.values(bundle).filter(item => item.type === 'chunk')
+  const code = Object.keys(bundle).filter(path => /\.(html|js|css)$/.test(path))
+  const shell = new Set(['index.html'])
+  function include(target, path) {
+    if (target.has(path) || shell.has(path) || !bundle[path]) return
+    target.add(path)
+    const chunk = bundle[path]
+    for (const file of chunk.imports ?? []) include(target, file)
+    for (const file of chunk.viteMetadata?.importedCss ?? []) include(target, file)
+  }
+  for (const chunk of chunks) {
+    if (chunk.isEntry || chunk.name === 'home') include(shell, chunk.fileName)
+  }
+  // A first visit can open a deep link before the service worker controls
+  // the page. Recover its already loaded chunks from the HTTP cache on prime.
+  const setup = {}
+  for (const name of ['viewer', ...ids]) {
+    const files = new Set()
+    for (const chunk of chunks) {
+      if (chunk.name === name || (name === 'viewer' && chunk.name === 'main')) include(files, chunk.fileName)
+    }
+    if (name === 'rav4') {
+      for (const file of code) if (file.startsWith('assets/prepareRav4.worker-')) files.add(file)
+    }
+    setup[name] = [...files].sort()
+  }
+  return {shell:[...shell], files:code.filter(path => !shell.has(path)), setup}
 }
 
 function offlineAssets() {
@@ -50,7 +83,7 @@ function offlineAssets() {
     writeBundle({dir}, bundle) {
       const preload = {}
       for (const chunk of Object.values(bundle)) {
-        if (chunk.type === 'chunk' && ['viewer',...ids].includes(chunk.name)) {
+        if (chunk.type === 'chunk' && ['main','viewer',...ids].includes(chunk.name)) {
           preload[chunk.name] = '<link rel="modulepreload" crossorigin href="./' + chunk.fileName + '">'
         }
       }
@@ -76,13 +109,20 @@ function offlineAssets() {
       // assets, audio or the list of links also install a new worker.
       const worker = readFileSync(new URL('./tools/cache-worker.js', import.meta.url), 'utf8')
       const logos = readdirSync(join(dir, 'makes')).filter(name => name.endsWith('.svg')).map(name => 'makes/' + name)
-      const shell = Object.keys(bundle).filter(path => /\.(html|js|css)$/.test(path))
+      const chunks = offlineChunks(bundle)
+      const shell = chunks.shell
         .concat(logos, 'fonts/dm-sans.woff2', 'mark.svg','favicon.ico','apple-touch-icon.png').sort()
-      const files = ['thumbs','juniper','media'].flatMap(folder =>
-        readdirSync(join(dir, folder), {withFileTypes:true})
-          .filter(entry => entry.isFile() && entry.name !== 'index.html')
-          .map(entry => folder + '/' + entry.name)).sort()
-      const metadata = {shell, files, routes:routeDirectories, preload}
+      const files = chunks.files
+      for (const folder of ['thumbs','juniper','media','showroom/cards','showroom/hero']) {
+        if (!existsSync(join(dir, folder))) continue
+        for (const entry of readdirSync(join(dir, folder), {withFileTypes:true})) {
+          if (!entry.isFile() || entry.name === 'index.html') continue
+          if (folder === 'showroom/cards' && !/\.webp$/i.test(entry.name)) continue
+          if (folder === 'showroom/hero' && !/\.(webp|webm|mp4)$/i.test(entry.name)) continue
+          files.push(folder + '/' + entry.name)
+        }
+      }
+      const metadata = {shell, files:files.sort(), setup:chunks.setup, routes:routeDirectories, preload}
       const hash = createHash('sha256').update(worker).update(JSON.stringify(metadata))
       for (const path of [...shell, ...files]) hash.update(path).update(readFileSync(join(dir,path)))
       const version = hash.digest('hex').slice(0,20)

@@ -1,0 +1,16 @@
+.makeFilter{position:relative;min-width:0}
+.makeTrigger{display:flex;align-items:center;gap:9px;background:var(--fill);font-size:15px;letter-spacing:-.02em;min-height:44px;white-space:nowrap;border-radius:13px;padding:0 12px}
+.makeTrigger>svg:first-child,.makeOptions svg{color:var(--red)}
+.makeTrigger[aria-expanded=true]{box-shadow:0 0 0 2px #e4092036}
+.makeTrigger>svg:last-child{margin-left:auto}
+.makeTrigger[aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
+.makeOptions{position:fixed;z-index:22;padding:5px;border:1px solid var(--line);background:var(--paper);border-radius:16px;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 12px 32px #1117201c,0 1px 4px #11172012}
+.makeOptions [role=option]{display:grid;grid-template-columns:24px 1fr 16px;align-items:center;gap:10px;border-radius:10px;min-height:44px;padding:0 10px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.makeOptions [role=option]>:first-child{justify-self:center}
+.makeOptions [role=option][aria-selected=true]{color:var(--red)}
+.makeOptions [role=option][data-active],.makeOptions [role=option]:hover{background:var(--fill)}
+.makeOptions [role=option][aria-selected=true][data-active]{background:var(--tint)}
+.makeLogo{width:24px;height:24px;object-fit:contain;flex:none;vertical-align:middle}
+@media(max-width:370px){
+  .makeTrigger{font-size:13px;padding-inline:8px;gap:6px}
+}

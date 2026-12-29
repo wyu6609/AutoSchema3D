@@ -6,7 +6,8 @@ let service
 let language, vehicle
 
 // Only post to this project. Other GitHub Pages projects share its origin.
-export function primeCache(lang = read('language','en'), id='rav4') {
+export function primeCache(lang = read('language','en'), id) {
+  if (!id) return
   language = lang
   vehicle = id
   const worker = service?.controller
@@ -27,13 +28,24 @@ export async function registerCache() {
   ready = true
   try {
     const sw = navigator.serviceWorker
+    const root = new URL('.', document.baseURI)
+    const workerURL = new URL('sw.js',root).href
+    const firstVisit = sw.controller?.scriptURL !== workerURL
     const controlled = () => {
-      if (sw.controller?.scriptURL !== new URL('./sw.js', document.baseURI).href) return
-      const prime = () => primeCache(language,vehicle)
+      if (sw.controller?.scriptURL !== workerURL || (!vehicle && !firstVisit)) return
+      const prime = () => {
+        if (vehicle) return primeCache(language,vehicle)
+        // First paint can precede installation. Recover only what this
+        // document has already requested, without starting more downloads.
+        const files = performance.getEntriesByType('resource')
+          .filter(entry => entry.name.startsWith(root.href+'showroom/'))
+          .map(entry => entry.name.slice(root.href.length))
+        if (files.length && sw.controller?.scriptURL === workerURL)
+          sw.controller.postMessage({type:'showroom',files})
+      }
       if (window.requestIdleCallback) window.requestIdleCallback(prime, {timeout:1200})
       else setTimeout(prime, 100)
     }
-    const root = new URL('.', document.baseURI)
     await sw.register(new URL('sw.js',root), {scope:root.href, updateViaCache:'none'})
     service = sw
     sw.addEventListener('controllerchange', controlled)

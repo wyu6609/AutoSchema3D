@@ -2,7 +2,7 @@ import {ids,models} from '../src/cars/models.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {engineLink, parseRoute, routeDirectories, routePath} from '../src/routes.js'
-import config, {routeDocument} from '../vite.config.js'
+import config, {offlineChunks, routeDocument} from '../vite.config.js'
 
 const languages = ['en','cmn','zh','hi','bn-BD']
 const project = '/AutoSchema3D/'
@@ -50,15 +50,16 @@ test('the landing page and malformed or unrelated URLs are not vehicle routes', 
   assert.throws(()=>routePath('rav4',true,'xx'),RangeError)
 })
 
-test('every static entry resolves assets at the project root and preloads only its vehicle', () => {
+test('all static entries resolve project assets, only vehicle pages preload the viewer', () => {
   const html = '<html><head><script src="./assets/index.js"></script></head></html>'
-  const preload = Object.fromEntries([...ids,'viewer'].map(id=>[id,id+'.js']))
+  const preload = Object.fromEntries([...ids,'main','viewer'].map(id=>[id,id+'.js']))
   for (const directory of ['',...routeDirectories]) {
     const page = routeDocument(html,directory,preload)
     const base = page.match(/<base href="([^"]+)">/)[1]
     assert.ok(page.indexOf('<base') < page.indexOf('<script'))
-    assert.ok(page.includes('viewer.js'))
-    for(const id of ids)assert.equal(page.includes(id+'.js'),(directory||'rav4/').startsWith(id+'/'))
+    assert.equal(page.includes('main.js'),!!directory)
+    assert.equal(page.includes('viewer.js'),!!directory)
+    for(const id of ids)assert.equal(page.includes(id+'.js'),directory.startsWith(id+'/'))
     for (const path of [project,'/']) {
       const root = new URL(path,'https://example.org')
       const entry = new URL(directory,root)
@@ -66,6 +67,26 @@ test('every static entry resolves assets at the project root and preloads only i
       assert.equal(new URL(base,new URL('index.html',entry)).href,root.href)
     }
   }
+})
+
+test('only static showroom dependencies install on the landing page', () => {
+  const chunk = (name,imports=[],css=[]) => ({
+    type:'chunk',name,fileName:name+'.js',imports,
+    viteMetadata:{importedCss:new Set(css)},
+  })
+  const bundle = Object.fromEntries([
+    {...chunk('bootstrap'),isEntry:true,dynamicImports:['home.js','main.js']},
+    chunk('home',['shared.js'],['home.css']),chunk('shared'),
+    chunk('main',['shared.js'],['viewer.css']),chunk('viewer',['three.js']),chunk('three'),
+    chunk('rav4',['three.js']),chunk('grcorolla',['mechanical.js']),chunk('mechanical',['three.js']),
+  ].map(item=>[item.fileName,item]))
+  for(const file of ['index.html','home.css','viewer.css','assets/prepareRav4.worker-hash.js'])bundle[file]={type:'asset'}
+  const {shell,files,setup}=offlineChunks(bundle)
+  assert.deepEqual(shell.sort(),['bootstrap.js','home.css','home.js','index.html','shared.js'])
+  assert.deepEqual(setup.viewer,['main.js','three.js','viewer.css','viewer.js'])
+  assert.deepEqual(setup.rav4,['assets/prepareRav4.worker-hash.js','rav4.js','three.js'])
+  assert.deepEqual(setup.grcorolla,['grcorolla.js','mechanical.js','three.js'])
+  assert.deepEqual([...shell,...files].sort(),Object.keys(bundle).sort())
 })
 
 test('shared links distinguish vehicles, modes and languages in static previews', () => {
@@ -79,7 +100,7 @@ test('the dev server rewrites recognized URLs internally and preserves the query
   const plugin = config.plugins.find(p=>p.name==='autoschema3d-dev-routes')
   let handle
   plugin.configureServer({middlewares:{use(handler) {handle=handler}}})
-  for (const path of [...routeDirectories,'src/main.jsx','media/juniper-en.mp3','assets/viewer.js']) {
+  for (const path of [...routeDirectories,'index.html','src/bootstrap.js','src/home.jsx','src/main.jsx','media/juniper-en.mp3','assets/viewer.js','showroom/cards/k5.webp']) {
     const req = {url:'/'+path+'?x=1'}
     let forwarded = false
     handle(req,{},()=>{forwarded=true})
