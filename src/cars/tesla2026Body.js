@@ -12,7 +12,7 @@ export const teslaDimensions={
 // Reference-derived roof apex, B-pillar, and rear door stations.
 const cybertruckPeak=-.32,cybertruckPillar=-.10,cybertruckRearDoor=.93
 const S=[-1,1],side=s=>s>0?'Driver':'Passenger'
-function finishes(truck) {
+export function finishes(truck) {
   const paint=material(truck?'Brushed stainless steel':'Metallic pearl',truck?0xb2b3b5:0xb71428,truck?.79:.49,truck?.34:.19)
   paint.userData.bodyPaint=true
   return {paint,black:material('Gloss black trim',0x17191c,.45,.23),

@@ -11,7 +11,7 @@ import { createRoot } from 'react-dom/client'
 import {MessageSquare, ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Layers, Play, Pause, Settings2,
   Check, RotateCcw, Plus, Minus, Maximize, Minimize, X, Volume2, VolumeX,
   Captions, Tags, SkipBack, SkipForward, Languages, ListVideo, Rotate3D,
-  Combine, Download, Cpu, Share2, ScanLine, ScanSearch, Search, Gauge, Ellipsis, Info} from 'lucide-react'
+  Combine, Download, Cpu, ChevronsUp, Share2, ScanLine, ScanSearch, Search, Gauge, Ellipsis, Info} from 'lucide-react'
 import {Specs} from './specs/Specs.jsx'
 import {visionStart} from './animation/teslaSequence.js'
 import {defaultTransparency} from './animation/transparency.js'
@@ -563,6 +563,10 @@ function App(){
         </div>
         {!mobile&&(film||v.inspecting)&&<Transparency v={v}/>}
         <div className="viewTools">
+          {!film&&car.id==='modelx'&&<a className="icon visionJump wingLink" href="plaid/"
+            title={t('2021 Falcon wings')} aria-label={t('2021 Falcon wings')}>
+            <ChevronsUp size={19} aria-hidden="true"/><span>{mobile?'2021':t('2021 Falcon wings')}</span>
+          </a>}
           {film&&Number.isFinite(visionStart(car.id))&&<button className="icon visionJump"
             title={t('Cameras & AI')} aria-label={t('Cameras & AI')} disabled={v.loading||!!v.error}
             onClick={()=>{

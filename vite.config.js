@@ -20,7 +20,8 @@ function devRoutes() {
         next()
       })
     },
-    transformIndexHtml() {
+    transformIndexHtml(_html,ctx) {
+      if(ctx?.path === '/plaid/index.html')return
       return [{tag:'base', attrs:{href:'/'}, injectTo:'head-prepend'}]
     },
   }
@@ -59,7 +60,7 @@ export function offlineChunks(bundle) {
     for (const file of chunk.viteMetadata?.importedCss ?? []) include(target, file)
   }
   for (const chunk of chunks) {
-    if (chunk.isEntry || chunk.name === 'home') include(shell, chunk.fileName)
+    if ((chunk.isEntry && chunk.name !== 'plaid') || chunk.name === 'home') include(shell, chunk.fileName)
   }
   // A first visit can open a deep link before the service worker controls
   // the page. Recover its already loaded chunks from the HTTP cache on prime.
@@ -136,4 +137,6 @@ function offlineAssets() {
   }
 }
 
-export default defineConfig({ base: './', plugins: [react(),devRoutes(),offlineAssets()] })
+export default defineConfig({ base: './',
+  build:{rollupOptions:{input:{index:'index.html',plaid:'plaid/index.html'}}},
+  plugins: [react(),devRoutes(),offlineAssets()] })

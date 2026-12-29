@@ -11,6 +11,8 @@
 .mobileViewer .tools .icon,.mobileViewer .viewTools .icon{
   width:44px;height:44px;box-shadow:none;background:transparent;border:0;backdrop-filter:none
 }
+.mobileViewer .viewTools .wingLink{flex-direction:column;gap:0;padding:0}
+.mobileViewer .wingLink span{display:block;font-size:11px;line-height:1}
 .mobileViewer .tools .icon svg{stroke-width:3}
 .mobileViewer .modeToggle{min-width:0;font-size:clamp(12px,3.55vw,16px);padding-inline:clamp(10px,4vw,20px);height:36px;gap:5px}
 .mobileViewer .stage{border:0;background:radial-gradient(ellipse at 50% 45%,#fff 20%,#e9eff5)}

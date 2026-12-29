@@ -1,6 +1,6 @@
 export {createTeslaVision} from './animation/teslaVision.js'
 import {detailSurface,selectionFinishes} from './model/surfaceDetail.js'
-import {fitJuniperSection} from './juniperExterior.js'
+import {fitJuniperSection,fitJuniperSkin} from './juniperExterior.js'
 import {resolution} from './renderQuality.js'
 import {juniperReveal} from './animation/teslaSequence.js'
 import {createDissolve} from './animation/rav4Dissolve.js'
@@ -33,6 +33,7 @@ function partLabel({key,name,description},language) {
 // The Flux export groups the panoramic panel, rear window and lamp covers
 // under one name. Exclude optics and the windshield from the privacy tint.
 export function surface({key,id,finish,imported}) {
+  if(imported && key==='rearBar' && finish==='tail')return 'indirectTail'
   if(imported)return finish
   if (finish==='black' && ['screenFront','screenRear','sunroof'].includes(key))return 'frit'
   if (/^[fr][lr]_cover$/.test(key) && finish==='satin')return 'graphite'
@@ -47,6 +48,7 @@ export function surface({key,id,finish,imported}) {
 }
 
 const finishes = {
+  indirectTail:[0x6a0a0f,.16,.48,0x8e0204],
   intake:[0x08090a,0,.86],
   graphite:[0x52575e,.68,.26],
   runningLight:[0xffffff,.03,.16,0xffffff],
@@ -84,6 +86,25 @@ export function material(name) {
     clearcoat:1,clearcoatRoughness:.085,transparent:true,opacity:.38,
     side:T.DoubleSide,forceSinglePass:true,depthWrite:false,
   })
+  // An upward-facing reflector, illuminated from the underside of the
+  // spoiler. Use local coordinates so the wash stays attached on opening.
+  if(name==='indirectTail'){
+    const m=new T.MeshStandardMaterial({name,color,metalness,roughness,emissive,side:T.DoubleSide})
+    m.customProgramCacheKey=()=>'juniper-indirect-reflector'
+    m.onBeforeCompile=shader=>{
+      shader.vertexShader='varying vec2 vReflector;\n'+shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\n vReflector=position.yz;')
+      shader.fragmentShader='varying vec2 vReflector;\n'+shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',`
+          #include <emissivemap_fragment>
+          float height=vReflector.x+0.015*smoothstep(0.36,0.69,abs(vReflector.y));
+          float wash=smoothstep(0.994,1.067,height);
+          float beam=1.0-smoothstep(0.001,0.014,abs(height-1.07));
+          totalEmissiveRadiance*=0.22+2.1*wash+3.2*beam;
+        `)
+    }
+    return m
+  }
   const transparent=name==='lens'
   const m=new T.MeshStandardMaterial({color,metalness,roughness,emissive,
     side:T.DoubleSide, transparent, opacity:transparent ? .31 : 1,
@@ -345,7 +366,8 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
         }
         raw.index=index.subarray(0,end)
       }
-      if(!s.imported)fitJuniperSection(s,raw)
+      if(s.imported || s.key==='chargeDoor')fitJuniperSkin(s,raw)
+      else fitJuniperSection(s,raw)
       const finish=surface(s)
       let fitted
       if(finish==='frit') fitted=fitSeal(s.key,raw,glazing[s.key])

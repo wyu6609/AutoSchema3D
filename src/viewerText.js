@@ -1,5 +1,6 @@
 // Simplified Chinese (both narration variants), Hindi, Bengali.
 export const viewerText={
+  '2021 Falcon wings':['2021 款鹰翼门','2021 फ़ाल्कन विंग दरवाज़े','২০২১ ফ্যালকন উইং দরজা'],
   'Cameras & AI':['摄像头与 AI','कैमरे और AI','ক্যামেরা ও এআই'],
   'Full car':['整车','पूरी गाड़ी','পুরো গাড়ি'],
   'Expand controls':['展开控件','कंट्रोल दिखाएँ','নিয়ন্ত্রণ দেখান'],

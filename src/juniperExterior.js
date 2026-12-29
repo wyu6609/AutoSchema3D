@@ -272,3 +272,64 @@ export function fitJuniperSection({key,finish},raw) {
     }
   }
 }
+
+// Smooth corrections for the installed Premium shell. The existing wheel
+// centres and ride height stay fixed. Use the wider rear haunch, fascia
+// sweep and light signatures of the 2025 Performance as styling references.
+// Each displacement spans adjacent panels and trim, so shut lines coincide
+// both in the closed car and when reversed from an articulated pose.
+export function fitJuniperSkin({key,id,finish},raw) {
+  if(key==='chargeDoor'){
+    // Pull the tip under the indirect lamp. Keep the pivot in the left
+    // quarter and a small gap between the internal flap and the inlet.
+    shape(raw,0,x=>-.048*rise(2.127,2.226,x))
+    return
+  }
+  if(id!=='body' && id!=='sensors' && !key.startsWith('innerDoor'))return
+  if(key.startsWith('mirror') || key==='sunroof' || key==='windCamCover')return
+  shape(raw,2,(x,y,z)=>{
+    const w=Math.abs(z)
+    if(w<.54 || y>1.4)return 0
+    const haunch=.010+.009*rise(-.32,.95,x)-.006*bell(x+.61,.63)
+    const swage=.006*bell(y-.831-.044*x,.09)*bell(x-.12,1.17)
+    const lower=.004*bell(y-.555-.053*x,.129)*bell(x-.24,1.14)
+    const side=(haunch+swage-lower)*rise(.661,.885,w)*rise(1.26,.93,y)*rise(.18,.38,y)
+    const tip=.021*rise(.528,.766,w)*rise(1.21,1.084,y)*rise(.841,.975,y)*rise(1.76,2.08,x)
+    const edge=.016*rise(.527,.836,w)*rise(-1.49,-1.897,x)*rise(.627,.75,y)*rise(.922,.82,y)
+    return Math.sign(z)*(side+tip+edge)
+  })
+  if(/^(hood|fender.|frontLightbar|nose|headlight.|curtain.)$/.test(key)){
+    shape(raw,0,(x,y,z)=>{
+      const w=Math.abs(z)
+      // Lean the strip back into the hood, leaving the chin camera and
+      // the lower centre grille where they are mounted.
+      const lip=.024*rise(-2.02,-2.21,x)*bell(y-.746,.192)
+      const corner=.041*bell(w-.777,.269)*rise(-1.842,-2.109,x)*rise(.24,.365,y)*rise(.767,.462,y)
+      return lip-corner
+    })
+    shape(raw,1,(x,y,z)=>{
+      const w=Math.abs(z)
+      const strip=rise(-1.621,-1.917,x)*bell(y-.754,.136)*(.008+.029*rise(.402,.823,w))
+      const spine=.463+.197*(x+2.263)
+      const stamp=bell(x+1.705,.562)*(.008*bell(w-spine,.079)-.006*bell(w-spine+.131,.134))
+      return strip+rise(.748,.83,y)*stamp
+    })
+    // Open the 14 mm centre diffuser to 17 mm. The same taper on the
+    // swept fascia and the leading hood edge keeps the gaskets flush.
+    shape(raw,1,(x,y,z)=>.24*(y-.745)*rise(.701,.434,Math.abs(z))*
+      bell(y-.745,.068)*rise(-2.02,-2.203,x))
+  }
+  if(key==='rearBar' && finish==='chrome'){
+    // Keep the brushed letters just proud of the reflector surface.
+    shape(raw,0,(x,y,z)=>.0035*rise(.34,.251,Math.abs(z)))
+  }
+  if(/^(deck|rearBar|rearLight.|quarter.|bumperRear|screenRear|plate)$/.test(key)){
+    shape(raw,0,(x,y,z)=>{
+      const back=rise(1.87,2.357,x)
+      const deck=.012*rise(.806,1.133,y)*rise(1.393,1.23,y)
+      const edge=.021*rise(.9,.631,y)*rise(.184,.306,y)
+      return -back*(deck+edge)
+    })
+    shape(raw,1,(x,y,z)=>-.01*rise(1.493,2.12,x)*rise(.83,.995,y)*rise(1.487,1.267,y))
+  }
+}

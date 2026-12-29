@@ -71,7 +71,7 @@ export function teslaMotors({part,id,profile}){
   return (time,spread,phase)=>spin(time*(phase==='regen'?-3:3))
 }
 
-export function teslaChassis({part,id,profile}){
+export function teslaChassis({part,id,profile,wheelBuilder}){
   const d=teslaDimensions[id],truck=isTruck(id),a=d.wheelbase/2
   const {item,finish,spin}=castingKit(part)
   const f=-a-d.front,r=a+d.rear
@@ -134,6 +134,10 @@ export function teslaChassis({part,id,profile}){
     const caliper=item(name+' brake caliper','brakes',[i?.12:-.16,.14,s*.65])
     caliper.box(truck?charcoal:red,[ax-.136,y+.069,z+s*.018],[.112,.162,.078],.028)
     const wheel=item(name+' 20-inch wheel and tire','wheels',[0,0,s*1.11],{pivot:hub,dir:[0,0,1],speed:1})
+    if(wheelBuilder){
+      wheelBuilder(wheel,{hub,radius,tireW,s})
+      continue
+    }
     wheel.lathe(0x25272a,hub,[0,0,1],
       [[rim-.004,-tireW*.44],[rim+.013,-tireW*.50],[radius*.92,-tireW*.51],[radius*.986,-tireW*.40],
         [radius,-tireW*.24],[radius,tireW*.24],[radius*.986,tireW*.40],[radius*.92,tireW*.51],

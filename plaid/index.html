@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f6f8fc"><title>Tesla Model X Plaid | AutoSchema3D</title><link rel="icon" href="/favicon.ico"><style>
+@font-face{font-family:DM;src:url(/fonts/dm-sans.woff2) format("woff2");font-weight:100 1000;font-display:swap}
+*{box-sizing:border-box}
+:root{font:16px DM,-apple-system,sans-serif;--ink:#15181d;--red:#e20a27;--muted:#66707b;--edge:clamp(16px,3.35vw,68px);--line:#12182812;--glass:#ffffffea;color:var(--ink)}
+html,body{height:100%;margin:0;overflow:hidden;background:#f5f7fa}
+body{display:flex;flex-direction:column;isolation:isolate;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+button,a{font:inherit;cursor:pointer;border:0;color:inherit;display:inline-flex;justify-content:center;align-items:center;gap:8px;background:none;min-height:44px;min-width:44px;padding:0;font-weight:600;transition:background-color .16s,color .16s}
+button:hover{background:#11182009}button:active{opacity:.8}svg{flex:none}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #2353ef;outline-offset:2px}
+[hidden]{display:none!important}
+header,.bar,.brand,.tools,.modes,.slider,.paints,.row{display:flex;align-items:center}
+header,.bar,.row{justify-content:space-between}
+header{height:clamp(54px,7.7vh,80px);flex:none;background:white;padding:0 var(--edge);border-bottom:1px solid var(--line);position:relative;z-index:1}
+.brand{text-decoration:none;letter-spacing:-.042em;color:var(--red);font-size:clamp(18px,1.65vw,25px);font-weight:800;gap:7px}.brand svg{width:1.12em;height:1.12em;stroke-width:2.25}
+.tools{gap:6px;margin-right:-9px}.tools button{border-radius:50%}
+#orbit[aria-pressed=true]{color:var(--red);background:#ffecf0}
+main{position:relative;flex:1;overflow:hidden;background:radial-gradient(ellipse at 50% 44%,#fff 30%,#f4f6f9 67%,#e6eaf1 114%)}
+.bar{position:absolute;inset:clamp(17px,3.2vh,44px) var(--edge) auto;z-index:1;pointer-events:none}.bar>*{pointer-events:auto}
+h1{font-size:clamp(24px,2.4vw,42px);font-weight:720;letter-spacing:-.052em;line-height:1.1;margin:0 0 7px}
+p{margin:0;color:var(--muted);letter-spacing:-.01em;font-size:clamp(14px,1.18vw,18px);font-weight:480}
+.paints{gap:4px}
+.paints button{position:relative;border-radius:50%;min-width:40px;min-height:40px}
+.paints button:before{content:'';width:26px;height:26px;border-radius:50%;background:linear-gradient(145deg,#ffffff7d 4%,#fff0 42%,#0001 52%,#0002 79%,#fff3),var(--paint);box-shadow:inset 0 0 0 1px #0002,0 2px 3px #1112}
+.paints button[aria-pressed=true]:after{content:'';width:32px;height:32px;position:absolute;border:2px solid var(--ink);border-radius:50%}
+#stage{position:absolute;inset:42px 0 110px;touch-action:none}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.panel{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(clamp(16px,3.1vh,43px) + env(safe-area-inset-bottom));width:min(745px,calc(100% - 2 * var(--edge)));background:var(--glass);border-radius:26px;box-shadow:0 12px 60px #17243110,0 2px 5px #28384a07,0 0 0 1px #15192308;backdrop-filter:blur(12px);padding:8px 12px 6px}
+.modes{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.modes button{border-radius:19px;letter-spacing:-.026em;font-size:15px;min-height:45px}
+.modes [aria-pressed=true]{color:var(--red);background:#ffedf0}
+.slider{gap:14px;height:54px;padding:0 13px 0 3px;margin-top:6px;border-top:1px solid var(--line);font-size:14px;font-weight:600;letter-spacing:-.016em}
+#toggle{border-radius:50%}#toggle svg{width:17px;fill:var(--red);color:var(--red)}#toggle[aria-pressed=true] .lucide-play,#toggle[aria-pressed=false] .lucide-pause{display:none}
+input[type=range]{appearance:none;-webkit-appearance:none;cursor:pointer;min-width:0;flex:1;margin:0;background:transparent;height:44px;--value:0%;accent-color:var(--red);touch-action:none}
+input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--red) var(--value),#e3e6eb var(--value));height:5px;border-radius:6px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;margin-top:-6px;border-radius:50%;background:var(--red);box-shadow:0 1px 6px #19223933}
+input[type=range]::-moz-range-track{background:#e3e6eb;height:5px;border-radius:6px}
+input[type=range]::-moz-range-thumb{background:var(--red);width:17px;height:17px;border:0;border-radius:50%}
+output{font-variant-numeric:tabular-nums;min-width:42px;text-align:right}
+#load{position:absolute;inset:0;display:grid;place-content:center;gap:20px;color:#34404c;background:#f6f8fa;text-align:center;z-index:4}
+#load:before{content:"";height:28px;width:28px;justify-self:center;border-radius:50%;border:3px solid #d9dfe5;border-top-color:var(--red);animation:rotate 1s linear infinite}
+@keyframes rotate{to{transform:rotate(360deg)}}
+dialog{width:min(420px,92%);border:none;box-shadow:0 8px 34px #1112;border-radius:25px;padding:18px 24px 26px;color:inherit}dialog::backdrop{background:#1b23304d;backdrop-filter:blur(8px)}
+h2{margin:0;font-size:21px;letter-spacing:-.03em}dialog button{border-radius:50%;margin-right:-10px}dialog p{font-size:15px;margin-top:12px;line-height:1.48}dialog a{font-size:14px;color:var(--red);display:inline;min-height:0}
+@media(max-width:690px){.panel{width:calc(100% - 24px);padding:6px 6px 2px;border-radius:21px}.modes{gap:0}.modes button{flex-direction:column;gap:4px;font-size:12px;min-height:58px;border-radius:15px}.slider{gap:8px;padding:0 12px 0 0;font-size:13px}#stage{inset:108px 0 126px}.bar{display:block}.paints{margin:10px 0 0 -5px}.paints button{min-width:35px;min-height:35px}.paints button:before{width:23px;height:23px}.paints button[aria-pressed=true]:after{width:28px;height:28px}.tools{gap:0}.tools button{min-width:39px}.tools svg{width:20px}}
+@media(max-height:590px){header{height:42px}.brand{font-size:17px}.tools svg{width:18px}.bar{top:10px}h1{font-size:20px;margin-bottom:3px}p{font-size:12px}.bar{display:flex}.panel{bottom:7px;padding:2px 5px;border-radius:15px}.modes button{min-height:32px;font-size:12px;flex-direction:row}.modes button svg{width:17px}.slider{margin-top:2px;height:35px}#stage{inset:28px 0 64px}.slider button{min-height:32px}.paints{margin:0}}
+@media(max-width:390px){.modes button{font-size:11px}.tools button{min-width:34px}.slider{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:690px){.modes button span{font-size:0}.modes button span:after{content:"Wings";font-size:12px}}</style></head><body>
+<header><a class="brand" href="../modelx/exploded/" aria-label="Back to the Model X exploded view"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car-front" aria-hidden="true"><path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"></path><path d="M7 14h.01"></path><path d="M17 14h.01"></path><rect width="18" height="8" x="3" y="10" rx="2"></rect><path d="M5 18v2"></path><path d="M19 18v2"></path></svg> AutoSchema3D</a><div class="tools">
+<button id="orbit" aria-label="Auto rotate" title="Auto rotate" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate3d" aria-hidden="true"><path d="M16.466 7.5C15.643 4.237 13.952 2 12 2 9.239 2 7 6.477 7 12s2.239 10 5 10c.342 0 .677-.069 1-.2"></path><path d="m15.194 13.707 3.814 1.86-1.86 3.814"></path><path d="M19 15.57c-1.804.885-4.274 1.43-7 1.43-5.523 0-10-2.239-10-5s4.477-5 10-5c4.838 0 8.873 1.718 9.8 4"></path></svg></button>
+<button id="reset" aria-label="Reset view" title="Reset view"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rotate-ccw" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg></button>
+<button id="info" aria-label="About this model" title="About this model"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button>
+<button id="expand" aria-label="Full screen" title="Full screen"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-maximize" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"></path><path d="M21 8V5a2 2 0 0 0-2-2h-3"></path><path d="M3 16v3a2 2 0 0 0 2 2h3"></path><path d="M16 21h3a2 2 0 0 0 2-2v-3"></path></svg></button></div></header>
+<main><div class="bar"><div><h1>Tesla Model X Plaid</h1><p>2021 · Tri-motor AWD</p></div>
+<div class="paints" aria-label="Paint color">
+<button aria-label="Deep blue" title="Deep blue" style="--paint:#0a3d93" data-color="103f95" aria-pressed="true"></button>
+<button aria-label="Pearl white" title="Pearl white" style="--paint:#fff" data-color="f4f5f6" aria-pressed="false"></button>
+<button aria-label="Stealth grey" title="Stealth grey" style="--paint:#4e555e" data-color="555c65" aria-pressed="false"></button>
+<button aria-label="Ultra red" title="Ultra red" style="--paint:#af1328" data-color="b41224" aria-pressed="false"></button></div></div>
+<div id="stage"><canvas aria-label="Tesla Model X Plaid. Drag to rotate, pinch or scroll to zoom."></canvas></div>
+<section class="panel"><div class="modes">
+<button data-mode="body" aria-pressed="true"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-car" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg>Exterior</button>
+<button data-mode="wings" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevrons-up" aria-hidden="true"><path d="m17 11-5-5-5 5"></path><path d="m17 18-5-5-5 5"></path></svg><span>Falcon wings</span></button>
+<button data-mode="open" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-panel-top-open" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M3 9h18"></path><path d="m15 14-3 3-3-3"></path></svg>All doors</button>
+<button data-mode="xray" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-scan-line" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 12h10"></path></svg>X-ray</button>
+<button data-mode="explode" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layers" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></svg>Explode</button></div>
+<div class="slider">
+<button id="toggle" aria-label="Play" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pause" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"></rect><rect x="6" y="4" width="4" height="16" rx="1"></rect></svg></button><label for="slide">Door opening</label><input id="slide" type="range" min="0" max="100" step="1" value="0"><output for="slide">0%</output></div></section>
+<div id="load">Loading Model X</div></main>
+<dialog id="about"><div class="row"><h2>Model X Plaid</h2>
+<button id="close" aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+<p>Drag to rotate. Pinch or scroll to zoom. Use the slider to inspect door travel or reveal the chassis.</p>
+<p>This independent 3D illustration pairs a five-seat cabin with AutoSchema3D’s tri-motor chassis. Panel motion and mechanical details are illustrative.</p>
+<p><a href="../modelx/exploded/">Explore the 2026 Model X components</a></p>
+</dialog>
+<script type="module" src="../src/plaid.js"></script>
+</body>
+</html>
