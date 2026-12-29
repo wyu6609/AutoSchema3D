@@ -21,7 +21,7 @@ import {builder,material,seq,mix,clamp,curve} from '../cars/bodyKit.js'
 import {bodySurfaces} from './surfacing.js'
 import {styleFor} from './styles.js'
 import {fascia} from './fascia.js'
-import {lexusGlass,lexusMirror,lexusLiner,lexusHandle} from './lexusProfile.js'
+import {lexusGlass,lexusMirror,lexusLiner,lexusHandle,lexusRoof,lexusWipers} from './lexusProfile.js'
 import {lexusSpoiler} from './lexusRear.js'
 import {interior} from './interior.js'
 import {exteriorDetails} from './exteriorDetails.js'
@@ -74,9 +74,9 @@ export function exterior({part,id,vehicle:v,config,profile}){
   const glass=material('Laminated glass',0x213649,.235,.105,0,.52)
   const tint=material('Privacy glass',0x101f30,.26,.12,0,.78)
   if(isLexus){
-    glass.opacity=.67
+    glass.opacity=.73
     glass.color.setHex(0x15212c)
-    tint.opacity=.83
+    tint.opacity=.87
   }
   const colors={paint,seal,black,trim,glass,tint,liner}
   const details=exteriorDetails(id,{...kit,...colors})
@@ -92,9 +92,10 @@ export function exterior({part,id,vehicle:v,config,profile}){
   const lexusRise=(x,u)=>{
     if(!isLexus)return 0
     const t=clamp((x-front)/(base-front)),shoulder=.46+.161*t
-    const ridge=curve(.074,0,Math.abs(Math.abs(u)-shoulder))
+    const ridge=curve(.103,0,Math.abs(Math.abs(u)-shoulder))
     const bulge=id==='is500'?.045*curve(shoulder+.023,shoulder-.195,Math.abs(u)):0
-    return (.012*ridge+bulge)*Math.sin(Math.PI*t)**1.33
+    const recess=.013*curve(.124,0,Math.abs(Math.abs(u)-shoulder-.115))
+    return (.02*ridge+bulge-recess)*Math.sin(Math.PI*t)**1.16
   }
   const lid=(x,u)=>[x,belt(x)+crown(x)*(1-u*u)+.016*Math.sin(Math.PI*u)**2+lexusRise(x,u),
     sill(1,x)[2]*u]
@@ -163,7 +164,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
       }
       if(d<0)details.outlet?.(side,s,leftArch,doorStart,low,belt)
       if(isLexus&&d<0){
-        const x=mix(leftArch,doorStart,.54),y=belt(x)-.157
+        const x=mix(leftArch,doorStart,.49),y=belt(x)-.238
         const at=(u,v,h)=>side(s,x+u,y+v,h)
         const plaque=(mat,r,t)=>skin(mat,[-r,r].map(v=>[-r,r].map(u=>at(u,v,t))))
         plaque(trim,.027,.007)
@@ -180,7 +181,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
       surface(back?doorPath:run(a,b,20),true)
       bead(seal,seq(18,t=>flank(a,t,.0008)),.0028)
       if(back&&!coupe)bead(seal,seq(16,t=>side(s,b,mix(corner[1],belt(b),t),.001)),.0028)
-      if(isLexus)lexusHandle({x:handleAt,flank,skin,paint,black})
+      if(isLexus)lexusHandle({x:handleAt-.052,flank,skin,paint,black})
       else if(!back||(!coupe&&id!=='k4')){
         const [x,y,z]=flank(handleAt,.852,.009)
         box(black,x,y,z,.184,.031,.027,.012)
@@ -189,6 +190,10 @@ export function exterior({part,id,vehicle:v,config,profile}){
     }
     begin(sideName(s)+' rocker and scuff plate',[0,-.32,s*.7])
     details.rocker?.(side,s,leftArch,rightArch,low)
+    if(isLexus){
+      bead(seal,seq(36,k=>side(s,mix(doorStart,rightArch,k),low+.096+.024*k,.004)),.0028)
+      bead(black,seq(40,k=>side(s,mix(leftArch,rightArch,k),low-.027,.019)),.009)
+    }
     skin(archFinish,[[-.027,-.012],[-.044,.016],[.027,.016],[.049,.003]].map(([y,d])=>
       seq(21,t=>side(s,mix(leftArch,rightArch,t),low+y,d))))
     bead(suv?trim:black,seq(24,t=>side(s,mix(leftArch,rightArch,t),low+.009,.018)),.006)
@@ -197,7 +202,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
     const a=tail?deck:front,b=tail?rear:base
     begin(tail?(liftgate?'Liftgate lower panel':'Trunk lid'):'Hood and pressed reinforcement', [tail?.77:-.65,1.12,0])
     if(!tail)details.scoop?.(lid,front,base)
-    skin(paint,seq(24,t=>seq(32,u=>lid(mix(a,b,t),2*u-1))))
+    skin(paint,seq(24,t=>seq(isLexus&&!tail?60:32,u=>lid(mix(a,b,t),2*u-1))))
     if(tail&&isLexus)lexusSpoiler({skin,black,lid,rear})
     for(const s of [-1,1]){
       const seam=t=>lid(mix(a,b,t),s*mix(.74,.95,tail?1-t:t))
@@ -281,6 +286,8 @@ export function exterior({part,id,vehicle:v,config,profile}){
     ['Rear glass',end,deck,tint,[.55,1.36,0]]]){
     begin(label,offset)
     skin(mat,seq(26,t=>seq(32,u=>cabinTop(mix(a,b,t),2*u-1))))
+    if(isLexus&&a===base)lexusWipers({cabinTop,base,bead,black,seal})
+    if(isLexus&&mat===paint)lexusRoof({skin,cabinTop,top,end,black,seal})
     if(mat!==paint){
       for(const x of [a,b])bead(seal,seq(32,t=>cabinTop(x,(2*t-1)*(isLexus?.902:1))),isLexus?.003:.013)
       for(const s of [-1,1]){
@@ -306,11 +313,12 @@ export function exterior({part,id,vehicle:v,config,profile}){
     'k4','wrx','impreza','brz','gr86','mazda3hatch','corollahatch','legacy','cx30','cx9',
     'sorento','crosstrek','murano','corollacross','grandhighlander'].includes(id)){
     begin('Roof antenna',[.031,1.85,0])
-    const x=end+(isLexus?.046:-.148)
+    const x=end-(isLexus?.055:.148)
+    const finPaint=isLexus?paint:black
     const fin=[[-.08,0],[-.014,.043],[.047,.058],[.058,0]]
-    skin(black,[-1,1].map(s=>fin.map(([dx,dy])=>[x+dx,cabinTop(x+dx,0)[1]+dy,s*(.022-.26*dy)])))
+    skin(finPaint,[-1,1].map(s=>fin.map(([dx,dy])=>[x+dx,cabinTop(x+dx,0)[1]+dy,s*(.022-.26*dy)])))
     for(const s of [-1,1]){
-      skin(black,[0,1].map(u=>fin.map(([dx,dy])=>
+      skin(finPaint,[0,1].map(u=>fin.map(([dx,dy])=>
         [x+dx,cabinTop(x+dx,0)[1]+dy*u,s*(.022-.26*dy*u)])))
     }
   }
@@ -349,7 +357,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
     }
   }
   const args={...kit,...colors,front,rear,axis,W,H,id,v,st,base,low,ground,deck,belt,width,zSide,suv,coupe,lid,short}
-  fascia(args)
+  fascia({...args,opening})
   interior({...args,rail})
   finish()
   formBody(panels,{...args,config,radiusX})

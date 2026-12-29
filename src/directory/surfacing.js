@@ -17,7 +17,9 @@ export function bodySurfaces({id,st,suv,coupe,axis,tire,front,rear,H,W,low}){
     const rise=st.rise*(.55*t+.45*curve(.34,.96,t))
     const fall=st.nose*clamp((base-x)/(base-front))**1.73
     const haunch=(coupe?.042:.014)*curve(axis-.58,axis,x)*(1-curve(axis,rear,x))
-    return H*st.belt+rise-fall+haunch-(suv?.045:.025)*curve(deck,rear,x)
+    // The IS window sill sits lower than its trunk shoulders.
+    const dip=id==='is500'||id==='is350'?.048*curve(front,base,x)*curve(deck,axis-.42,x):0
+    return H*st.belt+rise-fall+haunch-dip-(suv?.045:.025)*curve(deck,rear,x)
   }
   const roof=H-(id==='outback'?.112:id==='cx5'?.092:.059)
   const startDrop=suv?.024:.039

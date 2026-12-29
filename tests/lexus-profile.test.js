@@ -40,6 +40,21 @@ for(const id of ['is500','is350'])for(const tier of ['Low','High']){
       const lower=glass.filter(p=>p.y<1.048)
       assert.ok(lower.length>0)
       assert.ok(Math.max(...glass.map(p=>p.x))>Math.max(...lower.map(p=>p.x))+.09)
+      // The light guide must stay visible as it wraps onto the fender.
+      // Raycast the installed lamp from the side, including the bumper.
+      const drl=points('headlamp','Opal light guide')
+      const sign=side==='Left'?1:-1
+      const corner=drl.filter(p=>p.x>config.front+.22&&p.x<config.front+.33)
+      assert.ok(corner.length>0)
+      const visible=corner.some(p=>{
+        const start=new Vector3(p.x,p.y,sign*2)
+        const hit=new Raycaster(start,new Vector3(0,0,-sign)).intersectObject(shell)[0]
+        return hit?.object.material.name==='Opal light guide'
+      })
+      assert.ok(visible,side+' daytime running light blocked at fender')
+      const optics=points('tail lamp','Satin aluminum')
+      const cells=optics.map(p=>Math.abs(p.z)).filter(z=>z<.6).sort((a,b)=>a-b)
+      assert.equal(cells.filter((z,i)=>!i||z-cells[i-1]>.003).length,3)
       const guide=points('tail lamp','L-shaped rear light guide')
       const mid=guide.filter(p=>Math.abs(p.z)<.21).map(p=>p.y)
       const ends=guide.filter(p=>Math.abs(p.z)>.72).map(p=>p.y)

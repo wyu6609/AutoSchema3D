@@ -17,6 +17,17 @@ Compare the assembled cars head-on, in profile, from behind and at both three-qu
 
 These contours are estimates from the model-year photos. The wheelbase, overhangs, tracks and tire sizes remain fixed.
 
+## Matched WebGL renders
+
+Compare the [IS 500 Ultimate Edition](lexus-is/is500-comparison.webp) and [IS 350 F SPORT](lexus-is/is350-comparison.webp) at the same camera positions, lighting and detail level. Each sheet shows the prior model on the left and the revised model on the right. Check the lamp wrap over the front fender, the glazing and rising lower door crease in profile, and the rear lens at the trunk seam.
+
+## Visual references
+
+- [2022 IS 500 F SPORT Performance preview](https://www.cgtrader.com/3d-models/car/car/lexus-is500-f-sport-performance-2022) and user-supplied front, side and lamp photos. Use the hood and lamp transitions for shape. Keep the 2025 Ultimate Edition finish, wheels and brakes.
+- [2026 IS 350 F SPORT preview](https://www.cgtrader.com/3d-models/car/car/lexus-is350-f-sport-2026). Views 7, 8 and 10 show the lower corner intake, LED return, projector spacing and individual cells beside the rear lamp joint.
+
+When using a [vehicle preview gallery](https://www.cgtrader.com/3d-models/car/car/), check the year, market and trim first. Compare the same front, profile, rear and three-quarter views before and after. Verify dimensions and equipment against manufacturer data. Keep reference images external.
+
 ## Sources
 
 - [Lexus 2025 IS 500 Ultimate Edition](https://pressroom.lexus.com/2025-lexus-is-500-ultimate-edition-the-culmination-of-greatness/)

@@ -120,11 +120,11 @@ export function exteriorDetails(id,{skin,rod,bead,paint,seal,trim,black,liner}){
       // Let the shoulder continue past the rear handle over the haunch.
       const flare=curve(axis-.81,axis-.08,x)*curve(axis+.74,axis+.18,x)
       const sweep=clamp((x-base-.065)/(axis-.218-base))
-      const fold=.078+.132*sweep+.58*sweep**4
+      const fold=.099+.071*sweep+.611*sweep**4.86
       const roll=(center,width)=>curve(width,0,Math.abs(center-t))
       const depth=curve(base,base+.25,x)*curve(axis-.126,axis-.435,x)
       const shoulder=curve(-axis-.68,-axis-.32,x)*curve(axis+.95,axis+.7,x)
-      return depth*(.015*roll(fold,.135)-.027*roll(fold+.134,.245))
+      return depth*(.018*roll(fold,.153)-.032*roll(fold+.161,.265))
         +shoulder*.009*roll(.948,.057)
         +flare*(.02*roll(.865,.13)-.014*roll(.59,.19))
     }

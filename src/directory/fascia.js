@@ -1,6 +1,7 @@
 import {tellurideGrille,tellurideLamp,tellurideRear} from './tellurideFascia.js'
 import {material,seq,mix,clamp} from '../cars/bodyKit.js'
 import {frontDesign} from './lampSignatures.js'
+import {lexusCover} from './lexusFront.js'
 import {lexusRear} from './lexusRear.js'
 import emblems from './emblems.json' with {type:'json'}
 
@@ -10,7 +11,7 @@ const grilleCuts={
   tiger:[.25,.944,.91,1,.85],six:[.27,.952,.79,1,.735],square:[.125,.94,.91,1,.954],
   gt:[.35,.876,.885,.976,.815],
 }
-export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,rear,low,belt,zSide,st,id,suv,short,v}){
+export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,rear,axis,opening,low,belt,zSide,st,id,suv,short,v}){
   const red=material('Laminated red optic',0x9f0a18,.148,.184,0x530007)
   const light=material('Opal light guide',0xe6f5ff,.16,.143,0x93a3c2)
   const crystal=material('Projection optic',0x6d8398,.57,.12)
@@ -26,20 +27,14 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
     begin(head?'Front bumper cover':'Rear bumper and diffuser',[1.07*s,.12,0])
     if(!head&&(id==='is500'||id==='is350')){
       lexusRear({id,begin,skin,bead,panel,paint,seal,black,trim,red,metal,shadow,
-        mark:emblems.Lexus,x,Y,low,zSide,belt,short})
+        mark:emblems.Lexus,x,Y,low,zSide,belt,short,wheelArch:opening(axis,.43,.007)})
       continue
     }
     // Blend back from the outermost bumper datum at the middle rubbing strip.
-    skin(paint,seq(26,t=>seq(40,k=>{
+    if(isFrontIS)lexusCover({skin,paint,at,black,bead,id,seal})
+    else skin(paint,seq(26,t=>seq(40,k=>{
       const u=k*2-1,p=at(u,t,0)
-      if(isFrontIS){
-        // Roll the upper corners into the lamps and press the cheeks in
-        // above the separate side ducts. Stay behind the grille carrier.
-        const cheek=Math.exp(-(((Math.abs(u)-.783)/.155)**2))
-        const crown=id==='is350'?Math.max(0,1-Math.abs(t-.875)/.12):0
-        const brow=.009+.016*crown
-        p[0]+=.032*cheek*Math.sin(Math.PI*t)**2-brow*(1-u*u)
-      }else p[0]=x-s*.028*(1-u*u)*(2*t-1)**2
+      p[0]=x-s*.028*(1-u*u)*(2*t-1)**2
       return p
     })))
     skin(paint,seq(10,t=>seq(32,k=>{
@@ -63,7 +58,11 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
       if(id!=='telluride')line(suv?trim:metal,-.815,.815,.028,.028,.011)
     }
     const badge=head?material('Bright grille lettering',0xdce1e6,.51,.21):null
-    const design=head&&frontDesign({id,st,black,shadow,trim,metal,light,crystal,indicator,skin,bead,rod,at,short,badge})
+    const shoulder=(q,f,t,d)=>{
+      const X=x+.284*f-.008*(1-f)
+      return [X,mix(low,belt(X),t),q*(zSide(X,t)+d-.014)]
+    }
+    const design=head&&frontDesign({id,st,shoulder,black,shadow,trim,metal,light,crystal,indicator,skin,bead,rod,at,short,badge})
     if(head){
       begin('Upper grille and lower cooling intake',[-1.49,.22,0])
       if(id==='telluride')tellurideGrille({at,skin,trim,metal,shadow,short})
@@ -128,6 +127,7 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
       }
       if(design){
         design.lamp(q)
+        if(!design.side)continue
         const [span,bottom,top]=design.side
         const wing=(u,t,d=.004)=>{
           const X=x+u*span,y=mix(low,belt(X),t)
@@ -143,10 +143,7 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
             ...seq(14,f=>wing(f,mix(t,Math.min(.98,top+.046),f)))
           ]
         }))
-        if(isFrontIS){
-          skin(light,seq(14,f=>[.84,.932].map(k=>wing(.024+.88*f,mix(bottom,top+.015,k+(1-k)*f),.009))))
-          skin(indicator,seq(10,f=>[.26,.514].map(k=>wing(.078+.59*f,mix(bottom,top,k+(1-k)*f),.01))))
-        }else bead(indicator,seq(8,f=>wing(.11+.56*f,mix(bottom,top,.52+.42*f))),.005)
+        bead(indicator,seq(8,f=>wing(.11+.56*f,mix(bottom,top,.52+.42*f))),.005)
         continue
       }
       if(!head&&id==='santafe'){

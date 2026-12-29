@@ -35,7 +35,7 @@ function exhaustArch(id,low){
 }
 
 export function lexusRear({id,begin,skin,bead,panel,paint,seal,black,trim,red,metal,shadow,
-  mark,x,Y,low,zSide,belt,short}){
+  mark,x,Y,low,zSide,belt,short,wheelArch}){
   const height=Y-low
   // Follow the quarter panel at both corners. The registration pocket
   // tapers into the pressed lid above the bumper's rounded shoulder.
@@ -100,6 +100,12 @@ export function lexusRear({id,begin,skin,bead,panel,paint,seal,black,trim,red,me
     for(const [mat,r,start,end] of [[seal,.018,0,1],[red,.009,.08,.91]]){
       bead(mat,seq(12,i=>face(...reflector(mix(start,end,i)),mat===red?.021:.006)),r)
     }
+    // Diagonal bumper joint below the wraparound tail lamp.
+    bead(seal,seq(24,i=>{
+      const X=mix(x,wheelArch[0],i),y=mix(low+.668*height,wheelArch[1],i)
+      const t=(y-low)/(belt(X)-low)
+      return [X,y,q*(zSide(X,t)+.003)]
+    }),.0023)
     // Vertical vanes return under the car, inside the exhaust openings.
     for(const u of [.21,.475]){
       const vane=[[.185,-.021],[.107,.024],[-.016,.006],[-.016,-.115]]
@@ -145,18 +151,32 @@ export function lexusRear({id,begin,skin,bead,panel,paint,seal,black,trim,red,me
       const u=.94-.027*i-(.058-.021*i)*k
       return face(q*u,mix(baseline(u)-thickness(u),upper(u)-.012,i),.019)
     })))
-    const reverse=(mat,a,b,d)=>strip(mat,q*a,q*b,u=>baseline(u)+.027,u=>upper(u)-.021,d,8)
-    reverse(metal,.751,.865,.015)
-    for(let i=0;i<5;i++)reverse(trim,.757+i*.021,.763+i*.021,.016)
+    // Three inboard cells under the smoked blade, then a clear
+    // ribbed outboard lens surrounded by the upturned red light guide.
+    const reverse=(mat,a,b,d,lo,hi)=>strip(mat,q*a,q*b,
+      u=>mix(baseline(u)+.024,upper(u)-.019,lo),
+      u=>mix(baseline(u)+.024,upper(u)-.019,hi),d,10)
+    reverse(metal,.746,.861,.014,0,1)
+    for(let i=0;i<4;i++)reverse(trim,.754,.855,.016,.06+i*.243,.199+i*.243)
+    for(const u of [.646,.672,.698]){
+      const t=upper(u)-.038
+      skin(trim,seq(10,i=>{
+        const h=Math.PI*(i-.5)*.998
+        return [-1,1].map(s=>face(q*(u+s*.009*Math.cos(h)),t+.012*Math.sin(h),.017+.002*Math.cos(h)))
+      }))
+    }
     bead(seal,seq(8,i=>face(q*(.729+.009*i),mix(lower(.729),upper(.738),i),.021)),.003)
     // Taper the smoked return forward, placing the side marker near
     // the top of the housing. Its lower corner follows the crease.
     const wing=(i,t,d)=>{
-      const X=x-.409*i
-      const b=mix(t,.827,i)
+      const X=x-.411*i
+      const heel=lower(1)+.072*curve(.015,.145,i)+.087*i
+      const roof=upper(1)-.021*i
+      const b=mix(heel,roof,t)
       return [X+d*(1-i)**6,mix(low,belt(X),b),q*(zSide(X,b)+d*curve(0,.12,i))]
     }
-    skin(black,seq(7,k=>seq(22,i=>wing(i,mix(lower(1),upper(1),k),.009))))
-    skin(red,seq(4,k=>seq(16,i=>wing(mix(.09,.896,i),mix(.783,.818,k),.016))))
+    skin(black,seq(8,k=>seq(28,i=>wing(i,k,.01))))
+    skin(red,seq(5,k=>seq(18,i=>wing(.12+.699*i,mix(.51+.22*i,.84,k),.015))))
+    bead(seal,seq(9,i=>wing(.17+.23*i,.366,.017)),.004)
   }
 }

@@ -1,4 +1,5 @@
 import {seq,mix} from '../cars/bodyKit.js'
+import {lexusLamp,spindleMesh} from './lexusFront.js'
 
 // Relative to each car's actual fascia. From left to right: intake sill and
 // header, lower / shoulder / upper half-width factors, badge, lattice, bezel.
@@ -267,15 +268,15 @@ export function frontDesign(ctx){
 }
 
 function lexusFront(ctx){
-  const {id,black,shadow,metal,light,crystal,indicator,skin,bead,at,short}=ctx
+  const {id,black,shadow,metal,skin,bead,at}=ctx
   const v8=id==='is500',badgeY=v8?.742:.884
   // Outer boundary from chin to hood. Only the V8's mesh continues above
   // the waist. The 2026 nose has a narrow dark slot below the painted brow.
   const edge=v8?
-    [[.046,.588],[.057,.644],[.096,.711],[.18,.707],[.327,.684],[.473,.63],
-      [.546,.581],[.704,.411],[.896,.517]]:
-    [[.048,.652],[.092,.752],[.148,.764],[.31,.716],[.48,.641],
-      [.548,.59],[.647,.456]]
+    [[.028,.536],[.045,.61],[.096,.659],[.18,.651],[.326,.628],[.47,.586],
+      [.544,.543],[.686,.371],[.706,.365],[.904,.463]]:
+    [[.045,.635],[.084,.732],[.141,.757],[.302,.72],[.465,.657],
+      [.553,.59],[.65,.461]]
   const width=y=>{
     for(let i=1;i<edge.length;i++){
       const [a,l]=edge[i-1],[b,r]=edge[i]
@@ -294,29 +295,14 @@ function lexusFront(ctx){
     }
     skin(shadow,stations.map(y=>row(width(y),y,.018)))
     if(!v8){
-      skin(black,[[top,.456],[.713,.522],[.759,.553]].map(([y,u])=>row(u,y,.016)))
-      bead(metal,row(.494,.684,.022),.0045)
-    }
-    // The diamond links have constant pitch across the pinch and terminate
-    // inside its rim. Each shared edge is drawn once.
-    const bottom=v8?.072:.179,steps=short?12:v8?24:14,pitch=short?.068:.044
-    const span=y=>width(y)-.014-(v8?0:.168*Math.max(0,1-y/.51))
-    for(let j=0;j<steps;j++){
-      const y=mix(bottom,top,j/steps),h=mix(bottom,top,(j+1)/steps)
-      const a=span(y),b=span(h)
-      const count=Math.ceil(Math.max(a,b)/pitch)
-      for(let i=-count;i<=count;i++){
-        if((i+j)%2)continue
-        for(const side of [-1,1]){
-          const u=i*pitch,w=(i+side)*pitch
-          const da=a-Math.abs(u),db=b-Math.abs(w)
-          if(da<=0&&db<=0)continue
-          const point=f=>at(mix(u,w,f),mix(y,h,f),.024)
-          // Clip the last links where they meet the spindle surround.
-          bead(metal,[point(da<0?da/(da-db):0),point(db<0?da/(da-db):1)],.0036,4)
-        }
+      skin(black,[[top,.461],[.713,.522],[.79,.578]].map(([y,u])=>row(u,y,.016)))
+      for(const t of [.675,.705,.735,.765])bead(metal,row(.445+(t-top)*.83,t,.022),.0036)
+      for(let j=-3;j<=3;j++){
+        if(j)bead(metal,[at(j*.128,top,.022),at(j*.136,.788,.022)],.0036)
       }
     }
+    spindleMesh(ctx,width,top,v8)
+    const bottom=v8?.153:.186
     for(const q of [-1,1]){
       const {band,track}=guides(ctx,q)
       const rim=edge.map(([y,u])=>[u,y])
@@ -325,27 +311,24 @@ function lexusFront(ctx){
         const u=width(y)
         return [at(q*u,y,.028),at(q*(u+.015),y,.001)]
       }))
-      if(!v8){
-        // The 2026 grille has a raised center floor between two pointed feet.
-        skin(black,seq(14,i=>{
-          const y=mix(.079,.5,i)
-          return [at(q*span(y),y,.031),at(q*width(y),y,.024)]
-        }))
-        track(metal,[[.467,.178],[.54,.165],[.617,.064],[.658,.055],[.743,.093]],.006,.034)
-        track(metal,[[.596,.107],[.621,.306],[.655,.425]],.005,.033)
-      }
-      // A separate, pointed intake cuts into each bumper corner.
-      band(black,[[.814,.098,.248],[.835,.1,.371],[.944,.101,.535],[.986,.107,.392],[.998,.119,.154]],.021)
-      band(shadow,[[.844,.126,.281],[.86,.119,.334],[.939,.13,.475],[.969,.116,.266]],.026)
-      track(black,[[.707,.079],[.974,.124],[.95,.462]],.009,.03)
-      for(let j=0;j<6;j++){
-        const y=.142+.049*j
-        track(metal,[[.852+Math.max(0,j-2)*.02,y],[.948,y+.013]],.0035,.029)
+      // Raised central sill, open corner scoops and a separate side duct.
+      const foot=v8?.575:.619
+      track(metal,[[.438,bottom],[.516,bottom-.007],[foot,.052],[width(.084),.084]],.009,.031)
+      track(black,[[foot,.087],[foot+.01,.197],[width(.285),.282]],.014,.031)
+      band(black,[[.795,.056,.293],[.811,.057,.351],[.908,.062,.541],[.93,.067,.493],[.99,.091,.158]],.021)
+      band(shadow,[[.812,.099,.291],[.825,.093,.334],[.899,.1,.481],[.94,.102,.217]],.025)
+      track(metal,[[.805,.075],[.948,.08],[.976,.116],[.909,.517]],.008,.033)
+      band(black,[[.67,.04,.045],[.818,.033,.093],[.964,.047,.107],[.989,.079,.115]],.036)
+      for(let j=0;j<8;j++){
+        const y=.106+.039*j,u=.816+Math.max(0,j-4)*.019
+        track(metal,[[u,y],[.906,y+.05],[u+.008,y+.032]],.0029,.03)
       }
     }
     bead(black,row(edge.at(-1)[1],top,.03),.009)
-    bead(black,row(v8?.563:.522,bottom,.028),.009)
-    if(!v8)skin(black,[row(.624,.047,.026),row(.522,.175,.033)])
+    bead(black,row(.524,bottom,.029),.008)
+    skin(black,[row(v8?.571:.62,.043,.026),row(.517,bottom,.018)])
+    for(const t of [.071,.103,.136])bead(metal,row(.516,t,.028),.003)
+    for(let i=-3;i<=3;i++)bead(black,[at(.142*i,.044,.029),at(.142*i,bottom,.029)],.005)
     // Close the upper edge in profile, including the short painted brow.
     const u=edge.at(-1)[1]
     skin(black,[row(u,top,.031),row(u,top+.011,-.003)])
@@ -357,27 +340,6 @@ function lexusFront(ctx){
     })
     skin(black,[oval(.032,1),oval(0,1),oval(0,0)])
   }
-  function lamp(q){
-    const {band}=guides(ctx,q)
-    const tip=v8?.468:.452
-    band(black,[[tip,.719,.736],[.55,.731,.831],[.626,.686,.854],
-      [.842,.699,.938],[.923,.727,.974],[.978,.829,.992],[1,.858,.962]],.03)
-    // Three stepped lenses sit below the rising white arrow. Keep its
-    // short inner barb above the bevels even on the low-detail model.
-    for(let i=0;i<3;i++){
-      const u=.625+.094*i,t=.747+.017*i
-      const lens=(mat,w,h,d)=>band(mat,[
-        [u-w,t-h*.56,t+h*.64],[u-w*.72,t-h,t+h*.84],
-        [u+w*.75,t-h*.7,t+h],[u+w,t-h*.42,t+h*.56]
-      ],d)
-      lens(metal,.044,.047,.034)
-      lens(crystal,.036,.038,.037)
-      lens(light,.021,.011,.04)
-    }
-    band(light,[[tip+.015,.736,.744],[.582,.776,.806],
-      [.85,.889,.921],[.987,.964,.973]],.041)
-    band(light,[[tip+.015,.74,.744],[tip+.051,.758,.792],[tip+.092,.82,.827]],.0415)
-    band(indicator,[[.92,.767,.831],[.94,.805,.862],[.974,.882,.906],[.998,.919,.923]],.038)
-  }
-  return {grille,lamp,badgeY,side:[.34,.843,.984]}
+  const lamp=q=>lexusLamp(ctx,q)
+  return {grille,lamp,badgeY}
 }
