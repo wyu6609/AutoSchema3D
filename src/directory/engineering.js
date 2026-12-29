@@ -3,6 +3,7 @@ import {sonataHybridChapters,sonataHybridPower,sonataSilencer,sonataCradle,sonat
 import {explorerWheel,explorerSilencer} from './explorerRunning.js'
 import {grandHighlanderWheel,grandHighlanderSilencer} from './grandHighlanderRunning.js'
 import {edgeWheel,edgeSilencer} from './edgeRunning.js'
+import {elantraHardware} from './elantraRunning.js'
 import {bigBendWheel} from './broncoWheel.js'
 import {palisadeWheel} from './palisade.js'
 import {accordWheel,accordBrakes,accordStabilizer,accordSteering,accordPlumbing,
@@ -43,7 +44,7 @@ const measuredFront={
   pilot:1018.54,palisade:965,
 }
 const spokes={
-  civic:5,accord:5,corolla:8,altima:10,sentra:6,elantra:10,mazda3:8,rogue:5,tucson:5,
+  civic:5,accord:5,corolla:8,altima:10,sentra:6,elantra:5,mazda3:8,rogue:5,tucson:5,
   sportage:5,cx5:10,cx50:7,forester:5,outback:5,highlander:5,pilot:5,telluride:6,
   palisade:5,explorer:5,mustang:5,
 }
@@ -243,6 +244,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   if(boxer)design.plumbing=boxerManifolds
   if(boxer&&drive==='awd'&&transmission==='manual')design.transfer=manualCentreDrive
   if(beam)design.rearSuspension=torsionBeam
+  if(id==='elantra'&&v.trim==='SE')elantraHardware(motor,running,design,clearance)
   return {id,front,rear,axis,length,width,height,base:-axis+tire+.11,trackFront,trackRear,
     floor:id==='pilot'?.445:id==='passport'?.465:floor,clearance,tire,tireRear,drive,motor,running,design,style:v.kind}
 }

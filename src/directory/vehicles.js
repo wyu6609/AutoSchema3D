@@ -57,11 +57,12 @@ export const vehicles = {
     ],
   },
   elantra: {
-    make: 'Hyundai', name: 'Hyundai Elantra', year: 2024, trim: 'SE', kind: 'sedan',
+    make: 'Hyundai', name: 'Hyundai Elantra', year: 2024, trim: 'SE', kind: 'sedan', cockpit: true,
     length: 4710, width: 1825, height: 1415, wheelbase: 2720, frontTrack: 1593, rearTrack: 1604, clearance: 135,
     tire: '195/65R15', drive: 'FWD', engine: '2.0L I4', cc: 1999, bore: 81, stroke: 97, hp: 147, torque: 132,
     transmission: 'CVT', frontSuspension: 'MacPherson', rearSuspension: 'Torsion beam', seats: 5, mpg: [32,41,36],
     sources: [
+      'https://ownersmanual.hyundai.com/full_webhelp/CN7/2024/en_US/id70d45014823.html',
       'https://cdn.dealereprocess.org/cdn/servicemanuals/hyundai/2024-elantra.pdf',
       'https://www.new-cars.com/hyundai/elantra/2024/specs.html',
       'https://www.caranddriver.com/hyundai/elantra/specs/2024/hyundai_elantra_hyundai-elantra_2024',

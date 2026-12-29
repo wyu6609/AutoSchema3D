@@ -158,6 +158,12 @@ try{
         shots.seats=[[-1.493,1.864,2.407],[.284,.877,0],34,shots.seats[3]]
         shots.motor=[[-3.131,1.716,1.557],[-1.427,.609,.077],30,shots.motor[3]]
       }
+      if(id==='elantra'){
+        shots.dash=[[.324,1.112,0],[-.616,.796,.009],48,p=>cab(p)&&!/mirror|headlining/i.test(p.name)]
+        shots.driver=[[-.07,1.176,.386],[-.827,.763,.179],63,cab]
+        shots.seats=[[-1.437,1.706,2.351],[.321,.751,0],33,shots.seats[3]]
+        shots.motor=[[-3.038,1.328,1.284],[-1.562,.459,.007],26,p=>['engine','intake','gearbox'].includes(p.userData.system)&&!/battery|fuse/i.test(p.name)]
+      }
       if(id==='pilot'){
         shots.dash=[[.36,1.413,0],[-.53,1.041,.035],50,p=>cab(p)&&!/mirror|pillar|headlining/i.test(p.name)]
         shots.driver=[[-.081,1.345,.311],[-.828,1.028,.196],64,cab]

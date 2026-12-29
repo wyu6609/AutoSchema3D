@@ -231,7 +231,7 @@ try{
   assert.equal(await cards.count(),ids.length)
   // Test the real loader, rather than importing each model outside the app.
   // Monitor the network so eager downloads of unrelated tours fail this check.
-  for(const [id,lang] of [['4runner','en'],['wrx','en'],['passport','en'],['pilot','en'],['grandhighlander','zh'],['brz','hi'],['is500','en'],['is350','en'],['sonatahybrid','en']]){
+  for(const [id,lang] of [['4runner','en'],['wrx','en'],['passport','en'],['pilot','en'],['elantra','en'],['grandhighlander','zh'],['brz','hi'],['is500','en'],['is350','en'],['sonatahybrid','en']]){
     await page.goto(new URL(id+'/animation/'+lang+'/',root).href,{waitUntil:'domcontentloaded'})
     await page.locator('.viewport canvas:visible').waitFor({timeout:45000})
     await page.waitForFunction(()=>document.querySelector('.caption')?.innerText.trim()

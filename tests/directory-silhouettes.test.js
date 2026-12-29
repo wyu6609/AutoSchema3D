@@ -81,8 +81,9 @@ test('Assembled directory skins preserve overall dimensions, door count and pain
     const radius=config.tire+(['suv','wagon'].includes(vehicle.kind)?.071:.043)
     for(const s of [-1,1]){
       const fender=parts.find(p=>p.name===(s<0?'Left front fender':'Left rear quarter panel'))
-      // Both of these bodies have distinct fore and aft horizontal apertures.
-      const opening=id==='edge'?(s<0?.446:.451):id==='pilot'?(s<0?.458:.465):radius
+      // Some stamped wheel openings have distinct front and rear radii.
+      const openings={edge:[.446,.451],pilot:[.458,.465],elantra:[.374,.371]}
+      const opening=openings[id]?.[s<0?0:1]??radius
       const x=s*(config.axis+opening)
       const hit=fender.children.some(({geometry})=>{
         const pos=geometry.attributes.position

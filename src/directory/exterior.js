@@ -1,3 +1,4 @@
+import {elantraBody} from './elantraBody.js'
 import {pilotBody} from './pilotBody.js'
 import {passportBody} from './passportBody.js'
 import {hrvBody} from './hrvBody.js'
@@ -23,6 +24,7 @@ import {exteriorDetails} from './exteriorDetails.js'
 // All geometry in metres. Front is -X, the left side is +Z. Body dimensions
 // exclude mirrors. Tire apertures follow the measured axle stations.
 export function exterior({part,id,vehicle:v,config,profile}){
+  if(id==='elantra')return elantraBody({part,config,vehicle:v,profile})
   if(id==='pilot')return pilotBody({part,config,vehicle:v,profile})
   if(id==='passport')return passportBody({part,config,vehicle:v,profile})
   if(id==='hrv')return hrvBody({part,config,vehicle:v,profile})
