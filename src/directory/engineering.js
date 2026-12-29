@@ -175,6 +175,8 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   if(id==='tucson'&&v.trim==='SE'&&drive==='fwd')tucsonHardware(motor,running,design,axis,tire,clearance)
   if(id==='cx5')Object.assign(running,{rimWidth:7,rotor:.1485,rotorRear:.1515,spokes:5,pattern:'split',
     finish:0x858b94,groundClearance:clearance,lugs:5,lugRadius:.05715,tip:[rear-.055,.286,.613],tipRadius:.042})
+  if(id==='cx50')Object.assign(running,{rimWidth:7,rotor:.163,rotorRear:.1625,spokes:10,pattern:'straight',
+    finish:0x22262b,edge:0x41464c,groundClearance:clearance,lugs:5,lugRadius:.05715,tip:[rear-.041,.284,.642],tipRadius:.042})
   if(id==='cx30')Object.assign(running,{rimWidth:6.5,finish:0x747780,rotor:11.6*.0127,rotorRear:10.4*.0127,lugs:5,
     lugRadius:.05715,groundClearance:clearance,tip:[rear-.039,.309,.526],tipRadius:.041})
   if(id==='sonata'&&v.trim==='SEL'&&drive==='fwd')sonataHardware(motor,running,design,axis,tire,clearance)
