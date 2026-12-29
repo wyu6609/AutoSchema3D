@@ -6,6 +6,7 @@ import { home } from './catalog.js'
 import { deviceProfile, graphicsSettings } from './renderQuality.js'
 import { prepareRav4 } from './prepareRav4.js'
 import { automaticTransparency, defaultTransparency } from './animation/transparency.js'
+import { nextExplodedAmount } from './explodedToggle.js'
 
 // The renderer owns the frame clock. Idle inspections submit no frames.
 // Narration is the master clock for both playback and frame-accurate seeks.
@@ -75,9 +76,9 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     paint()
   }
   function toggle() {
-    // Whole-car RAV4 stops at assemblies. The slider continues into detail.
-    const expanded = s.transition ? s.transition.to > 0 : s.amount > .005
-    const to = expanded ? 0 : car.id === 'rav4' && s.mode === 'all' ? .5 : 1
+    // The primary action always uses the full endpoints. The RAV4 50% detent
+    // remains a manual slider stop for grouped-assembly inspection.
+    const to = nextExplodedAmount(s.amount, s.transition)
     if(matchMedia('(prefers-reduced-motion: reduce)').matches) return spread(to)
     s.transition={from:s.amount,to,start:performance.now()}
     paint()
