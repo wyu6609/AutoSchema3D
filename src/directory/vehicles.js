@@ -213,10 +213,12 @@ export const vehicles = {
   },
   mustang: {
     make: 'Ford', name: 'Ford Mustang', year: 2024, trim: 'GT Fastback', kind: 'coupe',
-    length: 4811, width: 1915, height: 1397, wheelbase: 2718, frontTrack: 1575, rearTrack: 1643, clearance: null,
+    length: 4810.76, width: 1915.16, height: 1397, wheelbase: 2717.8, frontTrack: 1574.8, rearTrack: 1643.38, clearance: null,
+    split: 128/280, // Estimated from the GT profile, docs/references/11-mustang.md
     tire: '255/45R18', drive: 'RWD', engine: '5.0L V8', cc: 5038, bore: 93, stroke: 92.7, hp: 480, torque: 415,
     transmission: '6-speed manual', frontSuspension: 'Double-ball-joint MacPherson', rearSuspension: 'Integral-link', seats: 4, mpg: [14,23,17],
     sources: [
+      'https://media.ford.com/content/dam/fordmedia/North%20America/US/2022/09/14/2024-mustang-technical-specifications.pdf#page=2',
       'https://www.edmunds.com/ford/mustang/2024/trims/',
       'https://nd-mediagallery2-public-production.s3.amazonaws.com/d7ea3ba0405eb20b0925d087bedb3c13/24my_mustang_brochure_en.pdf',
       'https://www.fueleconomy.gov/feg/pdfs/guides/feg2024.pdf',

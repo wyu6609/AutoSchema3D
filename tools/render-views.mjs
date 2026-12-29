@@ -138,6 +138,12 @@ try{
         shots.motor=[[-3.729,1.877,2.154],[-1.263,.878,0],32,
           p=>['engine','blower','gearbox'].includes(p.userData.system)]
       }
+      if(id==='mustang'){
+        shots.dash=[[.538,1.102,.056],[-.545,.756,0],47,cab]
+        shots.driver=[[-.052,1.056,.316],[-.493,.776,.219],72,cab]
+        shots.seats=[[-1.158,1.645,2.164],[.319,.731,0],35,shots.seats[3]]
+        shots.motor=[[-3.11,1.674,1.96],[-.988,.458,0],35,shots.motor[3]]
+      }
       const temp=document.createElement('canvas')
       temp.width=784
       temp.height=441

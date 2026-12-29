@@ -1,7 +1,6 @@
 import {tellurideGrille,tellurideLamp,tellurideRear} from './tellurideFascia.js'
 import {palisadeGrille,palisadeLamp,palisadeRear} from './palisade.js'
 import {civicGrille,civicLamp} from './civicFascia.js'
-import {gtLamp,gtMesh} from './mustangBody.js'
 import {material,seq,mix,clamp} from '../cars/bodyKit.js'
 import {frontDesign} from './lampSignatures.js'
 import emblems from './emblems.json' with {type:'json'}
@@ -55,8 +54,7 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
         skin(shadow,seq(22,t=>seq(24,u=>face(2*u-1,t,.018))))
         const diamond=['hex','low','diamond','gt','shield'].includes(st.face)
         const cols=short?18:34,rows=st.face==='inset'?4:9
-        if(id==='mustang')gtMesh({skin,metal,face,short})
-        else for(let i=0;i<rows;i++){
+        for(let i=0;i<rows;i++){
           const t=(i+.5)/rows
           if(!diamond||short)bead(metal,seq(16,k=>face(k*2-1,t,.022)),.006)
           else for(let k=0;k<cols;k++){
@@ -79,23 +77,14 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
       }
       const y=id==='palisade'?.819:id==='telluride'?.73:design?.badgeY??(st.face==='low'?.812:st.face==='inset'?.792:st.face==='tiger'?.918:.667)
       const [x0,y0]=at(0,y,.035)
-      if(id==='mustang'){
-        // Running horse on the GT nose, in side elevation.
-        const pony=[[-95,8],[-87,20],[-62,28],[-58,37],[-54,28],[-36,29],[-11,14],
-          [18,14],[39,17],[75,21],[98,16],[66,13],[44,6],[45,-3],[77,-21],[87,-33],[76,-30],
-          [39,-15],[29,-12],[22,-32],[13,-34],[15,-24],[20,-7],[-18,-10],[-32,-12],[-65,-32],
-          [-78,-30],[-55,-13],[-83,-11],[-89,-22],[-94,-12],[-88,-3],[-53,0],[-59,16],[-88,5]]
-        panel(badge,pony,(u,h,d)=>[x0-d,y0+h*.001,-u*.001],.005)
-      }else{
-        // Tiny raised outlines from the same local marks as the manufacturer picker.
-        const size=(id==='civic'?.126:suv?.18:.159)/2400
-        const pos=(u,h,d)=>[x0-d,y0+h*size,u*size]
-        // The triangulator omits repeated closing vertices. Use the same
-        // open rings in the panel's caps or the cutouts lose registration.
-        const ring=points=>points[0][0]===points.at(-1)[0]&&points[0][1]===points.at(-1)[1]
-          ?points.slice(0,-1):points
-        for(const [outer,...holes] of emblems[v.make])panel(badge,ring(outer),pos,short?0:.003,holes.map(ring))
-      }
+      // Tiny raised outlines from the same local marks as the manufacturer picker.
+      const size=(id==='civic'?.126:suv?.18:.159)/2400
+      const pos=(u,h,d)=>[x0-d,y0+h*size,u*size]
+      // The triangulator omits repeated closing vertices. Use the same
+      // open rings in the panel's caps or the cutouts lose registration.
+      const ring=points=>points[0][0]===points.at(-1)[0]&&points[0][1]===points.at(-1)[1]
+        ?points.slice(0,-1):points
+      for(const [outer,...holes] of emblems[v.make])panel(badge,ring(outer),pos,short?0:.003,holes.map(ring))
     }else if(id==='palisade'){
       palisadeRear({skin,at,metal,trim,seal,red,panel,mark:emblems.Hyundai[0]})
     }else{
@@ -139,10 +128,6 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
           ]
         }))
         bead(indicator,seq(8,f=>wing(.11+.56*f,mix(bottom,top,.52+.42*f))),.005)
-        continue
-      }
-      if(id==='mustang'){
-        gtLamp({skin,at,q,head,black,light,red,indicator,short,x,belt,low,zSide})
         continue
       }
       if(id==='civic'){

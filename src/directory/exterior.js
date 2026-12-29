@@ -4,7 +4,7 @@ import {corollaBody} from './corollaBody.js'
 import {edgeBody} from './edgeBody.js'
 import {broncoBody} from './broncoBody.js'
 import {continuousTrim} from './continuousTrim.js'
-import {gtHood} from './mustangBody.js'
+import {mustangBody} from './mustangBody.js'
 import {formBody} from './envelope.js'
 import {builder,material,seq,mix,clamp,curve} from '../cars/bodyKit.js'
 import {bodySurfaces} from './surfacing.js'
@@ -18,6 +18,7 @@ import {exteriorDetails} from './exteriorDetails.js'
 export function exterior({part,id,vehicle:v,config,profile}){
   if(id==='grandhighlander')return grandHighlanderBody({part,config,vehicle:v,profile})
   if(id==='corolla'||id==='corollahatch')return corollaBody({id,part,config,vehicle:v,profile})
+  if(id==='mustang')return mustangBody({part,config,vehicle:v,profile})
   if(id==='explorer')return explorerBody({part,config,vehicle:v,profile})
   if(id==='edge')return edgeBody({part,config,vehicle:v,profile})
   if(id==='broncosport')return broncoBody({part,config,vehicle:v,profile})
@@ -134,8 +135,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
     const a=tail?deck:front,b=tail?rear:base
     begin(tail?(liftgate?'Liftgate lower panel':'Trunk lid'):'Hood and pressed reinforcement', [tail?.77:-.65,1.12,0])
     if(!tail)details.scoop?.(lid,front,base)
-    if(!tail&&id==='mustang')gtHood({skin,lid,front,base,paint,seal,short})
-    else skin(paint,seq(24,t=>seq(32,u=>lid(mix(a,b,t),2*u-1))))
+    skin(paint,seq(24,t=>seq(32,u=>lid(mix(a,b,t),2*u-1))))
     for(const s of [-1,1]){
       const seam=t=>lid(mix(a,b,t),s*mix(.74,.95,tail?1-t:t))
       bead(seal,seq(30,seam),.0024)
@@ -234,7 +234,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
       }
     }
   }
-  if(['rogue','cx5','cx50','sportage','tucson','telluride','accord','civic','mustang',
+  if(['rogue','cx5','cx50','sportage','tucson','telluride','accord','civic',
     'k4','wrx','impreza','brz','gr86','mazda3hatch','sonata','corollahatch','legacy','cx30','cx9',
     'santafe','kona','sorento','crosstrek','hrv','murano','corollacross','grandhighlander'].includes(id)){
     begin('Roof antenna',[.031,1.85,0])

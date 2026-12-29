@@ -430,7 +430,8 @@ function structure(c) {
         for(const p of [start,end])joints(link,p,Y)
       }
     }
-    if(first) {
+    if(first&&c.design?.steering)c.design.steering(c,axle)
+    else if(first) {
       const rack=item(r.hydraulic?'Hydraulic steering rack and tie rods':'Steering rack, assist motor and tie rods','suspension',[.057,.026,.29])
       const column=item('Steering intermediate shaft and two universal joints','suspension',[-.061,.17,.37])
       rack.disk(steel,point(.172,.046,0),Z,.029,.748)
@@ -729,7 +730,7 @@ function cooling(c) {
   const oy=m.origin[1],ports=m.coolant
   const x=r.radiatorX??Math.min(front+.255,Math.min(...ports.map(p=>p[0]))-.139)
   const y=r.radiatorY??oy+.038
-  const h=Math.min(.469,c.height*.271), w=c.width*.529
+  const h=Math.min(.469,c.height*.271), w=r.radiatorWidth??c.width*.529
   const core=item('Radiator and pressure cap','cooling',[-.425,.146,0])
   core.box(slate,[x,y,0],[.031,h,w])
   const air=item('Air conditioning condenser','cooling',[-.535,-.086,0])
@@ -747,7 +748,9 @@ function cooling(c) {
     core.box(iron,[x,y+h*.5*s,0],[.048,.014,w])
     const mount=ports[s>0?0 : 1]
     const start=[x+.018,y+h*.379*s,w*.514*(Math.sign(mount[2])||s)]
-    hose.path(black,[start,add(start,X,.056),[x+.102,mount[1],start[2]*.896],add(mount,X,-.042),mount],.017,17,10)
+    const route=c.design?.coolantPath?.(start,mount,s>0)??[start,add(start,X,.056),
+      [x+.102,mount[1],start[2]*.896],add(mount,X,-.042),mount]
+    hose.path(black,route,.017,17,10)
     for(const p of [start,mount])hose.disk(steel,p,X,.021,.017)
     const p=[x+.053,y,w*.238*s], rad=h*.441
     shroud.lathe(slate,p,X,[[rad,-.029],[rad+.01,-.029],[rad+.01,.029],[rad,.029],[rad,-.029]],32)
@@ -873,7 +876,8 @@ export function performanceChassis({part,profile,id,config}) {
       if(s<0)mesh.rotation.y=Math.PI
       tire.add(mesh)
       kit.rotate(mesh,Z,1)
-      brakes(c,axle,s,label)
+      const buildBrakes=c.design?.brakes??brakes
+      buildBrakes(c,axle,s,label)
       const buildSuspension=(!axle.front && c.design?.rearSuspension)||suspension
       buildSuspension(c,axle,s,label)
       kit.finish()

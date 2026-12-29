@@ -14,6 +14,7 @@ import {variator,boxerManifolds} from './transaxle.js'
 import {manualCentreDrive} from './boxerDrive.js'
 import {torsionBeam,articulation} from './suspension.js'
 import {compressionLinkage} from './variableCompression.js'
+import {mustangWheel,mustangBrakes,mustangExhaust,mustangHose,mustangSteering} from './mustangRunning.js'
 import {mustangIntake} from './mustangIntake.js'
 
 export const chapters=['all','engine','intake','valves','gearbox','drive','suspension','exhaust','all']
@@ -24,7 +25,7 @@ export const chapters=['all','engine','intake','valves','gearbox','drive','suspe
 const split={
   civic:.47,accord:.45,altima:.456,sentra:.477,mazda3:.49,
   rogue:.51,forester:.492,
-  highlander:.466,telluride:.46,mustang:.487,
+  highlander:.466,telluride:.46,
 }
 // Front hub to bumper, mm. Same-generation references used where noted
 // in docs/directory-silhouettes.md. Rear overhang is always the remainder.
@@ -35,7 +36,7 @@ const measuredFront={
 const spokes={
   civic:5,accord:10,corolla:8,altima:10,sentra:6,elantra:10,mazda3:8,rogue:5,tucson:5,
   sportage:5,cx5:10,cx50:7,forester:5,outback:5,highlander:5,pilot:5,telluride:6,
-  palisade:5,explorer:5,mustang:10,
+  palisade:5,explorer:5,mustang:5,
 }
 
 export function directoryConfig(id,vehicle=vehicles[id]) {
@@ -49,7 +50,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   const section=tireCode[1]*.001,rim=Number(tireCode[3]),tire=rim*.0127+section*tireCode[2]*.01
   // Missing clearances use the exterior's illustration estimate.
   // Keep the measurements null in the catalog.
-  const clearance=(v.clearance??145)*.001,floor=clearance+.125
+  const clearance=(v.clearance??(id==='mustang'?130:145))*.001,floor=clearance+.125
   const drive=v.drive.toLowerCase()
   const layout=/boxer/i.test(v.engine)?'H4':v.engine.match(/I[34]|V[68]/i)?.[0].toUpperCase()
   const boxer=layout==='H4',transverse=!boxer && drive!=='rwd'
@@ -65,7 +66,8 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   // The BRZ and GR86 carry the crank farther back and lower than an AWD
   // Subaru. These package offsets are illustrative, relative to the axle.
   const coupeBoxer=boxer&&drive==='rwd'
-  const originX=transverse?-axis-.213:coupeBoxer?-axis+.032:boxer?-axis-.343:-axis+.062
+  // Leave room for the GT's two airbox inlets behind the cooling pack.
+  const originX=id==='mustang'?-axis+.154:transverse?-axis-.213:coupeBoxer?-axis+.032:boxer?-axis-.343:-axis+.062
   const y=Math.max(tire+(coupeBoxer?.021:.045),clearance+.19)
   const output=transverse?[-axis,tire,.128]:[originX+(boxer?.816:.858),tire,0]
   const motor={
@@ -83,7 +85,6 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     // Demonstration speed in wheel revolutions per second.
     wheelRate:1/3.4,finalDrive:3.4,
   }
-  if(id==='mustang')Object.assign(motor,{numbering:'bank',firing:[1,5,4,8,6,3,7,2]})
   if(id==='pilot'||id==='passport')Object.assign(motor,{numbering:'bank',firing:[1,4,2,5,3,6]})
   if(id==='rogue')Object.assign(motor,{firing:[1,2,3],rod:149})
   if(boxer){
@@ -94,18 +95,18 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   }
   const beam=/torsion|twist/i.test(v.rearSuspension)
   const rearSuspension=beam?'beam':/wishbone|short and long arm/i.test(v.rearSuspension)?'wishbone':'multi'
-  const sport=id==='mustang',large=v.seats>5
+  const large=v.seats>5
   const twinTips=large||coupeBoxer||['cx5','cx50','cx30','cx9','mazda3','mazda3hatch','explorer','edge','murano'].includes(id)
   const spokeCount=v.spokes??spokes[id]??5
   const running={
     width:section,rim,spokes:spokeCount,pattern:spokeCount>6?'straight':'split',
-    rail:width*.234,finish:sport?0x48515a:0x9ba3ab,edge:0xcad0d5,
+    rail:width*.234,finish:0x9ba3ab,edge:0xcad0d5,
     frontSuspension:'strut',rearSuspension,
     doubleJoint:/double-ball/i.test(v.frontSuspension),integralLink:/integral/i.test(v.rearSuspension),
-    rotor:sport?.176:large?.167:.145,rotorRear:sport?.165:large?.159:.14,
-    caliper:sport?0x282b32:0x646a70,pistons:sport?4:large?2:1,pistonsRear:1,
-    ventedRear:large||sport||coupeBoxer||id==='wrx',tips:sport||id==='wrx'?4:twinTips?2:1,
-    tip:[rear-.022,clearance+.101,width*.284],tipRadius:sport?.045:.034,
+    rotor:large?.167:.145,rotorRear:large?.159:.14,
+    caliper:0x646a70,pistons:large?2:1,pistonsRear:1,
+    ventedRear:large||coupeBoxer||id==='wrx',tips:id==='wrx'?4:twinTips?2:1,
+    tip:[rear-.022,clearance+.101,width*.284],tipRadius:.034,
     tower:Math.min(height*.51,tire+.39),seat:tire+.302,
   }
   const design={}
@@ -156,7 +157,18 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     // Honda US MY24 Civic Sedan, chassis table. Disc diameters in inches.
     Object.assign(running,{rimWidth:7,finish:0x25282e,rotor:11.1*.0127,rotorRear:10.2*.0127})
   }
-  if(id==='mustang')design.plumbing=mustangIntake
+  if(id==='mustang'){
+    // US 300A, MT82-D4, standard brakes and exhaust. Dimensions in
+    // docs/references/11-mustang.md. Retain one crank turn per second.
+    Object.assign(motor,{numbering:'bank',firing:[1,5,4,8,6,3,7,2],finalDrive:3.55,wheelRate:1/3.55,
+      exhaust:[-1,1].map(s=>[originX+.306,y-.111,s*.165])})
+    Object.assign(design,{wheel:mustangWheel,brakes:mustangBrakes,exhaust:mustangExhaust,coolantPath:mustangHose,
+      steering:mustangSteering,plumbing:mustangIntake})
+    Object.assign(running,{rimWidth:8.5,lugs:5,lugRadius:.05715,finish:0x22262c,edge:0x383d44,cap:0x101318,
+      rotor:.176,rotorRear:.175,rotorThickness:.032,rotorRearThickness:.026,pistons:4,ventedRear:true,
+      pistonRadius:.023,pistonRearRadius:.0225,caliper:0x323539,groundClearance:clearance,
+      tips:2,tip:[rear-.055,.302,.675],tipRadius:.04445,radiatorX:-1.929,radiatorY:.439,radiatorWidth:.694})
+  }
   if(id==='rogue')design.linkage=compressionLinkage
   if(cvt)design.transmission=variator
   if(boxer)design.plumbing=boxerManifolds

@@ -22,7 +22,7 @@ Work on one vehicle at a time. Keep its box open until the factory measurements,
 - [x] #08 | Ford | Edge | 2024 | SE AWD | Status: [Verified with traced contours](docs/references/08-edge.md)
 - [x] #09 | Ford | Explorer | 2024 | Base RWD | Status: [Verified with traced contours](docs/references/09-explorer.md)
 - [x] #10 | Ford | F-150 | 2026 | Raptor R | Status: [Verified with traced contours](docs/references/10-f150.md)
-- [ ] #11 | Ford | Mustang | 2024 | GT Fastback RWD | Status: Pending
+- [x] #11 | Ford | Mustang | 2024 | GT Fastback RWD | Status: [Verified with traced contours](docs/references/11-mustang.md)
 
 ## Honda
 
