@@ -251,6 +251,12 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
       rotor:v8?.19:.1675,rotorRear:v8?.1615:.1485,pistons:v8?6:4,caliper:0xb71922,ventedRear:v8,
       tips:v8?4:2,tip:[rear-.032,.277,width*.35],tipRadius:.036,tipStack:v8,groundClearance:clearance})
   }
+  if(id==='brz'){
+    Object.assign(motor,{compression:12.5,finalDrive:4.1,wheelRate:1/4.1,ratios:[3.63,2.19,1.54,1.21,1,.77]})
+    Object.assign(running,{rimWidth:7.5,lugs:5,lugRadius:.05,finish:0x737881,edge:0xa6acb3,
+      rotor:11.6*.0127,rotorRear:11.4*.0127,pistons:2,ventedRear:true,groundClearance:clearance,
+      tip:[rear-.036,.29,.5],tipRadius:.052,radiatorX:-1.862,radiatorY:.407,radiatorWidth:.712})
+  }
   if(id==='ascent'){
     design.wheel=ascentWheel
     Object.assign(motor,{compression:10.6,finalDrive:4.444,wheelRate:1/4.444})

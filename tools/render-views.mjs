@@ -201,6 +201,11 @@ try{
         shots.seats=[[-1.437,1.706,2.351],[.321,.751,0],33,shots.seats[3]]
         shots.motor=[[-3.038,1.328,1.284],[-1.562,.459,.007],26,p=>['engine','intake','gearbox'].includes(p.userData.system)&&!/battery|fuse/i.test(p.name)]
       }
+      if(id==='brz'){
+        shots.dash=[[.584,1.071,.005],[-.425,.67,.009],47,p=>cab(p)&&!/camera/i.test(p.name)]
+        shots.driver=[[.223,1.041,.364],[-.42,.641,.197],65,cab]
+        shots.motor=[[-2.955,1.412,1.181],[-1.155,.403,.017],27,shots.motor[3]]
+      }
       if(id==='ascent'){
         shots.dash=[[.397,1.357,.005],[-.748,.965,.012],49,p=>cab(p)&&!/mirror|pillar|seat/i.test(p.name)]
         shots.driver=[[-.094,1.264,.367],[-.776,1.012,.198],69,p=>cab(p)&&!/seat/i.test(p.name)]

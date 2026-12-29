@@ -318,7 +318,7 @@ export const additions={
       "https://www.fueleconomy.gov/feg/noframes/47554.shtml",
       "https://www.kbb.com/subaru/brz/2024/premium-coupe-2d/",
     ],
-    split: 0.5, spokes: 10,
+    split: 861/1690, spokes: 10,
     style: [0xb81826,0.326,0.476,0.635,0.69,0.756,0.657,0.902,0.672,0.502,"low","round",0.222,0.069,0.05,0.426,0.995,0.015],
   },
   gr86: {

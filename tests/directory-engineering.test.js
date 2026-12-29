@@ -57,15 +57,15 @@ test('the 53 installations preserve axle, wheel, bore, and bumper measurements',
     close(c.running.width,width/1000)
     const {layout,bore,stroke}=c.motor
     close(Math.PI*bore**2*stroke*Number(layout[1])/4000,v.cc,3)
-    const key=[c.axis,c.trackFront,c.trackRear,c.tire,c.front,c.height].join('/')
+    const key=[c.axis,c.trackFront,c.trackRear,c.tire,c.length,c.height].join('/')
     if(!geometry.has(key))geometry.set(key,[])
     geometry.get(key).push(id)
   }
-  // These two production coupes share their chassis dimensions.
+  // Shared axle geometry and envelope. Fascia overhangs are trim-specific.
   const shared=[...geometry.values()].filter(ids=>ids.length>1).map(ids=>ids.sort())
   assert.deepEqual(shared,[['brz','gr86']])
   assert.notDeepEqual(vehicles.brz.style,vehicles.gr86.style)
-  for(const [id,mm] of [['outback',1021],['sportage',904]]){
+  for(const [id,mm] of [['brz',861],['outback',1021],['sportage',904]]){
     const c=directoryConfig(id)
     close(-c.front-c.axis,mm/1000)
   }
