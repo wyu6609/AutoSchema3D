@@ -1,4 +1,4 @@
-export function vehiclePreview(id,front=true){
+export function vehiclePreview(id,front=false){
   return {
     src:front?'./showroom/hero/'+id+'-small.webp':'./showroom/cards/'+id+'.webp',
     onError(e){

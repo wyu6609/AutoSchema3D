@@ -1,3 +1,4 @@
+import {vehiclePreview} from '../src/vehiclePreview.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -29,6 +30,8 @@ test('showroom covers each vehicle and keeps destinations relative to the deploy
   for(const car of items){
     const {id}=car
     checkImage('cards',id)
+    assert.equal(vehiclePreview(id).src,'./showroom/cards/'+id+'.webp')
+    assert.equal(vehiclePreview(id,true).src,'./showroom/hero/'+id+'-small.webp')
     assert.match(summary(car),/^\d{4} · .+/)
     assert.doesNotMatch(summary(car),/undefined/)
     assert.ok(Number.isFinite(car.duration) && car.duration>0)
