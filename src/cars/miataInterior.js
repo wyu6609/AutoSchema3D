@@ -6,6 +6,7 @@ function seats(c){
   const {part,skin,box,strip,rod,black,trim,rubber,satin,leather,insert,accent,
     frontX:x,track,config:{floor}}=c
   const h=floor+.147
+  const stitching=material('Club light gray seat stitching',0x999b9e,0,.83)
   for(const s of sides){
     const z=track*s
     part((s>0?'Driver':'Passenger')+' cloth bucket seat',[-.071,.362,s*.793])
@@ -33,8 +34,8 @@ function seats(c){
     skin(leather,[0,.114].map(d=>lateral.map(v=>seat(1,v,d?d-.017*v**4:d))))
     skin(insert,seq(14,t=>lateral.map(v=>seat(.042+.694*t,v*.633,-.004))))
     for(const q of sides){
-      strip(accent,seq(19,t=>seat(t*.871,q*.654,-.005)),.0022)
-      strip(accent,seq(8,t=>{
+      strip(stitching,seq(19,t=>seat(t*.871,q*.654,-.005)),.0022)
+      strip(stitching,seq(8,t=>{
         const [x,y,z]=cushion(t,.651*q)
         return [x,y+.004,z]
       }),.0022)

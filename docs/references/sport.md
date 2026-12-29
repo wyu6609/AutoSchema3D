@@ -28,6 +28,8 @@ Bore and stroke are in millimetres. Power is in US horsepower and torque is in l
 
 ## 2024 Mazda MX-5 Miata Club soft top
 
+- [Mazda USA Club equipment](https://news.mazdausa.com/2024-01-25-24MY-2024-Mazda-MX-5-Miata-Pricing-and-Packaging) confirms the trunk satellite antenna, fender mast (in the specification deck), painted high stop-lamp cover and cloth/suede seats. [2024 rear photography](https://www.thedrive.com/car-reviews/2024-mazda-mx-5-miata-first-drive-review) and [Club trim listing](https://www.edmunds.com/mazda/mx-5-miata/2024/trims/) guide the painted license pocket and gray seat stitching. Fin, recess and lens contours are visual approximations, not measured CAD. The published body/track dimensions and mechanical geometry are unchanged.
+
 - [Front](https://www.saffordmazda.com/2024-mazda-miata-trims-compared/), [side](https://www.capitalone.com/cars/new-mazda-mx-5-miata/club-convertible-in-philadelphia-pa) and [open cockpit from above](https://www.wsj.com/lifestyle/cars/2024-mazda-mx-5-miata-review-timeless-fun-in-a-tiny-package-7474de64) guide the broad fender crowns, rollover covers, rear lamp rings and folded top. The overhead car has different upholstery.
 - The [Club cabin](https://www.chron.com/news/article/2024-mazda-mx-5-miata-club-with-brembo-bbs-recaro-19615605.php) guides the door caps, visors and center display. It has optional Recaros. The model retains the base Club seats.
 - [Mazda specification deck](https://filecache.mediaroom.com/mr5mr_mazdausa2/223524/download/2024%20MX-5%20Spec%20Deck.pdf#page=10) and [model-year media](https://news.mazdausa.com/vehicles-2024-mx-5) give the naturally aspirated 2.0 inline-four, 83.5 × 91.2, 181 hp and 151 lb-ft, six-speed manual and rear drive.

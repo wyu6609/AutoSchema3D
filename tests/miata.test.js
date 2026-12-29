@@ -46,6 +46,9 @@ for(const tier of ['Low','High'])test('Miata Club '+tier+' body, suspension and 
     get(side+' ring and blade rear lamp')
     get(side+' cloth bucket seat')
   }
+  const mats=name=>new Set(get(name).children.flatMap(child=>{const names=[];child.traverse(m=>{if(m.isMesh)names.push(m.material.name)});return names}))
+  assert.ok(mats('Driver cloth bucket seat').has('Club light gray seat stitching'))
+  assert.ok(mats('Passenger cloth bucket seat').has('Club light gray seat stitching'))
   assert.ok(box('Twin right exhaust outlets').max.z<0)
   assert.ok(box('Three-spoke steering wheel and column').intersectsBox(box('Steering intermediate shaft and two universal joints')))
   assert.ok(box('Accelerator pedal').max.z<box('Brake pedal').min.z)

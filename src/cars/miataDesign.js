@@ -86,9 +86,11 @@ function details(c){
     line(red,back,[[.677,.281],[.761,.25],[.791,.219]],.019,.011)
   }
   begin('Rear fascia, reversing camera and plate recess',[1.262,-.136,0])
-  patch(trim,tail,pair([[.306,.36],[.454,.17],[.531,.064],[.492,.021]]),.012)
-  patch(black,tail,pair([[.292,.337],[.399,.18],[.361,.096]]),.018)
-  patch(satin,tail,pair([[.225,.317],[.225,.106]]),.024)
+  // The Club has a painted license pocket above the black lower valance.
+  // Use a narrow shadow lip instead of stacking coplanar painted polygons.
+  line(trim,tail,[[-.385,.175],[-.335,.29],[-.282,.337],[-.225,.35],[.225,.35],[.282,.337],[.335,.29],[.385,.175]],.0045,.019)
+  patch(black,tail,pair([[.242,.322],[.242,.10]]),.018)
+  patch(satin,tail,pair([[.225,.309],[.225,.113]]),.024)
   oval(lens,(u,v)=>tail(u,v,.01985),0,.434,.014,.017,.009)
   badge(tail,.865)
   begin('Club trunk spoiler and high brake light',[.831,.788,0])
@@ -97,10 +99,16 @@ function details(c){
       const v=(i*2-1)*.801,[x,y,z]=deckAt(t,v)
       return [x,y+h*(1-v**4),z]
     })))
-  strip(red,seq(18,t=>{
-    const [x,y,z]=deckAt(.843,(t-.5)*.56)
-    return [x,y+.014,z]
-  }),.017)
+  // Body-colour high-mounted stop lamp cover, with a thin red lens facing aft.
+  skin(paint,seq(9,t=>seq(25,i=>{
+    const v=(2*i-1)*.29,p=deckAt(.805+.066*t,v)
+    p[1]+=.022*Math.sin(Math.PI*t)*Math.sqrt(Math.max(0,1-(v/.29)**2))+.001
+    return p
+  })))
+  strip(red,seq(25,t=>{
+    const v=(t-.5)*.48,[x,y,z]=deckAt(.824,v)
+    return [x,y+.012+.005*Math.sin(Math.PI*t),z]
+  }),.007)
   begin('Folded black soft top, wind blocker and aerial',[.657,1.031,0])
   for(let n=0;n<3;n++){
     skin(rubber,seq(9,t=>seq(29,i=>{
@@ -122,6 +130,13 @@ function details(c){
   const mast=deckAt(.287,-.87)
   strip(black,[mast,[mast[0]+.006,mast[1]+.036,mast[2]]],.021)
   strip(rubber,[mast,[mast[0]+.073,mast[1]+.296,mast[2]]],.006)
+  // The separate satellite-radio fin is mounted on the trunk centreline.
+  // Its loft is inferred from photographs; the fender radio mast stays in place.
+  skin(paint,seq(13,t=>seq(17,q=>{
+    const a=q*2*Math.PI,w=.027*Math.sin(Math.PI*t)**.65+.0005
+    const [x,y,z]=deckAt(.29+.16*t,0)
+    return [x,y+.001+.067*Math.sin(Math.PI*t)**1.4*Math.sin(a/2),z+w*Math.cos(a/2)]
+  })))
 }
 
 export const design={
