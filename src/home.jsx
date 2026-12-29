@@ -52,7 +52,7 @@ function VehicleStrip({slides,index,setIndex,rail,handlers}){
   function onKey(e){
     const count=slides.length
     const next={ArrowLeft:(index+count-1)%count,ArrowRight:(index+1)%count,Home:0,End:count-1}[e.key]
-    if(typeof next!=='number'||e.altKey||e.ctrlKey||e.metaKey)return
+    if(typeof next!=='number'||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.nativeEvent.isComposing)return
     e.preventDefault()
     rail.current.children[next].focus({preventScroll:true})
     setIndex(next)
@@ -134,8 +134,8 @@ function Hero({lang,index,setIndex}){
           </select>
         </div>
         <div className="heroControls">
-          <Icon label={t('Previous featured vehicle')} icon={ChevronLeft} onClick={()=>move(-1)}/>
-          <Icon label={t('Next featured vehicle')} icon={ChevronRight} onClick={()=>move(1)}/>
+          <Icon label={t('Previous featured vehicle')} icon={ChevronLeft} aria-keyshortcuts="ArrowLeft" onClick={()=>move(-1)}/>
+          <Icon label={t('Next featured vehicle')} icon={ChevronRight} aria-keyshortcuts="ArrowRight" onClick={()=>move(1)}/>
         </div>
       </div>
       <VehicleStrip rail={rail} handlers={handlers} slides={featured} index={index} setIndex={select}/>

@@ -35,6 +35,28 @@ try{
   const choices=await picker.locator('option').evaluateAll(list=>list.map(o=>o.value))
   assert.deepEqual(choices.sort(),[...ids].sort())
   assert.equal(await rail.getByRole('button').count(),ids.length)
+  // No initial click or thumbnail focus should be necessary.
+  const primaryColor=await page.locator('.exploreLink').evaluate(a=>getComputedStyle(a).backgroundColor)
+  await page.keyboard.press('ArrowLeft')
+  assert.equal(await current(),featured.at(-1).id)
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await current(),featured[0].id)
+  await page.locator('.exploreLink').focus()
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await picker.inputValue(),featured[1].id)
+  assert.equal(await rail.locator('button').nth(1).getAttribute('aria-current'),'true')
+  assert.ok(await page.locator('.exploreLink').evaluate(a=>a===document.activeElement))
+  await checkCutaway(featured[1].id)
+  await page.keyboard.press('Shift+ArrowRight')
+  await page.click('button.language')
+  await page.locator('dialog[open]').waitFor()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Escape')
+  await page.locator('dialog').waitFor({state:'detached'})
+  assert.equal(await current(),featured[1].id)
+  assert.ok(await picker.evaluate(el=>el.dispatchEvent(new KeyboardEvent('keydown',
+    {key:'ArrowRight',bubbles:true,cancelable:true}))), 'Native picker keys must pass through')
+  assert.equal(await current(),featured[1].id)
   for(const id of ids){
     await picker.selectOption(id)
     assert.equal(await current(),id)
@@ -131,6 +153,12 @@ try{
   const cards=page.locator('.carCard')
   await cards.first().waitFor()
   assert.equal(await page.locator('.hero').count(),0)
+  assert.ok(await cards.locator('.cardExplore').evaluateAll((links,color)=>
+    links.every(a=>getComputedStyle(a).backgroundColor===color),primaryColor))
+  await page.fill('.searchBox input','RAV4')
+  await page.keyboard.press('ArrowLeft')
+  assert.equal(await page.locator('.searchBox input').evaluate(input=>input.selectionStart),3)
+  await page.click('.searchBox button')
   await cards.locator('.cardImage img').evaluateAll(images=>Promise.all(images.map(img=>{
     img.loading='eager'
     return img.decode()

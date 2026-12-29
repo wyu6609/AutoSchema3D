@@ -89,6 +89,14 @@ export function useCarousel(index,setIndex,count){
   useEffect(()=>{
     const viewport=track.current.parentElement,node=rail.current
     const advance=wheelSteps()
+    function showroomKey(e){
+      if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return
+      // The focused thumbnail handles its own keys and moves focus with the car.
+      if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||gesture.current)return
+      if(e.target.isContentEditable||e.target.closest?.('input,textarea,select,dialog,[role="textbox"]'))return
+      e.preventDefault()
+      move(e.key==='ArrowLeft'?-1:1)
+    }
     function heroWheel(e){
       const delta=wheelPixels(e,track.current.clientWidth)
       if(!delta||gesture.current)return
@@ -173,6 +181,7 @@ export function useCarousel(index,setIndex,count){
         node.scrollTo({left:session.scroll+(session.index-session.start)*unit,behavior:reduced()?'instant':'smooth'})
       },160)
     }
+    window.addEventListener('keydown',showroomKey)
     viewport.addEventListener('wheel',heroWheel,{passive:false})
     node.addEventListener('wheel',stripWheel,{passive:false})
     node.addEventListener('touchstart',touchStart,{passive:true})
@@ -181,6 +190,7 @@ export function useCarousel(index,setIndex,count){
     node.addEventListener('scroll',stripScroll,{passive:true})
     node.addEventListener('scrollend',stripScrollEnd,{passive:true})
     return ()=>{
+      window.removeEventListener('keydown',showroomKey)
       viewport.removeEventListener('wheel',heroWheel)
       node.removeEventListener('wheel',stripWheel)
       node.removeEventListener('touchstart',touchStart)

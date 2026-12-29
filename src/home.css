@@ -44,8 +44,9 @@
   border-radius:99px;white-space:nowrap;transition:color .2s,background .2s;
 }
 .heroActions svg{width:1.23em;height:1.23em}
-.heroActions .exploreLink{background:var(--red);color:white;font-weight:730}
-.exploreLink:hover{background:#c4081b}
+.heroActions .exploreLink{font-weight:730}
+.heroActions .exploreLink,.cardActions .cardExplore{background:var(--red);color:white}
+.exploreLink:hover,.cardActions .cardExplore:hover{background:#c4081b}
 .watchLink{border:1.25px solid currentColor}
 .watchLink:hover{background:#fff;color:var(--red)}
 .displayCar{grid-area:car;min-width:0;overflow:clip;display:flex;align-items:center;cursor:grab;touch-action:pan-y pinch-zoom;user-select:none;padding-top:0}
@@ -132,14 +133,12 @@
   display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-height:42px;border-radius:99px;
   font-weight:670;font-size:clamp(13px,1vw,16px);line-height:1.25;text-align:center;padding:5px 7px;
 }
-.cardActions .cardExplore{background:var(--ink);color:white}
 .cardExplore::after{content:"";position:absolute;inset:0;border-radius:15px}
 .cardActions .cardWatch{position:relative;background:white;border:1px solid var(--line)}
 .cardActions svg{flex:none}
 .cardActions b{display:none}
 .cardWatch svg{color:var(--red)}
 .cardActions time{font-size:.92em;font-weight:550;font-variant-numeric:tabular-nums;color:#565860}
-.cardActions .cardExplore:hover{background:#343840}
 .cardActions .cardWatch:hover{color:var(--red);border-color:var(--red)}
 @container (max-width:265px){
   .cardActions{gap:6px;padding:0 9px 10px}
