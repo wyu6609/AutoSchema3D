@@ -31,7 +31,7 @@ The rear overhang equals the catalog length minus the wheelbase and front overha
 
 | Model | Front overhang | Reference and scope |
 | --- | ---: | --- |
-| Pilot | 1,019 mm | [Honda US 2024](https://hondanews.com/en-US/honda-automobiles/releases/release-5003aaa39c009393f5d06d620f07211a-2024-honda-pilot-specifications-features) gives 40.1 in |
+| Pilot | 1,018.54 mm | [Honda US 2024](https://hondanews.com/en-US/honda-automobiles/releases/release-5003aaa39c009393f5d06d620f07211a-2024-honda-pilot-specifications-features) gives 40.1 in |
 | CX-5 | 965 mm | [Mazda US 2024](https://filecache.mediaroom.com/mr5mr_mazdausa2/223242/download/24MY%20CX5%20Spec%20Deck%20UPDATED%2010.6.23.pdf#page=10) gives 38.0 in |
 | CX-50 | 960 mm | [Mazda US 2024](https://filecache.mediaroom.com/mr5mr_mazdausa2/223265/download/2024_CX-50_Spec_Deck.pdf#page=10) gives 37.8 in |
 | Tucson | 894 mm | [Hyundai 2024 specification sheet, mirrored](https://p.globalsources.com/IMAGES/PDT/SPEC/065/K1216211065.pdf#page=8) gives 35.2 in |

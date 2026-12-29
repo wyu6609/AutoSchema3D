@@ -12,7 +12,7 @@ const close=(a,b,msg)=>assert.ok(Math.abs(a-b)<.0005,msg+' '+a+' vs '+b)
 
 test('Directory axle stations use the measured bumper offsets where available',()=>{
   for(const [id,mm] of Object.entries({corolla:935,elantra:920,tucson:894,sportage:904,
-    cx5:965,cx50:960,outback:1021,pilot:1019,palisade:965,explorer:856})){
+    cx5:965,cx50:960,outback:1021,pilot:1018.54,palisade:965,explorer:856})){
     const c=directoryConfig(id)
     close(-c.axis-c.front,mm*.001,id)
   }
@@ -81,8 +81,8 @@ test('Assembled directory skins preserve overall dimensions, door count and pain
     const radius=config.tire+(['suv','wagon'].includes(vehicle.kind)?.071:.043)
     for(const s of [-1,1]){
       const fender=parts.find(p=>p.name===(s<0?'Left front fender':'Left rear quarter panel'))
-      // The SE profile has distinct fore and aft horizontal apertures.
-      const opening=id==='edge'?(s<0?.446:.451):radius
+      // Both of these bodies have distinct fore and aft horizontal apertures.
+      const opening=id==='edge'?(s<0?.446:.451):id==='pilot'?(s<0?.458:.465):radius
       const x=s*(config.axis+opening)
       const hit=fender.children.some(({geometry})=>{
         const pos=geometry.attributes.position

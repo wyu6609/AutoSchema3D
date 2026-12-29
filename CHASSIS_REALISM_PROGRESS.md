@@ -31,7 +31,7 @@ Work on one vehicle at a time. Keep its box open until the factory measurements,
 - [x] #14 | Honda | CR-V | 2026 | Sport Touring Hybrid AWD | Status: [Verified with traced contours](docs/references/14-crv.md)
 - [x] #15 | Honda | HR-V | 2024 | LX FWD | Status: [Verified with traced contours](docs/references/15-hrv.md)
 - [x] #16 | Honda | Passport | 2024 | EX-L AWD | Status: [Verified with traced contours](docs/references/16-passport.md)
-- [ ] #17 | Honda | Pilot | 2024 | LX FWD | Status: Pending
+- [x] #17 | Honda | Pilot | 2024 | LX FWD | Status: [Verified with traced contours](docs/references/17-pilot.md)
 
 ## Hyundai
 

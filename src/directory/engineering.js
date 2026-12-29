@@ -9,6 +9,8 @@ import {accordWheel,accordBrakes,accordStabilizer,accordSteering,accordPlumbing,
   accordExhaust,accordSpare} from './accordRunning.js'
 import {hrvDesign} from './hrvRunning.js'
 import {passportHardware} from './passportRunning.js'
+import {pilotHardware} from './pilotRunning.js'
+import {pilotTiming} from './pilotTiming.js'
 import {civicWheel} from './civicWheel.js'
 import {civicBrakes,civicStabilizer,civicSteering,civicPlumbing,civicExhaust,civicAncillaries,civicTank} from './civicRunning.js'
 import {corollaWheel} from './corollaWheel.js'
@@ -38,7 +40,7 @@ const split={
 // in docs/directory-silhouettes.md. Rear overhang is always the remainder.
 const measuredFront={
   corolla:935,elantra:920,tucson:894,sportage:904,cx5:965,cx50:960,outback:1021,
-  pilot:1019,palisade:965,
+  pilot:1018.54,palisade:965,
 }
 const spokes={
   civic:5,accord:5,corolla:8,altima:10,sentra:6,elantra:10,mazda3:8,rogue:5,tucson:5,
@@ -186,6 +188,10 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
       groundClearance:clearance,radiatorX:-2.195,radiatorY:.52,radiatorWidth:.693,
       tips:2,tip:[2.295,.245,.585],tipRadius:.027})
   }
+  if(id==='pilot'){
+    pilotHardware(motor,running,design,axis,tire,clearance)
+    design.timing=pilotTiming
+  }
   if(id==='passport')passportHardware(motor,running,design,axis,tire,clearance)
   if(id==='hrv'){
     // RZ1H3 2WD, naturally aspirated K20Z5 and M-CVT.
@@ -238,7 +244,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   if(boxer&&drive==='awd'&&transmission==='manual')design.transfer=manualCentreDrive
   if(beam)design.rearSuspension=torsionBeam
   return {id,front,rear,axis,length,width,height,base:-axis+tire+.11,trackFront,trackRear,
-    floor:id==='passport'?.465:floor,clearance,tire,tireRear,drive,motor,running,design,style:v.kind}
+    floor:id==='pilot'?.445:id==='passport'?.465:floor,clearance,tire,tireRear,drive,motor,running,design,style:v.kind}
 }
 
 export function loadDirectoryCar(studio,id) {

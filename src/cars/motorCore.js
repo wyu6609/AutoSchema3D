@@ -169,7 +169,7 @@ export function combustionCore({
         }
       }
     })
-    const crown=head(valvetrain?'SOHC cylinder head':'DOHC cylinder head',.105,.2,true)
+    const crown=head(valvetrain&&!valvetrain.dual?'SOHC cylinder head':'DOHC cylinder head',.105,.2,true)
     surface(crown,({box,disk,sleeve})=>{
       box(cast,0,deck+36,0,151,45,2*crankEnd+11)
       box(iron,0,deck+61,0,171,8,2*crankEnd+16)
@@ -182,7 +182,7 @@ export function combustionCore({
         }
       }
     })
-    if(valvetrain)valvetrain.covers({surface,head,side,row,deck,crankEnd})
+    if(valvetrain?.covers)valvetrain.covers({surface,head,side,row,deck,crankEnd})
     else {
       const lid=head('valve cover and coil packs',.25,.39,true)
       surface(lid,({box,disk,tube})=>{
@@ -307,7 +307,8 @@ export function combustionCore({
     const inlet=inline?(frontExhaust?1:-1):hotV?side:-side
     const rail=joint(intake(bank+(portOnly?' port injection rail':dualInjection?' port and direct injectors':' direct injection rail'),
       [.2*inlet,.32,-.11]),0,0,0,lean)
-    surface(rail,({disk,tube,box})=>{
+    if(valvetrain?.injection)valvetrain.injection({surface,rail,deck,crankEnd,inlet,row})
+    else surface(rail,({disk,tube,box})=>{
       if(!portOnly)disk(steel,76*inlet,deck+75,0,9,crankEnd*2)
       if(dualInjection||portOnly)disk(iron,102*inlet,deck+48,0,10,crankEnd*2)
       for(const {z} of row){
@@ -373,7 +374,8 @@ export function combustionCore({
     disk(trim,0,0,f-7,35,7)
   })
   surface(crank,({disk,circle,gear})=>{
-    if(valvetrain)gear(steel,-crankEnd-23,30,24,18)
+    if(valvetrain?.crank)valvetrain.crank({gear,crankEnd})
+    else if(valvetrain)gear(steel,-crankEnd-23,30,24,18)
     else gear(steel,-crankEnd-23,16,13)
     disk(rubber,0,0,-crankEnd-58,62,23)
     disk(iron,0,0,-crankEnd-71,54,6)

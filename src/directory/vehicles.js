@@ -167,7 +167,7 @@ export const vehicles = {
   },
   pilot: {
     make: 'Honda', name: 'Honda Pilot', year: 2024, trim: 'LX', kind: 'suv',
-    length: 5077, width: 1994, height: 1803, wheelbase: 2891, frontTrack: 1715, rearTrack: 1722, clearance: 185,
+    length: 5077.46, width: 1993.9, height: 1803.4, wheelbase: 2890.52, frontTrack: 1714.5, rearTrack: 1722.12, clearance: 185.42, cockpit: true,
     tire: '255/60R18', drive: 'FWD', engine: '3.5L V6', cc: 3471, bore: 89, stroke: 93, hp: 285, torque: 262,
     transmission: '10-speed automatic', frontSuspension: 'MacPherson', rearSuspension: 'Multi-link', seats: 8, mpg: [19,27,22],
     sources: [
