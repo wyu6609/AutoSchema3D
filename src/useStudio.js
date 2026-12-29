@@ -9,7 +9,7 @@ import { automaticTransparency, defaultTransparency } from './animation/transpar
 
 // The renderer owns the frame clock. Idle inspections submit no frames.
 // Narration is the master clock for both playback and frame-accurate seeks.
-export function useStudio(car, film, lang, track, labels, directEngine=false) {
+export function useStudio(car, film, lang, track, labels, directEngine=false, mobile=false) {
   // Keep film export paths unchanged. The browser and cache worker use the
   // same URL so an older, still-active worker cannot serve a previous mix.
   const audioSource=playbackFile(track.source)
@@ -266,10 +266,11 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
   // Changing the presentation must not reload the car or restart narration.
   useLayoutEffect(()=>{s.follow=follow;paint()},[follow])
   useLayoutEffect(()=>{
+    s.mobile=mobile
     s.context=inspecting
     s.transparency=override
     paint()
-  },[inspecting,override])
+  },[inspecting,override,mobile])
   useEffect(paint,[labels,loading])
   const audioProps={
     ref:audio,preload:'none',

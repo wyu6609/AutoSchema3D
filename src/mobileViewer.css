@@ -1,0 +1,115 @@
+/* Only the interactive phone viewer uses this layout. */
+.mobileViewer{
+  --pad:clamp(12px,3.7vw,22px);
+  --dock-height:clamp(52px,8dvh,68px);
+  --orbit-bottom:calc(var(--dock-height) + 14px);
+  --soft-shadow:0 3px 14px #1022370d;
+}
+.mobileViewer.focus{--orbit-bottom:calc(var(--dock-height) + 14px + env(safe-area-inset-bottom))}
+.mobileViewer header{height:clamp(48px,7.5dvh,60px);padding-inline:var(--pad) 6px}
+.mobileViewer .brand{font-size:clamp(16px,4.6vw,21px);gap:5px}
+.mobileViewer .brand svg{width:1.1em}
+.mobileViewer .tools{gap:1px}
+.mobileViewer .tools .icon,.mobileViewer .viewTools .icon,.mobileViewer .arrows .icon{
+  width:44px;height:44px;box-shadow:none;background:transparent;border:0;backdrop-filter:none
+}
+.mobileViewer .tools .icon svg{stroke-width:3}
+.mobileViewer .modeToggle{min-width:0;font-size:clamp(12px,3.55vw,16px);padding-inline:clamp(10px,4vw,20px);height:36px;gap:5px}
+.mobileViewer .stage{border:0;background:radial-gradient(ellipse at 50% 45%,#fff 20%,#e9eff5)}
+.mobileViewer .identity{top:12px;right:6px;flex-wrap:nowrap}
+.mobileViewer .identity h1{font-size:clamp(18px,5.35vw,26px)}
+.mobileViewer h1 button{text-align:left;line-height:1.1;gap:6px}
+.mobileViewer h1 svg{flex:none;width:18px}
+.mobileViewer .spec{font-size:clamp(12px,3.3vw,15px);white-space:normal}
+.mobileViewer .specButton{font-size:14px;flex:none}
+.mobileViewer .specButton svg{display:none}
+.mobileViewer .viewport{inset:76px 0 calc(var(--orbit-bottom) + 40px)}
+.mobileViewer .part{bottom:calc(var(--orbit-bottom) + 52px);left:var(--pad);right:var(--pad);max-width:none}
+.mobileViewer .part>div{max-height:72px;overflow:auto}
+.mobileOrbit{
+  position:absolute;bottom:var(--orbit-bottom);left:var(--pad);right:var(--pad);
+  display:flex;justify-content:space-between;align-items:center;pointer-events:none
+}
+.mobileOrbit>*{background:white;box-shadow:var(--soft-shadow);border-radius:32px;pointer-events:auto}
+.mobileOrbit .icon{width:44px;height:44px}
+.glassPill{padding:0 14px;min-height:44px;font-size:15px;font-weight:700;gap:7px}
+.glassPill svg,.glassPill[aria-pressed=true]{color:var(--red)}
+.glassPill[aria-pressed=true]{background:var(--tint)}
+.fadePanel{display:flex;align-items:center;width:100%;max-width:470px;margin:auto;padding-left:12px}
+.fadePanel .transparency{flex:1;min-width:0;gap:4px;margin:0;padding:0;border:0;box-shadow:none;background:none}
+.fadePanel .transparency input[type=range]{min-width:32px;max-width:none;flex:1;height:44px}
+.mobileViewer .dock{
+  inset:auto 0 0;width:100%;height:var(--dock-height);max-width:none;translate:none;
+  background:#fff;box-shadow:0 -4px 18px #15244405;backdrop-filter:none;border:0;border-radius:22px 22px 0 0
+}
+.mobileViewer.focus .dock{height:calc(var(--dock-height) + env(safe-area-inset-bottom))}
+.mobileViewer.focus .dock .bar{bottom:env(safe-area-inset-bottom);border:0}
+.mobileViewer .dock .bar{margin-inline:var(--pad);padding:0;gap:clamp(12px,4vw,20px);border-bottom:1px solid var(--line)}
+.mobileViewer .bar .primary{
+  background:transparent;color:var(--ink);box-shadow:none;font-size:clamp(15px,4.3vw,19px);
+  height:44px;padding:0;min-width:0;gap:7px;font-weight:720
+}
+.mobileViewer .bar .primary svg{color:var(--red);stroke-width:2.4}
+.mobileViewer .bar input{height:44px}
+.mobileViewer .bar output{font-size:16px;font-weight:700}
+.mobileViewer .tray .player{display:none}
+.mobileViewer .components{padding:4px 0 max(14px,env(safe-area-inset-bottom))}
+.mobileViewer .components .row{padding-inline:var(--pad) 4px;touch-action:pan-x}
+.mobileViewer .components h2{font-size:clamp(18px,5vw,22px);font-weight:720}
+.mobileViewer .arrows{gap:0}
+.mobileViewer .rail{
+  --gap:clamp(6px,1.65vw,12px);gap:var(--gap);padding-inline:0;margin-inline:var(--pad);
+  scroll-padding-inline:0;grid-auto-columns:calc((100% - 2 * var(--gap))/3);margin-top:3px
+}
+.mobileViewer .component{
+  height:clamp(88px,min(28vw,16dvh),145px);gap:4px;padding:6px 4px 9px;
+  font-size:clamp(12px,3.4vw,16px);line-height:1.16;letter-spacing:-.025em;overflow-wrap:anywhere;background:#f3f5f7
+}
+.mobileViewer .component[aria-pressed=true]{background:#fff2f4}
+.mobileViewer .component img{width:96%}
+.mobileViewer .component span{font-weight:650;min-height:2.32em;display:grid;align-items:center}
+.viewerMenu{display:grid;margin-top:10px}
+.viewerMenu>button,.viewerMenu>.row,.viewerMenu>.paintRow{
+  display:flex;align-items:center;justify-content:flex-start;gap:12px;border-top:1px solid var(--line);
+  min-height:50px;font-size:15px;font-weight:600;text-align:left
+}
+.viewerMenu .row button:first-child{margin-right:auto;text-align:left}
+.viewerMenu button[aria-pressed=true]{color:var(--red)}
+.viewerMenu .paintRow{flex-direction:row-reverse;justify-content:flex-end;gap:1px}
+.viewerMenu .finishPicker{margin-left:-12px}
+.viewerMenu .finishToggle{width:44px;height:44px}
+.viewerMenu .finishPanel{position:relative;top:auto;max-height:none;width:100%;box-shadow:none}
+.viewerMenu .paintRow:has(.finishPanel){display:block;padding-block:6px}
+.viewerMenu .paintRow:has(.finishPanel)>span{display:none}
+.viewerMenu .row .icon{background:var(--fill)}
+@media(max-height:660px){
+  .mobileViewer .identity{top:6px}
+  .mobileViewer .viewport{top:64px}
+  .mobileViewer .components{padding-top:0;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  .mobileViewer .rail{margin-top:0}
+  .mobileViewer{--orbit-bottom:calc(var(--dock-height) + 6px)}
+}
+@media(orientation:landscape) and (max-height:540px){
+  .mobileViewer header{height:44px}
+  .mobileViewer .identity{top:4px}
+  .mobileViewer .vehicleName{max-width:31vw}
+  .mobileViewer .identity h1{font-size:16px}
+  .mobileViewer .byline{flex-wrap:wrap;gap:3px}
+  .mobileViewer .spec{font-size:11px}
+  .mobileViewer .viewport{inset:4px 10% var(--dock-height) 25%}
+  .mobileViewer .mobileOrbit{left:8px;right:8px}
+  .mobileViewer .components{display:block}
+  .mobileViewer .components .row{display:none}
+  .mobileViewer .rail{grid-auto-columns:clamp(108px,18vw,155px)}
+  .mobileViewer .component{height:68px;padding:2px;font-size:12px}
+  .mobileViewer .part{max-width:32%;bottom:var(--orbit-bottom);left:23%}
+  .mobileViewer{--dock-height:44px}
+}
+/* The paint editor is inline here, so its controls can wrap inside the sheet. */
+.viewerMenu .finishPanel{left:auto;bottom:auto;transform:none;padding:6px}
+.viewerMenu .finishPanel .finishTools{position:static;grid-template-columns:32px 1fr auto;gap:4px}
+.viewerMenu .finishTools .resetPaint{white-space:normal;height:auto;min-height:34px}
+@media(max-width:365px){
+  .fadePanel .transparency label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .mobileViewer .component{font-size:12px}
+}

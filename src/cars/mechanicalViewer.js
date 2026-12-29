@@ -123,7 +123,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     if(system==='cab'||system==='frame'||group.userData.housing)return structure
     return hardware
   }
-  function layout(mode,amount,{xray=false,selected,highlight=false,inCar=false,context=false}) {
+  function layout(mode,amount,{xray=false,selected,highlight=false,inCar=false,context=false,frameBody=false}) {
     visible.length=hits.length=0
     box.makeEmpty()
     const mix=painted && glassTour && handoff?.active && (inCar||handoff.filmWeight>0) ? handoff.filmWeight : null
@@ -186,6 +186,11 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       }
       if(context && !match){
         group.position.set(0,0,0)
+        // Preserve the vehicle silhouette around a phone drivetrain inspection.
+        if(frameBody && (system==='body'||system==='wheels')){
+          visible.push(p)
+          box.union(bounds)
+        }
         continue
       }
       if(mode==='lift')group.position.set(0,shell.has(system)?2.2*amount:0,0)
@@ -228,13 +233,17 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     motor(t,spread,phase)
     runningGear?.(t,spread,phase)
   }
-  function draw({mode,amount,selected,xray,highlight,context,engineTime=0,thumbnail},orbit) {
+  function draw({mode,amount,selected,xray,highlight,context,engineTime=0,thumbnail,mobile},orbit) {
     painted=mode==='all' && !xray && !highlight && !context && !selected
     animate(engineTime,amount)
     current?.show(null)
-    layout(mode,amount,{xray,selected,highlight,context})
+    const frameBody=mobile && context && mode==='drive' && !thumbnail
+    layout(mode,amount,{xray,selected,highlight,context,frameBody})
     if(xray||highlight||context)shadow.visible=false
-    const radius=pose(orbit.yaw,orbit.pitch,orbit.zoom,camera.aspect,thumbnail ? .965 : .90)
+    const fill=thumbnail ? .965 : frameBody || (mobile && mode==='all') ? .98 : .90
+    // A steeper three-quarter view gives the shaft and rear axle room on phones.
+    const angle=frameBody && camera.aspect<1.5
+    const radius=pose(orbit.yaw-(angle?8:0),orbit.pitch+(angle?14:0),orbit.zoom,camera.aspect,fill)
     frameCamera?.(camera,radius)
   }
   const size=resolution(profile)

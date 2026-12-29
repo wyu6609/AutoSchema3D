@@ -1,3 +1,5 @@
+import {commonText} from './commonText.js'
+import {detailText} from './detailText.js'
 import {vehiclePreview} from './vehiclePreview.js'
 import {localizedPart} from './partText.js'
 import {PaintPicker} from './PaintPicker.jsx'
@@ -9,7 +11,7 @@ import { createRoot } from 'react-dom/client'
 import {ChevronDown, ChevronLeft, ChevronRight, Layers, Play, Pause, Settings2,
   Check, RotateCcw, Plus, Minus, Maximize, Minimize, X, Volume2, VolumeX,
   Captions, Tags, SkipBack, SkipForward, Languages, ListVideo, Rotate3D,
-  Combine, Download, Share2, ScanLine, ScanSearch, Gauge} from 'lucide-react'
+  Combine, Download, Share2, ScanLine, ScanSearch, Gauge, Ellipsis} from 'lucide-react'
 import {Specs} from './specs/Specs.jsx'
 import {defaultTransparency} from './animation/transparency.js'
 import {engineLink, parseRoute, routePath} from './routes.js'
@@ -23,6 +25,7 @@ import {useStudio} from './useStudio.js'
 import {LanguageContext,useText,uiLocale} from './uiText.js'
 import {viewerText} from './viewerText.js'
 import './app.css'
+import './mobileViewer.css'
 
 // Keep all relative assets (including audio) rooted at the app across pushState.
 const root=new URL('.',document.baseURI)
@@ -38,7 +41,7 @@ function readView(){
 
 const stamp=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const image=(id,name='all')=>'./thumbs/'+id+'-'+name+'.webp'
-function Share({car,lang,directEngine=false}){
+function Share({car,lang,directEngine=false,showLabel=false}){
   const t=useText(viewerText)
   const [result,setResult]=useState(null)
   const film=!!lang
@@ -58,8 +61,9 @@ function Share({car,lang,directEngine=false}){
     catch{setResult('manual')}
   }
   return <>
-    <Icon label={label} icon={result==='copied'?Check:Share2} onClick={share}/>
-    {result==='copied'&&<span className="copyNote" role="status">{t('Link copied')}</span>}
+    {showLabel?<button onClick={share}><Share2 size={19}/>{result==='copied'?t('Link copied'):label}</button>:
+      <Icon label={label} icon={result==='copied'?Check:Share2} onClick={share}/>}
+    {!showLabel&&result==='copied'&&<span className="copyNote" role="status">{t('Link copied')}</span>}
     {result==='manual'&&<Sheet title={label} close={()=>setResult(null)}>
       <input className="shareUrl" aria-label={t('Share link')} readOnly autoFocus value={url} onFocus={e=>e.target.select()}/>
     </Sheet>}
@@ -84,7 +88,16 @@ function VehiclePicker({car,choose,close}){
   </Sheet>
 }
 
-function Components({car,v,choosePart,film}){
+function Components({car,v,choosePart,film,mobile,collapse}){
+  const start=useRef(null)
+  const swipe=mobile?{
+    onTouchStart:e=>{start.current=e.touches.length===1?e.touches[0]:null},
+    onTouchEnd:e=>{
+      const a=start.current,b=e.changedTouches[0]
+      if(a && b.clientY-a.clientY>48 && b.clientY-a.clientY>Math.abs(b.clientX-a.clientX))collapse()
+      start.current=null
+    }
+  }:{}
   const t=useText(viewerText)
   const rail=useRef()
   const [imagesReady,showImages]=useState(false)
@@ -108,14 +121,14 @@ function Components({car,v,choosePart,film}){
     return ()=>observer.disconnect()
   },[])
   return <section className="components" inert={film} aria-label={t('Filter by component')}>
-    <div className="row"><h2>{t('Components')}</h2>
-      <button className="highlightMode" type="button" onClick={()=>{
+    <div className="row" {...swipe}><h2>{t('Components')}</h2>
+      {!mobile&&<button className="highlightMode" type="button" onClick={()=>{
         if(!v.highlight && v.mode==='all')choosePart(car.id==='juniper'?'cut':car.id==='rav4'||car.electric?'hybrid':'engine')
         v.toggleHighlight()
       }} aria-pressed={v.highlight}
         disabled={v.loading||!!v.error} title={t('Highlight selected components on the vehicle')}>
         <ScanSearch size={16} aria-hidden="true"/>{t('Highlight')}
-      </button>
+      </button>}
       <div className="arrows">
         <Icon icon={ChevronLeft} label={t('Previous components')} disabled={ends[0]} onClick={()=>move(-1)}/>
         <Icon icon={ChevronRight} label={t('More components')} disabled={ends[1]} onClick={()=>move(1)}/>
@@ -317,13 +330,77 @@ function VehicleLoading({progress,status}){
   </div>
 }
 
+const phone=matchMedia('(max-width:720px), (max-width:830px) and (pointer:coarse), (max-width:960px) and (max-height:540px) and (pointer:coarse)')
+function usePhone(){
+  const [matches,setMatches]=useState(phone.matches)
+  useEffect(()=>{
+    const update=()=>setMatches(phone.matches)
+    phone.addEventListener('change',update)
+    return ()=>phone.removeEventListener('change',update)
+  },[])
+  return matches
+}
+
+function ViewerMenu({car,v,open,close}){
+  const t=useText(viewerText),common=useText(commonText),detail=useText(detailText)
+  return <Sheet title={t('3D vehicle viewer')} close={close}>
+    <div className="viewerMenu">
+      <button onClick={()=>open('language')}><Languages size={19}/>{common('Language')}</button>
+      <button onClick={()=>open('settings')}><Settings2 size={19}/>{common('Display settings')}</button>
+      <Share car={car} showLabel directEngine={models[car.id]&&v.mode===(car.electric?'hybrid':'engine')}/>
+      {v.inspecting&&<button aria-pressed={v.xray} onClick={()=>{v.toggleXray();close()}}><ScanLine size={19}/>{t('X-ray')}</button>}
+      <div className="paintRow"><span>{detail('Paint color')}</span><PaintPicker id={car.id} v={v}/></div>
+      <div className="row">
+        <button aria-pressed={v.spin} onClick={()=>v.rotate(!v.spin)}><Rotate3D size={19}/>{t('Auto rotate')}</button>
+        <Icon icon={Minus} label={t('Zoom out')} onClick={()=>v.zoom(1/1.2)}/>
+        <Icon icon={Plus} label={t('Zoom in')} onClick={()=>v.zoom(1.2)}/>
+      </div>
+    </div>
+  </Sheet>
+}
+
+function MobileOrbit({v}){
+  const t=useText(viewerText),common=useText(commonText)
+  const [expanded,expand]=useState(false)
+  const panel=useRef()
+  useEffect(()=>{if(!v.inspecting)expand(false)},[v.inspecting])
+  useEffect(()=>{
+    if(!expanded)return
+    const outside=e=>{if(!panel.current?.contains(e.target))expand(false)}
+    const escape=e=>{if(e.key==='Escape'){e.stopPropagation();expand(false)}}
+    document.addEventListener('pointerdown',outside)
+    document.addEventListener('keydown',escape)
+    return ()=>{
+      document.removeEventListener('pointerdown',outside)
+      document.removeEventListener('keydown',escape)
+    }
+  },[expanded])
+  return <div className="mobileOrbit" ref={panel}>
+    {expanded&&v.inspecting?<div className="fadePanel">
+      <Transparency v={v}/>
+      <Icon icon={X} label={common('Close')} onClick={()=>expand(false)}/>
+    </div>:<>
+      <button className="glassPill" aria-expanded={v.inspecting?false:undefined}
+        aria-pressed={v.inspecting?undefined:v.xray} onClick={()=>v.inspecting?expand(true):v.toggleXray()}>
+        <ScanLine size={20}/>{t('X-ray')}{v.inspecting?' '+v.transparency+'%':''}
+      </button>
+      <Icon icon={RotateCcw} label={t('Reset view')} onClick={v.reset}/>
+    </>}
+  </div>
+}
+
 function App(){
   const [view,setView]=useState(readView)
   const {car,film,lang}=view
+  const mobile=usePhone()&&!film
   const t=useText(viewerText,lang)
   const [sheet,open]=useState(null), [focus,setFocus]=useState(false), [labels,setLabels]=useState(true)
   const track=useSoundtrack(car.id,lang)
-  const v=useStudio(car,film,lang,track,labels,view.directEngine)
+  const v=useStudio(car,film,lang,track,labels,view.directEngine,mobile)
+  useEffect(()=>{
+    if(mobile&&v.highlight)v.toggleHighlight()
+    if(!mobile&&sheet==='more')open(null)
+  },[mobile,v.highlight,sheet])
   const [cc,setCC]=useState(true)
   const index=track.chapters.findLastIndex(([start])=>v.time>=start)
   const resumeFilm=useRef(false)
@@ -400,16 +477,17 @@ function App(){
       && v.audioProps.ref.current?.paused)v.play()
   },[startup])
   return <LanguageContext.Provider value={lang}>
-  <main inert={startup} aria-busy={startup} className={[film?'film':'',focus?'focus':'',v.switching?'switching':''].join(' ')}>
+  <main inert={startup} aria-busy={startup} className={[mobile?'mobileViewer':'',film?'film':'',focus?'focus':'',v.switching?'switching':''].join(' ')}>
     <header>
       <Brand/>
       <div className="tools">
-        <button className="language" onClick={()=>open('language')} aria-label={t('Narration language, {language}',{language:languages[lang]})}><Languages size={20}/><span>{languages[lang]}</span><ChevronDown size={14}/></button>
-        <Icon label={t('Display settings')} icon={Settings2} onClick={()=>open('settings')}/>
+        {!mobile&&<><button className="language" onClick={()=>open('language')} aria-label={t('Narration language, {language}',{language:languages[lang]})}><Languages size={20}/><span>{languages[lang]}</span><ChevronDown size={14}/></button>
+        <Icon label={t('Display settings')} icon={Settings2} onClick={()=>open('settings')}/></>}
         <button className="modeToggle" disabled={v.loading||!!v.error} aria-label={t(film?'Exit animation':'Animation')}
           onClick={()=>{if(!film)v.startFilm();navigate({film:!film})}}>
           {film?<><X size={17}/>{t('Exit animation')}</>:<><Play size={15} fill="currentColor"/>{t('Animation')}</>}
         </button>
+        {mobile&&<Icon icon={Ellipsis} label={t('Viewer options')} aria-haspopup="dialog" onClick={()=>open('more')}/>}
       </div>
     </header>
     <section className="stage" data-make={car.make} aria-label={t('3D vehicle viewer')}>
@@ -422,26 +500,27 @@ function App(){
             <button type="button" className="specButton" onClick={showSpecs} aria-haspopup="dialog">
               <Gauge size={15} aria-hidden="true"/>{t('Specs')}
             </button>
-            <PaintPicker key={car.id} id={car.id} v={v}/>
+            {!mobile&&<PaintPicker key={car.id} id={car.id} v={v}/>}
           </div>
         </div>
-        {(film||v.inspecting)&&<Transparency v={v}/>}
+        {!mobile&&(film||v.inspecting)&&<Transparency v={v}/>}
         <div className="viewTools">
           {film&&((vehicles[car.id]||car.electric)
             ? <DirectoryDownload key={car.id+'-'+lang} car={car} lang={lang} v={v}/>
             : <DownloadFilm car={car} lang={lang}/>)}
-          <Share key={car.id+(film?lang:v.mode)} car={car} lang={film?lang:undefined} directEngine={models[car.id]&&v.mode===(car.electric?'hybrid':'engine')}/>
+          {!mobile&&<Share key={car.id+(film?lang:v.mode)} car={car} lang={film?lang:undefined} directEngine={models[car.id]&&v.mode===(car.electric?'hybrid':'engine')}/>}
           <Icon label={t(focus?'Exit expanded view':'Expand view')} icon={focus?Minimize:Maximize} onClick={()=>setFocus(!focus)}/>
         </div>
       </div>
       <div className="viewport" aria-busy={v.loading}>
-        <canvas style={{visibility:v.loading||v.error?'hidden':'visible'}} ref={v.canvas} tabIndex={0} role="img" aria-label={t('{name} 3D model. Drag or use arrows to orbit, pinch or use plus and minus to zoom.',{name:car.name})}/>
+        <canvas onDoubleClick={mobile?v.reset:undefined} style={{visibility:v.loading||v.error?'hidden':'visible'}} ref={v.canvas} tabIndex={0} role="img" aria-label={t('{name} 3D model. Drag or use arrows to orbit, pinch or use plus and minus to zoom.',{name:car.name})}/>
         <div ref={v.markers} className="markers" data-language={lang} hidden={v.loading||!film||!labels} aria-hidden="true">
           {[0,1,2].map(i=><div key={i} hidden><i/><span/></div>)}
         </div>
         {v.error&&<div className="error" role="alert">{t(v.error)}<button className="primary" onClick={()=>location.reload()}>{t('Reload')}</button></div>}
       </div>
-      {!v.loading&&!v.error&&<div className="orbit">
+      {!v.loading&&!v.error&&mobile&&<MobileOrbit key={car.id+v.mode} v={v}/>}
+      {!v.loading&&!v.error&&!mobile&&<div className="orbit">
         {film?<button type="button" className={'icon xray followPart'+(v.follow?' active':'')} aria-pressed={v.follow}
           title={t(v.follow?'Show whole car':'Follow the narrated part')} aria-label={t('Follow part')} onClick={v.toggleFollow}>
           <ScanSearch aria-hidden="true" size={18}/>{t('Focus')}</button>:
@@ -472,13 +551,14 @@ function App(){
       {v.switching&&<VehicleLoading {...v}/>}
     </section>
     <div className="tray">
-      <Components key={car.id} {...{car,v,choosePart,film}}/>
+      <Components key={car.id} {...{car,v,choosePart,film,mobile}} collapse={()=>setFocus(true)}/>
       <Chapters {...{v,track,lang,index,film,cc,focus}}/>
     </div>
     <audio {...v.audioProps}/>
     {sheet==='specs'&&<Sheet title={t('Vehicle specs')} close={closeSpecs}>
       <Specs car={car} image={image(car.id)}/>
     </Sheet>}
+    {mobile&&sheet==='more'&&<ViewerMenu {...{car,v,open,close}}/>}
     {sheet==='cars'&&<VehiclePicker car={car} choose={c=>navigate({car:c})} close={close}/>}
     {sheet==='language'&&<LanguageSheet lang={lang} select={code=>navigate({lang:code})} close={close}/>}
     {sheet==='settings'&&<Settings close={close}/>}
