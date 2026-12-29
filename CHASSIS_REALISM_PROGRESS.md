@@ -79,7 +79,7 @@ Each worker handles one vehicle at a time within its range. Check the latest mai
 
 ## Nissan
 
-- [ ] #40 | Nissan | Altima | 2024 | S FWD | Status: Pending
+- [x] #40 | Nissan | Altima | 2024 | S FWD | Status: [Verified with traced contours](docs/references/40-altima.md)
 - [ ] #41 | Nissan | Kicks | 2024 | S FWD | Status: Pending
 - [ ] #42 | Nissan | Murano | 2024 | SV FWD | Status: Pending
 - [ ] #43 | Nissan | Pathfinder | 2024 | S FWD | Status: Pending

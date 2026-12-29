@@ -3,6 +3,7 @@ import {tucsonBody} from './tucsonBody.js'
 import {cx5Body} from './cx5Body.js'
 import {cx50Body} from './cx50Body.js'
 import {cx9Body} from './cx9Body.js'
+import {altimaBody} from './altimaBody.js'
 import {cx30Body} from './cx30Body.js'
 import {crosstrekBody} from './crosstrekBody.js'
 import {brzBody} from './brzBody.js'
@@ -45,6 +46,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
   if(id==='cx5')return cx5Body({part,config,vehicle:v,profile})
   if(id==='cx50')return cx50Body({part,config,vehicle:v,profile})
   if(id==='cx9')return cx9Body({part,config,vehicle:v,profile})
+  if(id==='altima')return altimaBody({part,config,vehicle:v,profile})
   if(id==='cx30')return cx30Body({part,config,vehicle:v,profile})
   if(id==='crosstrek')return crosstrekBody({part,config,vehicle:v,profile})
   if(id==='brz')return brzBody({part,config,vehicle:v,profile})

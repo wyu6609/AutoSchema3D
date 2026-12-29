@@ -32,6 +32,7 @@ import {exterior} from './exterior.js'
 import {variator,boxerManifolds} from './transaxle.js'
 import {manualCentreDrive} from './boxerDrive.js'
 import {torsionBeam,articulation} from './suspension.js'
+import {altimaCover} from './altimaCover.js'
 import {compressionLinkage} from './variableCompression.js'
 import {mustangWheel,mustangBrakes,mustangExhaust,mustangHose,mustangSteering} from './mustangRunning.js'
 import {mustangIntake} from './mustangIntake.js'
@@ -180,6 +181,12 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     finish:0x858b94,groundClearance:clearance,lugs:5,lugRadius:.05715,tip:[rear-.055,.286,.613],tipRadius:.042})
   if(id==='cx50')Object.assign(running,{rimWidth:7,rotor:.163,rotorRear:.1625,spokes:10,pattern:'straight',
     finish:0x22262b,edge:0x41464c,groundClearance:clearance,lugs:5,lugRadius:.05715,tip:[rear-.041,.284,.642],tipRadius:.042})
+  if(id==='altima'){
+    Object.assign(motor,{finalDrive:4.828,wheelRate:1/4.828})
+    design.wheel=altimaCover
+    Object.assign(running,{rimWidth:7,lugs:5,lugRadius:.05715,finish:0xbec1c6,rotor:11.65*.0127,
+      rotorRear:11.5*.0127,ventedRear:false,tips:2,tip:[rear-.148,.194,.546],tipRadius:.027,groundClearance:clearance})
+  }
   if(id==='cx9')Object.assign(running,{rimWidth:8,rotor:.16,rotorRear:.1625,ventedRear:false,spokes:5,pattern:'split',
     finish:0x888990,groundClearance:clearance,lugs:5,lugRadius:.05715,tip:[rear-.068,.339,.678],tipRadius:.041})
   if(id==='cx30')Object.assign(running,{rimWidth:6.5,finish:0x747780,rotor:11.6*.0127,rotorRear:10.4*.0127,lugs:5,
