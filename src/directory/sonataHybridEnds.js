@@ -47,6 +47,14 @@ export function sonataEnds({nose,tail,begin,skin,bead,paint,silver,black,seal,sh
   band(nose,paint,-1,1,.225,.76,0,range)
   band(nose,black,-1,1,.192,.224,.003,range)
   skin(black,span(-1,1,range).map(u=>[nose(u,.216,.004),nose(u,.205,.032),nose(u,.185,.033),nose(u,.186,-.031)]))
+  // Close the lower front spoiler back to the undertray, leaving the
+  // wheel wells unobstructed. The outboard return rises toward each tire.
+  begin('Front air dam and belly shield',[-1.09,-.24,0])
+  skin(black,span(-1,1,range).map(u=>{
+    const [x,,z]=nose(u,.186,-.031)
+    return [[x,.186,z],[x+.019,.164,z*.99],[-1.912,.146,z*.94],
+      [-1.822,.151,z*.841],[-1.781,.178,z*.763]]
+  }))
   begin('Front hood emblem',[-1.121,.811,0])
   const origin=nose(0,.76)
   emblem((u,v)=>[origin[0]+.087+v,.794+v*.328-.004*u*u,u],.092,.049)
@@ -59,6 +67,17 @@ export function sonataEnds({nose,tail,begin,skin,bead,paint,silver,black,seal,sh
   band(nose,black,y=>-extent(y),extent,.421,.535,.021,range)
   band(nose,gun,-.111,.111,.264,.368,.034,12)
   band(nose,seal,-.099,.099,.274,.36,.039,12)
+  begin('Twin active air flap leaves and frames',[-1.44,.102,0])
+  for(const s of [-1,1]){
+    const flap=(a,y,d)=>nose(s*a,y,d)
+    skin(gun,span(.017,.685,28).map(u=>{
+      const crown=.006*curve(.48,.685,u)
+      return [[.426,.022],[.431,.027],[.525-crown,.027],[.531-crown,.023]]
+        .map(([y,d])=>flap(u,y,d))
+    }))
+    for(const u of [.024,.643])band(flap,black,u,u+.008,.429,.525,.028,4)
+  }
+  begin('Lower hexagonal grille mesh',[-1.44,.102,0])
   for(let j=0;j<3;j++)for(let i=-5;i<=5;i++){
     const u=(i+j%2*.5)*.192,y=.292+.052*j
     if(Math.abs(u)+.08>extent(y))continue
@@ -72,7 +91,11 @@ export function sonataEnds({nose,tail,begin,skin,bead,paint,silver,black,seal,sh
     const face=(u,y,d)=>nose(s*u,y,d)
     begin(label(s)+' vertical air curtain',[-1.194,-.171,s*.781])
     shape(face,black,[[.667,.628],[1,.646],[1,.482],[.925,.342],[.819,.32]],.007,.012)
-    shape(face,silver,[[.672,.558],[.716,.564],[.911,.353],[.821,.323]],.023,.019)
+    skin(silver,[[.687,.558,.703,.562],[.724,.489,.757,.492],[.767,.399,.835,.415],
+      [.812,.326,.902,.355],[.83,.31,.914,.349]].map(([a,b,x,y])=>
+      seq(8,t=>face(mix(a,x,t),mix(b,y,t),.023+.009*Math.sin(Math.PI*t)))))
+    stroke(face,gun,[[.712,.561],[.761,.488],[.839,.413],[.907,.354]],.023,.004)
+    stroke(face,silver,[[.657,.254],[.716,.272],[.796,.315],[.832,.322]],.029,.007)
     stroke(face,black,[[.684,.567],[.811,.326],[.697,.268]],.029,.008)
     shape(face,black,[[.779,.269],[.976,.307],[.982,.245],[.874,.23],[.684,.232]],.014,.013)
     band(face,gun,.913,.984,.407,.418,.023,8)
@@ -106,8 +129,15 @@ export function sonataEnds({nose,tail,begin,skin,bead,paint,silver,black,seal,sh
   skin(black,span(-1,1,range).map(u=>[tail(u,.252,.006),tail(u,.245,.014),tail(u,.245,-.014)]))
   band(tail,black,-.987,.987,.492,.527,.01,range)
   shape(tail,gun,[[-.443,.486],[.443,.486],[.315,.272],[-.315,.272]],.007,.008)
-  band(tail,black,-.208,.208,.301,.471,.016)
-  band(tail,gun,-.174,.174,.316,.457,.021)
+  begin('Recessed rear number plate mount',[1.179,.086,0])
+  skin(black,span(-1,1,27).map(u=>[[.262,.215,.013],[.226,.261,.016],
+    [.216,.461,.013],[.236,.48,.018],[.258,.491,.022]].map(([a,y,d])=>tail(a*u,y,d))))
+  band(tail,gun,-.174,.174,.295,.447,.021)
+  for(const s of [-1,1]){
+    band(tail,chrome,.134*s-.005,.134*s+.005,.424,.433,.024,4)
+    band(tail,lens,.123*s-.029,.123*s+.029,.466,.474,.023,6)
+  }
+  begin('Rear air diffuser ribs',[1.179,.086,0])
   for(const u of [-.254,-.115,0,.115,.254])band(tail,black,u-.007,u+.007,.237,.298,.019,3)
   begin('Black deck lip spoiler',[.895,.91,0])
   skin(black,span(-.99,.99,85).map(u=>{
@@ -126,10 +156,19 @@ export function sonataEnds({nose,tail,begin,skin,bead,paint,silver,black,seal,sh
     stroke(face,silver,[[.336,.243],[.36,.313],[.436,.352],[.795,.352],[.863,.334],[.93,.25]],.023,.011)
     stroke(face,ruby,[[.402,.317],[.437,.327],[.813,.327],[.852,.316]],.023,.011)
   }
-  band(tail,silver,.555,.692,.782,.802,.013,12)
-  for(let i=0;i<6;i++)band(tail,gun,.565+.021*i,.578+.021*i,.788,.796,.014,3)
+  begin('Hybrid lettering on passenger lamp garnish',[1.264,.632,-.697])
+  const marks={H:'0009 0555 5059',Y:'0925 5925 2520',B:'0009 0949 4957 5745 4505 4552 5240 4000',
+    R:'0009 0949 4957 5745 4505 2550',I:'2029',D:'0009 0939 3957 5753 5330 3000'}
+  ;[...'HYBRID'].forEach((letter,i)=>{
+    const p=(a,b)=>tail(-.239-i*.035-a*.0043,.854+b*.0024,.027)
+    for(const line of marks[letter].split(' ')){
+      const [x,y,a,b]=[...line].map(Number)
+      bead(chrome,[p(x,y),p(a,b)],.0017)
+    }
+  })
+  begin('Sonata trunk lettering',[1.055,.644,0])
   const letters={S:[[1,1],[0,1],[0,.5],[1,.5],[1,0],[0,0]],O:[[0,0],[1,0],[1,1],[0,1],[0,0]],
-    N:[[0,0],[0,1],[1,0],[1,1]],A:[[0,0],[.5,1],[1,0]],T:[[0,1],[1,1],[.5,1],[.5,0]]}
+    N:[[0,0],[0,1],[1,0],[1,1]],A:[[0,0],[.5,1],[1,0],[.8,.4],[.2,.4]],T:[[0,1],[1,1],[.5,1],[.5,0]]}
   ;[...'SONATA'].forEach((glyph,i)=>{
     const loc=(x,y)=>tail(.36-.144*i-.061*(x-.5),.725+.032*y,.009)
     bead(silver,letters[glyph].map(([x,y])=>loc(x,y)),.0043)

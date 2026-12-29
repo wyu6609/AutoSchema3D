@@ -200,6 +200,31 @@ function canopy(c){
       bead(black,steps.map(x=>panel(x,s*w(x))),.0075)
     }
   }
+  // The DN8 camera frit follows the glass, as does the vented scuttle.
+  // These pieces travel with the windshield instead of the dashboard.
+  const pane=(x,u,d=0)=>{
+    const [a,b,z]=panel(x,u)
+    return [a-d*.48,b+d*.88,z]
+  }
+  begin('Windshield frit and forward camera shroud',[-.48,1.057,0])
+  const veil=(x,w,d)=>span(-w,w,short?22:40).map(u=>pane(x,u,d))
+  skin(seal,span(top-.044,top,5).map(x=>veil(x,.926,.001)))
+  skin(black,[[top-.173,.094],[top-.164,.114],[top-.067,.146],[top-.032,.198]]
+    .map(([x,w])=>veil(x,w,.0025)))
+  skin(silver,[top-.126,top-.113].map(x=>veil(x,.014,.0035)))
+  for(const edge of [-1,1])skin(seal,span(base,top,30).map(x=>
+    [.899,.927].map(u=>pane(x,edge*u,.001))))
+  begin('Ventilated cowl and windshield base',[-.638,.587,0])
+  skin(seal,span(base,base+.061,8).map(x=>veil(x,.927,.002)))
+  skin(black,span(-.925,.925,52).map(u=>{
+    const [x,y,z]=panel(base,u)
+    return [[x,y,z],[x+.028,y-.041,z*.99],[x+.17,y-.088,z*.954],[x+.273,y-.099,z*.91]]
+  }))
+  for(let i=-21;i<=21;i++){
+    const u=i*.04
+    if(Math.abs(i)!==2&&Math.abs(i)!==16)
+      skin(black,[base+.011,base+.046].map(x=>[u-.009,u+.009].map(v=>pane(x,v,.004))))
+  }
   begin('Solid steel roof panel',[.069,1.41,0])
   skin(paint,[...span(top,.35,22),...span(.35,end,25).slice(1)].map(x=>across.map(v=>panel(x,v))))
   for(const s of [-1,1])bead(seal,span(top,end,35).map(x=>panel(x,s*.934)),.0045)
@@ -211,9 +236,29 @@ function canopy(c){
   }))
   for(const s of [-1,1]){
     begin(name(s)+' windshield wiper',[-.625,.627,.326*s])
-    const blade=seq(24,t=>panel(base+.056+.059*t,.46*s+.785*(t-.5)))
-    bead(black,blade,.009)
-    bead(seal,[panel(base+.018,s*.45-.22),blade[12]],.014)
+    // Wiper replacement lengths, driver 26 in and passenger 18 in.
+    // Fit along the curved surface by arc length instead of a flat chord.
+    const driver=s>0,mid=driver?.304:-.414
+    const sample=(v,d)=>pane(base+(driver?.115:.076)+.038*v,mid+v,d)
+    const length=half=>{
+      const line=span(-half,half,32).map(v=>sample(v,.009))
+      return line.slice(1).reduce((n,p,i)=>n+Math.hypot(...p.map((a,j)=>a-line[i][j])),0)
+    }
+    let lo=.15,hi=.48
+    for(let k=0;k<12;k++){
+      const m=(lo+hi)/2
+      if(length(m)<(driver?26:18)*.0254)lo=m
+      else hi=m
+    }
+    const blade=span(-lo,lo,32)
+    skin(black,blade.map(v=>[.004,.012,.019,.012,.004].map((d,i)=>{
+      const [x,y,z]=sample(v,d)
+      return [x+(i-2)*.0038,y+(i-2)*.002,z]
+    })))
+    const pivot=driver?.68:-.085
+    bead(seal,[pane(base+.023,pivot,.012),pane(base+.049,pivot-.04,.021),
+      pane(base+.063,(pivot+mid)/2,.027),sample(0,.025)],.008)
+    bead(black,[sample(-.035,.022),sample(.034,.022)],.012)
     const A=t=>base+.11+.094*t,B=t=>.311+.061*t,C=t=>1.185-.178*t
     const D=t=>1.584-.386*t**1.52
     const shift=(f,d)=>t=>f(t)+d
@@ -245,10 +290,10 @@ function canopy(c){
     }
     bead(silver,span(lower,upper,18).map(t=>frame(s,A(t),t,.007)),.0055)
     begin(name(s)+' mirror',[-.353,.479,s*1.653])
-    bead(black,[side(s,-.69,.931,-.023),[-.631,.951,.905*s],[-.593,.981,.979*s]],.029)
+    bead(black,[side(s,-.69,.931,-.023),[-.631,.951,.905*s],[-.593,.981,.941*s]],.029)
     const ring=(a,k,d)=>{
       const u=k*Math.cos(a*2*Math.PI),v=k*Math.sin(a*2*Math.PI)
-      return [-.541+.049*u+d,1.021+.061*v+.004*u-.012*u*u,s*(.952+.112*u)]
+      return [-.541+.049*u+d,1.021+.061*v+.004*u-.012*u*u,s*(.921+.1065*u)]
     }
     const rows=[[0,-.136],[.671,-.117],[.925,-.071],[1,-.021],[.972,0]]
     for(const [mat,a,b] of [[paint,-.044,.544],[black,.544,.956]])skin(mat,rows.map(([k,d])=>span(a,b,22).map(u=>ring(u,k,d))))
@@ -256,10 +301,16 @@ function canopy(c){
     skin(silver,[.87,0].map(k=>seq(35,t=>ring(t,k,.004))))
   }
   begin('Inside mirror and forward camera',[-.28,.96,0],'cab')
-  box(black,-.365,1.227,0,.072,.057,.126,.015)
-  c.rod(black,[-.365,1.215,0],[-.30,1.15,0],.018)
-  box(black,-.278,1.15,0,.045,.075,.247,.019)
-  box(silver,-.254,1.15,0,.004,.067,.225)
+  // Bond the shroud to the inner glass. Using a horizontal box here
+  // lets the leading corner break through the swept outer surface.
+  const bracket=span(top-.157,top-.029,15)
+  const layer=(x,u)=>pane(x,u,-.012-.044*curve(top-.157,top-.052,x))
+  skin(black,bracket.map(x=>span(-.091,.091,15).map(u=>layer(x,u))))
+  for(const s of [-1,1])skin(black,bracket.map(x=>[layer(x,s*.091),pane(x,s*.091,-.002)]))
+  for(const x of [bracket[0],bracket.at(-1)])skin(black,span(-.091,.091,10).map(u=>[layer(x,u),pane(x,u,-.002)]))
+  c.rod(black,layer(top-.078,0),[-.266,1.246,0],.015)
+  box(black,-.265,1.233,0,.045,.075,.247,.019)
+  box(silver,-.241,1.233,0,.004,.067,.225)
 }
 
 export function sonataHybridBody({part,config,vehicle,profile}){
