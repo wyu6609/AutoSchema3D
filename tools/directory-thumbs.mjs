@@ -4,20 +4,22 @@ import {createRequire} from 'node:module'
 import {writeFile} from 'node:fs/promises'
 import {createServer} from 'vite'
 import {vehicles} from '../src/directory/vehicles.js'
+import {ids} from '../src/cars/models.js'
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||'playwright')
 const server=await createServer({configFile:false,cacheDir:'node_modules/.vite-parts',
   server:{port:0,host:'127.0.0.1',watch:null,hmr:false}})
-async function capture(id){
+async function capture({id,directory}){
   const T=await import('/node_modules/three/build/three.module.js')
   const {studioMap}=await import('/src/lights.js')
   const {createGlassFade}=await import('/src/animation/transparency.js')
   const {renderProfile}=await import('/src/renderQuality.js')
-  const {loadDirectoryCar}=await import('/src/directory/engineering.js')
+  const {loadCar}=await import('/src/'+id+'.js')
   const {cars,home}=await import('/src/catalog.js')
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true})
-  renderer.setSize(640,360)
+  const [w,h]=directory?[320,180]:[480,258]
+  renderer.setSize(w*2,h*2)
   renderer.toneMapping=T.NeutralToneMapping
-  const world=new T.Scene(),scene=new T.Group(),camera=new T.PerspectiveCamera(18,16/9)
+  const world=new T.Scene(),scene=new T.Group(),camera=new T.PerspectiveCamera(18,w/h)
   const profile=renderProfile({cores:8,memory:8,dpr:1},'High')
   const env=studioMap(),pmrem=new T.PMREMGenerator(renderer)
   const map=pmrem.fromEquirectangular(env)
@@ -29,17 +31,18 @@ async function capture(id){
     light.position.set(x,y,z)
     world.add(light)
   }
-  const car=await loadDirectoryCar({scene,camera,renderer,profile,environment:map.texture,shadow:{},grid:{},
-    glassFade:createGlassFade(),progress(){}},id)
+  const build=async iterator=>{let s;do{s=iterator.next()}while(!s.done);return s.value}
+  const car=await loadCar({build,scene,camera,renderer,profile,environment:map.texture,shadow:{},grid:{},
+    glassFade:createGlassFade(),progress(){},prepared:id==='rav4'?{}:undefined})
   const dst=document.createElement('canvas')
-  dst.width=320;dst.height=180
+  dst.width=w;dst.height=h
   const ctx=dst.getContext('2d'),thumbs={}
   for(const [mode] of cars[id].systems){
     car.draw({mode,amount:0,thumbnail:true},home(mode))
     renderer.render(world,camera)
-    ctx.clearRect(0,0,320,180)
-    ctx.drawImage(renderer.domElement,0,0,320,180)
-    const rgba=ctx.getImageData(0,0,320,180).data
+    ctx.clearRect(0,0,w,h)
+    ctx.drawImage(renderer.domElement,0,0,w,h)
+    const rgba=ctx.getImageData(0,0,w,h).data
     let pixels=0
     for(let i=3;i<rgba.length;i+=4)if(rgba[i]>64)pixels++
     if(pixels<50)throw Error(id+' empty geometry in '+mode)
@@ -59,9 +62,9 @@ try{
   await page.route('**/parts.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
   const subset=process.argv.slice(2)
   for(const id of subset.length?subset:Object.keys(vehicles)){
-    if(!Object.hasOwn(vehicles,id))throw Error('Unknown vehicle '+id)
+    if(!ids.includes(id))throw Error('Unknown vehicle '+id)
     await page.goto(server.resolvedUrls.local[0]+'parts.html')
-    const result=await page.evaluate(capture,id)
+    const result=await page.evaluate(capture,{id,directory:Object.hasOwn(vehicles,id)})
     for(const [mode,data] of Object.entries(result))
       await writeFile('public/thumbs/'+id+'-'+mode+'.webp',Buffer.from(data,'base64'))
     console.log(id,Object.keys(result).length)

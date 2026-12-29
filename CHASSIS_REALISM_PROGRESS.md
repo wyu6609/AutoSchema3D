@@ -2,11 +2,11 @@
 
 The [vehicle index](docs/references/vehicle-index.md) lists 65 distinct US showroom configurations across 11 makes. This checklist covers all 65, including both M5 generations and separate sedan and hatchback models. The order is make, model, year and trim.
 
-Work on one vehicle at a time. Keep its box open until the factory measurements, orthogonal references, individual panels and assembled and exploded views have been verified. Record sources, unresolved discrepancies and checks with each vehicle. Update this file in the same commit as the completed vehicle before starting the next one.
+Work on one vehicle at a time. Keep its box open until the factory measurements, orthogonal references, individual panels and assembled and exploded views have been verified. Where factory data is incomplete, identify missing measurements and label drawing traces and photo estimates. Record sources, unresolved discrepancies and checks with each vehicle. Update this file in the same commit as the completed vehicle before starting the next one.
 
 ## Audi
 
-- [ ] #01 | Audi | RS 3 Sedan | 2024 | quattro | Status: Pending
+- [x] #01 | Audi | RS 3 Sedan | 2024 | quattro | Status: [Verified with traced contours](docs/references/01-rs3.md)
 - [ ] #02 | Audi | RS 5 Sportback | 2024 | quattro | Status: Pending
 
 ## BMW

@@ -64,7 +64,11 @@ test('model silhouettes preserve the differences in roof, wings and wheel openin
   assert.ok(truck.opening>.89&&x6.opening<.85)
   const rs3=await measure('rs3'),rs5=await measure('rs5'),k5=await measure('k5')
   assert.ok(rs3.nose-rs3.rear>.009)
-  assert.ok(rs5.drop>rs3.drop+.015&&k5.peak<rs3.peak)
+  // The RS 3 drawing places the rear header about 13 px below the
+  // crown (60 mm at the 2,631 mm / 568 px wheelbase). Check this
+  // independently of where the Sportback's much longer glass starts.
+  assert.ok(Math.abs(rs3.drop-.060)<.006&&Math.abs(rs3.peak-.47)<.03)
+  assert.ok(rs5.drop>.065&&rs5.drop>rs3.drop&&k5.peak<rs3.peak)
   const miata=await measure('miata'),gr=await measure('grcorolla')
   assert.ok(miata.dome<-.025&&gr.dome>.02)
   assert.ok(gr.rear-gr.door>rs5.rear-rs5.door)

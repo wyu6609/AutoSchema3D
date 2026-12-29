@@ -26,6 +26,7 @@ function spline(stations){
 }
 
 function envelope(config,design){
+  if(design.sections)return design.sections(config,spline)
   const {style,axis,base,width,height,floor,front,rear,tire,tireRear=tire}=config
   const suv=style==='suv', hatch=style==='hatch', open=style==='roadster'
   const tall=suv||hatch, w=width/2
@@ -210,7 +211,7 @@ function flanks(c){
   const rearJoin=x=>open?0:.16*bell((x-last)/.317)
   const split=open?[fx,first,division,rx]:[fx,first,division,last,rx]
   const arches=[[-axis,tire,frontRadius],[axis,tireRear,rearRadius]]
-  // One superellipse describes both the cutout and the rolled lip.
+  // The arch opening and its lip meet on the same superellipse.
   // Exponent 2 gives a circular opening. A higher exponent squares the
   // shoulders while preserving the axle, arch height and sill endpoints.
   const power=design.archPower??2
@@ -219,7 +220,8 @@ function flanks(c){
     const scale=power===2?1:(Math.abs(u)**power+Math.abs(v)**power)**(-1/power)
     return [u*scale,v*scale]
   }
-  const arc=range(-Math.PI/2,Math.PI/2,34).map(opening)
+  const segments=design.sections?64:34
+  const arc=range(-Math.PI/2,Math.PI/2,segments).map(opening)
   const stations=[]
   const low=x=>{
     for(const [cx,h,r] of arches)if(Math.abs(x-cx)<=r+1e-9)
@@ -243,7 +245,7 @@ function flanks(c){
       return [dx/n,dy/n,-2*h/n]
     }
     // Curve the door seam above the tire shoulder on tight wheel openings.
-    const seam=(x,v)=>x+rearJoin(x)*v*v*(rearRadius-tireRear<.04?v:1)
+    const seam=c.seam??((x,v)=>x+rearJoin(x)*v*v*(rearRadius-tireRear<.04?v:1))
     const profile=x=>fractions.map(t=>{
       const u=seam(x,t)
       return flank(s,u,mix(low(x),belt(u),t))
@@ -253,7 +255,7 @@ function flanks(c){
       const door=!nose&&!tail
       const title=nose?'front fender':tail?'rear quarter panel':open?'door':i===2?'front door':'rear door'
       begin(side+' '+title,[nose?-.477:tail ? .514:i===2?-.234:.284,door ? .097:.384,s*(door?1.389:.971)])
-      const regular=range(a,b,Math.ceil((b-a)*19))
+      const regular=range(a,b,Math.ceil((b-a)*(design.sections?37:19)))
       const xs=[...new Set([...regular,...stations.filter(x=>x>a&&x<b)])].sort((x,y)=>x-y)
       skin(paint,xs.map(profile),flankNormal)
       if(!nose){
@@ -262,7 +264,8 @@ function flanks(c){
         skin(paint,[edge,edge.map(([x,y,z])=>[x,y,z-.056*s])])
       }
       if(door){
-        const y=belt(b)-.098,x=seam(b,.875)-.151,z=widthAt(x,y)
+        const {height=.098,inset=0,offset=.151}=design.handles??{}
+        const y=belt(b)-height,x=seam(b,.875)-offset,z=widthAt(x,y)-inset
         box(rubber,x,y,s*(z+.002),.172,.047,.015,.007)
         if(design.flushHandles)box(paint,x,y+.015,s*(z+.011),.182,.021,.016,.007)
         else{
@@ -293,7 +296,7 @@ function flanks(c){
         const inner=(cx<0?trackFront:trackRear)-(cx<0?running.width:running.widthRear??running.width)/2-.041
         const wall=([u,v],radius)=>[cx+radius*u,y+radius*v,s*inner]
         skin(rubber,[arc.map(p=>lip(p,.061,-.291)),arc.map(p=>wall(p,r+.016)),
-          range(-Math.PI/2,Math.PI/2,34).map(a=>wall([Math.sin(a),Math.cos(a)],.174))])
+          range(-Math.PI/2,Math.PI/2,segments).map(a=>wall([Math.sin(a),Math.cos(a)],.174))])
         for(const j of sides){
           skin(rubber,[sill,y].map(v=>[flank(s,cx+j*r,v,-.183),
             [cx+j*r,v,s*inner],[cx+j*.174,v,s*inner]]))
@@ -317,7 +320,7 @@ function flanks(c){
     skin(black,[[.001,.021],[.043,.006],[.043,-.014],[-.151,-.019]]
       .map(([d,h])=>edge.map(x=>flank(s,x,sill+h,d))))
     begin(side+' mirror',[-.382,.494,s*1.537])
-    const x=base+.206,y=belt(x),z=design.mirrorHalfSpan!=null?design.mirrorHalfSpan-.116*1.02:w+.049
+    const x=design.mirrorStation??base+.206,y=belt(x),z=design.mirrorHalfSpan!=null?design.mirrorHalfSpan-.116*1.02:w+.049
     strip(black,[flank(s,x-.032,y-.043),[x+.008,y+.049,s*(z-.085)],[x,y+.083,s*z]],.027,10)
     // Loft each mirror housing around an inset, slightly canted lens.
     const shell=(depth,r,t)=>{
@@ -414,7 +417,7 @@ function greenhouse(c){
       .009*Math.sin(Math.PI*t)*(1-turn(x))))))
     strip(black,stations.map(topEdge),.012)
     strip(design.chromeWindow?c.satin:black,stations.map(sill),.011)
-    const pillars=[[beginGlass,.026,.006],[division,.082,.046]]
+    const pillars=[[beginGlass,.026,.006],[division,.082,design.pillarRake??.046]]
     if(design.quarterDivider!==false)pillars.push([end-.271,.023,-.075])
     for(const [center,width,rake] of pillars){
       skin(black,seq(8,t=>[-1,1].map(j=>{
@@ -434,7 +437,8 @@ function endPanels(c){
     const bound=front?fx:rx,edge=front?base:cabinEnd
     begin(front?'Front bumper fascia':'Rear bumper fascia',[sign*1.078,-.114,0])
     const section=v=>range(-1,1,64).map(u=>at(u,v))
-    skin(paint,[.083,.12,.18,.272,.339,.411,.52,.66,.78,.87,.931,.976,1].map(section))
+    const rows=c.design.sections?range(.083,1,48):[.083,.12,.18,.272,.339,.411,.52,.66,.78,.87,.931,.976,1]
+    skin(paint,rows.map(section))
     skin(black,[-.016,.019,.083].map(section))
     for(const s of sides){
       const inner=sign*(axis+(front?frontRadius:rearRadius)+.012)
@@ -587,15 +591,21 @@ function cabin(c){
   }
 }
 
-// Per-vehicle modules provide only styling stations and the signature end
-// treatments. Body dimensions and mechanical datums come from the same config.
+// Vehicle sections and the mechanical assemblies use the same chassis frame.
 export function performanceBody({part,profile,id,config}){
   const design=config.design??{}
-  const c={...toolsFor(builder(part),profile),...finishes(design),...envelope(config,design),id,config,design,profile}
+  const skins=[]
+  const make=design.register?(name,system,offset)=>{
+    const node=part(name,system,offset)
+    if(system==='body')skins.push(node)
+    return node
+  }:part
+  const c={...toolsFor(builder(make),profile),...finishes(design),...envelope(config,design),id,config,design,profile}
   flanks(c)
   greenhouse(c)
   endPanels(c)
   cabin(c)
   design.details?.(c)
   c.finish()
+  design.register?.(skins,c)
 }
