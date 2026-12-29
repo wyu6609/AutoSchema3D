@@ -124,7 +124,7 @@ export function createViewer(canvas,quality) {
       const car=active.car
       if(film || state.context)glassFade.set(state.transparency)
       if(film && car.renderFilm){
-        car.renderFilm(time,orbit,dt,state.markers,state.labels,state.follow)
+        car.renderFilm(time,orbit,dt,state.markers,state.labels,state.follow,state.transparency)
         active.presented=true
         return
       }

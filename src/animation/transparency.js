@@ -1,4 +1,14 @@
+import {shotAt} from './timeline.js'
+import {shot} from '../flux.js'
+
 export const defaultTransparency = 75
+
+// Use the renderer's own shot cues for the readout, including paused seeks.
+// The other tours already show the installed powertrain on their first frame.
+export function automaticTransparency(id, time) {
+  const exterior = id === 'rav4' ? shotAt(time).exterior : id === 'juniper' && shot(time).exterior
+  return exterior ? 0 : defaultTransparency
+}
 
 // One shared vec2 per viewer. Compute the curve once when the slider moves,
 // never per mesh or pixel. The default preserves the authored rim and tint.

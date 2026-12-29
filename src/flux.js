@@ -33,7 +33,7 @@ export function shot(time) {
     pitch=t<6?22:t<12?30:14
     if(t>=12) amount=1-ease(12,14.95)
   }
-  return {mode,yaw,pitch,amount,angle,reversing:chapter===7&&t>=5.8}
+  return {mode,yaw,pitch,amount,angle,exterior:mode==='all'&&amount<=.01,reversing:chapter===7&&t>=5.8}
 }
 
 // Flux/Parts.cpp keeps the receiving ports attached to the visible coolant runs.

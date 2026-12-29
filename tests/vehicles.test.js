@@ -6,7 +6,19 @@ import {Scene, Group, PerspectiveCamera} from 'three'
 import {ids,models} from '../src/cars/models.js'
 import {renderProfile} from '../src/renderQuality.js'
 import {specs,specDetails} from '../src/specs/index.js'
-import {createGlassFade,defaultTransparency} from '../src/animation/transparency.js'
+import {automaticTransparency,createGlassFade,defaultTransparency} from '../src/animation/transparency.js'
+
+test('automatic transparency reports the visible shot when playing or seeking',()=>{
+  for(const id of ids){
+    const painted=id==='rav4'||id==='juniper'
+    assert.equal(automaticTransparency(id,0),painted?0:75)
+    assert.equal(automaticTransparency(id,15),75)
+  }
+  for(const t of [4,148.9,160,169])assert.equal(automaticTransparency('rav4',t),0)
+  for(const t of [6,104,143.5,151])assert.equal(automaticTransparency('rav4',t),75)
+  for(const t of [9,178,180])assert.equal(automaticTransparency('juniper',t),0)
+  for(const t of [11,99,174])assert.equal(automaticTransparency('juniper',t),75)
+})
 
 test('X-ray transparency fades both faces and edges and resets to the original glass',()=>{
   const fade=createGlassFade()
@@ -111,6 +123,13 @@ for(const [id,model] of Object.entries(models)) {
     const installedParts=scene.children.filter(g=>g.visible && g.name && g.children.length)
     const materials=new Map()
     scene.traverse(n=>{if(n.isMesh)materials.set(n,n.material)})
+    const filmOrbit={yaw:0,pitch:0,zoom:1}
+    car.renderFilm(0,filmOrbit,0,null,null,true,0)
+    for(const [mesh,original] of materials)assert.equal(mesh.material,original)
+    const origin=camera.position.clone()
+    car.renderFilm(0,filmOrbit,0,null,null,true,60)
+    assert.ok(camera.position.equals(origin))
+    assert.ok([...materials.keys()].some(n=>n.material.uniforms?.fade===glassFade))
     draw('all',true)
     assert.ok([...materials].some(([n,m])=>n.material!==m&&n.material.transparent))
     for(const [mode] of [['all'],...model.systems,['frame'],['suspension'],['brakes'],['wheels'],['cooling'],['exhaust'],['cab'],['body'],['headlights'],['taillights']]){

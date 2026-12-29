@@ -213,20 +213,17 @@ function ChapterTrack({chapters,duration,index,time,seek,lang}){
 }
 
 function Transparency({v}){
-  const {transparency:value,setTransparency:change,transparent}=v
+  const {transparency:value,setTransparency:change,automatic,inspecting}=v
+  const reset=inspecting?'Reset transparency to '+defaultTransparency+'%':'Follow the animation’s transparency'
   return <div className="transparency">
-    <button type="button" role="switch" className="fadeSwitch" aria-checked={transparent}
-      title={transparent?'Turn transparency off':'Turn transparency on'} onClick={v.toggleTransparency}>
-      <i aria-hidden="true"/>Transparency
-    </button>
-    <input type="range" id="glassFade" aria-label="Transparency" min="0" max="100"
-      value={transparent?value:0} disabled={!transparent}
-      aria-valuetext={transparent?value+'% transparent':'Off'} title="Transparency of surrounding components"
-      style={{'--progress':(transparent?value:0)+'%'}} onChange={e=>change(e.target.valueAsNumber)}/>
-    <span aria-hidden="true">{transparent?value+'%':'Off'}</span>
-    <button type="button" className="fadeReset" aria-label="Reset transparency" title={'Reset transparency to '+defaultTransparency+'%'}
-      disabled={!transparent||value===defaultTransparency} onClick={()=>change(defaultTransparency)}>
-      <RotateCcw size={16} aria-hidden="true"/>
+    <label htmlFor="glassFade">Transparency</label>
+    <input type="range" id="glassFade" min="0" max="100" value={value}
+      aria-valuetext={value+'% transparent'+(!inspecting&&automatic?', automatic':'')} title="Transparency of surrounding components"
+      style={{'--progress':value+'%'}} onChange={e=>change(e.target.valueAsNumber)}/>
+    <span aria-hidden="true">{value}%</span>
+    <button type="button" className="fadeReset" aria-label={inspecting?'Reset transparency':'Auto transparency'} title={reset}
+      disabled={automatic} onClick={()=>change(undefined)}>
+      {inspecting?<RotateCcw size={16} aria-hidden="true"/>:'Auto'}
     </button>
   </div>
 }
@@ -234,7 +231,7 @@ function Transparency({v}){
 function Player({car,v,track,lang,open,labels,setLabels}){
   const [cc,setCC]=useState(true), [muted,setMuted]=useState(false)
   const description=languages[lang]
-  const release='films-v6'
+  const release=car.id==='rav4'?'films-rav4-v7':'films-v6'
   const index=track.chapters.findLastIndex(([t])=>v.time>=t)
   const cue=cc?track.captions.find(c=>v.time>=c.start&&v.time<c.end):null
   const chapter=i=>v.seek(track.chapters[i]?.[0]??0)

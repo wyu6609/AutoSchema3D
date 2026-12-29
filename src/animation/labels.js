@@ -89,11 +89,15 @@ export function createLabels(scene) {
       }
       // Attach to the nearest edge of a label, keeping the label inside the
       // safe area. Put the two gear names on opposite sides of their orbit.
-      const left = view === 'split' || view === 'shaft' ? !i : x < centerX
+      // The rack moves across the centerline. Keep its label on one side
+      // and place both steering labels clear of the turning front tires.
+      const steering = view === 'steering'
+      const left = steering || view === 'split' || view === 'shaft' ? !i : x < centerX
       const dx = Math.min(w * .18, h * .38)
       const labelX = onLeft => Math.max(pad, Math.min(w - pad - width, x + (onLeft ? -dx - width : dx)))
       const direction = Math.max(-1, Math.min(1, (y / h - .5) * 6))
-      const preferred = view === 'split' ? h * (i ? .18 : .72)
+      const preferred = steering ? y + (i ? 1 : -1) * Math.min(w * .26, h * .31)
+        : view === 'split' ? h * (i ? .18 : .72)
         : view === 'shaft' ? h * [.23, .77, .68][i] : y + direction * Math.min(65, h * .14)
       // Near a narrow screen edge the callout can sit directly over its
       // marker. Move to the nearest clear row without leaving the viewport.

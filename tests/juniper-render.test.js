@@ -92,7 +92,7 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   assert.equal(color(),initial)
   const rear=batches.find(m=>m.userData.keys.includes('rear_rotor'))
   const rotor=rear.userData.keys.indexOf('rear_rotor')
-  const film=(time,follow)=>car.draw({time,film:true,follow},{yaw:0,pitch:0,zoom:1})
+  const film=(time,follow,transparency)=>car.draw({time,film:true,follow,transparency},{yaw:0,pitch:0,zoom:1})
   // Multi-material batches share a single index buffer. Verify the
   // renderer draws each instance exactly once with the correct finish.
   function installedFinish(key) {
@@ -153,6 +153,23 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   draw(0,'pack')
   assert.ok(!hood.getVisibleAt(hoodIndex))
   assert.ok(batches.every(m=>m.material===m.userData.finish&&!m.sortObjects))
+  for(const time of [0,8,180]){
+    film(time,true)
+    const exterior=camera.position.clone()
+    assert.equal(hood.material,paint)
+    film(time,true,75)
+    assert.equal(hood.material.uniforms.fade,glassFade)
+    assert.equal(installedFinish('cells').transparent,false)
+    assert.equal(shadow.visible,false)
+    assert.ok(camera.position.equals(exterior))
+    film(time,true)
+    assert.equal(hood.material,paint)
+    assert.ok(shadow.visible)
+  }
+  film(16,true,0)
+  assert.equal(hood.material,paint)
+  film(16,true)
+  assert.equal(hood.material.uniforms.fade,glassFade)
   film(20,true)
   assert.equal(installedFinish('cells').transparent,false)
   film(25,true)

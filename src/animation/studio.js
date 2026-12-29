@@ -19,7 +19,7 @@ const installedShots = {
   split: [-1.58,.51,.28,.63,20.8], transaxle: [-1.45,.5,.3,.95],
   battery: [.79,.54,0,1.86], inverter: [-1.58,.83,.25,.81],
   motor: [-1.34,.51,.34,.83], generator: [-1.34,.51,.34,.83],
-  pedal: [-.67,.55,.27,.96], steering: [-.94,.64,.25,1.65,95],
+  pedal: [-.67,.55,.27,.96], steering: [-1.05,.56,0,1.65,95],
   rearDrive: [1.52,.36,-.08,1.44], hydraulic: [-.95,.59,0,1.6,112],
   front: [-1.34,.54,.25,1.81], rear: [1.35,.55,.2,1.82], disc: [-1.345,.364,.805,.98],
   ev: [-.38,.58,0,2.82], regen: [-.38,.58,0,2.82],
@@ -111,20 +111,19 @@ export function* buildTour(studio) {
     if (!complete) dispose()
   }
 
-  function render(seconds, orbit, dt, markers, translations, follow = true) {
+  function render(seconds, orbit, dt, markers, translations, follow = true, transparency) {
     if (disposed || cache.disposed) return
-    const { cue, yaw, pitch, spread } = shotAt(seconds)
+    const { cue, yaw, pitch, exterior } = shotAt(seconds)
     const { view } = cue
     const w = canvas.clientWidth, h = canvas.clientHeight
     if (!w || !h) return
     if (shell.root.parent !== scene) scene.add(shell.root)
     const car = view === 'car'
-    // The opening shot uses only the shell for its first 4.1 seconds.
-    // On Low, use that time to prepare motion off-thread. A direct seek
-    // cancels unfinished work and uses the local builders at the requested
-    // timestamp, with no second clock and no partially assembled frame.
+    const painted = car && (transparency === undefined ? exterior : transparency === 0)
+    // Low prepares motion off-thread during the painted intro. A manual
+    // reveal, like a direct seek, needs a complete rig on this very frame.
     if (!glass) {
-      if (ready || !car || spread > .01) {
+      if (ready || !painted) {
         pending?.abort()
         finishBuild(attachMotion(ready?.motion))
         ready = null
@@ -148,10 +147,10 @@ export function* buildTour(studio) {
       floor.material.uniforms.pixelRatio.value = ratio
       floor.material.uniforms.strength.value = car ? 1.85 : .55
     }
-    shell.root.visible = contact.visible = car
+    shell.root.visible = contact.visible = painted
     if (glass) {
-      glass.backdrop.visible = !car
-      power.root.visible = car ? spread > .01 : !chassisViews.has(view) || view === 'rear'
+      glass.backdrop.visible = !painted
+      power.root.visible = car ? !painted : !chassisViews.has(view) || view === 'rear'
       chassis.root.visible = chassisViews.has(view)
     }
     shell.frame(camera, a, e, orbit.zoom, { mode: 'all', amount: 0 })
@@ -159,8 +158,6 @@ export function* buildTour(studio) {
       contact.material.opacity = 1
       if (power?.root.visible) {
         power.update('all', seconds)
-        shell.root.visible = contact.visible = false
-        glass.backdrop.visible = true
         glass.draw(view, camera, w, h)
       }
     } else {
@@ -171,7 +168,9 @@ export function* buildTour(studio) {
       if (shot) {
         const [x,y,z,span,start=cue.start] = shot
         const duration = ['pedal','shaft','generator','ev'].includes(view) ? 1.25 : 2.1
-        focusMount(camera, mount.set(x,y,z), span, seconds - start, duration)
+        // Keep both steering pivots inside the horizontal field on phones.
+        const field = view === 'steering' ? Math.max(span, 2.35 / Math.max(1, camera.aspect)) : span
+        focusMount(camera, mount.set(x,y,z), field, seconds - start, duration)
       }
       glass.draw(view, camera, w, h)
     }

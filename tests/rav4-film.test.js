@@ -107,7 +107,10 @@ test('direct seek cancels outstanding preparation and draws a complete glass car
   const shared=new Set(model.root.children.filter(m=>!m.userData.internal).map(m=>m.geometry))
   const replaced=new Set(model.root.children.filter(m=>m.userData.internal).map(m=>m.geometry))
   const refs=renderer.glass.children.map(m=>m.geometry)
-  for(const part of renderer.glass.children)assert.equal(part.material.uniforms.fade,glassFade)
+  for(const part of renderer.glass.children){
+    const steered=part.name==='wheels' && part.matrix.elements[12]<0
+    assert.equal(part.material.uniforms.fade===glassFade,!steered)
+  }
   assert.ok(refs.some(g=>shared.has(g)))
   assert.ok(refs.every(g=>!replaced.has(g)))
   tour.render(0,orbit,0)
@@ -150,7 +153,7 @@ test('the landscape glass and every detail share one projection across cuts',t=>
 })
 
 test('installed steering animates on the vehicle camera and survives toggles and seeks',t=>{
-  const {tour,renderer}=setup(t,undefined,'High')
+  const {tour,renderer,glassFade}=setup(t,undefined,'High')
   const draw=(time,on=true)=>tour.render(time,orbit,0,null,null,on)
   draw(104)
   assert.equal(renderer.glassCamera,renderer.camera)
@@ -168,6 +171,50 @@ test('installed steering animates on the vehicle camera and survives toggles and
   assert.equal(renderer.glassCamera,renderer.camera)
   assert.ok(wheel.quaternion.angleTo(rotation)<1e-6)
   assert.ok(rack.position.distanceTo(start)<1e-6)
+
+  // Save the installed matrices outside the steering chapter. Both mirrored
+  // wheel stacks, including the brake hardware, must follow the outer CVs.
+  draw(94)
+  const knuckles=renderer.scene.getObjectsByProperty('name','Steering knuckle')
+  const hardware=new Set()
+  for(const name of ['Wheel hub','Wheel carrier','Hub and studs']){
+    for(const node of renderer.scene.getObjectsByProperty('name',name)){
+      for(const mesh of node.children)hardware.add(mesh.geometry)
+    }
+  }
+  const stacks=renderer.glass.children.filter(m=>m.name==='wheels'||hardware.has(m.geometry))
+  const rest=stacks.map(m=>m.matrixWorld.clone())
+  assert.equal(knuckles.length,2)
+  assert.ok(stacks.some(m=>m.geometry===renderer.scene.getObjectByName('Wheel hub').children[0].geometry))
+  assert.ok(stacks.some(m=>m.name==='wheels'))
+  glassFade.set(100)
+  const neutral=62*Math.PI/1.9
+  for(const [time,sign] of [[100,1],[105,-1],[neutral,0],[100,1],[100,1],[112,0]]){
+    draw(time)
+    for(const [i,mesh] of stacks.entries()){
+      const installed=rest[i], front=installed.elements[12]<0
+      if(!front||time===112){
+        assert.ok(mesh.matrixWorld.equals(installed))
+        assert.equal(mesh.material.uniforms.fade,glassFade)
+        assert.equal(mesh.renderOrder,0)
+        continue
+      }
+      const side=Math.sign(installed.elements[14])
+      const knuckle=knuckles.find(n=>Math.sign(n.position.z)===side)
+      assert.ok(sign ? sign*knuckle.rotation.y>.08 : Math.abs(knuckle.rotation.y)<1e-6)
+      const pivot=knuckle.getWorldPosition(new Vector3())
+      const expected=new Vector3().setFromMatrixPosition(installed)
+        .sub(pivot).applyQuaternion(knuckle.quaternion).add(pivot)
+      assert.ok(expected.distanceTo(mesh.getWorldPosition(new Vector3()))<1e-6)
+      const axle=new Vector3(0,0,1).transformDirection(installed).applyQuaternion(knuckle.quaternion)
+      assert.ok(axle.distanceTo(new Vector3(0,0,1).transformDirection(mesh.matrixWorld))<1e-6)
+      if(mesh.name==='wheels'){
+        assert.ok(mesh.visible && mesh.material.transparent)
+        assert.ok(mesh.renderOrder>0)
+        assert.deepEqual(mesh.material.uniforms.fade.value,[1,0])
+      }
+    }
+  }
 })
 
 test('switching vehicles during the opening shot cancels film-only work', t=>{
@@ -176,4 +223,34 @@ test('switching vehicles during the opening shot cancels film-only work', t=>{
   tour.render(0,orbit,0)
   tour.dispose()
   assert.ok(signal.aborted)
+})
+
+test('a manual reveal works before Play and Auto restores paint without moving the camera', t=>{
+  let signal
+  const {tour,renderer,model,glassFade}=setup(t,s=>{signal=s;return new Promise(()=>{})},'Low')
+  const frame=(time,percent)=>{
+    glassFade.set(percent)
+    tour.render(time,orbit,0,null,null,true,percent)
+  }
+  frame(0)
+  const origin=renderer.camera.position.clone()
+  assert.ok(model.root.visible && !signal.aborted)
+  frame(0,75)
+  assert.ok(signal.aborted)
+  assert.ok(!model.root.visible && renderer.scene.getObjectByName('Powertrain').visible)
+  assert.ok(renderer.scene.getObjectByName('Glass vehicle').visible)
+  assert.ok(renderer.camera.position.equals(origin))
+  frame(0)
+  assert.ok(model.root.visible)
+  assert.ok(!renderer.scene.getObjectByName('Glass vehicle').visible)
+  frame(7,0)
+  assert.ok(model.root.visible)
+  frame(7)
+  assert.ok(!model.root.visible)
+  frame(104,0)
+  assert.ok(renderer.scene.getObjectByName('Steering').visible)
+  frame(169,100)
+  assert.ok(!model.root.visible)
+  frame(169)
+  assert.ok(model.root.visible)
 })

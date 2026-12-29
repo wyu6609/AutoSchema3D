@@ -82,11 +82,12 @@ export function shotAt(seconds) {
   const end = shots[index + 1]?.start ?? duration
   const elapsed = seconds - cue.start
   const t = Math.max(0, Math.min(1, elapsed / (end - cue.start)))
+  const spread = cue.spread(elapsed)
   return {
     cue, index, chapter: chapters.findLastIndex(([start]) => seconds >= start),
     yaw: cue.yaw + (cue.endYaw - cue.yaw) * t,
     pitch: cue.pitch + (cue.endPitch - cue.pitch) * t,
-    spread: cue.spread(elapsed),
+    spread, exterior: cue.view === 'car' && spread <= .01,
   }
 }
 

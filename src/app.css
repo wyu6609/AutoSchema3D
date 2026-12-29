@@ -175,18 +175,12 @@ dialog::backdrop{background:#0b12243d;backdrop-filter:blur(5px)}
 .transparency{pointer-events:auto;display:flex;align-items:center;gap:9px;height:41px;border-radius:24px;border:1px solid var(--line);background:var(--floating);padding:0 4px 0 12px;margin:0 12px 0 auto;font-size:13px;font-weight:600;box-shadow:var(--lift)}
 .transparency input[type=range]{width:clamp(104px,12vw,180px);height:38px}
 .transparency span{width:36px;font-variant-numeric:tabular-nums;text-align:right}
-.transparency .fadeReset{width:34px;height:34px;border-radius:50%;color:var(--red);flex:none}
+.transparency .fadeReset{width:34px;height:34px;border-radius:18px;color:var(--red);flex:none}
+.film .fadeReset{width:48px;font-size:12px}
+.film .fadeReset:disabled{color:var(--red);background:var(--tint)}
 .fadeReset:hover:not(:disabled){background:var(--tint)}
-.transparency :disabled{cursor:default;color:var(--muted);opacity:.5}
-.transparency input:disabled::-webkit-slider-thumb{background:var(--muted)}
-.transparency input:disabled::-moz-range-thumb{background:var(--muted)}
-.fadeSwitch{height:100%;gap:7px;border-radius:15px}
-.fadeSwitch i{display:block;padding:3px;width:32px;border-radius:20px;background:var(--muted)}
-.fadeSwitch i::after{content:"";display:block;width:14px;height:14px;border-radius:50%;background:white;box-shadow:0 1px 2px #0002}
-.fadeSwitch[aria-checked=true] i{background:var(--red)}
-.fadeSwitch[aria-checked=true] i::after{transform:translateX(12px)}
+.fadeReset:disabled{color:var(--muted)}
 @media(prefers-reduced-motion:no-preference){
-  .fadeSwitch i::after{transition:transform .15s}
   main:not(.film) .transparency{animation:showTransparency .16s ease-out}
   @keyframes showTransparency{from{opacity:0;transform:translateY(-4px)}}
 }
@@ -298,7 +292,6 @@ input.timeline::-moz-range-progress{background:transparent}
 }
 @media(max-width:370px){
   .transparency{font-size:12px;gap:5px}
-  .fadeSwitch{gap:5px}
   main:not(.film) .identity:has(.transparency) h1{font-size:17px}
   .sheet:has(.vehicleFilter){padding:14px 12px 8px}
   .vehicleFilter select{font-size:14px;padding:0 29px 0 33px}

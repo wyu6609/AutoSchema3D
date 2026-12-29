@@ -211,7 +211,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     mounts.set(mode,shot)
     return shot
   }
-  function renderFilm(time,orbit,dt,markers,labels,follow=true) {
+  function renderFilm(time,orbit,dt,markers,labels,follow=true,transparency) {
     const {clientWidth:w,clientHeight:h}=renderer.domElement
     const ratio=size(w,h,dt,true)
     if(renderer.domElement.width!==Math.floor(w*ratio)||renderer.domElement.height!==Math.floor(h*ratio))
@@ -225,7 +225,9 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     grid.visible=shadow.visible=false
     animate(time,0,mode)
     current?.show(mode,time)
-    layout(mode,lift,{xray:true,inCar:true})
+    // Restore actual paint at zero in whole-car shots. In close-ups the
+    // narrated mechanism must remain visible even with opaque surroundings.
+    layout(mode,lift,mode==='all' && transparency===0 ? {} : {xray:true,inCar:true})
     pose(yaw+orbit.yaw,pitch+orbit.pitch,orbit.zoom,w/h,.92)
     const shot=follow && mount(mode)
     if(shot)focusMount(camera,shot.target,shot.span,elapsed,3.35)

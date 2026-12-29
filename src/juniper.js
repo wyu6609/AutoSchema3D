@@ -405,7 +405,7 @@ export async function loadCar({scene,camera,shadow,environment,glassFade,build,p
     const xray=!film && !!state.xray
     const pose=film?shot(time):state
     const {mode,angle=0,reversing}=pose
-    const installed=film && (mode!=='all' || pose.amount>.01)
+    const installed=film && (mode!=='all' || (state.transparency===undefined ? !pose.exterior : state.transparency>0))
     const inspecting=!film && state.context && (mode!=='all' || !!selected)
     const amount=film ? 0 : pose.amount
     const highlight=(!film && state.highlight) ? mode : undefined
@@ -415,7 +415,7 @@ export async function loadCar({scene,camera,shadow,environment,glassFade,build,p
     // The inspector already eases its 970 ms transition. Keep the film's
     // original motion curve, and follow the slider directly in the inspector.
     const spread=film ? T.MathUtils.smoothstep(amount,0,1) : amount
-    shadow.visible=!inspecting&&!highlight&&!xray&&mode==='all'&&amount<.18
+    shadow.visible=!installed&&!inspecting&&!highlight&&!xray&&mode==='all'&&amount<.18
     shadow.material.opacity=Math.max(0,1-amount/.18)
     energy.color.setHex(reversing?0x0ecb89:0xff9636)
     for(const p of paths) {

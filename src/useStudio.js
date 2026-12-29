@@ -4,7 +4,7 @@ import { createControls } from './interaction.js'
 import { home } from './catalog.js'
 import { deviceProfile, graphicsSettings } from './renderQuality.js'
 import { prepareRav4 } from './prepareRav4.js'
-import { defaultTransparency } from './animation/transparency.js'
+import { automaticTransparency, defaultTransparency } from './animation/transparency.js'
 
 // The renderer owns the frame clock. Idle inspections submit no frames.
 // Narration is the master clock for both playback and frame-accurate seeks.
@@ -18,10 +18,11 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
   const [xray,setXray]=useState(false)
   const [highlight,setHighlight]=useState(false)
   const [follow,setFollow]=useState(true)
-  const [transparency,setTransparency]=useState(defaultTransparency)
-  const [transparent,setTransparent]=useState(true)
+  // Undefined follows the storyboard. Zero and 75 are valid manual choices.
+  const [override,setTransparency]=useState()
   const inspecting=!film && (mode!=='all' || !!selected)
   const [time,setTime]=useState(0), [playing,setPlaying]=useState(false)
+  const transparency=override ?? (film ? automaticTransparency(car.id,time) : defaultTransparency)
   const [audioError,setAudioError]=useState(false)
   const ref=useRef({ready:false,mode:'all',amount:0,orbit:home('all'),time:0,queue:Promise.resolve()})
   const s=ref.current
@@ -226,9 +227,9 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
   useLayoutEffect(()=>{s.follow=follow;paint()},[follow])
   useLayoutEffect(()=>{
     s.context=inspecting
-    s.transparency=transparent ? transparency : 0
+    s.transparency=override
     paint()
-  },[inspecting,transparent,transparency])
+  },[inspecting,override])
   useEffect(paint,[labels])
   const audioProps={
     ref:audio,preload:'none',
@@ -239,7 +240,6 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
     onError:()=>{if(audio.current?.hasAttribute('src'))setAudioError(true)}
   }
   return {canvas,audioProps,markers,loading:!!loading,switching:loading==='switch',progress,status,error,mode,spin,selected,amount,time,playing,audioError,
-    follow,toggleFollow:()=>setFollow(on=>!on),inspecting,transparency,setTransparency,transparent,
-    toggleTransparency:()=>setTransparent(on=>!on),
+    follow,toggleFollow:()=>setFollow(on=>!on),inspecting,transparency,setTransparency,automatic:override===undefined,
     xray,toggleXray,highlight,toggleHighlight:()=>highlightMode(!s.highlight),select,rotate,system,spread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),reset:()=>s.controls.reset()}
 }

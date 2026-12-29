@@ -8,7 +8,9 @@ Select a system, drag to orbit, use the wheel or pinch to zoom and move the sepa
 
 Open **Specs** beside the trim in either view for U.S. powertrain, seating, body style and EPA ratings. The sheet links to references for that configuration. Electric vehicles show range and MPGe. Opening the sheet pauses a playing tour until you close it.
 
-In **Exploded view**, select a component card or tap a part on the model to show **Transparency**. The same control works during **Animation**, while paused or playing. Drag the slider to fade surrounding parts, or set it to 100% to isolate the featured mechanism. Switch transparency off for an opaque surrounding car and back on to restore your last percentage. The reset arrow restores 75%. Both views share the setting across vehicles until you reload the page. Downloaded MP4s use the original setting.
+In **Exploded view**, select a component card or tap a part on the model to show **Transparency**. Drag the slider to fade surrounding parts. At 100% only the featured mechanism remains. The reset arrow restores 75%.
+
+In **Animation**, **Auto** follows the film. The slider reads 0% on painted exterior shots and 75% in X-ray. Drag it at any time, even before pressing Play, to reveal the internals. At 0% the full car shows its original paint, while close-ups keep the narrated part visible against opaque surroundings. Manual settings carry across vehicles and views until you tap **Auto**, reset the component slider or reload. Downloaded MP4s follow the film's original timing.
 
 Open the [animated V8 cutaway](https://wyu6609.github.io/AutoSchema3D/f150/exploded/?part=v8) or select **V8 engine** on the Raptor R. Use **X-ray** to switch between the external castings and the moving parts. Select **Full vehicle** and turn on **X-ray** to trace the driveline under the cab. See the [engine and chassis schematic](docs/f150.md) for component relationships, sources and modeling assumptions.
 
@@ -38,7 +40,7 @@ Use Share beside the vehicle name for the exploded view or beside the chapter ti
 
 The final animation path segment uses the project's existing audio keys. English uses `en`, Mandarin `cmn`, Cantonese `zh`, Hindi `hi` and Bengali `bn-BD`. The short animation link without a language uses the visitor's saved preference.
 
-The download icon saves the complete film with its selected narration, chapters and optional subtitles. The [localized films](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-v6) use the scripted cameras and omit the browser controls and interactive markers. Downloads require a connection and never run during viewer startup.
+The download icon saves the complete film with its selected narration, chapters and optional subtitles. The [updated RAV4 films](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-rav4-v7) and [other localized films](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-v6) use the scripted cameras and omit the browser controls and interactive markers. Downloads require a connection and never run during viewer startup.
 
 ## Local development
 
@@ -73,7 +75,7 @@ Each render command creates a 24 fps master and exports the vehicle's timeline d
 
 The [Juniper study](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/juniper.html) shows the front lamps, glass and X-ray camera views. The [F90](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/f90.html), [G90](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/g90.html) and [X6](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/x6.html) studies include reference drawings, sources, assembly notes and 12 rendered views per vehicle. Published dimensions anchor each mesh. Surface contours and hidden hard points remain estimates. HUD displays show example readings.
 
-Where available, select **Dashboard**, **Dashboard & HUD** or **Seats** to isolate those parts. To regenerate the galleries from the repository root with the same Chromium installation as the movie renderer, run `node tools/render-views.mjs juniper f90 g90 x6 m3 rs5 rs3 4runner k5 miata grcorolla`. The [current downloads](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-v6) include the same transparent assemblies for all 15 cars. Earlier releases remain available.
+Where available, select **Dashboard**, **Dashboard & HUD** or **Seats** to isolate those parts. To regenerate the galleries from the repository root with the same Chromium installation as the movie renderer, run `node tools/render-views.mjs juniper f90 g90 x6 m3 rs5 rs3 4runner k5 miata grcorolla`. The [film releases](https://github.com/wyu6609/AutoSchema3D/releases) include the transparent assemblies for all 15 cars. Earlier releases remain available.
 
 ## Loading and repeat visits
 
