@@ -116,7 +116,7 @@ export const vehicles = {
   },
   cx5: {
     make: 'Mazda', name: 'Mazda CX-5', year: 2024, trim: '2.5 S Select', kind: 'suv',
-    length: 4575, width: 1845, height: 1679, wheelbase: 2698, frontTrack: 1596, rearTrack: 1596, clearance: 193,
+    length: 4575, width: 1845, height: 1675, wheelbase: 2698, frontTrack: 1596, rearTrack: 1596, clearance: 193,
     tire: '225/65R17', drive: 'AWD', engine: '2.5L I4', cc: 2488, bore: 89, stroke: 100, hp: 187, torque: 185,
     transmission: '6-speed automatic', frontSuspension: 'MacPherson', rearSuspension: 'Multi-link', seats: 5, mpg: [26,31,28],
     sources: [

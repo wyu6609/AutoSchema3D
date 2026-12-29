@@ -68,7 +68,7 @@ Each worker handles one vehicle at a time within its range. Check the latest mai
 - [ ] #33 | Mazda | 3 Hatchback | 2024 | 2.5 S Select Sport FWD | Status: Pending
 - [ ] #34 | Mazda | 3 Sedan | 2024 | 2.5 S FWD | Status: Pending
 - [x] #35 | Mazda | CX-30 | 2024 | 2.5 S AWD | Status: [Verified with traced contours](docs/references/35-cx30.md)
-- [ ] #36 | Mazda | CX-5 | 2024 | 2.5 S Select AWD | Status: Pending
+- [x] #36 | Mazda | CX-5 | 2024 | 2.5 S Select AWD | Status: [Verified with traced contours](docs/references/36-cx5.md)
 - [ ] #37 | Mazda | CX-50 | 2024 | 2.5 S Select AWD | Status: Pending
 - [ ] #38 | Mazda | CX-9 | 2023 | Touring AWD | Status: Pending
 - [ ] #39 | Mazda | MX-5 Miata | 2024 | Club 6-speed manual | Status: Pending
