@@ -42,13 +42,21 @@ function VehicleStrip({slides,index,setIndex,rail,handlers}){
   const t=useText(homeText)
   useLayoutEffect(()=>{
     const node=rail.current,button=node.children[index]
-    if(node.dataset.wheeling||node.dataset.touchscroll||node.dataset.dragging)return
-    const left=button.offsetLeft-(node.clientWidth-button.offsetWidth)/2
-    // Jump directly across long stretches without loading every image in between.
-    const nearby=Math.abs(node.scrollLeft-left)<node.clientWidth
-    const animate=nearby&&!matchMedia('(prefers-reduced-motion: reduce)').matches
-    node.scrollTo({left,behavior:animate?'smooth':'instant'})
-  },[index])
+    function center(smooth){
+      if(node.dataset.wheeling||node.dataset.touchscroll||node.dataset.dragging)return
+      const left=button.offsetLeft-(node.clientWidth-button.offsetWidth)/2
+      // Jump directly across long stretches without loading every image in between.
+      const nearby=Math.abs(node.scrollLeft-left)<node.clientWidth
+      const animate=smooth&&nearby&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+      node.scrollTo({left,behavior:animate?'smooth':'instant'})
+    }
+    center(true)
+    // Desktop changes the number of visible thumbnails as the window resizes.
+    const desktop=matchMedia('(min-width:831px) and (min-height:531px)')
+    function resize(){if(desktop.matches)center(false)}
+    window.addEventListener('resize',resize)
+    return ()=>window.removeEventListener('resize',resize)
+  },[index,rail])
   function onKey(e){
     const count=slides.length
     const next={ArrowLeft:(index+count-1)%count,ArrowRight:(index+1)%count,Home:0,End:count-1}[e.key]
@@ -129,7 +137,9 @@ function Hero({lang,index,setIndex}){
         </div>
       </div>
       <div className="heroFooter">
-        <span className="slideNumber">{String(index+1).padStart(2,'0')} <span>/ {featured.length}</span></span>
+        <span className="slideNumber" style={{'--progress':(index+1)*100/featured.length+'%'}}>
+          {String(index+1).padStart(2,'0')} <span>/ {featured.length}</span>
+        </span>
         <div className="featureName">
           <div className="modelLabel" aria-live="polite" aria-atomic="true">
             <MakeLogo make={car.make}/><strong>{nameOf(car)}</strong><ChevronDown aria-hidden="true" size={17}/>
