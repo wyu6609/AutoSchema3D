@@ -1,4 +1,6 @@
+import { supportBatch } from './rav4Supports.js'
 import * as T from 'three'
+import { fixedMount } from './rav4Separation.js'
 import { indexGeometry } from './indexedParts.js'
 import { finishBuild } from '../viewerLoading.js'
 import { addEngineInternals } from './engineInternals.js'
@@ -96,7 +98,8 @@ function* buildBatches(guard, includeCommon, includeInternals) {
   const buckets = new Map()
   const tint = new T.Color()
   function queue(target, section, name, g, color, move, metalness = 0.45, roughness = 0.4, painted = false) {
-    const key = [section, metalness, roughness, painted, target === internals, casing.test(name)].join('/')
+    const mount = fixedMount(section, name, move) ? 'mount' : supportBatch(section, name, move)
+    const key = [section, metalness, roughness, painted, target === internals, casing.test(name), mount].join('/')
     if (!buckets.has(key)) buckets.set(key, { target, section, metalness, roughness, painted, items: [] })
     // These untextured parts are generated solely for inspection. Keep
     // sharp edges by comparing normals as well as positions, within one

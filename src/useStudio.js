@@ -75,7 +75,9 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     paint()
   }
   function toggle() {
-    const to=s.amount>.005&&!s.transition || s.transition?.to===1 ? 0:1
+    // Whole-car RAV4 stops at assemblies. The slider continues into detail.
+    const expanded = s.transition ? s.transition.to > 0 : s.amount > .005
+    const to = expanded ? 0 : car.id === 'rav4' && s.mode === 'all' ? .5 : 1
     if(matchMedia('(prefers-reduced-motion: reduce)').matches) return spread(to)
     s.transition={from:s.amount,to,start:performance.now()}
     paint()

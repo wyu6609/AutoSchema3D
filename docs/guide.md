@@ -8,6 +8,8 @@ The studio cutaways are illustrations. In the 3D explorer, published overall dim
 
 Select **Animation** to play a narrated tour in the current viewer. **Exit animation** restores your component selection and separation. Playback keeps the original component colors. Use **Labels** to identify the moving parts or **Focus** to switch between a close-up and the whole car.
 
+For the RAV4, **Explode** opens the vehicle to 50%. At this point the doors, wheel assemblies and powertrain stay grouped. Drag past the midpoint for component detail or return to 0% to reassemble. In the narrated tour, the hood, doors and liftgate open before the body fades to X-ray. Scrubbing restores the matching part positions, labels and camera. Set transparency to 0% to hold the assembled exterior or select **Auto** to resume the sequence.
+
 Tap the vehicle name in either view to open the picker. Use **All manufacturers** to filter by brand or restore the full list. The current vehicle stays loaded until you select another one.
 
 Select a system, drag to orbit, use the wheel or pinch to zoom and move the separation slider to spread the parts. Tap a part for identification. Use the arrow keys, +/- and Home when the canvas has focus.

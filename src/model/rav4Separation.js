@@ -1,0 +1,118 @@
+import { MathUtils, Vector3 } from 'three'
+
+const doors = new Set(['frontLeft', 'frontRight', 'rearLeft', 'rearRight'])
+const roof = new Set(['roofSkin', 'moonroof', 'roofRailLeft', 'roofRailRight'])
+
+// Keep the fixed jamb and gate mounts out of the moving panel batches.
+// Both the worker-built hardware and the painted body use this partition.
+export function fixedMount(section, name, offset) {
+  if (doors.has(section)) return /(?:Body hinge bracket|Lock striker|Hinge bolt)$/.test(name)
+  return section === 'liftgate' && (
+    name === 'Roof hinge leaf' || name === 'Support socket' ||
+    (name.startsWith('Hinge bolt') && offset[0] === 0.91)
+  )
+}
+
+export function assemblyKey(section, { name, offset, onGate }) {
+  if (fixedMount(section, name, offset)) return 'mount'
+  if (onGate || section === 'backupCamera') return 'liftgate'
+  if (section === 'shell') {
+    if (name === 'Hood and insulation') return 'hood'
+    if (name === 'Rear seat') return 'rearSeat'
+    if (name === 'Front seat') return 'frontSeat'
+    if (name === 'Windshield and mirror' || name === 'Windshield and cowl') return 'windscreen'
+  }
+  return section
+}
+
+export function moviePanel(key) {
+  if (roof.has(key)) return 'roof'
+  if (doors.has(key) || key === 'hood' || key === 'liftgate' || key === 'rearSeat') return key
+}
+
+// Local axes in metres: -X nose, +Y roof, +Z driver's side. At the centre
+// detent every assembly is still intact. Past it, fan out the components
+// around a shared mount using a fraction of the original service offsets.
+// The isolated system views retain the full, unscaled service trajectories.
+const zero = [0, 0, 0]
+const path = (start, guide, full, detail = 0, mount = zero) => ({
+  start, guide: new Vector3(...guide), full: new Vector3(...full),
+  detail, mount: new Vector3(...mount),
+})
+const fixed = path(0, zero, zero)
+const canopy = path(0, [0, 0.48, 0], [0, 1.06, 0])
+const glass = path(0.14, [-0.04, 0.08, 0], [-0.18, 0.44, 0])
+const nose = path(0.06, [-0.38, 0, 0], [-0.86, 0, 0], 0.24, [-1.05, 0.73, 0])
+const tail = path(0.06, [0.38, 0, 0], [0.86, 0, 0], 0.24, [0.92, 0.62, 0])
+const motor = path(0.23, [-0.03, 0.15, 0], [-0.12, 0.54, -0.07], 0.16, [-0.1, -0.64, -0.44])
+const gearbox = path(0.23, [-0.03, 0.15, 0], [-0.12, 0.54, 0.13], 0.18, [0.23, -0.62, 0.53])
+const rail = path(0, [0, 0.48, 0], [0, 1.38, 0])
+const kit = path(0, [0, 0.48, 0], [0, 1.61, 0])
+const paths = {
+  shell: fixed, mount: fixed, chassis: fixed, distribution: fixed,
+  hood: path(0, [-0.12, 0.48, 0], [-0.31, 1.19, 0]),
+  roofSkin: canopy, moonroof: path(0, [0, 0.48, 0], [0, 1.28, 0]),
+  windscreen: glass, forwardCamera: glass,
+  rearSeat: path(0.2, [0, 0.14, 0], [0, 0.52, 0]),
+  frontSeat: path(0.2, [0, 0.09, 0], [0, 0.38, 0]),
+  liftgate: path(0, [0.39, 0.24, 0], [0.89, 0.64, 0], 0.19, [1.2, 1.55, 0]),
+  frontBumper: nose, frontRadar: nose, sportFront: nose, trailGrille: nose, trailGuard: nose,
+  rearBumper: tail, leftRadar: tail, rightRadar: tail, sportRear: tail,
+  engine: motor, engineWiring: motor, engineHardware: motor, bay: motor,
+  inverter: path(0.23, [-0.03, 0.15, 0], [-0.11, 0.69, 0.15], 0.17, [0, 0, 0.33]),
+  MG1: gearbox, MG2: gearbox, transaxle: gearbox, powerSplit: gearbox,
+  cooling: path(0.23, [-0.09, 0, 0], [-0.34, 0, 0], 0.13, [-0.5, 0, 0]),
+  manifold: path(0.23, [0, 0.08, 0], [0.03, 0.26, -0.1]),
+  fuel: path(0.24, [0, -0.03, 0], [0, -0.16, 0], 0.12),
+  battery: path(0.24, [0, 0, 0], [0, 0.18, 0], 0.17, [-0.2, -0.55, 0]),
+  rear: path(0.24, [0, -0.09, 0], [0, -0.27, 0], 0.21, [0, -0.58, 0]),
+  cables: path(0.24, [0, -0.04, 0], [0, -0.15, 0]),
+  suspension: path(0.16, [0, -0.09, 0], [0, -0.27, 0], 0.15, [0, -0.6, 0]),
+  exhaust: path(0.14, [0, -0.15, 0], [0, -0.44, 0]),
+  floor: path(0.14, [0, -0.19, 0], [0, -0.55, 0], 0.21, [0, -1.39, 0]),
+  underCover: path(0.14, [0, -0.19, 0], [0, -0.69, 0], 0.21, [0, -1.73, 0]),
+  bars: rail, trailRoof: rail, trailLights: rail, roofkit: kit, tentkit: kit,
+}
+for (const [side, sign] of [['Left', 1], ['Right', -1]]) {
+  for (const end of ['front', 'rear']) {
+    const x = end === 'front' ? -1 : 1
+    paths[end + side] = path(0.04, [0.04 * x, 0.09, 0.45 * sign],
+      [0.12 * x, 0.39, 0.93 * sign], 0.22, [x < 0 ? -0.26 : 0.31, 1.02, 1.1 * sign])
+  }
+  paths['roofRail' + side] = path(0, [0, 0.48, 0], [0, 1.21, 0.1 * sign], 0.4, [0, 2.16, 0.3 * sign])
+  paths['lamp' + side] = path(0.06, [-0.38, 0, 0], [-0.63, 0.23, 0.24 * sign])
+  paths['rearLamp' + side] = path(0.06, [0.38, 0, 0], [0.61, 0.28, 0.27 * sign])
+  paths[side.toLowerCase() + 'Trim'] = path(0.12, [0, 0, 0.07 * sign], [0, 0, 0.22 * sign])
+  // Keep each tire, rim and lug set coaxial with its rotor and hub.
+  paths['strut' + side] = path(0.16, [0, -0.09, 0], [0, -0.27, 0.09 * sign])
+  paths['brakes' + side] = path(0.16, [0, -0.09, 0.09 * sign],
+    [0, -0.27, 0.33 * sign], 0.24, [0, -0.532, 0.68 * sign])
+  paths['wheel' + side] = path(0.16, [0, -0.09, 0.34 * sign],
+    [0, -0.27, 0.66 * sign], 0.64, [0, -0.49, 1.24 * sign])
+  paths['wide' + side] = path(0.16, [0, -0.09, 0.34 * sign],
+    [0, -0.27, 0.66 * sign], 0.64, [0, -0.532, 1.395 * sign])
+}
+
+export function separationPath(key, offset) {
+  const side = offset[2] > 0 ? 'Left' : 'Right'
+  if (key === 'wheels') return paths['wheel' + side]
+  if (key === 'trailWheels' || key === 'sportWheels') return paths['wide' + side]
+  if (key === 'brakes' || key === 'strut') return paths[key + side]
+  return paths[key]
+}
+
+export function separateAssembly(mesh, amount) {
+  const { separation, rigid, ranges, travel, origin } = mesh.userData
+  const { guide, full, start, detail, mount } = separation
+  const open = MathUtils.smoothstep(amount, start, 0.5)
+  const spread = MathUtils.smoothstep(amount, 0.5, 1)
+  const weight = detail * MathUtils.smoothstep(amount, 0.5 + start, 1)
+  travel.copy(guide).multiplyScalar(open).lerp(full, spread).addScaledVector(mount, -weight)
+  if (rigid) {
+    const [x, y, z] = ranges[0].offset
+    travel.x += x * weight
+    travel.y += y * weight
+    travel.z += z * weight
+  } else mesh.morphTargetInfluences[0] = weight
+  mesh.position.copy(origin).add(travel)
+}

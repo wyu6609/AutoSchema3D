@@ -1,3 +1,5 @@
+import { supportBatch } from './rav4Supports.js'
+import { assemblyKey, moviePanel, separateAssembly, separationPath } from './rav4Separation.js'
 import { selectionFinishes } from './surfaceDetail.js'
 import * as T from 'three'
 import { mergeAttributes } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -330,7 +332,7 @@ function copyAssembly(source, kind, output, fitment = null, transform = null) {
       motion.sportFinish = true
     }
     const suffix = motion.onGate ? 'Gate' : motion.sportFinish ? 'Sport' : motion.deck ? 'Deck' : ''
-    const key = folded ? assembly : motion.section + suffix
+    const key = folded ? assembly : motion.section + suffix + '/' + assemblyKey(motion.section, motion)
     if (!groups.has(key)) groups.set(key, { pose, pieces: [] })
     groups.get(key).pieces.push({ ...motion, bounds, first: start, end, indexStart, until: firstIndex })
   }
@@ -419,7 +421,7 @@ function* buildPanels(sources, output, trail) {
     const layout = Object.entries(g.attributes)
       .map(([name, a]) => [name, a.itemSize, a.array.constructor.name, a.normalized].join(':'))
       .sort().join(',')
-    const key = [section, material.id, !!g.index, layout, pose.elements].join('/')
+    const key = [section, assemblyKey(section, first), material.id, !!g.index, layout, pose.elements].join('/')
     if (!batches.has(key)) batches.set(key, { section, material, pose, geometries: [], ranges: [] })
     const batch = batches.get(key)
     batch.geometries.push(g)
@@ -521,6 +523,10 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     const mesh = new T.Mesh(g, mat)
     if (transform) mesh.applyMatrix4(transform)
     mesh.name = section
+    mesh.userData.assemblyKey = assemblyKey(section, pieces[0])
+    mesh.userData.support = supportBatch(section, pieces[0].name, pieces[0].offset)
+    mesh.userData.moviePanel = moviePanel(mesh.userData.assemblyKey)
+    mesh.userData.separation = separationPath(mesh.userData.assemblyKey, pieces[0].offset)
     mesh.userData.finish = mat
     mesh.userData.origin = mesh.position.clone()
     mesh.userData.travel = vec()
@@ -602,7 +608,15 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
   root.add(selected)
   // Keep the CPU picking surface, projected bounds and the GPU morph
   // in the same space. Lift the bikes off the cradles before disassembly.
-  function spread(mesh, amount, mode) {
+  function spread(mesh, amount, mode, film) {
+    const whole = mode === 'all' && !film
+    if (mesh.userData.separation) {
+      if (whole && amount > 0) return separateAssembly(mesh, amount)
+      // Clear the assembly translation before borrowing the original
+      // service morph or the assembled body for a documentary shot.
+      mesh.userData.travel.set(0, 0, 0)
+      mesh.position.copy(mesh.userData.origin)
+    }
     if (towSections.includes(mesh.name)) return spreadTrailer(mesh, amount, mode)
     const base = stations[mesh.name]
     const delta = mesh.userData.travel
@@ -616,7 +630,8 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     }
     const weight = base ? T.MathUtils.smoothstep(amount, 0.28, 1) : amount
     if (mesh.userData.cargo) {
-      cargoPose(mesh.name, amount, delta, board, mode === 'all')
+      // Keep the spare directly over its well, clear of the rear lamps.
+      cargoPose(mesh.name, whole ? T.MathUtils.smoothstep(amount, 0.5, 1) : amount, delta, board)
       if (mesh.name === 'cargoDeck') {
         board.decompose(mesh.position, mesh.quaternion, mesh.scale)
         for (const p of mesh.userData.ranges) p.bounds.copy(p.closed).applyMatrix4(board)
@@ -796,6 +811,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
             (mode === 'liftgate' && first.onGate === true))
       }
       mesh.userData.pickThrough = mesh.material === veil
+      mesh.userData.parked = false
       if (context && onCar && (!mesh.visible || mode === 'all')) {
         mesh.material = wheelSections.has(name) ? glassTires : landmarks.has(name) ? glassShell : glassParts
         if (!mesh.visible) {
@@ -812,19 +828,22 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
         // Keep the actual body and wheels as landmarks, outside the picking surface.
         mesh.material = mesh.visible ? inspection.get(mesh.userData.finish) : veil
         mesh.userData.pickThrough = mesh.material === veil
-        if (landmarks.has(name)) mesh.visible = true
+        if (!mesh.visible && landmarks.has(name)) {
+          mesh.visible = true
+          mesh.userData.parked = true
+        }
       }
       if (!mesh.visible) continue
       visible.push(mesh)
       for (const p of mesh.userData.ranges) assembled.union(p.closed ?? p.bounds)
     }
   }
-  function pose(amount, mode) {
+  function pose(amount, mode, film) {
     if (posed.length < 6 * rangeCount) posed = new Float64Array(6 * rangeCount)
     used = 0
     extents.makeEmpty()
     for (const mesh of visible) {
-      spread(mesh, amount, mode)
+      spread(mesh, mesh.userData.parked ? 0 : amount, mode, film)
       mesh.updateMatrix()
       const { travel, rigid, ranges } = mesh.userData
       const weight = rigid ? 0 : mesh.morphTargetInfluences[0]
@@ -897,7 +916,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     selected.visible = !film && !!selection
     const moved = changed || amount !== previousAmount
     if (moved) {
-      pose(amount, mode)
+      pose(amount, mode, film)
       previousAmount = amount
     }
     extents.getCenter(center)

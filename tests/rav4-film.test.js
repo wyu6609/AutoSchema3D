@@ -96,7 +96,7 @@ test('Low starts with the explorer shell, then attaches moving rigs at the same 
     assert.equal(requested,1)
     assert.equal(model.root.parent,renderer.scene)
     assert.equal(Boolean(renderer.scene.getObjectByName('Powertrain')),time!==0)
-    const {yaw,pitch,spread}=shotAt(time)
+    const {yaw,pitch}=shotAt(time)
     reference.frame(camera,yaw*Math.PI/180,pitch*Math.PI/180,1,{mode:'all',amount:0})
     assert.deepEqual(visibleNames(model.root),visibleNames(reference.root))
     assert.ok(camera.position.distanceTo(renderer.camera.position)<1e-6)
@@ -290,4 +290,46 @@ test('a manual reveal works before Play and Auto restores paint without moving t
   assert.ok(!model.root.visible)
   frame(169)
   assert.ok(model.root.visible)
+})
+
+test('RAV4 film blends only at reveals and changes of subject, including a backward seek', t=>{
+  const {model,tour,renderer}=setup(t)
+  const captured=[], frames=[]
+  renderer.copyFramebufferToTexture=tex=>{
+    captured.push([tex.image.width,tex.image.height])
+  }
+  const render=renderer.render
+  renderer.render=function(scene,camera){
+    render.call(this,scene,camera)
+    if(this.getRenderTarget())return
+    const layer=scene.getObjectByName('Documentary dissolve')
+    frames.push({
+      paint:model.root.visible,
+      mix:layer.visible ? layer.material.uniforms.opacity.value : 0,
+      pose:camera.matrixWorld.toArray(),
+    })
+  }
+  function frame(t,transparency){
+    frames.length=captured.length=0
+    tour.render(t,orbit,0,null,null,true,transparency)
+    assert.equal(renderer.scene.getObjectByName('Documentary dissolve').visible,false)
+    assert.equal(captured.length,frames.length-1)
+    return [...frames]
+  }
+  const intro=frame(5.05)
+  assert.equal(intro.length,2)
+  assert.equal(intro[0].paint,false)
+  assert.equal(intro[1].paint,true)
+  assert.ok(Math.abs(intro[1].mix-.5)<1e-6)
+  assert.deepEqual(intro[0].pose,intro[1].pose)
+  assert.deepEqual(captured,[[renderer.domElement.width,renderer.domElement.height]])
+  const gears=frame(20.99)
+  assert.equal(gears.length,2)
+  assert.ok(gears[1].mix>0&&gears[1].mix<1&&!gears[1].paint)
+  assert.equal(frame(24.6).length,1)
+  assert.equal(frame(5.05,0)[0].paint,true)
+  assert.equal(frame(5.05,75).length,1)
+  assert.deepEqual(frame(5.05),intro)
+  assert.deepEqual(frame(20.99),gears)
+  assert.equal(frame(169).length,1)
 })

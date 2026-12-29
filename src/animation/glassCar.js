@@ -29,7 +29,7 @@ export function glassSampling(renderer, requested) {
   }
 }
 
-export function createGlassCar(renderer, shell, power, chassis, profile = {}, glassFade) {
+export function createGlassCar(renderer, shell, power, chassis, profile = {}, glassFade, motion) {
   const scene = new T.Scene()
   scene.background = new T.Color(0xffffff)
   const panels = glassMaterial(.38, 1, glassFade)
@@ -88,8 +88,10 @@ export function createGlassCar(renderer, shell, power, chassis, profile = {}, gl
   shell.frame(new T.PerspectiveCamera(), 0, 0, 1, { mode: 'all', amount: 0 })
   shell.root.updateMatrixWorld(true)
   shell.root.traverseVisible(node => {
-    if (node.isMesh && !replaced.has(node.name))
-      borrow(node, wheelSections.has(node.name) ? wheels : panels)
+    if (node.isMesh && !replaced.has(node.name)) {
+      const proxy = borrow(node, wheelSections.has(node.name) ? wheels : panels)
+      motion?.bind(node, proxy)
+    }
   })
 
   function assembly(rig, group, brake = false) {

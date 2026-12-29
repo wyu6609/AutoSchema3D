@@ -2,30 +2,18 @@ import * as T from 'three'
 import { finishBuild } from '../viewerLoading.js'
 import { resolution } from '../renderQuality.js'
 import { createRigCache } from './rigCache.js'
-import { shotAt } from './timeline.js'
-import { paintedShot } from './transparency.js'
+import { shotAt, shots } from './timeline.js'
+import { rav4Reveal } from './transparency.js'
 import { createLabels } from './labels.js'
-import { focusMount } from './focusMount.js'
+import { applyDocumentaryFocus } from './rav4Camera.js'
+import { createDissolve } from './rav4Dissolve.js'
+import { createPanelMotion, panelFraming, revealAmount } from './rav4Motion.js'
 import { createGlassCar } from './glassCar.js'
 
 export { createRigCache }
 
 const chassisViews = new Set(['chassis', 'front', 'rear', 'pedal', 'steering', 'hydraulic', 'disc'])
 const rad = Math.PI / 180
-
-// Mount coordinates and short-axis fields in metres. Contiguous cues for
-// the same part share a start time, avoiding a second zoom mid-sentence.
-const installedShots = {
-  engine: [-1.58,.65,-.08,1.12], shaft: [-1.58,.51,.16,.77],
-  split: [-1.58,.51,.28,.63,20.8], transaxle: [-1.45,.5,.3,.95],
-  battery: [.79,.54,0,1.86], inverter: [-1.58,.83,.25,.81],
-  motor: [-1.34,.51,.34,.83], generator: [-1.34,.51,.34,.83],
-  pedal: [-.67,.55,.27,.96], steering: [-1.05,.56,0,1.65,95],
-  rearDrive: [1.52,.36,-.08,1.44], hydraulic: [-.95,.59,0,1.6,112],
-  front: [-1.34,.54,.25,1.81], rear: [1.35,.55,.2,1.82], disc: [-1.345,.364,.805,.98],
-  ev: [-.38,.58,0,2.82], regen: [-.38,.58,0,2.82],
-}
-const mount = new T.Vector3()
 
 export function* buildTour(studio) {
   const scene = new T.Scene()
@@ -37,6 +25,8 @@ export function* buildTour(studio) {
       return model.frame(camera, a, e, zoom, { ...pose, film: true })
     },
   }
+  const motion = createPanelMotion(shell.root)
+  const dissolve = createDissolve(renderer, scene)
   const cache = studio.rigCache ?? createRigCache()
   const canvas = renderer.domElement
   const size = resolution(profile)
@@ -70,6 +60,7 @@ export function* buildTour(studio) {
     pending?.abort()
     ready = null
     glass?.dispose()
+    dissolve.dispose()
     cache.release(scene)
     if (!studio.rigCache) cache.dispose()
     contact.material.dispose()
@@ -82,7 +73,7 @@ export function* buildTour(studio) {
     scene.add(power.root, chassis.root)
     labels = createLabels(scene)
     shell.root.visible = true
-    glass = createGlassCar(renderer, shell, power, chassis, profile, studio.glassFade)
+    glass = createGlassCar(renderer, shell, power, chassis, profile, studio.glassFade, motion)
     scene.add(glass.backdrop)
   }
   try {
@@ -98,13 +89,15 @@ export function* buildTour(studio) {
 
   function render(seconds, orbit, dt, markers, translations, follow = true, transparency) {
     if (disposed || cache.disposed) return
-    const { cue, yaw, pitch, exterior } = shotAt(seconds)
-    const painted = paintedShot(transparency, exterior)
-    const view = painted ? 'car' : cue.view
+    const { cue, index, yaw, pitch } = shotAt(seconds)
+    const reveal = transparency === undefined ? rav4Reveal(seconds) : Number(transparency > 0)
+    const painted = reveal === 0
+    // Keep the charging assembly under the returning paint to the last pixel.
+    const closing = transparency === undefined && seconds >= 159.5 && seconds < 160
+    const view = painted ? 'car' : closing ? 'regen' : cue.view
     const w = canvas.clientWidth, h = canvas.clientHeight
     if (!w || !h) return
     if (shell.root.parent !== scene) scene.add(shell.root)
-    const car = view === 'car'
     // Low prepares motion off-thread during the painted intro. A manual
     // reveal, like a direct seek, needs a complete rig on this very frame.
     if (!glass) {
@@ -127,42 +120,64 @@ export function* buildTour(studio) {
     camera.aspect = w / h
     const a = (yaw + orbit.yaw) * rad
     const e = T.MathUtils.clamp(pitch + orbit.pitch, -84, 84) * rad
-    if (floor) {
-      floor.material.uniforms.pixelRatio.value = ratio
-      floor.material.uniforms.strength.value = car ? 1.85 : .55
-    }
-    shell.root.visible = contact.visible = painted
-    if (glass) {
-      glass.backdrop.visible = !painted
-      power.root.visible = car ? !painted : !chassisViews.has(view) || view === 'rear'
-      chassis.root.visible = chassisViews.has(view)
-    }
     const radius = shell.frame(camera, a, e, orbit.zoom, { mode: 'all', amount: 0 })
-    if (car) {
-      studio.frameCamera?.(camera, radius)
-      contact.material.opacity = 1
-      if (power?.root.visible) {
-        power.update('all', seconds)
-        glass.draw(view, camera, w, h)
-      }
-    } else {
-      const rig = chassisViews.has(view) ? chassis : power
-      rig.update(view === 'rearDrive' ? 'rear' : view, seconds, 0, true)
-      if (view === 'rear') power.update('rear', seconds)
-      const shot = follow && installedShots[view]
-      if (shot) {
-        const [x,y,z,span,start=cue.start] = shot
-        const duration = ['pedal','shaft','generator','ev'].includes(view) ? 1.25 : 2.1
-        // Keep both steering pivots inside the horizontal field on phones.
-        const field = view === 'steering' ? Math.max(span, 2.35 / Math.max(1, camera.aspect)) : span
-        focusMount(camera, mount.set(x,y,z), field, seconds - start, duration)
-      }
-      studio.frameCamera?.(camera, radius)
-      glass.draw(view, camera, w, h)
+    if (follow && !painted) applyDocumentaryFocus(camera, seconds)
+    if (transparency !== 0) {
+      camera.zoom *= panelFraming(seconds)
+      camera.updateProjectionMatrix()
     }
-    renderer.render(scene, camera)
+    studio.frameCamera?.(camera, radius)
+    if (floor) floor.material.uniforms.pixelRatio.value = ratio
+    contact.material.opacity = 1
+
+    function draw(subject, paint) {
+      const car = subject === 'car'
+      shell.root.visible = contact.visible = paint
+      if (floor) floor.material.uniforms.strength.value = car ? 1.85 : .55
+      if (glass) {
+        glass.backdrop.visible = !paint
+        power.root.visible = !paint && (!chassisViews.has(subject) || subject === 'rear')
+        chassis.root.visible = !paint && chassisViews.has(subject)
+      }
+      if (!paint) {
+        if (car) power.update('all', seconds)
+        else {
+          const rig = chassisViews.has(subject) ? chassis : power
+          rig.update(subject === 'rearDrive' ? 'rear' : subject, seconds, revealAmount(subject, seconds), true)
+          if (subject === 'rear') power.update('rear', seconds)
+        }
+        glass.draw(subject, camera, w, h)
+      }
+      renderer.render(scene, camera)
+    }
+
+    // Keep the outgoing subject moving during a handoff. A seek evaluates
+    // both subjects at the requested time, never the last displayed frame.
+    const previous = shots[index - 1]?.view
+    const handoff = previous && previous !== view && (transparency !== undefined || cue.start !== 149)
+    const mix = handoff ? T.MathUtils.smoothstep(seconds - cue.start, 0, .65) : 1
+    try {
+      if (transparency !== 0) motion.apply(seconds)
+      if (reveal > 0 && reveal < 1 && renderer.copyFramebufferToTexture) {
+        draw(view, false)
+        dissolve.capture(reveal)
+        draw('car', true)
+      } else {
+        if (!painted && mix < 1 && renderer.copyFramebufferToTexture) {
+          draw(previous, false)
+          dissolve.capture(1 - mix)
+        }
+        draw(view, painted)
+      }
+    } finally {
+      dissolve.clear()
+      motion.restore()
+    }
     if (markers && !markers.hidden) {
-      if (labels) labels(markers, car && !painted ? 'awd' : view, camera, w, h, translations)
+      const next = shots[index + 1]
+      const fade = next && next.view !== view && (transparency !== undefined || next.start !== 159.5) ? T.MathUtils.smoothstep(next.start - seconds, 0, .35) : 1
+      if (markers.style) markers.style.opacity = String(reveal * mix * fade)
+      if (labels) labels(markers, view === 'car' && !painted ? 'awd' : view, camera, w, h, translations)
       else for (const tag of markers.children) tag.hidden = true
     }
   }

@@ -387,7 +387,7 @@ function ViewerMenu({car,v,open,close}){
   </Sheet>
 }
 
-function MobileControls({v,focus,setFocus,onStart,onEnd,fade,setFade}){
+function MobileControls({staged,v,focus,setFocus,onStart,onEnd,fade,setFade}){
   const t=useText(viewerText)
   const value=fade?v.transparency:Math.round(v.amount*100)
   const disabled=v.loading||!!v.error
@@ -409,7 +409,9 @@ function MobileControls({v,focus,setFocus,onStart,onEnd,fade,setFade}){
         <button aria-pressed={!fade} disabled={disabled} onClick={()=>setFade(false)}>{t('Explode')}</button>
         <button aria-pressed={fade} disabled={disabled} onClick={showFade}>{t('X-ray')}</button>
       </div>
-      <input type="range" aria-label={t(fade?'Transparency':'Part separation')} aria-valuetext={value+'%'} min="0" max="100" value={value}
+      <input type="range" list={staged&&!fade?'rav4-steps':undefined}
+        title={staged&&!fade?t('50% groups assemblies. Drag farther for individual parts.'):undefined}
+        aria-label={t(fade?'Transparency':'Part separation')} aria-valuetext={value+'%'} min="0" max="100" value={value}
         style={{'--progress':value+'%'}} disabled={disabled} onChange={change}/>
       <output>{value}%</output>
     </div>}
@@ -513,6 +515,7 @@ function App(){
     return ()=>window.removeEventListener('keydown',escape)
   },[sheet,mobile])
   const selection=v.selected?.displayText?.(lang)??v.selected
+  const staged=car.id==='rav4' && v.mode==='all' && !film
   const percentage=Math.round(v.amount*100)
   const startup=v.loading&&!v.switching
   useIntro(startup,v.progress,t(v.status),v.error,t('Loading AutoSchema3D'))
@@ -567,7 +570,7 @@ function App(){
       </div>
       <div className="viewport" aria-busy={v.loading}>
         <canvas onDoubleClick={mobile?v.reset:undefined} style={{visibility:v.loading||v.error?'hidden':'visible'}} ref={v.canvas} tabIndex={0} role="img" aria-label={t('{name} 3D model. Drag or use arrows to orbit, pinch or use plus and minus to zoom.',{name:car.name})}/>
-        <div ref={v.markers} className="markers" data-language={lang} hidden={v.loading||!film||!labels} aria-hidden="true">
+        <div key={car.id} ref={v.markers} className="markers" data-language={lang} hidden={v.loading||!film||!labels} aria-hidden="true">
           {[0,1,2].map(i=><div key={i} hidden><i/><span/></div>)}
         </div>
         {v.error&&<div className="error" role="alert">{t(v.error)}<button className="primary" onClick={()=>location.reload()}>{t('Reload')}</button></div>}
@@ -590,15 +593,17 @@ function App(){
         <Icon label={t('Deselect part')} icon={X} onClick={()=>v.select(null)}/>
       </div>}
       <div className="dock">
-        {mobile?<MobileControls {...{v,focus,setFocus,onStart,onEnd,fade,setFade}}/>:
+        {mobile?<MobileControls {...{staged,v,focus,setFocus,onStart,onEnd,fade,setFade}}/>:
         <div className="bar" inert={film}>
           <button className="primary" disabled={v.loading||!!v.error} onClick={v.toggle}>
             {percentage?<Combine size={18}/>:<Layers size={19}/>}{t(percentage?'Assemble':'Explode')}
           </button>
-          <input type="range" aria-label={t('Part separation')} min="0" max="100" value={percentage}
+          <input type="range" list={staged?'rav4-steps':undefined} title={staged?t('50% groups assemblies. Drag farther for individual parts.'):undefined}
+            aria-label={t('Part separation')} min="0" max="100" value={percentage}
             style={{'--progress':percentage+'%'}} disabled={v.loading} onChange={e=>v.spread(+e.target.value/100)}/>
           <output>{percentage}%</output>
         </div>}
+        {staged&&<datalist id="rav4-steps"><option value="50"/></datalist>}
         <Transport {...{car,v,track,lang,index,film,cc,setCC}}/>
       </div>
       {v.switching&&<VehicleLoading {...v}/>}
