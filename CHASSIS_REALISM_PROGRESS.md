@@ -1,8 +1,17 @@
 # Chassis realism progress
 
-The [vehicle index](docs/references/vehicle-index.md) lists 70 US showroom configurations across 12 makes. Finish the original 65 in their existing order, then continue with #66 through #70 in the order listed.
+The [vehicle index](docs/references/vehicle-index.md) lists 70 US showroom configurations across 12 makes.
 
-Work on one vehicle at a time. Keep its box open until the factory measurements, orthogonal references, individual panels and assembled and exploded views have been verified. Where factory data is incomplete, identify missing measurements and label drawing traces and photo estimates. Record sources, unresolved discrepancies and checks with each vehicle. Update this file in the same commit as the completed vehicle before starting the next one.
+## Parallel assignments
+
+| Worker | Owned checklist numbers | Order |
+| --- | --- | --- |
+| Original chassis worker | #23 through #34 | Tucson to Mazda 3 Sedan, stop after #34 |
+| Batch 02 | #35 through #46 | CX-30 to Versa |
+| Batch 03 | #47 through #58 | Ascent to Corolla LE |
+| Batch 04 | #70 down through #59 | Sonata Hybrid to Corolla Cross, descending |
+
+Each worker handles one vehicle at a time within its range. Check the latest main branch before starting a car and skip completed entries. Keep changes isolated per vehicle. The integration worktree publishes batches 02-04 one car per commit after testing against current main. Preserve concurrent updates. Keep its box open until the factory measurements, orthogonal references, individual panels and assembled and exploded views have been verified. Where factory data is incomplete, identify missing measurements and label drawing traces and photo estimates. Record sources, unresolved discrepancies and checks with each vehicle. Update this file in the same commit as the completed vehicle before starting the next one.
 
 ## Audi
 
