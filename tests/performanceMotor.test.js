@@ -41,6 +41,29 @@ const examples=[
   {layout:'V6',turbos:0,transmission:'manual',gears:6,numbering:'bank'},
   {layout:'V8',turbos:2,hotV:true,transmission:'automatic',gears:9,electric:'phev'}
 ]
+
+test('valve spring stays seated, compresses with the cam and rewinds without drift',()=>{
+  const {root,pose}=fixture(examples[1],'High')
+  const name='Inline intake valve train, cylinder 1'
+  const train=root.getObjectByName(name).children[0].children[0].children[0]
+  const mesh=train.children[0]
+  const morph=mesh.geometry.morphAttributes.position[0]
+  const i=morph.array.findIndex((n,i)=>i%3===1 && n===10)
+  assert.ok(i>0)
+  const seat=()=>mesh.getVertexPosition((i-1)/3,new Vector3()).y+train.position.y
+  pose(0)
+  const start=seat(),rest=train.position.y
+  assert.equal(mesh.morphTargetInfluences[0],0)
+  pose(1.25)
+  assert.equal(mesh.morphTargetInfluences[0],1)
+  assert.equal(rest-train.position.y,10)
+  assert.ok(Math.abs(start-seat())<1e-5)
+  pose(0)
+  assert.equal(mesh.morphTargetInfluences[0],0)
+  assert.equal(seat(),start)
+  const low=fixture(examples[1],'Low')
+  assert.equal(low.root.getObjectByName(name).children[0].children[0].children[0].children[0].morphTargetInfluences,undefined)
+})
 for(const spec of examples)test(spec.layout+' follows its crank, valve and transmission configuration',()=>{
   const {root,parts,pose,local,snapshot}=fixture(spec)
   const count=Number(spec.layout[1])

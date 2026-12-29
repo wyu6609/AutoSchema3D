@@ -1,3 +1,4 @@
+import {detailSurface,selectionFinishes} from './model/surfaceDetail.js'
 import {fitJuniperSection} from './juniperExterior.js'
 import {focusMount} from './animation/focusMount.js'
 import {createJuniperAnnotations} from './animation/tourAnnotations.js'
@@ -169,22 +170,22 @@ function landmark(p) {
 
 // A steel batch can contain the active rotor and unrelated suspension.
 // For mixed batches, filter Three's culled draw list by material group.
-// Both groups share the uploaded buffers and each instance draws once.
-function contextBatch(mesh,parts,glass,veil) {
+// All groups share the uploaded buffers and each instance draws once.
+function contextBatch(mesh,parts,glass,veil,finishes) {
   const {keys,finish,power,landmark}=mesh.userData
   const members=keys.map(key=>parts.get(key))
   const pair=[finish,glass]
   const prepare=mesh.onBeforeRender
-  let drawingGlass=false
-  for(let i=0;i<2;i++)mesh.geometry.addGroup(0,mesh.geometry.index.count,i)
+  let drawing=0
+  for(let i=0;i<3;i++)mesh.geometry.addGroup(0,mesh.geometry.index.count,i)
   mesh.onBeforeRender=function(renderer,scene,camera,geometry,material,group) {
-    drawingGlass=material===glass
+    drawing=group?.materialIndex??pair.indexOf(material)
     prepare.call(this,renderer,scene,camera,geometry,material,group)
   }
   mesh.setCustomSort(list=>{
     let count=0
     for(const item of list) {
-      if(members[item.index].context===drawingGlass)list[count++]=item
+      if(members[item.index].layer===drawing)list[count++]=item
     }
     list.length=count
   })
@@ -197,10 +198,12 @@ function contextBatch(mesh,parts,glass,veil) {
     try {cast.call(this,ray,hits)} finally {this.material=drawn}
   }
   return (xray,highlight)=>{
-    const mixed=members.some(p=>p.context!==members[0].context)
+    const mixed=members.some(p=>p.layer!==members[0].layer)
     pair[0]=(highlight && landmark && landmark!==highlight)||xray&&!power ? veil : finish
     mesh.sortObjects=mixed
-    mesh.material=mixed?pair:members[0].context?glass:pair[0]
+    if(members.some(p=>p.layer===2))pair[2]=finishes.get(finish)
+    else pair.length=2
+    mesh.material=mixed?pair:pair[members[0].layer]
   }
 }
 function planBatches(sections, materials) {
@@ -247,7 +250,7 @@ function addSection(root, batch, part, geometry, mat, finish) {
   part.instances.push({mesh,instance})
 }
 
-export async function loadCar({scene,camera,shadow,environment,glassFade,build,progress=()=>{},frameCamera}) {
+export async function loadCar({scene,camera,profile,shadow,environment,glassFade,build,progress=()=>{},frameCamera}) {
   progress(.12,'Reading component data')
   const [data,bytes]=await Promise.all([
     read('assemblies.json').then(r=>r.json()),
@@ -290,6 +293,9 @@ export async function loadCar({scene,camera,shadow,environment,glassFade,build,p
   materials.surround=material('paint')
   materials.frit=new T.MeshStandardMaterial({color:0x080a0e,metalness:.18,roughness:.18,
     envMap:environment,envMapIntensity:.16,side:T.DoubleSide})
+  for(const name of ['paint','surround','leather','fabric','rubber']){
+    detailSurface(materials[name],name==='rubber'?'rubber':/paint|surround/.test(name)?'pearl':'hide',profile)
+  }
   const trim=[]
   // The decoder holds the entire decompressed export. Its lifetime must
   // end with this iterator instead of being captured by the draw closure.
@@ -371,7 +377,7 @@ export async function loadCar({scene,camera,shadow,environment,glassFade,build,p
     paths.push({mode,curve,bead})
   }
   scene.add(root)
-  const select=new T.MeshStandardMaterial({color:0xe40920,metalness:.28,roughness:.29})
+  const inspection=selectionFinishes()
   const ray=new T.Raycaster()
   const transform=new T.Matrix4()
   const veil=new T.MeshPhongMaterial({color:0x728ca9,opacity:.05,transparent:true,
@@ -379,7 +385,7 @@ export async function loadCar({scene,camera,shadow,environment,glassFade,build,p
   const batches=root.children.filter(m=>m.isBatchedMesh)
   const skin=glassMaterial(.86,1,glassFade), tires=glassMaterial(.92,.56,glassFade), hardware=glassMaterial(.7,.55,glassFade)
   const contextBatches=batches.map(m=>contextBatch(m,parts,
-    m.userData.landmark==='body'?skin:m.userData.landmark==='wheels'?tires:hardware,veil))
+    m.userData.landmark==='body'?skin:m.userData.landmark==='wheels'?tires:hardware,veil,inspection))
   let lastXray, lastHighlight
   const visible=[]
   const out=new T.Vector3(), right=new T.Vector3(), up=new T.Vector3(), point=new T.Vector3()
@@ -440,18 +446,13 @@ export async function loadCar({scene,camera,shadow,environment,glassFade,build,p
       const match=installed && mode==='all' ? includesPart(p,'cut',0,time) : highlight==='cut' ? powerPart(p) : includesPart(p,mode,amount,film ? time : null)
       const shell=landmark(p)
       const context=installed ? shell||!match : !!inspecting && (!match || (mode==='all' && p.key!==selected.key))
-      if(p.context!==context)regroup=true
-      p.context=context
       p.pickable=!film && match && (!xray||powerPart(p))
       const framed=match||!!(highlight&&shell)
       p.node.visible=installed ? !p.key.startsWith('shell_') : framed||!!(inspecting&&!p.key.startsWith('shell_'))
       const highlighted=!film && (selected ? p.key===selected.key : !!(highlight&&match))
-      if(!!p.highlighted!==highlighted) {
-        p.highlighted=highlighted
-        for(const {mesh,instance} of p.instances) {
-          mesh.setColorAt(instance,highlighted ? select.color : mesh.userData.finish.userData.base)
-        }
-      }
+      const layer=context?1:highlighted?2:0
+      if(p.layer!==layer)regroup=true
+      p.layer=layer
       if(!p.node.visible) {
         for(const {mesh,instance} of p.instances) mesh.setVisibleAt(instance,false)
         continue
@@ -476,7 +477,7 @@ export async function loadCar({scene,camera,shadow,environment,glassFade,build,p
         if(moved)mesh.setMatrixAt(instance,transform)
       }
       for(const m of p.node.children) {
-        if(m!==p.marker) m.material=context ? (shell?skin:hardware) : highlighted?select:!match||xray&&!powerPart(p)?veil:materials[m.userData.finish]
+        if(m!==p.marker) m.material=context ? (shell?skin:hardware) : highlighted?inspection.get(materials[m.userData.finish]):!match||xray&&!powerPart(p)?veil:materials[m.userData.finish]
       }
       if(inspecting&&!framed)continue
       visible.push(p)
@@ -545,7 +546,7 @@ export async function loadCar({scene,camera,shadow,environment,glassFade,build,p
       tires.dispose()
       hardware.dispose()
       veil.dispose()
-      select.dispose()
+      inspection.dispose()
     }
   }
 }

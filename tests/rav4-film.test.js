@@ -69,7 +69,8 @@ test('RAV4 highlights the battery in place and restores isolated materials',t=>{
   const battery=model.root.getObjectByName('battery')
   const original=battery.material
   frame(true)
-  assert.equal(battery.material.color.getHex(),0xe40920)
+  assert.equal(battery.material.userData.inspected,true)
+  assert.equal(battery.material.color.getHex(),original.color.getHex())
   assert.ok(model.root.children.some(m=>m.name==='wheels' && m.visible && m.material.transparent))
   frame(false)
   assert.equal(battery.material,original)

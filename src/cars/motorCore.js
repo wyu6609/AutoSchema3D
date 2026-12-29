@@ -21,7 +21,8 @@ export function tooling(low) {
   const coat=new T.MeshStandardMaterial({vertexColors:true,metalness:.22,roughness:.44})
   const cube=new T.BoxGeometry(), cylinders=new Map()
   const matrix=new T.Matrix4(), normal=new T.Matrix3(), v=new T.Vector3(), tint=new T.Color()
-  const count=low?16:24
+  const count=low?16:28
+  let winding
   return function surface(group, make, polymer=false){
     const p=[],n=[],rgb=[],faces=[]
     function add(c,g,x=0,y=0,z=0,w=1,h=1,d=1,rotation=0){
@@ -76,13 +77,42 @@ export function tooling(low) {
       circle(c,0,0,z+width/2+1,r*.48,r*.55,r*.12,3,6)
       disk(silver,0,0,z,r*.27,width+6)
     }
-    make({box,disk,sleeve,tube,beam,circle,gear})
+    // Both springs use the same template. The seat stays fixed in the
+    // cylinder head while the retainer follows the valve through 10 mm.
+    const springs=[]
+    function spring(z){
+      if(low){
+        for(let i=0;i<5;i++)disk(brass,0,25+5*i,z,7,2,0,10)
+        return
+      }
+      if(!winding){
+        const path=Array.from({length:61},(_,i)=>{
+          const a=TAU*i/12
+          return new T.Vector3(6.8*cos(a),19+24*i/60,6.8*sin(a))
+        })
+        winding=new T.TubeGeometry(new T.CatmullRomCurve3(path),70,.92,5,false)
+      }
+      const start=p.length
+      add(brass,winding,0,0,z)
+      springs.push([start,p.length])
+      disk(steel,0,44,z,8.5,1.5,0,16)
+    }
+    make({box,disk,sleeve,tube,beam,circle,gear,spring})
     const geometry=new T.BufferGeometry()
     geometry.setAttribute('position',new T.Float32BufferAttribute(p,3))
     geometry.setAttribute('normal',new T.Float32BufferAttribute(n,3))
     geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
     geometry.setIndex(faces)
-    group.add(new T.Mesh(geometry,polymer?coat:metal))
+    if(springs.length){
+      const compression=new Float32Array(p.length)
+      for(const [start,end] of springs)for(let i=start+1;i<end;i+=3)
+        compression[i]=10*Math.min(1,Math.max(0,(43-p[i])/24))
+      geometry.morphTargetsRelative=true
+      geometry.morphAttributes.position=[new T.BufferAttribute(compression,3)]
+    }
+    const mesh=new T.Mesh(geometry,polymer?coat:metal)
+    group.add(mesh)
+    return mesh
   }
 }
 
@@ -242,11 +272,11 @@ export function combustionCore({
           const center=fire+PI*(isIntake?(late?2.63:2.5):1.5)
           const lobe=PI-center/2
           const valves=joint(head(type+' valve train, cylinder '+number,.13,.25),s*19,deck+11,z)
-          surface(valves,({disk,box})=>{
+          const train=surface(valves,({disk,box,spring})=>{
             for(const dz of [-16,16]){
               disk(steel,0,0,dz,13,4,0)
               disk(silver,0,23,dz,3,46,0,8)
-              for(let i=0;i<5;i++)disk(brass,0,25+5*i,dz,7,2,0,10)
+              spring(dz)
               disk(iron,0,47,dz,10,6,0)
               box(cast,7*s,54,dz,29,8,11)
             }
@@ -259,7 +289,9 @@ export function combustionCore({
           moving.push(({theta})=>{
             const phase=((theta-center+5*TAU)%(2*TAU)+2*TAU)%(2*TAU)-TAU
             const lift=Math.abs(phase)/(late?1.98:1.63)
-            valves.position.y=deck+11-(lift<1?10*cos(lift*PI/2)**2:0)
+            const stroke=lift<1?cos(lift*PI/2)**2:0
+            valves.position.y=deck+11-10*stroke
+            if(train.morphTargetInfluences)train.morphTargetInfluences[0]=stroke
           })
         }
       })

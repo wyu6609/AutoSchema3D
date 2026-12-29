@@ -69,7 +69,8 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   const color=()=>{const c=new Color();batch.getColorAt(id,c);return c.getHex()}
   const initial=color()
   draw(.5,'pack',part)
-  assert.equal(color(),0xe40920)
+  assert.equal(color(),initial)
+  assert.equal(installedFinish(part.key).userData.inspected,true)
   draw(1,'all')
   assert.equal(color(),initial)
   const hood=batches.find(m=>m.userData.keys.includes('hood'))
@@ -79,7 +80,8 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
     assert.ok(hood.getVisibleAt(hood.userData.keys.indexOf('hood')))
     assert.ok(hood.material.transparent && !hood.material.depthWrite)
     if(mode==='pack') {
-      assert.equal(color(),0xe40920)
+      assert.equal(color(),initial)
+      assert.equal(installedFinish(part.key).userData.inspected,true)
       const index=batch.getGeometryIdAt(id)
       batch.getBoundingBoxAt(index,new Box3()).getCenter(point)
       point.applyMatrix4(batch.getMatrixAt(id,transform)).applyMatrix4(batch.matrixWorld).project(camera)
@@ -103,6 +105,7 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
     assert.ok(mesh.getVisibleAt(index),key)
     if(!Array.isArray(mesh.material))return mesh.material
     const matches=mesh.material.filter(mat=>{
+      if(!mat)return false
       mesh.onBeforeRender(null,null,camera,mesh.geometry,mat)
       const list=[{index}]
       mesh.customSort(list)
@@ -131,19 +134,21 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   }
   draw(1,'pack',part,false,true)
   assert.equal(installedFinish('packLid').transparent,false)
-  assert.equal(color(),0xe40920)
+  assert.equal(color(),initial)
+  assert.equal(installedFinish(part.key).userData.inspected,true)
   const hoodIndex=hood.userData.keys.indexOf('hood')
   assert.ok(hood.getMatrixAt(hoodIndex,transform).equals(new Matrix4()))
   draw(0,'pack',null,true,true)
   assert.equal(installedFinish('packLid').uniforms.fade,glassFade)
-  assert.equal(color(),0xe40920)
+  assert.equal(color(),initial)
+  assert.equal(installedFinish(part.key).userData.inspected,true)
   draw(0,'rear',null,false,true,true)
   assert.equal(installedFinish('rear_rotor').transparent,false)
   assert.equal(installedFinish('cells').uniforms.fade,glassFade)
   // Picking one panel leaves the neighboring doors selectable and the
   // whole vehicle in its current pose, even at full separation.
   draw(0,'all',{key:'hood'},false,true)
-  assert.equal(installedFinish('hood'),paint)
+  assert.equal(installedFinish('hood').userData.inspected,true)
   assert.equal(installedFinish('frontDoorL').uniforms.fade,glassFade)
   assert.equal(car.pick(.32,-.1)?.key,'frontDoorL')
   draw(1,'all')

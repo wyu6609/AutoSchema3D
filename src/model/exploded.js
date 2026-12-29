@@ -1,3 +1,4 @@
+import { selectionFinishes } from './surfaceDetail.js'
 import * as T from 'three'
 import { mergeAttributes } from 'three/addons/utils/BufferGeometryUtils.js'
 import { casing, mechanicalBatches, prepareMotionBounds, wheelSections } from './mechanics.js'
@@ -498,11 +499,11 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
   const veil = new T.MeshPhongMaterial({color:0x7791b0,transparent:true,opacity:.045,
     depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
   const power = new Set(['engine',...systems.hybrid])
-  const accent = new T.MeshStandardMaterial({color:0xe40920,side:T.DoubleSide,roughness:.34,metalness:.28})
+  const inspection = selectionFinishes()
   const glassShell = glassMaterial(.38, 1, glassFade)
   const glassTires = glassMaterial(1.12, .48, glassFade)
   const glassParts = glassMaterial(.85, .47, glassFade)
-  const ownedMaterials = new Set([veil, accent, glassShell, glassTires, glassParts])
+  const ownedMaterials = new Set([veil, glassShell, glassTires, glassParts])
   const point = vec(),
     direction = vec()
   function output(section, g, mat, pieces, transform, rigidBody = false) {
@@ -582,8 +583,8 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
   }
   selected = new T.Mesh(
     new T.BufferGeometry(),
-    new T.MeshBasicMaterial({
-      color: 0xe40920,
+    new T.MeshStandardMaterial({
+      color: 0xffffff, vertexColors: true, roughness: .4, metalness: .28,
       opacity: 0.63,
       transparent: true,
       polygonOffset: true,
@@ -594,6 +595,9 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     }),
   )
   const board = new T.Matrix4()
+  const overlay=selected.material
+  selected.material=inspection.get(overlay)
+  overlay.dispose()
   selected.visible = false
   root.add(selected)
   // Keep the CPU picking surface, projected bounds and the GPU morph
@@ -725,11 +729,19 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
       }
     }
     const vertices = new Float32Array(3 * count)
+    const colors = new Float32Array(3 * count)
+    const tint = new T.Color()
     let next = 0
     for (const { mesh, start, end } of spans) {
-      const { index } = mesh.geometry
+      const { index, attributes } = mesh.geometry
+      const finish = mesh.userData.finish
       for (let i = start; i < end; i++) {
-        mesh.getVertexPosition(index ? index.getX(i) : i, point)
+        const id = index ? index.getX(i) : i
+        if (finish.vertexColors && attributes.color) tint.fromBufferAttribute(attributes.color, id)
+        else tint.setHex(0xffffff)
+        if (finish.color) tint.multiply(finish.color)
+        tint.toArray(colors, next * 3)
+        mesh.getVertexPosition(id, point)
         point.applyMatrix4(mesh.matrixWorld).toArray(vertices, 3 * next++)
       }
     }
@@ -738,6 +750,8 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
       'position',
       new T.BufferAttribute(vertices, 3),
     )
+    selected.geometry.setAttribute('color',new T.BufferAttribute(colors,3))
+    selected.geometry.computeVertexNormals()
     selected.geometry.computeBoundingSphere()
     selected.visible = true
     return part.name
@@ -796,7 +810,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
         // batches selectable and moving with the separation slider.
       } else if (highlight) {
         // Keep the actual body and wheels as landmarks, outside the picking surface.
-        mesh.material = mesh.visible ? accent : veil
+        mesh.material = mesh.visible ? inspection.get(mesh.userData.finish) : veil
         mesh.userData.pickThrough = mesh.material === veil
         if (landmarks.has(name)) mesh.visible = true
       }
@@ -877,7 +891,6 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
       previousEquipment = equipmentMask
       previousCount = batches.length
     }
-    if (highlight) accent.color.setHex(selection ? 0x8793a0 : 0xe40920)
     selected.visible = !film && !!selection
     const moved = changed || amount !== previousAmount
     if (moved) {
@@ -951,7 +964,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     }
     for (const material of ownedMaterials) material.dispose()
     selected?.geometry.dispose()
-    selected?.material.dispose()
+    inspection.dispose()
   }
   return { root, frame, accessories, pick, guide, trail, tentMounted: tentRoots.length > 0, dispose }
 }

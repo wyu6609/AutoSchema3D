@@ -78,7 +78,8 @@ test('Ford X-ray reveals moving parts and restores finishes, framing and selecti
   state.context=true
   state.selected={key:caseMesh.userData.part}
   draw()
-  assert.equal(caseMesh.material.color.getHex(),0xe0102d)
+  assert.equal(caseMesh.material.userData.inspected,true)
+  assert.equal(caseMesh.material.color.getHex(),original.color.getHex())
   roof.traverseVisible(n=>{if(n.isMesh)assert.ok(n.material.uniforms?.fade)})
   assert.equal(car.pick(0,0)?.key,nextPart.key)
   state.context=false
@@ -90,7 +91,8 @@ test('Ford X-ray reveals moving parts and restores finishes, framing and selecti
   draw()
   assert.ok(roof.visible)
   roof.traverse(n=>{if(n.isMesh)assert.ok(n.material.transparent)})
-  assert.equal(caseMesh.material.color.getHex(),0xe0102d)
+  assert.equal(caseMesh.material.userData.inspected,true)
+  assert.equal(caseMesh.material.color.getHex(),original.color.getHex())
   // Tap the projected block through the hood, allowing for the intake above it.
   const point=new Box3().setFromObject(block).getCenter(new Vector3()).project(camera)
   const hit=car.pick(point.x,point.y)

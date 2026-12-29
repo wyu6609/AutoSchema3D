@@ -1,3 +1,4 @@
+import {detailSurface,selectionFinishes} from '../model/surfaceDetail.js'
 import {focusMount} from '../animation/focusMount.js'
 import {createMechanicalAnnotations} from '../animation/tourAnnotations.js'
 import * as T from 'three'
@@ -41,7 +42,8 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   const tires=glassMaterial(1.03,.58,glassFade)
   const hardware=glassMaterial(.78,.47,glassFade)
   const structure=glassMaterial(.52,.83,glassFade)
-  const focus=new T.MeshStandardMaterial({color:0xe0102d,side:T.DoubleSide,roughness:.34,metalness:.36})
+  const focus=Symbol('selected')
+  const finishes=selectionFinishes()
   const glass=(color,opacity)=>new T.MeshPhongMaterial({color,opacity,transparent:true,
     depthWrite:false,side:T.DoubleSide,forceSinglePass:true,shininess:72,specular:0x688198})
   const lifting=glass(0x768ca2,1)
@@ -71,7 +73,14 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       mesh.userData.part=p.key
       geometry.add(mesh.geometry)
       const base=mesh.material
-      for(const m of [base].flat())materials.add(m)
+      for(const m of [base].flat()){
+        if(materials.has(m))continue
+        materials.add(m)
+        const kind=/pearl/i.test(m.name)?'pearl':
+          /leather|fabric|bolster/i.test(m.name)||(p.system==='cab'&&m.vertexColors&&m.roughness>.59)?'hide':
+          p.system==='wheels'&&m.roughness>.8?'rubber':null
+        if(kind)detailSurface(m,kind,profile)
+      }
       p.meshes.push({mesh,base})
     })
   }
@@ -155,7 +164,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
           if(highlight || surrounding || (inCar && !match))mesh.visible=false
           continue
         }
-        mesh.material=fade && opacity>0 ? (opacity===1?base:softened(base,opacity)) : override||base
+        mesh.material=fade && opacity>0 ? (opacity===1?base:softened(base,opacity)) : override===focus ? finishes.get(base) : override||base
         if(pickable && mesh.visible)hits.push(mesh)
       }
       if(context && !match){
@@ -277,8 +286,9 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     },
     dispose(){
       current?.dispose()
+      finishes.dispose()
       for(const g of geometry)g.dispose()
-      for(const m of [...materials,...fading.values(),focus,veil,cast,ghost,lifting,skin,tires,hardware,structure])m.dispose()
+      for(const m of [...materials,...fading.values(),veil,cast,ghost,lifting,skin,tires,hardware,structure])m.dispose()
       scene.clear()
     }
   }
