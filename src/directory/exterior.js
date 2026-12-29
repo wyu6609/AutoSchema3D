@@ -1,3 +1,4 @@
+import {civicBody} from './civicBody.js'
 import {accordBody} from './accordBody.js'
 import {explorerBody} from './explorerBody.js'
 import {grandHighlanderBody} from './grandHighlanderBody.js'
@@ -17,6 +18,7 @@ import {exteriorDetails} from './exteriorDetails.js'
 // All geometry in metres. Front is -X, the left side is +Z. Body dimensions
 // exclude mirrors. Tire apertures follow the measured axle stations.
 export function exterior({part,id,vehicle:v,config,profile}){
+  if(id==='civic')return civicBody({part,config,vehicle:v,profile})
   if(id==='accord')return accordBody({part,config,vehicle:v,profile})
   if(id==='grandhighlander')return grandHighlanderBody({part,config,vehicle:v,profile})
   if(id==='corolla'||id==='corollahatch')return corollaBody({id,part,config,vehicle:v,profile})
@@ -236,7 +238,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
       }
     }
   }
-  if(['rogue','cx5','cx50','sportage','tucson','telluride','civic',
+  if(['rogue','cx5','cx50','sportage','tucson','telluride',
     'k4','wrx','impreza','brz','gr86','mazda3hatch','sonata','corollahatch','legacy','cx30','cx9',
     'santafe','kona','sorento','crosstrek','hrv','murano','corollacross','grandhighlander'].includes(id)){
     begin('Roof antenna',[.031,1.85,0])

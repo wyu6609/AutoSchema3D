@@ -1,6 +1,5 @@
 import {tellurideGrille,tellurideLamp,tellurideRear} from './tellurideFascia.js'
 import {palisadeGrille,palisadeLamp,palisadeRear} from './palisade.js'
-import {civicGrille,civicLamp} from './civicFascia.js'
 import {material,seq,mix,clamp} from '../cars/bodyKit.js'
 import {frontDesign} from './lampSignatures.js'
 import emblems from './emblems.json' with {type:'json'}
@@ -44,7 +43,6 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
       begin('Upper grille and lower cooling intake',[-1.49,.22,0])
       if(id==='palisade')palisadeGrille({skin,at,metal,shadow,trim})
       else if(id==='telluride')tellurideGrille({at,skin,trim,metal,shadow,short})
-      else if(id==='civic')civicGrille({skin,at,metal,shadow,black,short})
       else if(design)design.grille()
       else{
         const [bottom,top,w1,w2,w3]=grilleCuts[st.face]
@@ -78,7 +76,7 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
       const y=id==='palisade'?.819:id==='telluride'?.73:design?.badgeY??(st.face==='low'?.812:st.face==='inset'?.792:st.face==='tiger'?.918:.667)
       const [x0,y0]=at(0,y,.035)
       // Tiny raised outlines from the same local marks as the manufacturer picker.
-      const size=(id==='civic'?.126:suv?.18:.159)/2400
+      const size=(suv?.18:.159)/2400
       const pos=(u,h,d)=>[x0-d,y0+h*size,u*size]
       // The triangulator omits repeated closing vertices. Use the same
       // open rings in the panel's caps or the cutouts lose registration.
@@ -128,10 +126,6 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
           ]
         }))
         bead(indicator,seq(8,f=>wing(.11+.56*f,mix(bottom,top,.52+.42*f))),.005)
-        continue
-      }
-      if(id==='civic'){
-        civicLamp({skin,at,q,head,black,light,red,indicator,crystal,short,x,belt,low,zSide})
         continue
       }
       if(!head&&id==='santafe'){

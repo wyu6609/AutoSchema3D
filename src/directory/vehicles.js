@@ -5,7 +5,8 @@ import {additions} from './additions.js'
 export const vehicles = {
   civic: {
     make: 'Honda', name: 'Honda Civic', year: 2024, trim: 'LX', kind: 'sedan',
-    length: 4674, width: 1801, height: 1415, wheelbase: 2736, frontTrack: 1547, rearTrack: 1575, clearance: null,
+    length: 4673.6, width: 1800.86, height: 1414.78, wheelbase: 2735.58, frontTrack: 1546.86, rearTrack: 1574.8, clearance: null,
+    split: (18+1920.02*943/1905)/1938.02, // FE2 test body and bracket estimate in 13-civic.md.
     tire: '215/55R16', drive: 'FWD', engine: '2.0L I4', cc: 1996, bore: 86, stroke: 85.9, hp: 158, torque: 138,
     transmission: 'CVT', frontSuspension: 'MacPherson', rearSuspension: 'Multi-link', seats: 5, mpg: [31,40,35],
     sources: [

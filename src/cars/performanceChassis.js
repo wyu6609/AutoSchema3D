@@ -286,7 +286,7 @@ function floorLayout(c){
   const plug=motor.electric==='phev'
   // Saddle tank half-length is 220.5 mm. The Miata's custom tank sits above
   // the rear floor. Allow for the pack's lid flange on plug-in models.
-  const stop=plug?motor.battery[0]-.478:c.design?.fuelTank?end:a-.94
+  const stop=plug?motor.battery[0]-.478:c.running.tankFront??(c.design?.fuelTank?end:a-.94)
   const outer=plug ? .539:.471
   const braces=[start+.187,(start+end)/2,plug?end-.284:Math.min(end-.087,stop-.065)]
   const tunnel=c.drive==='fwd' ? .15:c.id==='miata' ? .266:c.motor.transverse ? .245:.225

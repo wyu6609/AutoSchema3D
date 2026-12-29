@@ -6,6 +6,7 @@ import {palisadeWheel} from './palisade.js'
 import {accordWheel,accordBrakes,accordStabilizer,accordSteering,accordPlumbing,
   accordExhaust,accordSpare} from './accordRunning.js'
 import {civicWheel} from './civicWheel.js'
+import {civicBrakes,civicStabilizer,civicSteering,civicPlumbing,civicExhaust,civicAncillaries,civicTank} from './civicRunning.js'
 import {corollaWheel} from './corollaWheel.js'
 import {mechanicalViewer} from '../cars/mechanicalViewer.js'
 import {performanceChassis} from '../cars/performanceChassis.js'
@@ -25,7 +26,7 @@ export const chapters=['all','engine','intake','valves','gearbox','drive','suspe
 // when no front bumper-to-axle measurement is available. Wheel designs and
 // bracket, rail, brake and engine mount details are illustrative.
 const split={
-  civic:.47,altima:.456,sentra:.477,mazda3:.49,
+  altima:.456,sentra:.477,mazda3:.49,
   rogue:.51,forester:.492,
   highlander:.466,telluride:.46,
 }
@@ -52,7 +53,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   const section=tireCode[1]*.001,rim=Number(tireCode[3]),tire=rim*.0127+section*tireCode[2]*.01
   // Missing clearances use the exterior's illustration estimate.
   // Keep the measurements null in the catalog.
-  const clearance=(v.clearance??(id==='mustang'?130:145))*.001,floor=clearance+.125
+  const clearance=(v.clearance??(id==='mustang'?130:id==='civic'?134:145))*.001,floor=clearance+.125
   const drive=v.drive.toLowerCase()
   const layout=/boxer/i.test(v.engine)?'H4':v.engine.match(/I[34]|V[68]/i)?.[0].toUpperCase()
   const boxer=layout==='H4',transverse=!boxer && drive!=='rwd'
@@ -167,9 +168,16 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
       tips:2,tip:[2.295,.245,.585],tipRadius:.027})
   }
   if(id==='civic'){
-    design.wheel=civicWheel
-    // Honda US MY24 Civic Sedan, chassis table. Disc diameters in inches.
-    Object.assign(running,{rimWidth:7,finish:0x25282e,rotor:11.1*.0127,rotorRear:10.2*.0127})
+    // US FE2, K20C2 and M-CVT. The existing illustrative pulley sweep
+    // drives the wheels through the LX's 3.941 final reduction.
+    Object.assign(motor,{frontExhaust:true,finalDrive:3.941,wheelRate:1/3.941,
+      exhaust:[[-1.93,.519,0]],coolant:[[originX-.138,.563,-.326],[originX-.131,.356,-.275]]})
+    Object.assign(design,{wheel:civicWheel,brakes:civicBrakes,stabilizer:civicStabilizer,
+      steering:civicSteering,plumbing:civicPlumbing,exhaust:civicExhaust,auxiliaries:civicAncillaries,fuelTank:civicTank})
+    Object.assign(running,{rimWidth:7,lugs:5,lugRadius:.05715,wheelOffset:.045,finish:0x25282e,
+      rotor:11.1*.0127,rotorRear:10.2*.0127,rotorThickness:.023,rotorRearThickness:.009,
+      groundClearance:clearance,tankFront:axis-.94,radiatorX:-2.126,radiatorY:.467,radiatorWidth:.663,
+      tips:1,tip:[2.164,.248,-.543],tipRadius:.025})
   }
   if(id==='mustang'){
     // US 300A, MT82-D4, standard brakes and exhaust. Dimensions in
