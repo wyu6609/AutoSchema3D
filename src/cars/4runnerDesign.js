@@ -10,7 +10,7 @@ export const design={
   smoke:true,lightPillars:true,noRearWiper:true,fuelSide:1,quarterDivider:false,mirrorHalfSpan:1.097,
   sill:.423,gap:.092,lip:.057,crease:.01,flare:.019,
   firstDoor:-.87,division:.266,roofStart:-.267,roofFinish:2.045,deck:2.292,
-  sideEnd:2.018,rake:.19,noseHeight:.615,hoodHeight:.646,cowlHeight:.674,
+  sideEnd:2.018,rake:.19,noseRake:.023,noseHeight:.615,hoodHeight:.646,cowlHeight:.674,
   waistHeight:.686,quarterHeight:.694,tailHeight:.692,
   leather:0x202327,insert:0x303237,accent:0xbb0f24
 }
@@ -27,8 +27,13 @@ function grille(c){
   patch(black,nose,aperture,.019)
   mesh(trim,nose,[[-.389,.289],[-.389,.615],[-.321,.818],[.321,.818],[.389,.615],[.389,.289]],detail===1?.065:.045,.024)
   line(gun,nose,closed(aperture),.024,.007)
-  patch(trim,nose,[[-.439,.636],[-.414,.731],[.414,.731],[.439,.636]],.032)
-  lettering('TOYOTA',(u,v)=>nose(u,v+.686,.039),.074,.054,p=>strip(alloy,p,.006))
+  patch(trim,nose,[[-.439,.622],[-.405,.756],[.405,.756],[.439,.622]],.032)
+  for(const s of sides){
+    const face=mirror(nose,s)
+    line(black,face,[[.457,.236],[.454,.643],[.374,.88],[.325,.904],[0,.905]],.031,.012)
+    line(trim,face,[[.416,.267],[.417,.577],[.397,.622]],.033,.007)
+  }
+  lettering('TOYOTA',(u,v)=>nose(u,v+.688,.039),.083,.059,p=>strip(alloy,p,.006))
   for(const h of [.358,.519])line(black,nose,[[-.437,h],[.437,h]],.038,.008)
   patch(black,nose,[[-.102,.289],[-.102,.554],[.102,.554],[.102,.289]],.034)
   begin('Lower valance and bumper lip',[-1.218,-.264,0])
@@ -54,11 +59,17 @@ function lamps(c,s,cover){
     oval(lens,(u,v)=>at(u,v,.035),x,y,w*.52,h*.52,.011)
     line(daylight,at,[[x-w*.39,y],[x+w*.39,y]],.044,.011)
   }
+  // Turn-signal reflector flutes and the vertical ribs in the lower fog surround.
+  for(let i=0;i<5;i++){
+    const u=.828+.014*i
+    line(amber,at,[[u,.801+.008*i],[u+.002,.875+.006*i]],.032,.0038)
+  }
   patch(amber,at,[[.824,.877],[.89,.909],[.897,.829],[.828,.791]],.024)
   patch(cover,at,outline,.046,.013)
   const stem=[[.641,.735],[.687,.733],[.704,.55],[.747,.488],[.753,.399],[.695,.278],[.645,.347],
     [.602,.403],[.61,.514],[.646,.576]]
   patch(black,at,stem,.019)
+  for(const k of [-1,0,1])line(gun,at,[[.657+.011*k,.684],[.663+.011*k,.574]],.025,.0035)
   oval(trim,(u,v)=>at(u,v,.029),.674,.461,.064,.089,.013)
   oval(satin,(u,v)=>at(u,v,.032),.674,.461,.043,.059,.005)
   for(const u of [-1,0,1])strip(daylight,[at(.658,.461+.014*u,.037),at(.691,.461+.014*u,.037)],.005)
@@ -161,6 +172,10 @@ function rack(c){
   }
   for(const s of sides)strip(trim,seq(31,t=>roofAt(mix(-.251,2.015,t),s*.886)),.009)
   begin('Tubular TRD roof basket',[.253,1.898,0])
+  // The front crossbar has a sloping wind deflector ahead of the basket.
+  skin(trim,[[.536,1.864],[.558,1.918],[.578,1.959],[.584,1.955],[.543,1.864]].map(
+    ([x,y])=>seq(30,t=>[x+.038*(2*t-1)**6,y,.499*(2*t-1)])))
+  for(const z of [-.39,-.14,.14,.39])c.rod(gun,[.555,1.916,z],[.549,1.919,z],.008,8)
   const ring=[[.57,-.439],[.602,-.533],[.696,-.596],[1.878,-.596],[1.971,-.539],
     [2.002,-.441],[2.002,.441],[1.971,.539],[1.878,.596],[.696,.596],[.602,.533],[.57,.439]]
   for(const h of [1.876,1.968])strip(black,closed(ring).map(([x,z])=>[x,h,z]),.021,9)

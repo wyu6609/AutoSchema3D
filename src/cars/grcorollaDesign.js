@@ -1,4 +1,4 @@
-import {seq} from './bodyKit.js'
+import {seq,material} from './bodyKit.js'
 import {wheel,transfer,auxiliaries} from './grcorollaChassis.js'
 import {interior} from './grcorollaCabin.js'
 
@@ -62,6 +62,7 @@ function details(c){
       const center=(x,y)=>f(x,y,.04)
       rod(lens,f(u,.914,.032),f(u,.914,.039),.024)
       oval(satin,center,u,.914,.027,.033,.004)
+      line(daylight,f,[[u-.014,.906],[u+.014,.909]],.044,.0035)
     }
     line(daylight,f,[[.353,.927],[.539,.945],[.705,.959],[.779,.974]],.042,.008)
     line(daylight,f,[[.735,.923],[.717,.829],[.681,.791]],.044,.009)
@@ -96,8 +97,25 @@ function details(c){
     const slot=[[.387,.339],[.382,.523],[.573,.575],[.569,.381]]
     patch(rubber,hood,slot,.006,.006)
     line(black,hood,close(slot),.009,.005)
-    for(let i=0;i<4;i++)line(trim,hood,[[.418+i*.04,.365+i*.008],[.419+i*.04,.51+i*.01]],.012,.009)
+    // Each extractor blade rises out of the pocket and turns back under itself.
+    for(let i=0;i<4;i++){
+      const t=.396+i*.042
+      skin(trim,[[0,.006],[.027,.019],[.031,.018],[.031,.009]].map(([x,h])=>
+        seq(9,v=>hood(t+x,.354+.009*i+.159*v+.22*x,h-.003*(2*v-1)**2))))
+    }
+    // Satin inserts low on the rear doors, rising towards the flared wheel openings.
+    patch(trim,at,[[.234,.215],[.825,.22],[.893,.296],[.693,.263]],.005,.003)
   }
+  begin('Forged carbon roof panel',[.076,1.292,0])
+  const carbon=material('Forged carbon composite',0x24272b,.16,.53)
+  // An independently tessellated skin needs depth bias at long camera
+  // distances. Leave the rails and antenna above the carbon overlay.
+  carbon.polygonOffset=true
+  carbon.polygonOffsetFactor=-1
+  carbon.polygonOffsetUnits=-2
+  const roof=lift(roofAt,.004)
+  skin(carbon,seq(28,t=>seq(28,v=>roof(-.176+1.468*t,(v*2-1)*.921))))
+  for(const s of sides)strip(rubber,seq(27,t=>roof(-.176+1.468*t,s*.921)),.004)
   begin('Circuit Edition roof wing',[.975,1.092,0])
   skin(black,[[1.284,.012],[1.373,.026],[1.546,.036],[1.599,.042],[1.591,.019],[1.389,.013],[1.284,.012]].map(
     ([x,h])=>seq(34,t=>[x-.043*(2*t-1)**2,roofAt(1.301,(t*2-1)*.974)[1]+h,(2*t-1)*.688])))
@@ -112,7 +130,7 @@ export const design={
   details,interior,wheel,transfer,auxiliaries,smoke:true,darkRoof:true,lightPillars:true,
   mirrorHalfSpan:1.027,manual:true,hoodCreases:true,roofStart:-.18,roofFinish:1.309,
   deck:1.79,division:.126,sideEnd:1.388,firstDoor:-.91,gap:.043,lip:.032,sill:.157,
-  flare:.045,crease:.032,rake:.287,noseHeight:.533,hoodHeight:.584,cowlHeight:.634,
+  flare:.051,crease:.036,rake:.287,noseRake:.043,noseHeight:.533,hoodHeight:.584,cowlHeight:.634,
   waistHeight:.659,quarterHeight:.705,tailHeight:.681,fuelSide:1,
   leather:0x22262b,insert:0x3d4550,accent:0x217dd4
 }

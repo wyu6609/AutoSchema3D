@@ -1,17 +1,203 @@
+// Refine the exported skins in their own coordinate system. Deformation
+// vanishes at the joins. Transform the shading normals by the inverse
+// transpose of the displacement, without welding separate optical faces.
+function shape({position:p,normal:n},axis,shift,start=0,end=p.length/3) {
+  const h=.0005
+  for(let vertex=start;vertex<end;vertex++){
+    const i=vertex*3,x=p[i],y=p[i+1],z=p[i+2]
+    const d=shift(x,y,z)
+    if(d===0)continue
+    p[i+axis]+=d
+    const dx=(shift(x+h,y,z)-shift(x-h,y,z))/(2*h)
+    const dy=(shift(x,y+h,z)-shift(x,y-h,z))/(2*h)
+    const dz=(shift(x,y,z+h)-shift(x,y,z-h))/(2*h)
+    const k=n[i+axis]/(1+(axis===0?dx:axis===1?dy:dz))
+    const a=n[i]-k*dx,b=n[i+1]-k*dy,c=n[i+2]-k*dz
+    const scale=32767/Math.hypot(a,b,c)
+    n[i]=Math.round(a*scale)
+    n[i+1]=Math.round(b*scale)
+    n[i+2]=Math.round(c*scale)
+  }
+}
+function rise(a,b,x) {
+  const t=Math.min(1,Math.max(0,(x-a)/(b-a)))
+  return t*t*(3-2*t)
+}
+const bell=(x,r)=>Math.abs(x)<r ? (1-(x/r)**2)**2 : 0
+
+// Three existing satin inlays on the steering hub are 17 x 6, 17 x 6
+// and 9 x 11. Lay out the refreshed wordmark in the plane of the pad.
+// Unprinted spans return into the pad, leaving the original indices in use.
+function hubInlay({position:p}) {
+  function ribbon(first,rows,strokes){
+    const stations=[]
+    for(const path of strokes){
+      if(stations.length){
+        stations.push([...stations.at(-1).slice(0,4),-.014])
+        stations.push([...path[0],-.014])
+      }
+      stations.push(...path)
+    }
+    const columns=stations.length
+    for(let column=0;column<columns;column++){
+      const [a,b,c,d,recess=0]=stations[column]
+      for(let row=0;row<rows;row++){
+        const f=row/(rows-1),i=3*(first+column+columns*row)
+        const y=(b+(d-b)*f)*.001
+        p[i]=-.406-.434*y+recess
+        p[i+1]=.96+y
+        p[i+2]=.405-(a+(c-a)*f)*.001
+      }
+    }
+  }
+  const bar=y=>[[-23,y-.72,-23,y+.72],[-13,y-.72,-13,y+.72]]
+  // T and the three strokes of the E.
+  ribbon(80,6,[
+    [[-43,4,-43,5.5],[-36.8,4,-36,5.5],[-36.8,-5,-35.2,-5],
+      [-35.2,4,-36,5.5],[-29,4,-29,5.5]],
+    bar(4.6),bar(0),bar(-4.6)
+  ])
+  // S, L and the cap of the A.
+  ribbon(182,6,[
+    [[5,4,5,5.5],[-4,4,-5.5,5.5],[-4,.72,-5.5,-.72],
+      [5.5,.72,4,-.72],[5.5,-5.5,4,-4],[-5,-5.5,-5,-4]],
+    [[12.5,5,14,5],[12.5,-5.5,14,-4],[18,-5.5,18,-4],[23,-5.5,23,-4]],
+    [[30,4,30,5.5],[36,4,36,5.5],[42,4,42,5.5]]
+  ])
+  ribbon(284,11,[[[30,-5,31.5,-5],[30,-3,31.5,-3],[30,.8,31.5,-.7],
+    [33,.8,33,-.7],[36,.8,36,-.7],[39,.8,39,-.7],[42,.8,40.5,-.7],
+    [42,-3,40.5,-3],[42,-5,40.5,-5]]])
+}
+
+function contours(key,finish,raw) {
+  if(key==='steerWheel'&&finish==='satin'&&raw.position.length===5319*3)hubInlay(raw)
+  if(/^innerDoor[LR]$/.test(key)&&['blue','fabric','satin','leather'].includes(finish)){
+    // Bend the forward ends of the trim and its light guide together to
+    // meet the horizontal dashboard strip at the A-pillars.
+    shape(raw,1,(x,y)=>-.049*rise(-.272,-.625,x)*rise(.811,.945,y))
+  }
+  if(key==='steerWheel'&&['leather','black','satin'].includes(finish)){
+    // The hub and the lower spoke bridge narrow towards the driver's lap.
+    shape(raw,2,(x,y,z)=>-.19*(z-.405)*rise(.969,.884,y)*rise(.782,.83,y)*
+      rise(.136,.074,Math.abs(z-.405)))
+  }
+  if(key==='hood'&&finish==='paint'){
+    // Paired pressed ridges run from the lightbar breaks toward the cowl.
+    shape(raw,1,(x,y,z)=>{
+      const u=(x+2.09)/1.008
+      if(u<=0||u>=1)return 0
+      const lateral=Math.abs(z)-(.448+.171*u)
+      return Math.sin(Math.PI*u)**2*(.009*bell(lateral,.071)-.005*bell(lateral+.113,.134))
+    })
+  }
+  if(/^(frontDoor|rearDoor|fender|quarter)[LR]$/.test(key)&&
+    (finish==='paint'||finish==='black'||finish==='steel'||finish==='satin')){
+    // Carry the lower concavity across the shut lines and taper it into
+    // the arch returns. Do not move the sill or flush handle pockets.
+    shape(raw,2,(x,y,z)=>{
+      if(Math.abs(x)>1.087||y<.28||y>.91)return 0
+      const sill=.39+.058*x
+      const fade=rise(.28,.36,y)*rise(1.087,.76,Math.abs(x))*rise(.86,.89,Math.abs(z))
+      return Math.sign(z)*fade*(-.012*bell(y-sill-.095,.143)-.005*bell(y-.719-.038*x,.137))
+    })
+  }
+  if(/^window[LR]$/.test(key)&&finish==='glass'){
+    // Introduce a shallow transverse bow. Each of the three side panes
+    // has its own 53 by 15 grid and retains all four gasket boundaries.
+    if(raw.position.length!==3*3*53*15)return
+    for(let pane=0;pane<3;pane++){
+      const start=53*15*pane
+      for(let row=1;row<14;row++)for(let col=1;col<52;col++){
+        const i=(start+row*53+col)*3+2
+        const bow=(pane===2 ? .002:.005)*Math.sin(Math.PI*row/14)**2*Math.sin(Math.PI*col/52)**2
+        raw.position[i]+=Math.sign(raw.position[i])*bow
+      }
+      // Central differences on the exported grid preserve the optical
+      // normal at the gasket and keep left and right reflections mirrored.
+      const {position:p,normal:n}=raw
+      for(let row=1;row<14;row++)for(let col=1;col<52;col++){
+        const i=(start+row*53+col)*3,step=3*53
+        const ux=p[i+3]-p[i-3],uy=p[i+4]-p[i-2],uz=p[i+5]-p[i-1]
+        const vx=p[i+step]-p[i-step],vy=p[i+step+1]-p[i-step+1],vz=p[i+step+2]-p[i-step+2]
+        const a=uy*vz-uz*vy,b=uz*vx-ux*vz,c=ux*vy-uy*vx
+        const sign=a*n[i]+b*n[i+1]+c*n[i+2]<0?-1:1
+        const scale=sign*32767/Math.hypot(a,b,c)
+        n[i]=Math.round(a*scale)
+        n[i+1]=Math.round(b*scale)
+        n[i+2]=Math.round(c*scale)
+      }
+    }
+  }
+  if(key==='rearBar'&&(finish==='red'||finish==='tail')){
+    // The indirect tail strip tightens toward the outboard end of the
+    // reflector. Its upper edge sits behind the horizontal black lip.
+    shape(raw,1,(x,y,z)=>{
+      const edge=rise(.463,.684,Math.abs(z))
+      return finish==='red' ? edge*.44*(1.035-y) : -.008*(1-edge)*rise(1.078,1.067,y)
+    })
+  }
+  if(key==='frontLightbar'&&(finish==='white'||finish==='led')){
+    // Sharpen the wing tips, retaining the narrow bridge across the hood.
+    shape(raw,1,(x,y,z)=>{
+      const edge=rise(.53,.76,Math.abs(z))*rise(.847,.77,Math.abs(z))
+      return edge*.19*(y-.775)
+    })
+  }
+  if(key==='bumperRear'&&finish==='black'&&raw.position.length===8275*3){
+    // Roll the sides of the lower apron outward into the diffuser.
+    shape(raw,2,(x,y,z)=>Math.sign(z)*.038*rise(.44,.675,Math.abs(z))*
+      rise(.257,.34,y)*rise(.599,.516,y),1782,3387)
+  }
+  if((key==='nose'||key==='bumperRear')&&finish==='satin'){
+    // The full service shields are omitted in the engineering cutaway.
+    // Form longitudinal draw channels in the existing underside returns.
+    const front=key==='nose'
+    if(raw.position.length!==(front?8682:4011)*3)return
+    shape(raw,1,(x,y,z)=>{
+      const u=Math.abs(z)
+      const ribs=bell(u-.165,.033)+bell(u-.342,.037)+bell(u-.51,.039)
+      const span=front?rise(-2.09,-2.128,x)*rise(-2.262,-2.19,x):rise(2.26,2.291,x)*rise(2.355,2.316,x)
+      return .004*ribs*span
+    },0,front?1458:1456)
+  }
+  if(key==='steerWheel'&&finish==='leather'){
+    // Flatten the lower arc around the two-spoke bridge. Keep the rim
+    // diameter and the column angle unchanged.
+    shape(raw,1,(x,y,z)=>{
+      if(y>=.851)return 0
+      return -.008*bell(Math.abs(z-.405)-.074,.072)*rise(.851,.79,y)*rise(.765,.781,y)
+    })
+  }
+  if(/^seatFront[LR]$/.test(key)&&finish==='fabric'&&raw.position.length===3091*3){
+    // Contour the ventilated inserts between their existing leather bolsters.
+    const pleat=z=>bell(Math.abs(Math.abs(z)-.395)-.091,.024)
+    shape(raw,1,(x,y,z)=>-.007*pleat(z)*bell(x+.025,.185),0,861)
+    shape(raw,0,(x,y,z)=>.008*pleat(z)*bell(y-.82,.205),1317,2142)
+  }
+}
+
 // Preserve the exported attachment points and face topology. The lamp
 // cover starts with a 49 by 9 optical surface, followed by three projectors.
 // Give the outer surface its own finish while keeping every optic pickable.
 export function fitJuniperSection({key,finish},raw) {
+  contours(key,finish,raw)
   const {position:p}=raw
   if(/^headlight[LR]$/.test(key) && finish==='roof' && p.length===2499*3) {
     for(let i=0;i<441;i++) {
-      // Place the frosted diffuser just ahead of the projector lenses.
+      // Place the smoked cover just ahead of the projector lenses.
       p[3*i]-=.008
     }
   }
   if(/^headlight[LR]$/.test(key)) {
     const start=finish==='roof'?441:['chrome','led','amber'].includes(finish)?0:p.length/3
-    for(let i=start;i<p.length/3;i++)p[3*i]+=.022
+    // Follow the housing sweep so the three projector wells sit between
+    // the opaque backing and the curved cover across the full lamp width.
+    const depth=finish==='led' ? .007:finish==='roof' ? .005:.004
+    for(let i=start*3;i<p.length;i+=3){
+      const dz=Math.abs(p[i+2])-.5
+      const back=-2.293+.277*dz+1.056*dz*dz
+      p[i]=back-depth+.105*(p[i]-back)
+    }
   }
   if(key==='hood'&&finish==='rubber') {
     // Recess the two circular latch seats under the outer skin.

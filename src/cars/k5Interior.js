@@ -162,7 +162,18 @@ function controls(c){
   box(satin,lever,cy+.097,.031,.055,.072,.049,.014)
   box(leather,lever,cy+.128,.031,.089,.067,.068,.024)
   for(let i=0;i<4;i++)box(i?daylight:accent,lever-.054+i*.032,cy+.011,-.041,.012,.004,.009)
-  for(const x of [frontX-.081,frontX+.017])oval(satin,(a,b)=>[a,cy+.009,b],x,-.031,.039,.039,.003)
+  for(const x of [frontX-.081,frontX+.017]){
+    rod(rubber,[x,cy+.006,-.031],[x,cy+.009,-.031],.038,22)
+    oval(satin,(a,b)=>[a,cy+.009,b],x,-.031,.039,.039,.003)
+  }
+  // Driver-side parking and mode switches, with the GT accent on the boot.
+  for(let i=0;i<3;i++){
+    const x=frontX-.131+.047*i
+    box(gun,x,cy+.011,.061,.041,.011,.048,.004)
+    box(satin,x,cy+.017,.061,.004,.002,.016)
+  }
+  for(const s of sides)strip(accent,[[lever-.05,cy+.022,.031+s*.037],
+    [lever-.039,cy+.071,.031+s*.031],[lever-.021,cy+.083,.031+s*.023]],.0018)
   box(leather,frontX+.215,cy+.02,0,.249,.106,.198,.036)
 }
 

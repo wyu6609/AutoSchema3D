@@ -126,7 +126,15 @@ function wheelTemplate(rubber, metal) {
   // through 180 degrees at installation, avoiding inverted surface normals.
   rim.lathe(iron,[0,0,0],Z,[[.211,-.111],[.225,-.111],[.225,-.104],[.218,-.098],[.218,.1],
     [.225,.107],[.225,.119],[.214,.12],[.207,.102],[.207,-.101],[.211,-.111]],64)
-  rim.ring(steel,[0,0,.118],Z,.22,.003,56)
+  // Continuous satin-black lock ring and exposed fastener heads on the outer face.
+  rim.lathe(paint,[0,0,0],Z,[[.19,.113],[.219,.113],[.224,.12],[.221,.129],
+    [.196,.129],[.19,.124],[.19,.113]],64)
+  rim.ring(graphite,[0,0,.127],Z,.22,.002,64)
+  around(24,a=>{
+    const p=polar(.206,a+tau/48,.129)
+    rim.disk(black,p,Z,.009,.005,12)
+    rim.disk(steel,move(p,Z,.005),Z,.006,.006,6)
+  })
   rim.disk(iron,[0,0,.067],Z,.089,.053,36)
   rim.disk(black,[0,0,.1],Z,.047,.019,32)
   rim.ring(graphite,[0,0,.111],Z,.042,.003)
@@ -145,14 +153,14 @@ function wheelTemplate(rubber, metal) {
       rim.beam(iron,root,fork,.028,.039)
       rim.beam(iron,fork,edge,.03,.035)
       rim.beam(graphite,move(root,Z,.016),move(fork,Z,.017),.014,.007)
-      rim.beam(steel,move(fork,Z,.017),move(edge,Z,.013),.021,.008)
+      rim.beam(graphite,move(fork,Z,.017),move(edge,Z,.013),.021,.008)
       rim.beam(steel,polar(.134,a+s*.25,.106),polar(.134,a+s*.36,.106),.02,.009)
       const bolt = polar(.195,a+s*.096,.122)
       rim.disk(black,bolt,Z,.013,.004,8)
       rim.disk(graphite,move(bolt,Z,.004),Z,.008,.007,6)
     }
     rim.box(graphite,polar(.197,a,.104),[.043,.067,.034],turn(Z,a),.008)
-    rim.box(steel,polar(.198,a,.121),[.038,.069,.004],turn(Z,a),.002)
+    rim.box(iron,polar(.198,a,.121),[.038,.069,.004],turn(Z,a),.002)
     rim.box(steel,polar(.129,a+tau/12,.105),[.016,.058,.012],turn(Z,a+tau/12))
     rim.disk(graphite,polar(.215,a+tau/12,.118),Z,.007,.009,6)
   })
@@ -234,14 +242,16 @@ function structure({ item }) {
     tank.pipe(steel,[[x,.607,.12],[x,.384,.113],[x,.346,.164],[x,.346,.362],[x,.384,.414],[x,.607,.412]],.013)
   }
   const hitch = item('Trailer receiver and rear hitch crossbar','frame',[.53,-.21,0])
-  hitch.box(iron,[2.77,.46,0],[.1,.092,1])
+  // Route the crossbar around the spare, keeping the receiver under the step.
+  hitch.box(iron,[2.943,.445,0],[.044,.061,.503])
   for (const s of [-1,1]) {
-    hitch.beam(iron,[2.767,.464,.46*s],[2.675,.695,.46*s],.095,.074)
-    hitch.ring(graphite,[2.878,.392,.082*s],Z,.036,.009,16)
-    hitch.box(iron,[2.879,.42,.033*s],[.147,.072,.009])
-    hitch.box(iron,[2.879,.42+.033*s,0],[.147,.009,.071])
+    hitch.beam(iron,[2.944,.445,.223*s],[2.763,.475,.46*s],.058,.061)
+    hitch.beam(iron,[2.763,.475,.46*s],[2.675,.695,.46*s],.095,.074)
+    hitch.ring(graphite,[2.942,.398,.146*s],Z,.031,.007,16)
+    hitch.box(iron,[2.952,.417,.033*s],[.063,.072,.009])
+    hitch.box(iron,[2.952,.417+.033*s,0],[.063,.009,.071])
   }
-  hitch.box(black,[2.887,.42,0],[.013,.056,.056])
+  hitch.box(black,[2.966,.417,0],[.005,.056,.056])
 }
 
 // The front independent arms pivot about X. The rear live axle is located
@@ -534,6 +544,26 @@ function axles({item}) {
 
 function corners({part,item,rotate,rubber,metal}) {
   const template=wheelTemplate(rubber,metal)
+  // The service spare is carried face-down. Reuse the same casing and tread,
+  // but fit a plain steel wheel and cable retainer, independent of axle motion.
+  const spare=part('Under-bed spare tire and steel wheel','frame',[.47,-.71,0])
+  const tire=template.children[0].clone()
+  const center=[2.456,.475,0]
+  tire.rotation.x=Math.PI/2
+  tire.position.set(...center)
+  spare.add(tire)
+  const rim=batch()
+  rim.lathe(iron,center,Y,[[.06,-.04],[.109,-.071],[.155,-.071],[.195,-.047],
+    [.209,-.115],[.225,-.115],[.218,.114],[.211,.114],[.201,-.024],[.06,-.017],[.06,-.04]],48)
+  rim.ring(graphite,move(center,Y,-.11),Y,.215,.005,48)
+  around(10,a=>rim.disk(black,[center[0]+.136*Math.cos(a),.401,.136*Math.sin(a)],Y,.023,.009))
+  rim.finish(spare,metal)
+  const hoist=item('Spare carrier winch, cable and retainer','frame',[.31,-.08,.45])
+  hoist.box(iron,[2.356,.712,0],[.284,.041,.161],null,.012)
+  hoist.disk(graphite,[center[0],.669,0],Y,.061,.057,24)
+  hoist.disk(steel,[center[0],.52,0],Y,.006,.258)
+  hoist.box(graphite,[center[0],.391,0],[.225,.026,.056],null,.01)
+  hoist.disk(silver,[center[0],.378,0],Y,.017,.019,6)
   for (const x of [front,rear]) {
     for (const s of [-1,1]) {
       const sign=x===front?-1:1
@@ -593,7 +623,7 @@ function exhaust({item}) {
     inlet.pipe(steel,[b,[-.805,.394,s*.354],[-.612,.375,s*.272],[-.473,.367,s*.184],[-.307,.382,z]],.033,21,12)
     const outlet=item(label+'over-axle exhaust, active valve and black tip','exhaust',[.327,-.343,s*.811])
     outlet.pipe(steel,[[.961,.467,z],[1.198,.471,z],[1.436,.611,s*.232],[1.808,.708,s*.273],
-      [2.087,.695,s*.31],[2.28,.57,s*.426],[2.56,.456,s*.663],[2.739,.44,s*.69]],.036,42,12)
+      [2.087,.695,s*.31],[2.28,.57,s*.493],[2.56,.456,s*.663],[2.739,.44,s*.69]],.036,42,12)
     const tip=[2.822,.44,s*.69]
     outlet.disk(graphite,[2.714,.44,s*.69],X,.054,.096,24)
     outlet.disk(iron,[2.706,.493,s*.69],Y,.033,.052)

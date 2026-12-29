@@ -576,23 +576,31 @@ export function v8({part}) {
     }
   })
   const lid=blower('Intercooler lid and build plaque',[0,.77,0],true)
-  cast(lid,({plate,box,drum})=>{
+  cast(lid,({plate,box,drum,pipe})=>{
     plate(shadow,0,386,0,427,8,262,18)
-    plate(black,0,409,0,410,46,246,23)
-    plate(dark,0,437,0,379,15,226,24)
-    plate(black,0,450,0,337,12,123,14)
+    // Cast lid has ribs over both shoulders and a recessed black longitudinal plaque.
+    plate(alloy,0,409,0,410,46,246,23)
+    plate(nickel,0,437,0,385,16,231,24)
+    plate(alloy,0,448,0,353,11,187,24)
     for(const s of [-1,1]){
-      box(red,0,446,76*s,286,4,6)
-      for(let j=0;j<3;j++)box(black,0,447,(83+j*10)*s,311,7,6)
       for(let j=-3;j<=3;j++){
-        drum(iron,j*57,417,118*s,9,52)
-        drum(nickel,j*57,445,118*s,6,7,0,6)
+        const x=j*56
+        drum(alloy,x,417,118*s,11,52)
+        drum(iron,x,442,118*s,8,4)
+        drum(silver,x,447,118*s,6,7,0,6)
+        pipe(nickel,4,[[x,416,123*s],[x,441,110*s],[x,453,89*s],[x,455,70*s]],9)
       }
-      for(let j=1;j<=7;j++)box(dark,j*17*s,459,0,8,7,99)
+      for(let j=0;j<4;j++)box(nickel,s*(132+j*11),455,0,6,8,134)
     }
-    plate(nickel,0,464,0,86,5,66,5)
-    plate(shadow,0,467,0,78,2,58,4)
-    for(let j=0;j<3;j++)box(j===0?red:silver,0,469,-12+12*j,54,2,5)
+    plate(silver,0,456,0,228,6,151,9)
+    plate(shadow,0,460,0,219,4,143,8)
+    for(let j=-4;j<=4;j++){
+      const length=143-9*Math.abs(j)
+      box(red,-96+length/2,463,j*14,length,2,6)
+      box(0xf06028,-84,464,j*14,23,2,6)
+    }
+    plate(iron,79,463,0,39,3,117,3)
+    for(let j=-3;j<=3;j++)box(nickel,79,465,j*14,19,2,5)
   },true)
   const inlet=blower('92 mm throttle body and inlet elbow',[-.32,.43,.31])
   cast(inlet,({drum,ring,pipe,box})=>{
@@ -615,6 +623,9 @@ export function v8({part}) {
         drum(nickel,x,339,s*147,7,16)
         box(black,x,327,s*170,16,16,27)
       }
+      pipe(black,5,[[189,351,s*162],[102,361,s*173],[18,351,s*172],
+        [-66,365,s*179],[-174,362,s*177],[-216,331,s*187]])
+      for(const x of [-160,-58,52,163])box(dark,x,357,173*s,12,15,19)
       drum(nickel,s*13,347,s*151,10,435,'x')
       for(let j=-2;j<=2;j++)box(iron,j*94,346,s*151,11,27,26)
       pipe(black,6,[[217,347,s*151],[242,337,s*144],[257,246,s*122],[240,176,s*90]],16)

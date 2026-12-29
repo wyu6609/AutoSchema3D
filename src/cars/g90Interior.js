@@ -1,3 +1,4 @@
+import {rearConsole} from './f90RearConsole.js'
 import {FrontSide} from 'three'
 import {material,seq,mix} from './bodyKit.js'
 
@@ -229,6 +230,7 @@ export function controls(c){
 }
 
 export function interior(c){
+  rearConsole(c,'g90')
   seats(c)
   instruments({...c,day:material('Display pixels',0xc5eaff,0,.1,0xbce7ff),
     nav:material('M blue lighting',0x3274dd,.22,.2,0x144db3)})

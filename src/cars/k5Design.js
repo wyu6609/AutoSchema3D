@@ -33,10 +33,17 @@ function details(c){
     line(gun,f,[[0,.634],[.184,.634],[.344,.683],[.527,.765]],.024,.005)
     patch(black,f,[[.536,.441],[.834,.499],[.894,.467],[.937,.115],[.844,.065],[.738,.082]],.021,.019)
     line(trim,f,[[.669,.352],[.796,.386],[.857,.338]],.029,.007)
-    line(satin,f,[[.802,.419],[.821,.34],[.831,.115]],.033,.007)
+    // A narrow vertical lamp stack sits inside the outer vent.
+    patch(trim,f,[[.784,.422],[.843,.423],[.866,.154],[.806,.136]],.029,.009)
+    for(let i=0;i<3;i++){
+      const u=.801+.007*i,v=.374-.079*i
+      patch(lens,f,[[u,v],[u+.031,v],[u+.035,v-.054],[u+.004,v-.054]],.037,.007)
+      line(satin,f,[[u+.007,v-.029],[u+.029,v-.029]],.043,.004)
+    }
+    line(gun,f,[[.738,.409],[.78,.387],[.811,.124]],.034,.007)
     patch(black,f,[[0,-.01],[.952,.009],[.931,.09],[.646,.063],[.485,.087],[0,.077]],.023)
   }
-  patch(trim,nose,[[-.126,.399],[.126,.399],[.126,.246],[-.126,.246]],.036)
+  patch(trim,nose,[[-.126,.399],[.126,.399],[.126,.246],[-.126,.246]],.0407)
   line(black,nose,[[-.474,.051],[.474,.051]],.054,.011)
   begin('Kia hood emblem',[-.46,.962,0])
   const hood=(a,b)=>{const p=c.hoodAt(a,b);p[1]+=.004;return p}
@@ -49,7 +56,8 @@ function details(c){
     patch(black,f,[[.391,.95],[.719,.994],[.995,.997],[1,.936],[.828,.832],[.946,.706],
       [.83,.611],[.771,.627],[.831,.709],[.713,.773],[.546,.758]],.025,.022)
     for(const u of [.51,.609,.699]){
-      line(lens,f,[[u,.857],[u+.069,.862]],.035,.021)
+      patch(gun,f,[[u-.007,.897],[u+.081,.905],[u+.071,.802],[u+.004,.796]],.03,.006)
+      line(lens,f,[[u+.012,.857],[u+.06,.862]],.042,.021)
       line(satin,f,[[u,.845],[u+.071,.85]],.048,.0035)
     }
     const signature=[[.398,.933],[.722,.951],[.807,.82],[.913,.707],[.829,.647]]
@@ -71,6 +79,11 @@ function details(c){
     patch(red,t,[[0,.854],[.497,.871],[.909,.884],[1.232,.89],[1.19,.804],[1.13,.75],
       [1.204,.545],[1.171,.539],[1.049,.721],[.905,.728],[.797,.737],[.757,.75],[.606,.792],[.336,.813],[0,.814]],.025)
     line(led,t,[[0,.832],[.567,.844],[.782,.851],[1.19,.859],[1.125,.753],[1.193,.572]],.034,.007)
+    // Discrete optics below the continuous rear light bar.
+    if(detail>1)for(let i=0;i<14;i++){
+      const u=.031+.05*i
+      line(red,t,[[u,.819+.019*u],[u+.024,.821+.019*u]],.033,.004)
+    }
     line(led,t,[[.801,.853],[.86,.774],[1.125,.753]],.033,.008)
     for(let j=0;j<4;j++)line(red,t,[[.715+j*.03,.852],[.761+j*.022,.765]],.037,.008)
     begin(side+' sill blade and sweeping window surround',[0,.358,s*1.09])
@@ -109,6 +122,6 @@ export const design={
   chromeWindow:false,darkRoof:true,lightPillars:true,smoke:true,hoodCreases:true,
   roofStart:-.116,roofFinish:.967,deck:1.974,division:.167,sideEnd:1.482,firstDoor:-.942,
   gap:.037,sill:.149,lip:.029,rake:.32,flare:.019,crease:.027,mirrorHalfSpan:1.046,
-  noseHeight:.505,hoodHeight:.572,cowlHeight:.625,waistHeight:.651,quarterHeight:.695,
+  noseRake:.049,noseHeight:.505,hoodHeight:.572,cowlHeight:.625,waistHeight:.651,quarterHeight:.695,
   tailHeight:.687,fuelSide:1,leather:0x202329,insert:0x30333a,accent:0xb8dc38
 }

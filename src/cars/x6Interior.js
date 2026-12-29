@@ -1,9 +1,11 @@
+import {rearConsole} from './f90RearConsole.js'
 import {material,mix,seq} from './bodyKit.js'
 
 const sides=[-1,1]
 
 // Cockpit, doors and seats use one shared reference frame. +Z is the US driver.
 export function interior(c){
+  rearConsole(c,'x6')
   const light=material('Ambient ribbon',0xd1e4ff,.2,.21,0x40729e)
   const blue=material('BMW blue',0x157ecd,.2,.22,0x072454)
   const digits=material('Display white',0xeefbff,.11,.19,0xb2d1ff)

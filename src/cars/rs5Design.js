@@ -10,7 +10,7 @@ export const design={
   gap:.032,lip:.034,flare:.031,crease:.027,sill:.144,
   firstDoor:-.951,division:.262,roofStart:-.133,roofFinish:.689,
   deck:1.948,sideEnd:1.565,rake:.346,
-  noseHeight:.519,hoodHeight:.579,cowlHeight:.636,
+  hoodCreases:true,noseRake:.037,noseHeight:.519,hoodHeight:.579,cowlHeight:.636,
   waistHeight:.658,quarterHeight:.694,tailHeight:.697,
   leather:0x1b2026,insert:0x33383e,accent:0xbc2332
 }
@@ -98,7 +98,7 @@ function details(c){
     patch(trim,f,[[.458,.138],[.562,.51],[.596,.511],[.504,.142]],.016)
     oval(black,(u,v)=>f(u,v,.042),.702,.258,.028,.057,.016)
     begin(side(s)+'segmented LED headlight',[-.539,.364,s*.588])
-    const lamp=[[.403,.905],[.637,.955],[.815,.966],[.905,.926],[.853,.744],[.539,.69]]
+    const lamp=[[.403,.905],[.637,.955],[.815,.966],[.999,.933],[.999,.815],[.853,.744],[.539,.69]]
     patch(black,f,lamp,.018,.017)
     line(gun,f,loop(lamp),.021,.005)
     patch(lens,f,[[.486,.883],[.768,.933],[.846,.893],[.812,.786],[.552,.74]],.023)
@@ -109,9 +109,12 @@ function details(c){
     }
     line(daylight,f,[[.43,.896],[.582,.917],[.701,.927]],.035,.008)
     for(let i=0;i<6;i++)line(daylight,f,[[.585+.042*i,.918+i*.003],[.562+.042*i,.865+i*.004]],.036,.008)
-    line(amber,f,[[.839,.898],[.817,.786]],.032,.008)
+    line(amber,f,[[.87,.86],[.967,.875],[1,.886]],.032,.006)
+    const h=f(1,.886)[1]
+    patch(black,wing,[[c.fx,h+.027],[c.fx+.136,h+.042],[c.fx+.097,h-.005],[c.fx,h-.044]],.018)
+    line(amber,wing,[[c.fx,h],[c.fx+.091,h+.014]],.031,.005)
     begin(side(s)+'segmented LED rear lamp',[.529,.353,s*.538])
-    const lampRear=[[.321,.838],[.761,.922],[.969,.891],[.954,.694],[.499,.722],[.38,.758]]
+    const lampRear=[[.321,.838],[.761,.922],[1,.891],[1,.715],[.499,.722],[.38,.758]]
     patch(black,r,lampRear,.018,.02)
     line(black,r,loop(lampRear),.02,.005)
     patch(red,r,[[.348,.834],[.759,.906],[.961,.884],[.941,.721],[.46,.749]],.024)
@@ -120,6 +123,9 @@ function details(c){
       const t=.452+j*.068
       line(led,r,[[t,.812],[t+.038,.84+.006*j]],.032,.012)
     }
+    const y=r(1,.816)[1]
+    patch(red,wing,[[c.rx,y+.056],[c.rx-.242,y+.042],[c.rx-.145,y-.045],[c.rx,y-.074]],.021)
+    line(led,wing,[[c.rx,y+.023],[c.rx-.204,y+.026]],.03,.007)
     line(trim,r,[[.655,.91],[.651,.717]],.044,.004)
     line(red,r,[[.619,.351],[.799,.38],[.899,.357]],.022,.012)
     begin(side(s)+'front arch trim and sill blade',[-.155,-.096,s*.676])
@@ -138,6 +144,9 @@ function details(c){
   patch(black,panel,roof,.004,.005)
   patch(glass,panel,[[-.088,-.815],[.438,-.815],[.438,.815],[-.088,.815]],.007)
   line(trim,panel,loop(roof),.008,.005)
+  for(const s of signs)strip(trim,seq(26,t=>panel(-.129+.81*t,.934*s,.002)),.003)
+  skin(black,[[.491,.003,.004],[.566,.026,.025],[.612,.018,.052],[.634,.003,.009]].map(
+    ([x,w,h])=>seq(12,t=>panel(x,w*Math.cos(Math.PI*t),h*Math.sin(Math.PI*t)-.002))))
 }
 
 // The ten straight arms fan out over a shallow dish. Keep the five bolts

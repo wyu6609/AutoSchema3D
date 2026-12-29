@@ -6,7 +6,7 @@ import {joint,tooling,combustionCore} from './motorCore.js'
 // https://hondanews.com/en-US/releases/release-2ecca7d29f72bf212c56033cca000993-2026-honda-cr-v-specifications-features-updated
 // https://hondanews.com/en-US/honda-automobiles/releases/honda-two-motor-hybrid-electric-system
 // https://pressroom.toyota.com/2024-toyota-camry-style-and-performance-in-americas-best-selling-midsize-sedan/
-// https://techinfo.toyota.com/t3Portal/document/om-s/OM06167U/pdf/OM06167U.pdf#page=385
+// https://www.toyota.com/owners/warranty-owners-manuals/vehicle/camry/2024
 const {PI,sin,cos}=Math, TAU=2*PI
 const iron=0x525b65, steel=0xaeb7bf, silver=0xdadfe3, cast=0x8a959f
 const deep=0x12171d, trim=0x262c34, rubber=0x393d44, copper=0xc77d3f
@@ -54,11 +54,59 @@ export function powertrain({part,profile,id}) {
         const sign=number%2?1:-1
         tube(trim,22,[[sign*76,252,z],[sign*44,316,z],[sign*69,363,z],[0,364,z]])
       }
-      disk(deep,0,352,0,49,354)
-      box(trim,0,394,0,118,17,306)
-      for(const s of sides)box(red,s*49,404,0,8,4,288)
-      for(let j=-4;j<=4;j++)box(iron,0,404,j*30,73,6,13)
+      disk(deep,0,350,0,46,354)
+      box(trim,0,389,0,118,17,306)
+
+      for(let j=-4;j<=4;j++)box(iron,0,397,j*30,73,5,13)
     }
+  },true)
+  // The acoustic cover lifts separately from the intake and coil assemblies.
+  // These envelopes follow underhood photographs, not mould drawings.
+  const cover=unit(hybrid?'Inline-four acoustic cover':'V6 acoustic cover and emblem',[0,.84,-.11],true)
+  // Subdivide the main face so its crown clears the plenum between the banks.
+  const size=hybrid?[207,39,434]:[444,56,405]
+  const lid=new T.BoxGeometry(...size,24,4,22)
+  const position=lid.attributes.position
+  const outer=new T.Vector3(),inner=new T.Vector3()
+  const limits=new T.Vector3(...size).multiplyScalar(.5).addScalar(-18)
+  const min=limits.clone().negate()
+  for(let i=0;i<position.count;i++){
+    outer.fromBufferAttribute(position,i)
+    inner.copy(outer).clamp(min,limits)
+    const {x,y,z}=outer.sub(inner).setLength(18).add(inner)
+    const t=(2*x/size[0])**2
+    position.setXYZ(i,x,y+(hybrid?394-5*t:386-43*t),z*(hybrid?1:1-.096*t))
+  }
+  lid.computeVertexNormals()
+  cover.add(new T.Mesh(lid,new T.MeshStandardMaterial({color:trim,roughness:.63})))
+  surface(cover,({disk,tube,box})=>{
+    const x=hybrid?-53:-156,z=hybrid?-157:-133,y=hybrid?413:393
+    disk(deep,x,y,z,30,12,0)
+    disk(iron,x,y+7,z,22,6,0,12)
+    box(rubber,x,y+11,z,35,6,9)
+    if(hybrid){
+      for(const u of [34,43])box(iron,u,414,0,4,4,384)
+      // Raised lettering on the inline-four cover, viewed from the bumper.
+      for(const word of [[[-52,-10],[-52,10]],[[-38,-10],[-38,10]],[[-52,0],[-38,0]],
+        [[-29,-10],[-29,10],[-14,10],[-14,-10],[-29,-10]],
+        [[-6,-10],[-6,10],[9,-10],[9,10]],[[18,-10],[18,10],[30,10],[34,5],[34,-5],[30,-10],[18,-10]],
+        [[41,-10],[48,10],[55,-10]],[[44,-2],[52,-2]]])
+        tube(iron,1.6,word.map(([u,v])=>[v-15,414,u+18]))
+    }else{
+      for(const s of sides)tube(iron,2.6,[[-157,393,s*17],[-95,407,s*66],[0,414,s*96],[163,392,s*123]])
+      for(const [cx,a,b] of [[0,24,38],[10,10,29],[0,23,9]]){
+        const points=Array.from({length:17},(_,i)=>[cx+a*cos(i*PI/8)-7,416,b*sin(i*PI/8)])
+        tube(deep,2.9,points)
+      }
+      tube(0xffc321,5,[[-240,275,-41],[-258,320,-42],[-255,336,-29],[-244,320,-21],[-240,276,-20]])
+    }
+  },true)
+  if(hybrid)surface(electric('Shielded high-voltage harness and clips',[.044,.562,-.34]),({tube,box})=>{
+    tube(orange,9,[[206,316,406],[173,393,271],[159,401,-196],[117,397,-253],
+      [-92,380,-268],[-218,302,-197],[-219,196,-172]])
+    for(const z of [-98,114])box(trim,160,402,z,27,23,19)
+    box(trim,-219,193,-172,43,33,39)
+    tube(deep,14,[[-219,193,-172],[-191,198,-153],[-171,191,-145.5]])
   },true)
   const throttle=intake('Electronic throttle body and butterfly',[-.11,.44,.25])
   surface(throttle,({sleeve,box,disk})=>{

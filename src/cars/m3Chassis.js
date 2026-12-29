@@ -1,6 +1,8 @@
+import {engineTrim} from './f90EngineTrim.js'
 // Reinforcements laid out from BMW's G80 launch notes. The mounting positions
 // use the corresponding modeled strut tops and carrier rails, in metres.
 export function auxiliaries(c){
+  engineTrim(c,'m3')
   const {item,axis:a,front,rear,base,trackFront,floor,running:r}=c
   const Y=[0,1,0],black=0x1a1e27,steel=0x737d89,alloy=0xbfc4ce,graphite=0x38424e
   const tower=trackFront-r.width/2-.083

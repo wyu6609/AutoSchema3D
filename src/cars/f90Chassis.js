@@ -1,7 +1,10 @@
+import {engineTrim} from './f90EngineTrim.js'
 // The three front strut braces follow the 2023 F90 LCI parts layout.
 // Attachment centres follow the working suspension. The sheet sections and
 // rib spacing are schematic bends, not measured stampings.
-export function auxiliaries({item,axis:a,base,floor,trackFront,running:r,front}){
+export function auxiliaries(c){
+  engineTrim(c,'f90')
+  const {item,axis:a,base,floor,trackFront,running:r,front}=c
   const Y=[0,1,0],silver=0xb4bac3,iron=0x49535c,black=0x20242b,light=0x737d86
   const towerZ=trackFront-r.width/2-.083
   const brace=item('Front suspension bulkhead brace','frame',[-.104,.432,0])

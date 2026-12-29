@@ -1,3 +1,5 @@
+import {engineTrim} from './f90EngineTrim.js'
+import {optics,reverseLens} from './f90Optics.js'
 import {material,seq,mix} from './bodyKit.js'
 import {interior} from './x6Interior.js'
 
@@ -7,8 +9,8 @@ export const design={
   details,interior,auxiliaries,wingMirrors:true,mirrorHalfSpan:1.106,noRearWiper:true,
   smoke:true,lightPillars:true,hoodCreases:true,fuelSide:-1,
   sill:.265,gap:.072,lip:.056,flare:.035,crease:.035,
-  firstDoor:-.941,division:.248,roofStart:-.205,roofFinish:.784,deck:2.211,
-  sideEnd:1.585,rake:.352,noseHeight:.578,hoodHeight:.609,cowlHeight:.65,
+  firstDoor:-.941,division:.224,roofStart:-.292,roofFinish:.956,deck:2.19,
+  sideEnd:1.642,rake:.376,noseHeight:.578,hoodHeight:.609,cowlHeight:.65,
   waistHeight:.671,quarterHeight:.697,tailHeight:.704,
   leather:0x995535,insert:0xbc7148,accent:0xe0a97b
 }
@@ -17,7 +19,9 @@ const sides=[-1,1]
 
 // Bracket profiles and cowl hardpoints are schematic. The tray locates to the
 // actual enclosure supplied by performanceMotor, above the right front rail.
-function auxiliaries({item,motor,base,axis,floor,running}){
+function auxiliaries(c){
+  engineTrim(c,'x6')
+  const {item,motor,base,axis,floor,running}=c
   const steel=0x59616a,dark=0x252932,silver=0xc3c9d0
   const [x,y,z]=motor.battery,seat=y-.073
   const carrier=item('48 V battery tray and hold-downs','battery',[.136,-.282,-.264])
@@ -45,6 +49,7 @@ const mirror=(surface,s)=>(u,v,d)=>surface(s*u,v,d)
 const name=s=>s>0?'Driver':'Passenger'
 
 function details(c){
+  const projector=optics(c)
   const {begin,hoodAt,tail,strip,skin,black,satin,paint,red,oval}=c
   const blue=material('Roundel blue',0x147bc9,.29,.23)
   const clear=material('LED lens cover',0xc1ddf1,.18,.11,0,.129)
@@ -83,7 +88,7 @@ function details(c){
   front(c,flag)
   rear(c)
   for(const s of sides){
-    lighting(c,s,clear)
+    lighting(c,s,clear,projector)
     side(c,s,flag)
     rearQuarter(c,s)
   }
@@ -92,7 +97,7 @@ function details(c){
 
 function front(c,flag){
   // Keep grilles, mesh and trim inside the bumper envelope.
-  const nose=(u,v,d=0)=>c.nose(u,v,d*.794)
+  const nose=(u,v,d=0)=>c.nose(u,v,d*.563)
   const {begin,patch,line,mesh,black,gun,trim,rubber,lens,satin,detail}=c
   const opening=[[.009,.874],[.034,.94],[.094,.977],[.34,.979],[.419,.965],
     [.488,.923],[.54,.842],[.539,.737],[.488,.592],[.414,.549],[.114,.539],
@@ -101,7 +106,7 @@ function front(c,flag){
   for(const s of sides){
     const at=mirror(nose,s)
     patch(rubber,at,opening,.017,.021)
-    line(black,at,close(opening),.029,.021)
+    line(black,at,close(opening),.029,.017)
     line(gun,at,close(opening),.04,.006)
     // The M60i grille has pairs of slim, upright bars, with a slight forward bow.
     for(let i=0;i<7;i++){
@@ -122,17 +127,17 @@ function front(c,flag){
     [.605,.519],[.679,.269],[.676,.088],[.62,.021],[-.62,.021]]
   patch(rubber,nose,inlet,.016,.02)
   mesh(trim,nose,[[-.578,.099],[-.547,.44],[.547,.44],[.578,.099]],detail>1?.055:.09,.022)
-  line(black,nose,close(inlet),.032,.016)
+  line(black,nose,close(inlet),.032,.014)
   patch(black,nose,[[-.473,.255],[.473,.255],[.416,.115],[-.416,.115]],.031,.016)
   line(gun,nose,[[-.473,.255],[.473,.255]],.034,.007)
   patch(trim,nose,[[-.121,.242],[.121,.242],[.121,.092],[-.121,.092]],.037)
   patch(lens,nose,[[-.109,.218],[.109,.218],[.109,.108],[-.109,.108]],.041)
   for(const s of sides){
     const at=mirror(nose,s)
+    begin(name(s)+' vertical air curtain',[-.84,-.213,s*.651])
     const strake=[[.41,.071],[.561,.495],[.589,.5],[.615,.459],[.486,.074]]
     patch(black,at,strake,.041,.025)
     line(gun,at,[[.431,.084],[.566,.472]],.049,.008)
-    begin(name(s)+' vertical air curtain',[-.84,-.213,s*.651])
     const vent=[[.795,.609],[.846,.676],[.912,.637],[.94,.146],[.868,.068],[.629,.042],[.794,.192]]
     patch(black,at,vent,.02,.025)
     for(let j=0;j<5;j++){
@@ -144,16 +149,17 @@ function front(c,flag){
   }
 }
 
-function lighting(c,s,clear){
+function lighting(c,s,clear,projector){
   const {begin,patch,line,nose,tail,flank,belt,fx,rx,black,lens,gun,trim,daylight,amber,red,led}=c
-  const f=mirror(nose,s),t=mirror(tail,s),wing=(x,y,d)=>flank(s,x,y,d)
+  const f=mirror((u,v,d=0)=>nose(u,v,d*.863),s)
+  const t=mirror((u,v,d=0)=>tail(u,v,d*.91),s),wing=(x,y,d)=>flank(s,x,y,d)
   begin(name(s)+' twin arrow LED headlamp',[-.974,.41,.862*s])
   const lamp=[[.484,.912],[.662,.95],[.895,.98],[.998,.956],[1,.829],[.908,.756],
     [.761,.747],[.575,.796],[.528,.835]]
   patch(black,f,lamp,.014,.017)
   line(gun,f,close(lamp),.024,.005)
   for(const [x,y] of [[.599,.87],[.744,.861]]){
-    line(lens,f,[[x-.018,y],[x+.023,y]],.028,.026)
+    projector(f,x-.005,y,.028,.025)
     line(gun,f,[[x-.025,y+.04],[x+.022,y+.04]],.026,.007)
     line(daylight,f,[[x+.006,y+.059],[x+.054,y-.019],[x+.039,y-.06],
       [x-.029,y-.058]],.046,.009)
@@ -173,7 +179,7 @@ function lighting(c,s,clear){
   line(led,t,[[.249,.846],[.658,.852],[.752,.888],[.793,.901],[.902,.882],[.995,.846]],.032,.009)
   line(led,t,[[.277,.811],[.554,.793],[.71,.8],[.802,.898]],.033,.011)
   line(trim,t,[[.594,.89],[.594,.751]],.047,.004)
-  line(lens,t,[[.309,.83],[.521,.827]],.034,.005)
+  reverseLens(c,t,[.309,.83],[.521,.827],.034,.005)
   const h=t(1,.85)[1]
   patch(red,wing,[[rx,h+.044],[rx-.192,h+.042],[rx-.301,h-.004],
     [rx-.204,h-.049],[rx,h-.055]],.014)
@@ -247,7 +253,7 @@ function roof(c){
   const at=(u,v,d=0)=>{
     const x=mix(roofStart+.014,roofFinish-.014,u)
     const p=roofAt(x,v)
-    p[1]+=.006+d
+    p[1]+=.007+d
     return p
   }
   const glass=material('Panoramic smoked glass',0x151c24,.287,.087)

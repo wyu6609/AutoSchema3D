@@ -41,7 +41,7 @@ export function surface({key,id,finish}) {
 const finishes = {
   graphite:[0x52575e,.68,.26],
   runningLight:[0xffffff,.03,.16,0xffffff],
-  diffuser:[0xffffff,.06,.2,0xffffff],
+  diffuser:[0x24303e,.06,.14,0x04090e],
   panorama:[0x07090c,.25,.115], smoke:[0x0b1016,.22,.10],
   paint:[0xedeeef,.34,.24], black:[0x17191c,.34,.28], satin:[0x41454d,.52,.36],
   rubber:[0x191a1c,.03,.74], cast:[0x676d75,.52,.48], steel:[0xabb3b8,.72,.28],
@@ -63,7 +63,11 @@ export function material(name) {
     pane.forceSinglePass = true
     return pane
   }
-  if(name==='diffuser'||name==='runningLight')return new T.MeshStandardMaterial({
+  if(name==='diffuser')return new T.MeshStandardMaterial({
+    name,color,metalness,roughness,emissive,emissiveIntensity:1.1,side:T.DoubleSide,
+    transparent:true,opacity:.42,depthWrite:false,forceSinglePass:true,
+  })
+  if(name==='runningLight')return new T.MeshStandardMaterial({
     name,color,metalness,roughness,emissive,emissiveIntensity:1.35,side:T.DoubleSide,toneMapped:false,
   })
   if(name==='glass')return new T.MeshPhysicalMaterial({

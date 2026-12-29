@@ -9,7 +9,7 @@ const mix=(a,b,t)=>a+(b-a)*t
 function width(key,t,span) {
   if(key==='screenFront') return span-.009
   if(key==='sunroof') return Math.min(span-.008,.643-.038*t*t*(3-2*t))
-  return .605-.050*t*t
+  return .605-.071*t*t
 }
 
 // Edge stations along the length of the surface. The outer and inner
@@ -18,8 +18,11 @@ function length(key,j,d) {
   const a=Math.min(d/shoulder,1), b=Math.min(d/edge,1)
   const lower=key==='screenFront' ? .003+.094*a**2.8 : 0
   const start=key==='screenFront' ? .119+.103*b**2.4 : key==='sunroof' ? .044+.012*b*b : .050
+  // Widen the ceramic mask at the camera carrier with a soft return
+  // either side. The roof itself remains one uninterrupted glass panel.
+  const visor=.095*Math.max(0,1-(b/.267)**2)**2
   const end=key==='screenRear' ? .775-.091*b*b-.189*b**9 :
-    key==='screenFront' ? .947-.047*b*b : .966-.009*b*b
+    key==='screenFront' ? .955-.047*b*b-visor : .974-.009*b*b
   const upper=key==='screenRear' ? .962-.093*a*a-.263*a**9 : 1
   const head=key==='screenFront'?4:0,tail=key==='screenRear'?92:N
   if(j<head)return mix(0,lower,j/head)
@@ -45,7 +48,7 @@ export function fitGlass(key,source) {
       const x=Math.min(N-1,Math.floor(t*N)), f=t*N-x
       const span=-mix(p[x*3+2],p[x*3+5],f)
       const outer=width(key,t,span)
-      const inner=outer-(front ? .039 : rear ? .047 : .031)
+      const inner=outer-(front ? .033+.011*(1-t)**2 : rear ? .04+.016*t*t : .026)
       const z=d<=edge ? inner*d/edge : d<=shoulder ?
         mix(inner,outer,(d-edge)/(shoulder-edge)) :
         mix(outer,span,(d-shoulder)/(N/2-shoulder))

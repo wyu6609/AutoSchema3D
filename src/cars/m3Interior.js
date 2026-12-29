@@ -1,3 +1,4 @@
+import {rearConsole} from './f90RearConsole.js'
 import {seats,instruments,controls} from './g90Interior.js'
 import {material,seq,mix} from './bodyKit.js'
 
@@ -63,6 +64,7 @@ function buckets(c){
 }
 
 export function interior(c){
+  rearConsole(c,'m3')
   const {skin,box,strip,gun,satin,black,insert,leather,dash,y,led}=c
   const day=material('Display pixels',0xe7f4ff,.08,.2,0xbce7ff)
   const nav=material('M blue lighting',0x3274dd,.22,.2,0x144db3)

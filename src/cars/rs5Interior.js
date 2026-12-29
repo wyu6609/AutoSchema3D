@@ -177,6 +177,14 @@ export function interior(c){
   box(leather,-.373,floor+.343,.033,.103,.057,.123,.024)
   box(alloy,-.377,floor+.372,.033,.063,.009,.097,.004)
   box(leather,.025,floor+.208,0,.314,.104,.237,.034)
+  // Narrow switch bank and knurled audio dial on the passenger side.
+  rod(satin,[-.425,floor+.228,-.079],[-.425,floor+.248,-.079],.02,24)
+  rod(black,[-.425,floor+.248,-.079],[-.425,floor+.251,-.079],.017,24)
+  for(let i=0;i<3;i++){
+    const a=-.373+i*.041
+    box(black,a,floor+.232,-.079,.037,.012,.043,.004)
+    box(satin,a,floor+.239,-.079,.004,.002,.017)
+  }
   for(const s of signs){
     box(satin,-.363,floor+.225,s*.124,.405,.011,.006)
     rod(black,[-.527,floor+.227,s*.05],[-.527,floor+.233,s*.05],.041,18)

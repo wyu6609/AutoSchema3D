@@ -140,6 +140,15 @@ export function interior(c){
   box(daylight,-.449,h+.182,0,.001,.001,.022)
   rod(satin,[-.294,h+.02,-.039],[-.294,h+.053,-.039],.043,22)
   rod(black,[-.294,h+.053,-.039],[-.294,h+.058,-.039],.038,22)
+  // Mode pointer and the three GR-FOUR torque distribution positions.
+  for(const a of [-.86,0,.86]){
+    const radial=r=>[-.294-r*Math.cos(a),h+.059,-.039+r*Math.sin(a)]
+    rod(a===0?accent:daylight,radial(.026),radial(.035),.0019,6)
+  }
+  for(const s of sides){
+    const z=s*.052
+    c.strip(accent,seq(9,t=>[-.449+.041*(1-t),h+.024+.093*t,z*(1-.69*t)]),.002)
+  }
   rod(leather,[-.078,h+.023,.069],[-.318,h+.103,.069],.019)
   rod(satin,[-.316,h+.103,.069],[-.339,h+.111,.069],.008)
   for(const [title,z,width,height] of [['Clutch',.504,.077,.083],['Brake',.367,.085,.085],['Accelerator',.244,.052,.119]]){

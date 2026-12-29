@@ -133,7 +133,8 @@ export function exterior({part}) {
   const roofGlass=finishCoat('Solar roof',0x152433,.32,.12,0,.68)
   const lamp=finishCoat('Optical cover',0x45647d,.15,.06,0,.24)
   const white=finishCoat('Projector LED',0xf3faff,.28,.17,0x96c7e7)
-  const amber=finishCoat('Amber LED',0xff9a1b,.18,.15,0xff6000)
+  const amber=finishCoat('Amber LED',0xffb64b,.18,.15,0xff7a15)
+  const prism=finishCoat('DRL light guide',0xffd895,.1,.16,0xffb348)
   const red=finishCoat('Code Orange',0xf23816,.36,.24,0x420500)
   const ruby=finishCoat('Tail lens',0x95111c,.26,.21)
   const led=finishCoat('Red LED',0xff2424,.16,.16,0xd90803)
@@ -204,14 +205,17 @@ export function exterior({part}) {
   skin(trim,[.003,.021,.04].map((inset,i)=>[...surround,surround[0]].map(([z,y])=>
     grille(z*(1-inset),mix(y,1.098,inset*3.8),[.008,.026,.023][i]))))
   // Staggered rows of open cells behind the crossbar.
-  for(let row=0;row<6;row++){
-    const y=.915+row*.072
-    for(let col=-5;col<=5;col++){
-      const z=.137*(col+(row%2)*.5)
-      if(Math.abs(z)>.676)continue
-      const strip=[[-.068,0],[-.055,.029],[.055,.029],[.068,0],[.055,-.029],[-.055,-.029],[-.068,0]]
-      skin(trim,[[1.09,.009],[1.09,.024],[.93,.024],[.93,.006]].map(([r,d])=>
-        strip.map(([u,v])=>grille(z+u*r,y+v*r,d))))
+  const cell=[[-.057,0],[-.037,.0285],[.037,.0285],[.057,0],[.037,-.0285],[-.037,-.0285],[-.057,0]]
+  const honeycomb=(face,z,y,scale,depth)=>{
+    skin(trim,[[1,.002],[1,depth],[.85,depth+.002],[.79,.002]].map(([r,d])=>
+      cell.map(([u,v])=>face(z+scale*u*r,y+scale*v*r,d))))
+  }
+  for(let row=0;row<7;row++){
+    const y=.919+row*.057
+    for(let col=-7;col<=7;col++){
+      const z=.115*(col+(row%2)*.5)
+      if(Math.abs(z)>(row===0?.644:.699) || row===3)continue
+      honeycomb(grille,z,y,1,.026)
     }
   }
   for(const y of [.988,1.218]){
@@ -220,7 +224,7 @@ export function exterior({part}) {
   }
   skin(black,[[1.007,.026],[1.026,.048],[1.164,.048],[1.181,.026]].map(([y,d])=>
     seq(26,t=>grille((t-.5)*1.58,y,d))))
-  for(const [w,h,d,m] of [[1.349,.143,.049,rubber],[1.332,.126,.066,satin],[1.32,.116,.071,lettering]]){
+  for(const [w,h,d,m] of [[1.19,.139,.049,rubber],[1.17,.128,.066,gun],[1.16,.116,.071,lettering]]){
     badge('FORD',w,h,(u,v,t)=>grille(u,v+1.096,d+t),m,d<.05 ? .017:.005)
   }
   badge('R',.073,.046,(a,b,d)=>grille(.591+a,.956+b,.037+d),red,.009,.23)
@@ -240,7 +244,7 @@ export function exterior({part}) {
     })))
   for(const s of sides){
     const corner=[[.717,.865],[.769,.91],[.918,.931],[.935,1.34],[.997,1.323],
-      [1.027,1.22],[1.012,.863],[.94,.84]]
+      [.996,1.22],[.999,.863],[.94,.84]]
     panel(paint,corner,(u,v,d)=>[-2.867+.121*u*u+d,v,u*s],.126)
     skin(paint,[[.786,1.349],[.875,1.351],[.948,1.345],[.981,1.329],[1.002,1.288]].map(([z,y])=>
       [[-2.903+.101*z*z,y-.021,z*s],[-2.895+.105*z*z,y-.004,z*s],[-2.726,y,z*s]]))
@@ -254,17 +258,30 @@ export function exterior({part}) {
     const rim=[...surround,surround[0]]
     skin(black,[0,.048,.054].map(d=>rim.map(([z,y])=>head(z,y,d))))
     for(const y of [1.004,1.191]){
-      const x=-2.807,z=.838*s
-      box(gun,x+.016,y,z,.045,.137,.142,.018)
-      box(black,x-.01,y,z,.026,.112,.128,.012)
-      box(alloy,x-.026,y,z,.013,.066,.09,.006)
-      box(mirror,x-.034,y,z,.009,.05,.074,.004)
-      box(white,x-.04,y+.007,z,.006,.018,.059,.002)
-      for(const dy of [-.05,.05])box(satin,x-.014,y+dy,z,.018,.007,.125)
+      const x=-2.807,z=.833*s
+      box(gun,x+.016,y,z,.045,.143,.149,.018)
+      box(black,x-.01,y,z,.026,.124,.139,.015)
+      // Faceted cup around a convex projector. Keep both modules behind the shared lens.
+      const rim=[[1,.54],[.63,1],[-.57,1],[-1,.51],[-1,-.59],[-.57,-1],[.62,-1],[1,-.64],[1,.54]]
+      skin(alloy,[[.057,.021],[.054,.029],[.049,.028],[.039,.019]].map(([r,d])=>
+        rim.map(([u,v])=>[x-d,y+r*v,z+r*u])))
+      skin(mirror,[[.037,.019],[.032,.027],[.021,.032],[.002,.034]].map(([r,d])=>
+        seq(20,t=>[x-d,y+r*Math.cos(2*Math.PI*t),z+r*Math.sin(2*Math.PI*t)])))
+      box(white,x-.036,y+.007,z,.005,.011,.038,.002)
+      for(const dy of [-.064,.064])box(satin,x-.014,y+dy,z,.018,.006,.123)
     }
     const guides=[[[.655,1.313],[.942,1.313],[.933,1.285],[.699,1.277]],
       [[.928,1.265],[.955,1.268],[.939,.932],[.904,.929]]]
     for(const path of guides)panel(amber,path,(u,v,d)=>head(u,v,.053+d),.006)
+    bead(prism,[[.666,1.301],[.914,1.302],[.938,1.282],[.922,.939]]
+      .map(([u,v])=>head(u,v,.06)),.006)
+    // Lens and side marker wrap the fender through the corner radius.
+    const wrap=(u,v,d=0)=>[-2.822+.142*u,v,s*(.969+.048*(1-(1-u)**5)+d)]
+    const ribbon=(m,h,l,d)=>skin(m,[h,l].map(y=>seq(9,t=>wrap(t,y+.016*t,d))))
+    ribbon(black,1.293,.919,0)
+    ribbon(trim,1.263,.945,.002)
+    ribbon(amber,1.25,1.207,.004)
+    for(let i=1;i<=7;i++)rod(prism,wrap(i/8,1.222+.002*i,.006),wrap(i/8,1.246+.002*i,.006),.002)
     panel(lamp,surround,(u,v)=>head(u,v,.051))
     box(trim,-2.838,1.099,.826*s,.041,.033,.176,.009)
     box(alloy,-2.863,1.1,.826*s,.013,.012,.171)
@@ -275,8 +292,10 @@ export function exterior({part}) {
   panel(trim,bar,front(-2.891,.045),-.175)
   const vent=[[-.338,.724],[.338,.724],[.31,.562],[-.31,.562]]
   panel(rubber,vent,front(-2.904),.009)
-  for(let i=-4;i<=4;i++)box(black,-2.925,.642,i*.071,.027,.138,.018)
-  box(gun,-2.936,.638,0,.017,.012,.639)
+  for(let row=-1;row<=1;row++)for(let i=-3;i<=3;i++){
+    const z=.089*(i+row*.36)
+    if(Math.abs(z)<.278)honeycomb(front(-2.914),z,.642+row*.045,.775,.022)
+  }
   for(const s of sides){
     const guard=[[0,.793],[.659,.793],[.784,.682],[.737,.551],[.66,.503],[0,.503],[0,.554],
       [.62,.554],[.666,.628],[.607,.719],[0,.719]]
@@ -340,15 +359,19 @@ export function exterior({part}) {
       for(const x of [min+.013,max-.018])box(paint,x,1.166,s*.917,.027,.543,.149,.01)
       // Slashed quarter-panel graphics follow the actual crown of the box.
       const stripe=(x,y,d=0)=>[x,y,s*(width(x)-.012+d)]
-      for(let i=0;i<35;i++){
-        const x=1.689+i*.024, y=1.26-Math.max(0,i-25)*.004
-        const drop=.056+clamp((i-13)/20)*.231
-        panel(i>23?gun:trim,[[x,y],[x+.011,y],[x+.011+drop*.641,y-drop],[x+drop*.641,y-drop]],
-          (a,b)=>stripe(a,b,.022))
+      for(let i=0;i<38;i++){
+        const x=1.55+i*.024, y=1.391-.013*Math.max(i-31,0)
+        const drop=.112+.259*clamp((i-14)/21), rake=drop*.61
+        panel(i>18?trim:gun,[[x,y],[x+.018,y],[x+.018+rake,y-drop],[x+rake,y-drop]],
+          (a,b)=>stripe(a,b,.018))
       }
-      for(const [m,w,h,d] of [[red,.825,.087,.01],[black,.818,.076,.014]]){
-        badge('RAPTOR',w,h,(u,v)=>stripe(2.063+s*u,1.327+v,d),m,0,-.26)
+      // Oversized R and a compact logotype, mirrored around the cab for legibility.
+      for(const [m,w,h,d] of [[black,.409,.231,.029],[red,.373,.207,.034]]){
+        badge('R',w,h,(u,v)=>stripe(2.317+s*u,1.267+v,d),m,0,-.26)
       }
+      panel(trim,[[1.439,1.39],[2.048,1.39],[2.105,1.282],[1.501,1.282]],
+        (a,b)=>stripe(a,b,.023))
+      badge('RAPTOR',.513,.055,(u,v)=>stripe(1.768+s*u,1.34+v,.029),satin,0,-.26)
       if(s===1){
         rod(paint,[1.34,1.174,1.003],[1.34,1.174,1.02],.091,32)
         rod(trim,[1.34,1.174,1.019],[1.34,1.174,1.023],.091,32)
@@ -597,6 +620,10 @@ export function exterior({part}) {
     panel(black,cover,flank(s,.973),.035)
     const lens=[[2.594,1.271],[2.607,1.318],[2.858,1.318],[2.891,1.291],[2.895,.937],[2.757,.937]]
     panel(ruby,lens,flank(s,1.007),.009)
+    // Lower corner reflector and the dark radar panel under the two running lights.
+    panel(black,[[2.661,1.17],[2.887,1.17],[2.887,.957],[2.779,.957]],flank(s,1.018),.003)
+    bead(ruby,[[2.675,1.16],[2.783,.969],[2.873,.969],[2.873,1.142]]
+      .map(([x,y])=>[x,y,1.023*s]),.007)
     for(const k of [0,1]){
       const y=1.267-.061*k
       const z=.905+.05*k
@@ -612,7 +639,8 @@ export function exterior({part}) {
   }
   begin('Rear step bumper',[1.457,-.291,0])
   const rearBar=[[-1.014,.748],[1.014,.748],[1.002,.586],[.554,.586],[.427,.481],[-.427,.481],[-.554,.586],[-1.002,.586]]
-  panel(trim,rearBar,rear(2.94),-.236)
+  panel(trim,rearBar,rear(2.94),-.019)
+  for(const s of sides)box(trim,2.818,.667,.735*s,.222,.161,.549,.021)
   panel(rubber,[[-.365,.738],[.365,.738],[.264,.514],[-.264,.514]],rear(2.941),.012)
   box(gun,2.956,.626,0,.016,.151,.304,.007)
   badge('RAPTOR',.246,.046,(u,v)=>rear(2.965)(u,.626+v),alloy,0,-.21)

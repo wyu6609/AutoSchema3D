@@ -1,3 +1,4 @@
+import {rearConsole} from './f90RearConsole.js'
 import {FrontSide} from 'three'
 import {material,mix,seq} from './bodyKit.js'
 
@@ -243,6 +244,7 @@ function controls(c){
 }
 
 export function cabin(c){
+  rearConsole(c,'f90')
   seats(c)
   dashboard(c)
   controls(c)

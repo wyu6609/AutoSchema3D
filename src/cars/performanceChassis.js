@@ -259,7 +259,81 @@ function suspension({item,floor,style,running:r,low},{front,x,radius:y,z,width,s
   for(const sign of sides)mount.bar(iron,p(sign*.131,.127,r.rail),add(top,Y,-.032),.043,.054)
 }
 
+// Approximate stamped underbody sections in metres. The ladder frame, F90 and
+// M3 have their own structure. Keep the rising axle carriers, tank saddles
+// and split battery bays clear. The centre tunnel stays open to the underside.
+function floorLayout(c){
+  if(c.running.rearSuspension==='solid'||c.id==='f90'||c.id==='m3')return null
+  const {axis:a,motor,tire,tireRear=tire}=c
+  const start=-a+tire+.111,end=a-tireRear-.111
+  const plug=motor.electric==='phev'
+  // Saddle tank half-length is 220.5 mm. The Miata's custom tank sits above
+  // the rear floor. Allow for the pack's lid flange on plug-in models.
+  const stop=plug?motor.battery[0]-.478:c.design?.fuelTank?end:a-.94
+  const outer=plug ? .539:.471
+  const braces=[start+.187,(start+end)/2,plug?end-.284:Math.min(end-.087,stop-.065)]
+  const tunnel=c.drive==='fwd' ? .15:c.id==='miata' ? .266:c.motor.transverse ? .245:.225
+  return {start,end,stop,outer,braces,tunnel}
+}
+
+function underfloor(c,layout){
+  const {id,item,width,floor,low}=c
+  const {start,end,stop,outer,braces,tunnel}=layout
+  const sill=width*.387
+  const press=0x3f4853,edge=0x68727d,lining=0xabb1b6
+  const mid=(start+end)/2
+  for(const s of sides){
+    const pan=item(side(s)+'pressed floor pan and reinforcement','frame',[.022,-.325,s*.495])
+    const shield=item(side(s)+'tunnel heat shield','frame',[-.104,-.238,s*.283])
+    const p=(x,y,z)=>[x,floor+y,s*z]
+    // A full-length outboard strip carries the sill and the inboard panel
+    // ends at the leading edge of the fuel tank or traction battery.
+    const sheet=(a,b,u,v)=>{
+      const x=(a+b)/2,w=v-u,l=b-a
+      pan.box(press,p(x,-.043,(u+v)/2),[l,.016,w],.005)
+      for(const z of [u+.012,v-.012])
+        pan.box(edge,p(x,-.052,z),[l-.034,.007,.012],.003)
+      const n=low?2:4
+      for(let i=0;i<n;i++){
+        const z=u+w*(i+1)/(n+1)
+        const run=l-.112-.036*(i%2)
+        pan.box(slate,p(x,-.055,z),[run,.014,.028],.006)
+      }
+      if(!low)for(const k of sides){
+        const a=x+k*(l/2-.038)
+        for(const z of [u+.029,v-.029]){
+          pan.disk(iron,p(a,-.054,z),Y,.016,.009,14)
+          pan.disk(steel,p(a,-.06,z),Y,.007,.007,6)
+        }
+      }
+    }
+    sheet(start,end,outer,sill)
+    sheet(start,stop,tunnel,outer)
+    // The RS5 already has side sills joined to its B-pillar reinforcements.
+    if(id!=='rs5'){
+      pan.box(slate,p(mid,-.036,sill),[end-start+.053,.076,.083],.011)
+      pan.box(iron,p(mid,-.076,sill+.016),[end-start+.033,.012,.034],.004)
+      for(const x of [start+.124,end-.124]){
+        pan.box(black,p(x,-.084,sill),[.115,.023,.074],.006)
+        pan.box(iron,p(x,-.096,sill),[.073,.006,.032],.002)
+      }
+    }
+    // Rolled lips and folded outer flanges protect the floor from the hot
+    // centre exhaust while keeping the propeller shaft and catalyst visible.
+    const centre=(start+stop)/2,span=stop-start
+    shield.box(lining,p(centre,-.023,tunnel),[span,.089,.008],.003)
+    shield.box(steel,p(centre,-.066,tunnel+.018),[span,.007,.043],.003)
+    shield.box(iron,p(centre,.019,tunnel+.012),[span,.007,.027])
+    for(const x of braces.filter(x=>x<stop)){
+      shield.box(edge,p(x,-.056,tunnel+.047),[.044,.018,.078],.004)
+      shield.disk(iron,p(x,-.07,tunnel+.024),Y,.011,.008,8)
+    }
+  }
+}
+
 function structure(c) {
+  const layout=c.floorLayout
+  if(layout)underfloor(c,layout)
   const {running:r,axis:a,item,floor,base,front,rear}=c
   const ladder=r.rearSuspension==='solid'
   const sideMembers=item(ladder?'Boxed ladder frame rails':'Reinforced underfloor side members','frame',[0,.126,0])
@@ -275,13 +349,13 @@ function structure(c) {
       sideMembers.bar(slate,p,q,beamHeight,.079)
       sideMembers.bar(iron,add(p,Y,.45*beamHeight),add(q,Y,.45*beamHeight),.009,.083)
     }
-    for(const x of [-.627,.08,.642]) {
+    for(const x of layout?.braces??[-.627,.08,.642]) {
       sideMembers.bar(slate,[x,railY,z],[x,floor-.015,s*c.width*.387],.047,.053)
       sideMembers.disk(iron,[x,railY,s*r.rail],Y,.029,.062)
       if(c.motor.electric==='phev' && Math.abs(x-c.motor.battery[0])<.48){
         // Carry the brace over the pack instead of passing through the lid.
         cross.bar(iron,[x,floor-.023,z],[x,floor-.023,s*.129],.018,.026)
-      }else cross.bar(iron,[x,railY,z],[x,floor-.021,s*.129],.038,.037)
+      }else cross.bar(iron,[x,railY,z],[x,floor-.021,s*(layout?layout.tunnel+.026:.129)],.038,.037)
     }
   }
   for(const axle of c.axles) {
@@ -592,6 +666,24 @@ function drivetrain(c) {
           bearing.disk(iron,mid,X,.063,.062)
           bearing.disk(black,mid,X,.048,.069)
           bearing.box(slate,add(mid,Y,.053),[.058,.014,.227])
+          // Bridge the bearing to the folded tunnel edges. In the PHEV the
+          // support instead lands on a crossbar above each battery cover.
+          if(c.floorLayout){
+            const support=item('Centre bearing support brackets','frame',[.077,.216,-.093])
+            const {stop,tunnel}=c.floorLayout
+            for(const s of sides){
+              const foot=[mid[0],c.floor+.016,s*(tunnel+.008)]
+              const top=add(add(mid,Y,.053),Z,s*.103)
+              support.bar(iron,top,foot,.025,.022)
+              support.box(slate,foot,[.056,.011,.036],.003)
+              support.disk(steel,add(foot,Y,.008),Y,.009,.009,6)
+              if(mid[0]>stop && m.electric==='phev'){
+                const seat=[mid[0],c.floor-.021,s*(tunnel+.008)]
+                support.bar(iron,foot,seat,.034,.026)
+                support.bar(slate,seat,[mid[0],seat[1],s*r.rail],.016,.036)
+              }
+            }
+          }
         } else shaft(c,'Rear propeller shaft and joints',tail,nose,ratio,[0,-.184,-.141],.032)
       }
     }
@@ -741,13 +833,14 @@ function settings(id,config) {
   Object.assign(motor,motorMounts(motor))
   if(!validPoint(motor.output)||motor.coolant.length!==2||!motor.coolant.every(validPoint)||
     ![1,2].includes(motor.exhaust.length)||!motor.exhaust.every(validPoint))throw new Error('Invalid chassis connection for '+id)
-  return {...config,drive,motor,running,activeM:['f90','g90','x6','m3'].includes(id),sport:id==='x6'}
+  return {...config,id,drive,motor,running,activeM:['f90','g90','x6','m3'].includes(id),sport:id==='x6'}
 }
 
 export function performanceChassis({part,profile,id,config}) {
   const kit=castingKit(part)
   const c={...settings(id,config),...kit,low:profile?.tier==='Low'}
   c.axles=[axleSpec(c,true),axleSpec(c,false)]
+  c.floorLayout=floorLayout(c)
   const templates=new Map()
   for(const axle of c.axles) {
     const {x,z,radius:y,rim,width,sign}=axle

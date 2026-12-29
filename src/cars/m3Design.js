@@ -1,3 +1,4 @@
+import {optics,reverseLens} from './f90Optics.js'
 import {material,seq,mix} from './bodyKit.js'
 import {auxiliaries} from './m3Chassis.js'
 import {interior} from './m3Interior.js'
@@ -7,6 +8,7 @@ const close=p=>[...p,p[0]]
 const mirror=(at,s)=>(u,v,d=0)=>at(u*s,v,d)
 
 function details(c){
+  const projector=optics(c)
   const {begin,skin,strip,patch,line,mesh,oval,black,rubber,trim,gun,daylight,lens,alloy,paint,satin,
     red,led,amber,flank,belt,fx,rx,hoodAt,deckAt,roofAt,roofStart,roofFinish}=c
   const blue=material('M blue',0x1581c8,.35,.2)
@@ -85,7 +87,7 @@ function details(c){
     line(trim,f,close(lamp),.022,.005)
     for(const [u,v] of [[.582,.797],[.77,.811]]){
       patch(gun,f,[[u-.079,v+.061],[u+.083,v+.091],[u+.039,v-.07],[u-.046,v-.062]],.021)
-      line(lens,f,[[u-.034,v+.006],[u+.02,v+.011]],.031,.025)
+      projector(f,u-.005,v+.003,.026,.026)
       line(satin,f,[[u-.042,v+.045],[u+.041,v+.049]],.038,.004)
       line(blue,f,[[u-.031,v+.056],[u+.049,v+.066]],.041,.003)
       line(daylight,f,[[u-.068,v+.006],[u-.031,v-.047],[u+.031,v-.045],[u+.084,v+.069]],.051,.007)
@@ -108,7 +110,8 @@ function details(c){
     patch(black,b,lampBack,.012,.022)
     patch(red,b,[[.39,.729],[.747,.753],[.921,.811],[1,.815],[1,.689],[.875,.65],[.427,.636]],.019)
     line(led,b,[[.405,.674],[.737,.69],[.873,.706],[.892,.731],[.89,.792]],.034,.012)
-    line(lens,b,[[.438,.76],[.755,.782]],.025,.009)
+    reverseLens(c,b,[.438,.76],[.65,.775],.025,.008)
+    line(lens,b,[[.681,.777],[.755,.782]],.025,.009)
     line(trim,b,[[.668,.834],[.674,.619]],.044,.004)
     const y=belt(rx)
     patch(black,wing,[[rx,b(1,.812)[1]],[rx-.293,y-.109],[rx-.338,y-.128],
@@ -157,7 +160,7 @@ function details(c){
   }
   skin(black,[[.094,.037,0],[.079,.03,.008],[.038,.016,.032],[.009,.005,.0354]].map(([d,w,h])=>
     seq(24,t=>{
-      const p=roofAt(.679+d*Math.cos(t*Math.PI*2)+h*1.37,w*Math.sin(t*Math.PI*2))
+      const p=roofAt(roofFinish-.172+d*Math.cos(t*Math.PI*2)+h*1.37,w*Math.sin(t*Math.PI*2))
       p[1]+=h+.001
       return p
     })))
@@ -165,8 +168,8 @@ function details(c){
 
 export const design={
   wingMirrors:true,hoodCreases:true,smoke:true,darkRoof:true,lightPillars:true,mirrorHalfSpan:1.034,
-  sill:.153,gap:.034,lip:.031,flare:.038,crease:.033,firstDoor:-.795,division:.276,
-  deck:1.879,roofStart:-.19,roofFinish:.851,sideEnd:1.46,rake:.34,
+  sill:.153,gap:.034,lip:.031,flare:.038,crease:.033,firstDoor:-.795,division:.24,
+  deck:1.839,roofStart:-.133,roofFinish:.927,sideEnd:1.368,rake:.379,
   noseHeight:.537,hoodHeight:.612,cowlHeight:.65,waistHeight:.678,quarterHeight:.709,tailHeight:.706,
   leather:0x211e23,insert:0xac1921,accent:0x3087cf,manual:false,
   details,wheel,interior,auxiliaries,

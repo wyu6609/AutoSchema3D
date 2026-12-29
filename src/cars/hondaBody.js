@@ -10,7 +10,7 @@ const roofCurve=x=>{
   const u=(x-roofFront)/(roofEnd-roofFront)
   return 1.571+.014*u+.039*Math.sin(Math.PI*u)**.72
 }
-const windowWidth=(x,y)=>.87-.272*(y-belt(x))-.048*Math.max(0,x-1.49)
+const windowWidth=(x,y)=>.8745-.272*(y-belt(x))-.048*Math.max(0,x-1.49)
 const roofWidth=x=>windowWidth(x,roofCurve(x))
 const glassLine=x=>belt(x)+.016+.121*Math.max(x-1.292,0)
 const windows=[
@@ -25,7 +25,7 @@ export function body({part,profile}){
   const {begin,finish,panel,wrap,honey,box,rod,bead,skin,line,loop,seq,sides,label,nose,tail,
     sidePoint,paint,trim,black,dark,satin,gun,alloy,lens,red,led,amber,white}=bodyKit({part,profile},spec)
   function emblem(at,y,w){
-    const face=(z,h,d=0)=>at(z,y+h,.028+d)
+    const face=(z,h,d=0)=>at(z,y+h,.039+d)
     const b=w*.377
     panel(black,[[-w*.5,b],[w*.5,b],[w*.425,-b],[-w*.425,-b]],face,.003)
     loop(alloy,(z,h)=>face(z,h,.004),0,0,w*.495,b,.005,.49)
@@ -36,7 +36,22 @@ export function body({part,profile}){
   begin('Hybrid sport mesh grille',[-1.102,.218,0])
   const grille=[[-.537,.957],[-.463,.665],[-.412,.639],[.412,.639],[.463,.665],[.537,.957]]
   wrap(dark,grille,nose,.013,.026)
-  honey(nose,.684,.921,.414,.476,.024,.092)
+  // Three staggered courses of bevelled open links with raised diagonal facets.
+  for(let row=0;row<3;row++){
+    const y=.707+.098*row
+    for(let j=-2;j<=2;j++){
+      const z=(j+(row===1?.5:0))*.191
+      if(Math.abs(z)>.41)continue
+      const link=[[-.115,0],[-.057,.053],[.05,.053],[.115,0],[.057,-.053],[-.05,-.053],[-.115,0]]
+      skin(black,[[1,.016],[1,.027],[.84,.033],[.71,.018]].map(([r,d])=>
+        link.map(([u,v])=>nose(z+r*u,y+r*v,d))))
+      for(const sign of sides){
+        const facet=(u,v,d)=>nose(z+sign*u,y+sign*v,d)
+        wrap(trim,[[-.094,.002],[-.047,.043],[.044,.043],[-.009,.031]],facet,.034,.01,2)
+        line(gun,[[-.094,.002],[-.047,.043],[.044,.043]],facet,.035,.0025)
+      }
+    }
+  }
   line(black,[...grille,grille[0]],nose,.024,.015)
   line(black,[[-.83,.976],[-.55,.965],[0,.964],[.55,.965],[.83,.976]],nose,.019,.014)
   emblem(nose,.814,.179)
@@ -55,9 +70,11 @@ export function body({part,profile}){
       const y=.36+i*.025
       line(gun,[[.506-i*.014,y],[.635-i*.016,y]],face,.025,.005)
     }
-    line(trim,[[.714,.392],[.814,.423],[.785,.536],[.737,.636]],face,.023,.017)
+    wrap(black,[[.705,.392],[.799,.425],[.822,.608],[.845,.676],[.855,.657],
+      [.856,.355],[.711,.334]],face,.024,.027)
+    line(trim,[[.708,.392],[.814,.423],[.824,.536],[.84,.636]],face,.028,.008)
     line(trim,[[.682,.403],[.814,.424]],face,.027,.019)
-    wrap(paint,[[.431,.63],[.711,.651],[.822,.625],[.739,.606],[.395,.59]],face,.012,.033)
+    wrap(paint,[[.431,.63],[.711,.651],[.822,.625],[.739,.606],[.395,.59]],face,.018,.033)
   }
   for(const s of sides){
     begin(label(s)+' LED headlamp',[-.982,.369,.673*s])
@@ -102,13 +119,19 @@ export function body({part,profile}){
     line(alloy,[[.694,1.007],[.806,1.017]],face,.029,.013)
     wrap(red,[[1.788,1.115],[2.18,1.124],[2.18,.957],[1.941,1.003]],side,.012,.027)
     line(led,[[1.848,1.102],[2.173,1.086]],side,.021,.011)
-    const rail=seq(12,t=>{
-      const x=1.727+.365*t
-      return [x+.008,roofCurve(x),s*(roofWidth(x)+.013)]
-    })
-    bead(black,rail,.052,10)
-    bead(red,rail.map(([x,y,z])=>[x+.03,y,z+s*.012]),.041,10)
-    bead(led,rail.map(([x,y,z])=>[x+.063,y,z+s*.031]),.012,9)
+    // The three rising blades end in a point below the spoiler.
+    const blade=(u,t,d=0)=>{
+      const x=1.739+.356*t,w=.034+.057*t
+      return [x+u*w+d,roofCurve(x),s*(roofWidth(x)+.029+.011*t-u*w*.53+d)]
+    }
+    const ribbon=(m,u,v,t0,t1,d)=>skin(m,seq(15,f=>{
+      const t=t0+f*(t1-t0)
+      return [blade(u,t,d),blade(v,t,d)]
+    }))
+    ribbon(black,-1,1.18,0,1,.001)
+    ribbon(red,-.62,.88,.06,1,.006)
+    for(let i=0;i<3;i++)ribbon(led,-.5+i*.49,-.32+i*.49,.1+i*.07,.965,.011)
+    for(const edge of [-1,1.18])skin(black,seq(12,t=>[blade(edge,t),blade(edge,t,-.065)]))
   }
   begin('Rear spoiler and high brake light',[.711,.97,0])
   skin(paint,[[1.645,1.59],[1.743,1.612],[1.873,1.606],[1.882,1.572],[1.767,1.552]]

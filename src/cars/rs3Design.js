@@ -55,15 +55,15 @@ function details(c){
     const lamp=[[.461,.952],[.691,.978],[.983,.99],[.997,.818],[.815,.74],[.677,.743],[.566,.814]]
     patch(black,f,lamp,.022,.018)
     line(gun,f,close(lamp),.023,.006)
-    for(const x of [.604,.715])line(lens,f,[[x,.865],[x+.066,.864]],.034,.025)
-    line(daylight,f,[[.506,.925],[.679,.945],[.86,.955]],.043,.007)
-    for(let i=0;i<7;i++){
-      const x=.742+i*.027
-      line(daylight,f,[[x,.922],[x+.011,.887]],.046,.005)
+    for(const x of [.605,.7]){
+      oval(gun,(u,v)=>f(u,v,.037),x,.855,.038,.052,.005)
+      line(lens,f,[[x-.018,.855],[x+.018,.855]],.034,.021)
     }
-    for(let i=0;i<3;i++){
-      const x=.832+i*.036
-      line(daylight,f,[[x,.809],[x+.013,.839]],.043,.007)
+    line(daylight,f,[[.506,.925],[.679,.945],[.796,.95]],.043,.007)
+    // The original 8Y lamp has a second, pixelated DRL below its upper blade.
+    for(let i=0;i<5;i++)for(let j=0;j<3;j++){
+      const u=.802+.028*i+.003*j,v=.793+.044*j+.003*i
+      patch((i+j)%2?lens:daylight,f,[[u,v],[u+.022,v],[u+.024,v+.033],[u+.002,v+.033]],.046,.003)
     }
     patch(cover,f,lamp,.051,0)
     const h=c.belt(fx)
@@ -129,6 +129,6 @@ export const design={
   details,interior,wheel,auxiliaries,mirrorHalfSpan:.992,smoke:true,hoodCreases:true,
   roofStart:-.18,roofFinish:.859,deck:1.63,division:.083,sideEnd:1.281,firstDoor:-.85,
   gap:.032,lip:.037,sill:.136,flare:.031,crease:.034,rake:.277,
-  noseHeight:.518,hoodHeight:.588,cowlHeight:.632,waistHeight:.655,quarterHeight:.697,
+  noseRake:.042,noseHeight:.518,hoodHeight:.588,cowlHeight:.632,waistHeight:.655,quarterHeight:.697,
   tailHeight:.693,fuelSide:-1,leather:0x262931,insert:0x41444b,accent:0xd82b38
 }

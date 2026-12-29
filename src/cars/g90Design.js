@@ -1,9 +1,11 @@
+import {optics,reverseLens} from './f90Optics.js'
 import {material,seq,mix} from './bodyKit.js'
 import {interior} from './g90Interior.js'
 import {auxiliaries} from './g90Auxiliaries.js'
 
 // Broad, closed horizontal kidneys and narrow twin arrow light signatures.
 function details(c) {
+  const projector=optics(c)
   const {begin,tail,flank,hoodAt,deckAt,patch,line,strip,skin,oval,mesh,
     black,rubber,trim,gun,satin,paint,lens,red,led,daylight,fx,rx}=c
   // Surface relief is shallower than the radius of the lower apron piping.
@@ -47,7 +49,7 @@ function details(c) {
     const f=at(nose,s)
     patch(black,f,kidney,.019,.025)
     line(gun,f,close(kidney),.027,.013)
-    line(satin,f,close(kidney),.035,.003)
+    line(daylight,f,kidney.slice(0,-1),.05,.0036)
     for(const y of [.714,.772]){
       line(trim,f,[[.063,y],[.368,y+.021],[.416,y+.036]],.033,.012)
       line(gun,f,[[.064,y+.008],[.375,y+.032]],.045,.003)
@@ -84,7 +86,7 @@ function details(c) {
     line(gun,f,close(lamp),.023,.006)
     for(const x of [.625,.77]){
       patch(trim,f,[[x-.106,.897],[x-.03,.907],[x-.027,.774],[x-.094,.776]],.024,.008)
-      line(lens,f,[[x-.095,.841],[x-.045,.843]],.029,.017)
+      projector(f,x-.069,.841,.027,.027)
       line(gun,f,[[x-.087,.793],[x-.031,.797]],.032,.005)
       line(daylight,f,[[x-.026,.925],[x-.005,.899],[x+.001,.861],[x+.007,.769]],.039,.0085)
     }
@@ -100,6 +102,7 @@ function details(c) {
       line(red,t,channel,.024,.013)
       line(led,t,channel,.033,.006)
     }
+    reverseLens(c,t,[.405,.695],[.572,.694],.027,.0065)
     line(trim,t,[[.594,.844],[.598,.65]],.038,.004)
     const y=t(1,.776)[1]
     patch(black,wing,[[rx,y+.039],[rx-.301,y+.005],[rx-.236,y-.062],[rx,y-.1]],.017)
@@ -147,13 +150,13 @@ function details(c) {
       return p
     })))
   }
-  skin(black,[[.748,.001,.001],[.814,.019,.021],[.885,.023,.039],[.915,.012,.034],[.927,.003,.005]]
+  skin(black,[[.781,.001,.001],[.847,.019,.021],[.918,.023,.039],[.948,.012,.034],[.96,.003,.005]]
     .map(([x,w,h])=>seq(10,t=>[x,c.roofAt(x,0)[1]-.002+h*Math.sin(t*Math.PI),w*Math.cos(t*Math.PI)])))
 }
 export const design={
   details,interior,auxiliaries,mirrorHalfSpan:1.078,wingMirrors:true,flushHandles:true,smoke:true,darkRoof:true,lightPillars:true,
   hoodCreases:true,sill:.164,gap:.045,lip:.034,flare:.036,crease:.047,
-  firstDoor:-.88,division:.263,roofStart:-.206,roofFinish:1.029,deck:1.99,sideEnd:1.392,
-  rake:.289,noseHeight:.556,hoodHeight:.615,cowlHeight:.668,waistHeight:.689,quarterHeight:.715,
+  firstDoor:-.88,division:.249,roofStart:-.171,roofFinish:1.062,deck:2.078,sideEnd:1.468,
+  rake:.318,noseHeight:.556,hoodHeight:.615,cowlHeight:.668,waistHeight:.689,quarterHeight:.715,
   tailHeight:.71,leather:0x24262d,insert:0xbdbfc4,accent:0x4386d0,fuelSide:-1
 }

@@ -11,27 +11,31 @@ function builder(part) {
     batch = new Map()
     groups.push([part(name,system,offset), batch])
   }
-  function append(mat, points, faces) {
-    if (!batch.has(mat)) batch.set(mat, {points:[],indices:[]})
+  function append(mat, points, faces, normals) {
+    if (!batch.has(mat)) batch.set(mat, {points:[],indices:[],smooth:[]})
     const dst = batch.get(mat)
     const base = dst.points.length / 3
+    if(normals)dst.smooth.push([base*3,normals])
     for (const p of points) dst.points.push(...p)
     for (const i of faces) dst.indices.push(base+i)
   }
   function finish() {
     for (const [node, materials] of groups) {
-      for (const [mat, {points,indices}] of materials) {
+      for (const [mat, {points,indices,smooth}] of materials) {
         const g = new T.BufferGeometry()
         g.setAttribute('position', new T.Float32BufferAttribute(points,3))
         g.setIndex(indices)
         g.computeVertexNormals()
+        // Preserve the analytic bevel normals even though the box faces
+        // are unindexed, and match the flank normals across door cuts.
+        for(const [start,normals] of smooth)g.attributes.normal.array.set(normals,start)
         const m = new T.Mesh(g,mat)
         m.name = node.name
         node.add(m)
       }
     }
   }
-  function skin(mat, rows) {
+  function skin(mat, rows, normalAt) {
     const cols = rows[0].length, triangles = []
     for (let r=1; r<rows.length; r++) {
       for (let c=1; c<cols; c++) {
@@ -39,7 +43,8 @@ function builder(part) {
         triangles.push(i,i+1,i+cols, i+1,i+cols+1,i+cols)
       }
     }
-    append(mat,rows.flat(),triangles)
+    const points=rows.flat()
+    append(mat,points,triangles,normalAt&&points.flatMap(normalAt))
   }
   // Sweep a polygon, with optional cutouts, along an arbitrary local depth.
   function panel(mat, path, at, depth=0, holes=[]) {
@@ -68,7 +73,7 @@ function builder(part) {
       points.push([p.getX(i)+x,p.getY(i)+y,p.getZ(i)+z])
       indices.push(i)
     }
-    append(mat,points,indices)
+    append(mat,points,indices,geom.attributes.normal.array)
     geom.dispose()
   }
   function rod(mat,a,b,r,n=10) {
@@ -116,6 +121,8 @@ export function bodyKit({part},spec){
   const satin=material('Satin nickel',0x959fa5,.64,.28)
   const alloy=material('Chrome',0xe2e6eb,.74,.15)
   const pane=material('Laminated glass',0x7493a2,.21,.085,0,.224)
+  const privacy=material('Rear privacy glass',0x203442,.28,.1,0,.61)
+  const sunroof=material('Solar glass',0x132633,.38,.08,0,.79)
   const lens=material('Reflector',0x648396,.72,.16)
   const red=material('Brake lens',0xa40517,.3,.17,0x450107)
   const led=material('Red LED',0xfd1125,.16,.13,0xb60509)
@@ -124,7 +131,8 @@ export function bodyKit({part},spec){
   const accent=material(suv?'Orange piping':'TRD red',suv?0xd1672c:0xe21828,.25,.34,0x230000)
   const roofMat=suv?paint:black
   const fx=front+.248, rx=rear-.232
-  const width=x=>.917-.061*Math.max(clamp((-1.74-x)/(-1.74-fx)),clamp((x-1.78)/(rx-1.78)))**2
+  const halfBody=suv ? .9215:.9165
+  const width=x=>halfBody-(halfBody-.856)*Math.max(clamp((-1.74-x)/(-1.74-fx)),clamp((x-1.78)/(rx-1.78)))**2
   const corner=(x,dir,range)=>(z,y,d=0)=>[x+dir*(.036+(range-.036)*(z/.856)**4-d),y,z]
   const nose=corner(front,1,.248), tail=corner(rear,-1,.232)
   function wrap(mat,path,at,d=0,back=.009,n=8){
@@ -180,7 +188,8 @@ export function bodyKit({part},spec){
       const shoulder=(x,y,f,d)=>{
         const a=sign<0?curve(fx,fx+.22,x):curve(rx,rx-.22,x)
         const h=mix(y,belt(x),f)
-        return sidePoint(s,x,h,a*d-.018*(1-a)*Math.sin(Math.PI*f)**2)
+        // Roll the bumper corners into the ends of the belt line.
+        return sidePoint(s,x,h,a*d-.029*(1-a)*Math.sin(Math.PI*f)**2)
       }
       skin(paint,[[0,0],[.19,.002],[.46,0],[.72,-.008],[.87,-.015],[.96,-.012],[1,-.047]]
         .map(([f,d])=>path.map(([x,y])=>shoulder(x,y,f,d))))
@@ -191,6 +200,8 @@ export function bodyKit({part},spec){
       const band=rows=>rows.map(([f,h])=>seq(36,t=>lip(t,f,h)))
       skin(trim,band([[.006,-.188],[0,-.012],[0,.002]]))
       skin(dark,band([[.006,-.188],[.017,-.226],[.076,-.308]]))
+      // Close the inner return behind the tyre without masking the hub.
+      skin(dark,band([[-.109,-.244],[-.046,-.235],[.017,-.226]]))
       skin(suv?trim:paint,band([[0,.002],[.003,.01],[.017,.012],[suv ? .057:.043,.006],[suv ? .063:.052,-.011]]))
       for(const t of [0,1]){
         const x=cx+(t?arch:-arch)
@@ -222,10 +233,19 @@ export function bodyKit({part},spec){
       skin(paint,seq(14,t=>profile(mix(lo,hi,t))))
       for(const x of [lo,hi]){
         const seam=profile(x)
-        bead(trim,seam.map(([x,y,z])=>[x,y,z+.002*s]),.0039)
+        if(aft&&x===hi){
+          const cut=seq(12,t=>{
+            const angle=(suv ? 1.17:1.04)*t
+            return sidePoint(s,axis-arch*Math.cos(angle),tire+arch*Math.sin(angle),.013)
+          })
+          const end=suv ? 1.219:1.198
+          bead(trim,[...cut,sidePoint(s,end-.056,belt(end)-.167,.004),
+            sidePoint(s,end,belt(end)-.087,.002),sidePoint(s,end,belt(end),-.039)],.0036)
+        }else bead(trim,seam.map(([x,y,z])=>[x,y,z+.002*s]),.0039)
         skin(paint,[seam,seam.map(([x,y])=>[x,y,.807*s])])
       }
-      const x=hi-.127,y=belt(x)-.113
+      // The rear handle sits in the door shoulder above the wheel opening.
+      const x=hi+(aft ? (suv ? .09:.018):-.127),y=belt(x)-.113
       box(black,x,y,.918*s,.172,.043,.016,.008)
       box(paint,x,y+.006,.932*s,.196,.037,.044,.017)
       box(gun,x-.064,y+.007,.956*s,.021,.007,.003)
@@ -236,7 +256,7 @@ export function bodyKit({part},spec){
       bead(accent,[[lo+.076,belt(lo)-.241,.789*s],[hi-.095,belt(lo)-.214,.789*s]],.003)
       const outline=windows[aft?1:0]
       const glass=outline.map(([x,y])=>sideGlass(s,x,y))
-      skin(pane,glass.map(([x,y,z])=>[[x,glassLine(x),windowWidth(x,glassLine(x))*s],[x,y,z]]))
+      skin(suv&&aft?privacy:pane,glass.map(([x,y,z])=>[[x,glassLine(x),windowWidth(x,glassLine(x))*s],[x,y,z]]))
       bead(black,glass,.019,9)
       bead(black,outline.map(([x])=>sideGlass(s,x,glassLine(x))),.012)
     }
@@ -298,9 +318,9 @@ export function bodyKit({part},spec){
     const sheet=(u,v)=>{
       const x=mix(end,edge,u)
       const a=Math.abs(v), z=v*mix(.856,width(x)-.047,curve(0,.222,u))
-      const broad=ahead ? .044:.021
+      const broad=ahead ? (suv ? .036:.058):.021
       const y=belt(x)+(1-a*a)*(.023+broad*Math.sin(u*Math.PI))+
-        (ahead ? .021:.006)*Math.exp(-(((a-.731)/.122)**2))*Math.sin(u*Math.PI)
+        (ahead ? (suv ? .027:.033):.006)*Math.exp(-(((a-.731)/.111)**2))*Math.sin(u*Math.PI)
       return [x+(at(.856*v,0,-.014)[0]-end)*(1-u),y,z]
     }
     skin(paint,seq(21,u=>seq(36,t=>sheet(u,t*2-1))))
@@ -323,9 +343,17 @@ export function bodyKit({part},spec){
   if(suv){
     patch(paint,roofFront,-.207,-1,1)
     patch(paint,.464,roofEnd,-1,1)
-    patch(black,-.207,.464,-.728,.728)
+    patch(sunroof,-.207,.464,-.728,.728)
+    for(const x of [-.207,.464])bead(black,seq(22,t=>roofAt(x,.728*(2*t-1))),.013)
+    for(const v of [-.46,-.23,0,.23,.46]){
+      skin(paint,seq(18,t=>[-1,-.63,.63,1].map(k=>{
+        const [x,y,z]=roofAt(.55+1.048*t,v+k*.026)
+        return [x,y+(Math.abs(k)<1?.009:0)*Math.sin(Math.PI*t)**.4,z]
+      })))
+    }
     for(const s of sides){
       patch(paint,-.207,.464,.728*s,s)
+      bead(black,seq(12,t=>roofAt(mix(-.207,.464,t),.728*s)),.012)
       const rail=seq(18,t=>{
         const [x,y,z]=roofAt(mix(roofFront+.045,roofEnd-.045,t),s*.867)
         return [x,y+.017+.027*Math.sin(Math.PI*t),z]
@@ -337,6 +365,7 @@ export function bodyKit({part},spec){
       }
     }
   }else patch(black,roofFront,roofEnd,-1,1)
+  for(const s of sides)bead(trim,seq(30,t=>roofAt(mix(roofFront,roofEnd,t),.94*s)),.006)
   const fin=roofAt(roofEnd-.135,0)
   panel(roofMat,[[-.08,0],[.04,.059],[.079,.061],[.081,0]],(x,y,d)=>[fin[0]+x,fin[1]+y-.006,-.016+d],.032)
   for(const sign of sides){
@@ -349,7 +378,7 @@ export function bodyKit({part},spec){
       const z=mix(width(from)-.047,roofWidth(x),curve(0,.163,u))
       return [x+bow*sign,y+mix(.023,.047,u)*(1-v*v),z*v]
     }
-    skin(pane,seq(18,t=>seq(28,v=>point(t,v*2-1))))
+    skin(suv&&!ahead?privacy:pane,seq(18,t=>seq(28,v=>point(t,v*2-1))))
     for(const s of sides){
       skin(black,[.942,.99,1].map(q=>seq(18,t=>point(t,q*s))))
       bead(roofMat,seq(18,t=>point(t,s)),.024,9)
@@ -359,6 +388,7 @@ export function bodyKit({part},spec){
       skin(black,[surround,seq(24,v=>point(t ? .949:.081,v*2-1))])
       bead(trim,surround,.009)
     }
+    if(!ahead)for(let i=1;i<=9;i++)bead(gun,seq(15,t=>point(.08+i*.08,1.81*t-.905)),.00095,4)
     if(ahead||suv){
       for(const s of ahead?sides:[1]){
         const wiper=seq(10,t=>{
@@ -377,6 +407,7 @@ export function bodyKit({part},spec){
   const dash=suv?-.731:-.772
   const h=floor+(suv ? .661:.665)
   const leather=material('Charcoal leather',0x27292e,.09,.63)
+  const insert=material(suv?'Perforated leather':'Sport fabric',0x3a3e46,.04,.78)
   const screen=material('Display',0x0a1729,.28,.15,0x061225)
   const carpet=material('Floor carpet',0x222226,.02,.87)
   const boot=suv ? .811:.708
@@ -412,20 +443,36 @@ export function bodyKit({part},spec){
         })))
       }
       padded(leather,.042,w,.086)
-      padded(trim,-.034,w*.676,.024)
+      padded(insert,-.034,w*.676,.024)
+      if(!center){
+        const shoulder=top-.144
+        const anchor=z+s*(aft ? .243:.334)
+        const beltPoint=(t,q)=>[x+.212-.253*t,shoulder-(shoulder-seat+.026)*t,anchor+.024*q-.019*s*t]
+        skin(suv?trim:accent,seq(9,t=>[beltPoint(t,-1),beltPoint(t,1)]))
+        box(black,x+.202,shoulder,anchor,.09,.034,.076,.012)
+        box(trim,x-.03,seat+.103,z-s*w*.49,.057,.073,.033,.008)
+        box(red,x-.03,seat+.14,z-s*w*.49,.039,.009,.025,.004)
+      }
       for(const q of sides){
         const b=back(1,q*.066)
         rod(alloy,b,[b[0],top-.105,b[2]],.009)
         if(!aft)box(black,x,seat-.165,z+q*.173,.49,.039,.038,.01)
         if(!center){
           const seam=seq(9,t=>{
-            const p=back(t,q*(w*.34-.014*t));p[0]-=.057;return p
+            const p=back(t,q*(w*.34-.014*t));p[0]-=.067;return p
           })
           bead(accent,seam,.0034)
           box(leather,x-.047,seat+.056,z+q*(w*.5-.043),.418,.092,.091,.041)
         }
       }
       box(leather,x+.141+recline,top-.112,z,.148,center ? .166:.216,center ? .218:.286,.056)
+      if(!suv&&!aft){
+        const pad=x+.141+recline-.076
+        for(const path of [[[-6,1.3],[-2.5,1.3]],[[-4.2,1.3],[-4.2,-1.3]],
+          [[-1.8,-1.3],[-1.8,1.3],[1.2,1.3],[1.2,0],[-1.8,0]],[[0,0],[1.4,-1.3]],
+          [[2.3,-1.3],[2.3,1.3],[4.8,1.3],[6,.5],[6,-.5],[4.8,-1.3],[2.3,-1.3]]])
+          bead(accent,path.map(([u,v])=>[pad,top-.113+v*.009,z+(u+.22*v)*.009]),.0021)
+      }
       for(let i=1;i<6;i++){
         const p=back(i/7,0)
         box(leather,p[0]-.058,p[1],z,.012,.01,.243,.005)
@@ -436,28 +483,77 @@ export function bodyKit({part},spec){
   cab('Dashboard and digital gauges',[-.382,.516,0])
   box(leather,dash,h-.12,0,.381,.281,1.632,.077)
   box(black,dash+.173,h-.098,0,.094,.123,1.548,.041)
-  box(satin,dash+.224,h-.177,0,.009,.012,1.534)
-  for(const z of [-.711,-.197,.19,.702]){
-    box(gun,dash+.224,h-.103,z,.03,.076,.143,.011)
-    for(let i=0;i<4;i++)box(dark,dash+.242,h-.133+i*.019,z,.014,.012,.14)
+  const fascia=(z,y,d=0)=>[dash+.255+d,h+y,z]
+  const edging=(m,path,r,d=0)=>bead(m,path.map(([z,y])=>fascia(z,y,d)),r)
+  if(suv){
+    // Full-width mesh vent strip punctuated by four upright controls.
+    box(dark,dash+.217,h-.097,0,.045,.088,1.548,.01)
+    for(const v of [-.142,-.052])box(satin,dash+.239,h+v,0,.011,.007,1.546)
+    for(let i=0;i<4;i++)for(let j=-38;j<=37;j++){
+      const z=(j+(i%2)*.5)*.02,y=-.125+.018*i
+      if(z>.197&&z<.563)continue
+      const hex=[[-1,-.52],[-1,.52],[0,1.2],[1,.52],[1,-.52],[0,-1.2],[-1,-.52]]
+      skin(gun,[1,.76].map(k=>hex.map(([u,v])=>fascia(z+u*k*.01,y+v*k*.01,-.013))))
+    }
+    for(const z of [-.693,-.108,.108,.695]){
+      box(trim,dash+.253,h-.097,z,.046,.078,.03,.012)
+      box(alloy,dash+.277,h-.092,z,.011,.032,.011,.004)
+    }
+    box(black,...fascia(0,-.098),.036,.079,.053,.007)
+    edging(red,[[-.014,-.109],[0,-.083],[.014,-.109],[-.014,-.109]],.002,.02)
+  }else{
+    panel(black,[[-.255,-.034],[.212,-.034],[.148,-.26],[-.103,-.342],[-.179,-.147]],fascia,.012)
+    const arc=[[.273,.078],[.204,.026],[.156,-.172],[.092,-.237],[-.097,-.295],[-.123,-.336]]
+    edging(satin,arc,.009,.021)
+    edging(satin,[[-.76,-.053],[-.388,-.038],[-.269,-.063],[-.19,-.143],[-.117,-.31]],.009,.018)
+    edging(accent,[[-.75,-.167],[-.425,-.129],[-.239,-.16]],.002,.011)
+    for(const z of [-.673,-.082,.082,.702]){
+      const y=Math.abs(z)>.3?-.099:-.148
+      box(gun,...fascia(z,y,.011),.025,.065,.143,.01)
+      for(let i=0;i<4;i++)box(dark,...fascia(z,y-.023+i*.015,.026),.01,.012,.138)
+    }
   }
   box(trim,dash+.107,h+.011,.384,.181,.168,.393,.064)
-  box(screen,dash+.207,h+.024,.384,.025,.121,.334,.011)
+  box(screen,dash+.207,h+.01,.384,.025,.132,.334,.011)
   for(const z of [.289,.47]){
-    const center=[dash+.227,h+.023,z]
-    rod(black,[dash+.219,h+.023,z],center,.057,24)
-    loop(satin,(x,y)=>[dash+.228,h+.023+y,z+x],0,0,.047,.047,.003)
-    rod(accent,center,[dash+.231,h+.046,z+.031],.003)
+    const dial=(a,r)=>[dash+.232,h+.01+Math.sin(a)*r,z+Math.cos(a)*r]
+    rod(black,[dash+.219,h+.01,z],[dash+.227,h+.01,z],.058,32)
+    loop(suv?lens:satin,(x,y)=>[dash+.228,h+.01+y,z+x],0,0,.055,.055,.003)
+    for(let k=0;k<27;k++){
+      const a=-.77+k*.18
+      rod(k>22?red:alloy,dial(a,.05),dial(a,k%3?.046:.041),.0014,4)
+    }
+    rod(accent,dial(0,0),dial(z>.4?.48:1.85,.041),.0022)
   }
+  box(lens,dash+.225,h+.01,.38,.007,.067,.055)
+  for(let i=0;i<3;i++)box(white,dash+.23,h+.028-.014*i,.38,.003,.003,.031)
   cab('Touchscreen and climate controls',[-.04,.646,0])
-  const sy=h+(suv ? .075:-.012)
-  box(black,dash+.194,sy,0,.06,.189,.318,.016)
-  box(screen,dash+.228,sy,0,.012,.155,.277,.006)
-  for(let i=0;i<4;i++)box(i===2?accent:lens,dash+.239,sy+.049-i*.029,-.071,.005,.012,.093)
-  for(const z of [-.101,0,.101])rod(satin,[dash+.216,h-.222,z],[dash+.261,h-.222,z],.026)
+  const sy=h+(suv ? .058:-.004)
+  box(black,dash+.259,sy,0,.052,.184,.286,.014)
+  box(screen,dash+.288,sy,0,.009,.13,.219,.004)
+  for(let j=0;j<2;j++)for(let i=0;i<4;i++){
+    const z=.076-i*.051,y=sy+.029-j*.056
+    box([lens,gun,accent,trim][(i+j)%4],dash+.296,y,z,.005,.041,.043,.002)
+    box(alloy,dash+.3,y,z,.002,.005,.02)
+  }
+  for(const s of sides){
+    rod(satin,[dash+.283,sy-.054,s*.126],[dash+.304,sy-.054,s*.126],.012)
+    for(let i=0;i<4;i++)box(satin,dash+.286,sy+.058-i*.023,s*.126,.003,.004,.015)
+  }
+  box(trim,dash+.208,h-.225,0,.123,.095,.34,.032)
+  for(const z of [-.109,0,.109]){
+    rod(satin,fascia(z,-.222,.013),fascia(z,-.222,.042),.027,20)
+    rod(black,fascia(z,-.222,.042),fascia(z,-.222,.045),.022,20)
+    box(white,...fascia(z,-.222,.046),.003,.004,.02)
+  }
   cab('Gear selector and centre console',[0,.309,0])
   box(trim,-.106,floor+.165,0,.862,.311,.247,.033)
   box(black,-.203,floor+.315,0,.539,.04,.215,.015)
+  box(trim,-.509,floor+.301,0,.092,.245,.263,.022)
+  for(const s of sides)bead(satin,[[-.469,floor+.402,s*.129],[-.402,floor+.346,s*.121],
+    [-.075,floor+.34,s*.111]],.008)
+  box(leather,-.391,floor+.356,0,.113,.064,.1,.029)
+  for(let i=0;i<4;i++)box(i===0?accent:alloy,-.446+.027*i,floor+.343,.078,.01,.009,.012)
   rod(satin,[-.39,floor+.324,0],[-.417,floor+.447,0],.019)
   box(leather,-.422,floor+.465,0,.097,.077,.071,.03)
   for(const x of [-.209,-.088]){
@@ -475,7 +571,23 @@ export function bodyKit({part},spec){
   for(const q of sides)rod(gun,wheel(0,0),wheel(.151*q,.017),.027)
   rod(gun,wheel(0,0),wheel(0,-.148),.021)
   box(leather,...pivot,.075,.114,.129,.037)
-  rod(alloy,wheel(0,0,.038),wheel(0,0,.045),.022,14)
+  for(const q of sides){
+    box(trim,...wheel(q*.113,.007,.016),.04,.066,.076,.017)
+    for(const y of [-.01,.012])for(const z of [.1,.123])
+      box(satin,...wheel(q*z,y,.041),.005,.007,.014,.002)
+    bead(satin,[wheel(q*.057,-.026,.029),wheel(q*.037,-.117,.018),wheel(0,-.133,.017)],.007)
+    box(gun,...wheel(q*.125,.066,-.062),.027,.102,.029,.011)
+    rod(trim,wheel(0,.014,-.079),wheel(q*.168,.054,-.081),.011)
+  }
+  const logo=(z,y)=>wheel(z,y,.043+.32*y)
+  loop(alloy,logo,0,0,.027,.018,.002,suv?.5:1)
+  if(suv){
+    for(const q of sides)bead(alloy,[logo(q*.013,.015),logo(q*.009,-.001),logo(q*.009,-.014)],.002)
+    rod(alloy,logo(-.01,0),logo(.01,0),.002)
+  }else{
+    loop(alloy,logo,0,.007,.021,.007,.0017)
+    loop(alloy,logo,0,0,.007,.016,.0017)
+  }
   for(const [name,z,w] of [['Brake pedal',.359,.095],['Accelerator pedal',.231,.056]]){
     cab(name,[-.161,-.161,z+.229])
     const x=base+.214,y=floor+.137

@@ -60,8 +60,15 @@ function dashboard(c){
   box(leather,x-.022,y-.171,0,.123,.109,1.354,.037)
   box(satin,x+.038,y-.111,0,.01,.007,1.295,.003)
   for(const s of sides){
-    box(paint,dash+.492,y+.003,s*.701,.937,.079,.081,.031)
-    box(black,dash+.48,y-.047,s*.681,.732,.015,.032,.006)
+    // Body-colour door caps wrap into the cockpit, rising with the belt line.
+    const cap=(t,inset,depth)=>{
+      const x=mix(dash+.023,c.division-.038,t),v=c.belt(x)
+      return c.flank(s,x,v-depth,-inset)
+    }
+    skin(paint,[[0,.005],[.02,.001],[.06,.005],[.074,.016],[.081,.076]].map(
+      ([d,h])=>seq(30,t=>cap(t,d,h))))
+    strip(black,seq(29,t=>cap(t,.08,.078)),.006)
+    strip(satin,seq(7,t=>cap(.36+t*.116,.093,.123)),.008)
   }
   for(const z of [-.601,.134,.6]){
     const h=-.054
@@ -77,6 +84,15 @@ function dashboard(c){
   box(black,...face(-.097,-.069,.029),.019,.048,.246,.008)
   for(let k=-1;k<=1;k++)box(gun,...face(-.097,-.069+k*.013,.041),.007,.006,.238)
   box(accent,...face(.045,-.069,.038),.014,.035,.034,.006)
+  part('Windscreen header, visors and rear-view mirror',[-.091,.858,.022])
+  const [hx,hy]=c.roofAt(c.roofStart,0)
+  for(const s of sides){
+    const p=c.roofAt(hx,.55*s)
+    box(trim,hx+.019,p[1]-.029,p[2],.043,.051,.346,.015)
+  }
+  rod(black,[hx,hy-.008,0],[hx+.046,hy-.084,0],.012)
+  box(black,hx+.048,hy-.086,0,.037,.066,.216,.017)
+  box(satin,hx+.067,hy-.086,0,.004,.052,.197,.002)
   part('Three instruments and centre tachometer',[-.218,.701,.423])
   for(const i of [-1,1,0]){
     const z=track+i*.137,r=i===0?.073:.05,h=-.009

@@ -1,6 +1,9 @@
+import {engineTrim} from './f90EngineTrim.js'
 // Use the same datum as performanceChassis.cooling. Here the two additional
 // circuits are separate from the standard condenser and high-temperature core.
-export function auxiliaries({item,motor,running,low,front,width,height}){
+export function auxiliaries(c){
+  engineTrim(c,'g90')
+  const {item,motor,running,low,front,width,height}=c
   const dark=0x2b3035,aluminium=0x9da8b2,gun=0x525c62,orange=0xe8691f
   const x=running.radiatorX??Math.min(front+.255,Math.min(...motor.coolant.map(p=>p[0]))-.139)
   const y=running.radiatorY??motor.origin[1]+.038

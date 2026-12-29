@@ -1,0 +1,21 @@
+# 2026 Ford F-150 Raptor R
+
+The target is a US SuperCrew with the supercharged V8, 37-inch tires, a short bed and the optional glass roof. Dimensions follow the manufacturer's published data where stated. The geometry and graphics are original approximations built in the viewer's chassis frame.
+
+## Dimensions and mechanical references
+
+- [Ford's 2026 F-150 technical specifications, pp. 2, 3, 6 and 7](https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2026/specs/2026_Ford_F150_Specs.pdf) give a 145.4 in wheelbase, 232.3 in body length and 67.2 in bed floor. The 37-inch configuration lists a cab height of 80.7 in and front and rear tracks of 74.3 and 73.9 in. The viewer retains its 3.684 m axle spacing and 1.88 m tracks. The model's overhangs are more even than Ford's 36.7 in front and 50.2 in rear. Axle, spring, transmission and engine animation share the existing coordinate system.
+- [The 2026 owner's manual, 5.2 L engine specifications](https://www.fordservicecontent.com/Ford_Content/vdirsnet/OwnerManual/Home/Content?ProcUid=G2424020&Uid=G2424605&buildtype=web&countryCode=USA&div=f&languageCode=en&moidRef=G2421390&userMarket=CAN&vFilteringEnabled=False&variantid=10802) gives a 90-degree cross-plane V8 with 94 mm bores, a 93 mm stroke, 5,163 cc displacement, 9.5 to 1 compression, a 92 mm throttle and an intercooled supercharger. The production engine makes 720 hp at 6,650 rpm and 640 lb-ft at 4,300 rpm. [Ford Performance's Raptor R crate engine](https://www.ford.com/product/52l-raptor-r-supercharged-crate-engine-p2793403654) identifies the Eaton TVS R2650 hardware. Its control pack has a separate power rating.
+- [Ford's Raptor equipment page](https://www.ford.com/trucks/f150/2026/models/raptor/) covers the marker lamps, wheel options, integrated extractor, suspension, tailgate and roof choices. [Edmunds' Raptor equipment list](https://www.edmunds.com/ford/f-150/2026/raptor/features-specs/) places a full-size spare under the truck. The model reuses the road tire casing with a separate steel wheel. Rim construction, carrier hardware, hitch profile and clearances are estimates.
+
+## Visual references
+
+| View | Source and modeling decision |
+| --- | --- |
+| Front | [Head-on Raptor image](https://www.autoblog.com/features/ranking-5-most-expensive-ford-models) informed the stacked projector cups, amber corner guides, grille letter width, honeycomb openings and lower bumper inset. |
+| Side and rear | [2026 Raptor R walkaround gallery](https://www.autoevolution.com/news/pennsylvania-dealer-sells-nearly-new-2026-ford-f-150-raptor-r-for-10000-over-msrp-270206.html) shows the large red R on the bed, dark wheel rings and twin exhaust outlets. The decal and lighting contours are hand-drawn. |
+| Above | [Elevated front view of the glass roof](https://ar.aljazirahford.com/vehicles/2025-ford-f-150-raptor/) and [bed view](https://www.geigercars.de/en/vehicles/ford-f-150-414083516) show the glazing, raised hood, rail caps and wheelhouses. These are oblique views. The roof panel cut lines and plan curvature are estimated. |
+| Cabin | [Dashboard and center stack](https://www.caranddriver.com/ford/f-150-raptor), [2026 Raptor R steering wheel](https://www.autoevolution.com/news/man-buys-2026-ford-f-150-raptor-r-for-116240-drives-3800-miles-sells-for-122500-274817.html) and [Ford's original Raptor R seat photography](https://media.ford.com/content/fordmedia/fna/ca/fr/news/2022/07/18/700-horsepower-new-ford-f-150-raptor-r.html) guided the red vent accents, shift paddles, shoulder wings, suede panels and piping. The map and vehicle display are static illustrations. |
+| Under the hood | [2025 Raptor R engine bay](https://www.autoevolution.com/news/man-buys-new-2025-ford-f-150-raptor-r-for-116060-drives-2000-miles-sells-for-106000-268547.html) shows the ribbed light alloy cover, dark plaque with red bars, two fluid tanks, hose paths and intake packaging. Internal rotor lobes, harness routing and the shape of the latch support are illustrative. |
+
+The adjacent-year photos establish visible features shared across this generation. Only the 2026 production sources above supply rated output and chassis dimensions. No photograph, third-party mesh or service drawing is bundled with the model.

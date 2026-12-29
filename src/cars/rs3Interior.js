@@ -157,7 +157,18 @@ function instruments(c){
   box(satin,frontX-.214,cy+.039,0,.088,.051,.046,.012)
   box(black,frontX-.207,cy+.057,0,.07,.024,.044,.009)
   for(let k=0;k<4;k++)box(k===0?accent:daylight,frontX-.255+.028*k,cy+.024,.042,.01,.004,.008)
-  for(const x of [frontX+.021,frontX+.119])oval(gun,(a,b)=>[a,cy-.013,b],x,0,.041,.041,.004)
+  // Offset the audio touch wheel and red start button to either side of the toggle.
+  for(const [z,r,m] of [[.071,.018,accent],[-.069,.026,black]]){
+    const x=frontX-.332
+    c.rod(m,[x,cy+.011,z],[x,cy+.021,z],r,22)
+    oval(satin,(a,b)=>[a,cy+.021,b],x,z,r,r,.002)
+    oval(daylight,(a,b)=>[a,cy+.022,b],x,z,.007,.007,.001)
+  }
+  box(trim,frontX+.029,cy-.007,0,.208,.023,.148,.011)
+  for(const x of [frontX-.019,frontX+.077]){
+    c.rod(black,[x,cy+.003,0],[x,cy+.006,0],.04,26)
+    oval(gun,(a,b)=>[a,cy+.006,b],x,0,.041,.041,.003)
+  }
   box(leather,frontX+.232,cy+.006,0,.199,.097,.177,.037)
 }
 

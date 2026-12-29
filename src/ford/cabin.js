@@ -5,7 +5,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 // The cab, engine bay and cooling pack share vehicle coordinates in metres.
 // Each selectable assembly is one vertex-coloured draw, including its trim.
 export function cabin({part}) {
-  const black=0x14171c, trim=0x262a31, leather=0x32353c, cloth=0x454b53
+  const black=0x14171c, trim=0x262a31, leather=0x24262e, cloth=0x393e49
   const satin=0x858c95, alloy=0xbec5cb, iron=0x535a64, red=0xe94622
   const ice=0xaadaf3, blue=0x247eaa, screen=0x0b233b, yellow=0xf3bf32
   const X=[1,0,0],Y=[0,1,0],Z=[0,0,1], sides=[-1,1], tau=Math.PI*2
@@ -61,6 +61,29 @@ export function cabin({part}) {
     add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(v)),n,r,9),c)
   }
 
+  // Superellipse sections follow the shoulder wings, lumbar pad and front thigh roll.
+  // Each section is [station, offset, lateral centre, depth radius, width radius].
+  function pad(c,rows,vertical=true) {
+    const points=[],indices=[],n=20
+    const soften=t=>Math.sign(t)*Math.abs(t)**.69
+    rows.forEach(([u,v,z,r,w],i)=>{
+      for(let j=0;j<n;j++){
+        const a=tau*j/n,d=r*soften(cos(a)),b=z+w*soften(sin(a))
+        if(vertical)points.push(v-d,u,b)
+        else points.push(u,v+d,b)
+        const k=i*n+j,h=i*n+(j+1)%n
+        if(i)indices.push(k-n,h-n,h,k-n,h,k)
+        if(!i && j>0 && j<n-1)indices.push(0,h,k)
+        if(i===rows.length-1 && j>0 && j<n-1)indices.push(i*n,k,h)
+      }
+    })
+    const geom=new T.BufferGeometry()
+    geom.setAttribute('position',new T.Float32BufferAttribute(points,3))
+    geom.setIndex(indices)
+    geom.computeVertexNormals()
+    add(geom,c)
+  }
+
   start('Cab floor and transmission tunnel',[0,.36,0])
   // Leave a continuous channel over the bellhousing and transfer case.
   const profile=[[-1.17,.981],[-.55,.791],[0,.719],[1.026,.719]]
@@ -98,12 +121,22 @@ export function cabin({part}) {
   box(satin,[-.791,1.164,0],[.014,.015,1.678])
   box(trim,[-.811,1.098,-.497],[.069,.121,.531],.016)
   box(iron,[-.775,1.129,-.5],[.011,.025,.127],.005)
+  // Passenger upper glove compartment, grained applique and dash accent line.
+  box(leather,[-.789,1.283,-.493],[.026,.164,.476],.012)
+  box(trim,[-.77,1.283,-.493],[.016,.142,.452],.008)
+  box(iron,[-.76,1.307,-.493],[.005,.004,.437])
+  box(satin,[-.759,1.224,-.493],[.006,.009,.416])
+  box(black,[-.76,1.348,-.493],[.008,.015,.108])
   for(const s of sides){
     for(const z of [.218,.791]){
       box(satin,[-.79,1.279,z*s],[.033,.191,.083],.011)
       box(black,[-.771,1.28,z*s],[.012,.175,.07],.005)
       for(let i=-4;i<=4;i++)box(iron,[-.763,1.28+i*.017,z*s],[.013,.005,.06])
       box(alloy,[-.752,1.281,z*s],[.015,.009,.031])
+      if(z>.7){
+        box(red,[-.756,1.281,z*s],[.006,.012,.068])
+        box(red,[-.764,1.281,(z+.036)*s],[.007,.157,.005])
+      }
     }
     for(let i=0;i<9;i++)box(black,[-1.093,1.456,s*(.27+i*.043)],[.11,.003,.018])
     box(black,[-1.041,1.454,s*.764],[.19,.004,.132])
@@ -126,11 +159,30 @@ export function cabin({part}) {
   }
   box(black,[-.784,1.297,0],[.074,.256,.354],.023)
   box(screen,[-.746,1.298,0],[.007,.214,.321],.003)
-  for(const z of [-.109,-.042,.025,.092]){
-    box(blue,[-.741,1.34,z],[.005,.067,.054],.002)
-    box(ice,[-.737,1.289,z],[.004,.006,.043])
+  // Fixed SYNC-style split view. Draw the route, vehicle plan and soft keys at
+  // separate depths so they remain legible without font or texture downloads.
+  box(iron,[-.741,1.307,.053],[.004,.142,.19])
+  const road=(c,r,...coords)=>hose(c,r,coords.map(([y,z])=>[-.737,y,z]),10)
+  for(let i=0;i<4;i++){
+    const z=-.017+i*.04
+    road(satin,.0017,[1.241,z],[1.301,z+.013],[1.373,z-.012])
+    road(satin,.0017,[1.245+.035*i,-.036],[1.252+.035*i,.057],[1.241+.035*i,.145])
   }
-  for(let i=0;i<6;i++)box(i===0?ice:iron,[-.74,1.213,-.128+.051*i],[.004,.008,.033])
+  road(ice,.003,[1.252,.046],[1.282,.071],[1.31,.065],[1.327,-.003],[1.366,-.017])
+  disk(blue,[-.732,1.26,.055],X,.01,.004)
+  disk(ice,[-.729,1.26,.055],X,.004,.002)
+  box(0xbcc7cb,[-.741,1.307,-.098],[.004,.142,.104])
+  box(trim,[-.736,1.31,-.098],[.008,.108,.05],.004)
+  box(satin,[-.729,1.306,-.098],[.007,.061,.044],.003)
+  box(screen,[-.724,1.329,-.098],[.004,.017,.038])
+  for(const s of sides)for(const y of [1.275,1.341]){
+    box(black,[-.733,y,-.098+s*.027],[.006,.023,.007])
+  }
+  for(let i=0;i<6;i++){
+    box(i===4?ice:iron,[-.74,1.213,-.128+.051*i],[.004,.008,.033])
+    ring(i===4?blue:alloy,[-.739,1.225,-.128+.051*i],X,.005,.0012,10)
+  }
+  for(const s of sides)for(let j=0;j<3;j++)box(ice,[-.74,1.39,s*(.104+.018*j)],[.003,.005,.011])
   for(const s of sides) {
     disk(satin,[-.755,1.12,.129*s],X,.034,.043)
     disk(black,[-.731,1.12,.129*s],X,.026,.009)
@@ -160,22 +212,47 @@ export function cabin({part}) {
       const a=z+sign*.175
       box(iron,[-.287,.749,a],[.524,.06,.042],.008)
       box(black,[-.251,.807,a],[.397,.089,.055],.014)
-      box(leather,[-.307,.966,z+sign*.218],[.492,.164,.107],.046)
-      box(leather,[-.064,1.244,z+sign*.207],[.212,.565,.115],.05,roll(-.16))
-      box(red,[-.171,1.252,z+sign*.188],[.007,.448,.008],.003,roll(-.16))
+      pad(leather,[[-.548,.956,.223,.037,.032],[-.519,.963,.22,.075,.049],
+        [-.416,.977,.212,.098,.066],[-.241,.985,.207,.111,.071],[-.077,.98,.208,.081,.056],
+        [-.036,.946,.213,.056,.038]].map(([x,y,w,r,d])=>[x,y,z+sign*w,r,d]),false)
+      const wing=[[.94,-.109,.202,.083,.048],[1.042,-.102,.2,.12,.061],
+        [1.16,-.112,.204,.137,.073],[1.233,-.095,.207,.119,.061],[1.314,-.069,.21,.093,.058],
+        [1.407,-.057,.209,.123,.079],[1.49,-.021,.201,.104,.067],
+        [1.554,-.008,.167,.078,.056],[1.584,.008,.141,.047,.035]]
+      pad(leather,wing.map(([y,x,w,r,d])=>[y,x,z+sign*w,r,d]))
+      for(const seam of [0,.007])hose(iron,.0017,wing.slice(1,-1)
+        .map(([y,x,w,r])=>[x-r,y,z+sign*(w-.018+seam)]),24)
+      hose(iron,.002,[[-.522,1.038,z+sign*.211],[-.401,1.077,z+sign*.203],
+        [-.246,1.097,z+sign*.198],[-.166,1.087,z+sign*.194]])
       pin(satin,[-.017,1.52,z+sign*.079],[.018,1.711,z+sign*.079],.012)
       disk(iron,[-.118,.964,z+sign*.248],Z,.059,.027)
     }
     box(black,[-.269,.872,z],[.515,.134,.512],.06)
-    box(cloth,[-.325,.969,z],[.468,.109,.357],.048,roll(-.061))
-    box(trim,[-.039,1.261,z],[.148,.704,.455],.063,roll(-.16))
-    box(cloth,[-.122,1.266,z],[.086,.565,.331],.041,roll(-.16))
-    for(let j=-2;j<=2;j++){
-      box(leather,[-.324+j*.071,1.024-j*.004,z],[.009,.004,.28])
-      box(leather,[-.166+j*.013,1.236+j*.081,z],[.004,.008,.267])
+    pad(cloth,[[-.566,.97,z,.028,.102],[-.547,.974,z,.059,.16],[-.488,.976,z,.067,.183],
+      [-.386,.961,z,.068,.18],[-.216,.942,z,.07,.171],[-.132,.959,z,.067,.165]],false)
+    pad(trim,[[.95,-.071,z,.082,.209],[1.298,-.028,z,.087,.228],
+      [1.49,.008,z,.094,.237],[1.562,.017,z,.082,.2],[1.593,.025,z,.062,.151]])
+    pad(cloth,[[.988,-.139,z,.052,.144],[1.084,-.147,z,.064,.162],[1.17,-.127,z,.061,.17],
+      [1.336,-.091,z,.052,.185],[1.47,-.077,z,.053,.189],[1.551,-.051,z,.038,.153]])
+    // Tapered Recaro shoulder yoke with embroidered R at its upper edge.
+    pad(iron,[[1.379,-.139,z,.011,.046],[1.392,-.135,z,.016,.083],
+      [1.521,-.101,z,.026,.137],[1.565,-.074,z,.022,.136]])
+    const embroidery={
+      R:[[0,0],[0,1],[1,1],[1,.5],[0,.5],[1,0]],
+      E:[[1,0],[0,0],[0,1],[1,1],[0,1],[0,.5],[.75,.5]],
+      C:[[1,0],[0,0],[0,1],[1,1]],
+      A:[[0,0],[.43,1],[.57,1],[1,0],[.84,.4],[.16,.4]],
+      O:[[0,0],[0,1],[1,1],[1,0],[0,0]]
     }
-    box(black,[.013,1.726,z],[.163,.202,.272],.054,roll(-.1))
-    box(leather,[-.071,1.735,z],[.024,.131,.202],.01,roll(-.1))
+    for(const [j,key] of [...'RECARO'].entries()){
+      const path=embroidery[key].map(([u,v])=>[-.133+.004*v,1.507+v*.018,z-.099+.022*j+.016*u])
+      for(let k=1;k<path.length;k++)pin(black,path[k-1],path[k],.002,6)
+    }
+    const mark=(y,b)=>[-.134+.23*y,1.504+y,z+.044+b]
+    for(const [p,q] of [[[0,0],[.025,0]],[[.025,0],[.025,.025]],[[.025,.025],[.013,.025]],
+      [[.013,.025],[.013,0]],[[.013,.013],[-.005,.028]]])pin(red,mark(...p),mark(...q),.003,6)
+    pad(leather,[[1.617,.011,z,.051,.113],[1.639,.01,z,.081,.145],
+      [1.742,.018,z,.092,.159],[1.795,.023,z,.078,.145],[1.822,.026,z,.042,.112]])
     box(black,[-.151,.953,z-s*.288],[.06,.092,.033],.012)
     box(red,[-.151,1.002,z-s*.288],[.041,.009,.023])
   }
@@ -203,13 +280,30 @@ export function cabin({part}) {
   box(red,wheel(0,.189,0),[.044,.044,.013],.006,roll(tilt))
   disk(iron,wheel(-.034,0,0),normal,.07,.087)
   box(black,wheel(.012,0,0),[.082,.145,.177],.033,roll(tilt))
-  box(satin,wheel(.055,0,0),[.009,.035,.079],.004,roll(tilt))
-  box(screen,wheel(.061,0,0),[.005,.027,.069],.002,roll(tilt))
+  const oval=(c,x,w,h)=>add(new T.SphereGeometry(1,24,12).scale(.005,h,w),c,wheel(x,0,0),roll(tilt))
+  oval(alloy,.057,.036,.015)
+  oval(screen,.059,.033,.012)
+  const script=[
+    [[-22,2],[-19,5],[-7,5],[-12,4],[-18,-5],[-21,-5],[-20,-3]],
+    [[-18,0],[-10,0]], [[-6,2],[-10,-3],[-8,-5],[-4,-4],[-2,1],[-6,2],[-1,0]],
+    [[-1,-5],[3,2],[4,0],[9,2]], [[15,2],[12,2],[8,-3],[10,-5],[14,-3],[19,6],[14,-4],[19,-2]]
+  ]
+  for(const stroke of script){
+    const line=stroke.map(([z,y])=>wheel(.064,y*.001,-z*.001))
+    for(let i=1;i<line.length;i++)pin(ice,line[i-1],line[i],.0008,6)
+  }
   for(const s of sides){
     box(trim,wheel(0,0,.127*s),[.047,.072,.118],.017,roll(tilt))
     beam(iron,wheel(.001,-.05,.032*s),wheel(0,-.187,.049*s),.03,.018)
     box(alloy,wheel(-.054,.022,.128*s),[.013,.156,.042],.006,roll(tilt))
-    for(const u of [-1,0,1])box(iron,wheel(.027,.019*u,.122*s),[.007,.013,.047])
+    for(const u of [-1,0,1])for(const j of [-1,1]){
+      const z=(.123+.014*j)*s
+      box(iron,wheel(.027,.019*u,z),[.007,.015,.025],.003,roll(tilt))
+      box(ice,wheel(.031,.019*u,z),[.002,.003,.008],0,roll(tilt))
+    }
+    ring(satin,wheel(.021,0,.151*s),normal,.015,.002,18)
+    disk(trim,wheel(.023,0,.151*s),normal,.014,.008,18)
+    pin(satin,wheel(.014,-.059,.035*s),wheel(.013,-.153,.048*s),.004)
     pin(trim,wheel(-.116,.007,.035*s),wheel(-.09,.031,.214*s),.013)
     pin(black,wheel(-.09,.031,.198*s),wheel(-.079,.039,.249*s),.02)
   }
@@ -292,23 +386,46 @@ export function cabin({part}) {
   // The paired metal couplings align with the cooler in v8.js.
   for(const s of sides){
     hose(black,.013,[[-2.046,1.239,.096*s],[-2.1,1.239,.096*s],[-2.18,1.301,.063*s],
-      [-2.313,1.317,.217*s],[-2.395,1.316,.55*s],[-2.503,1.315,.639*s],
+      [-2.249,1.323,.239*s],[-2.251,1.331,.498*s],[-2.493,1.313,.628*s],
       [-2.624,1.176,.584*s],[-2.63,1.017,.415*s],[-2.668,1.013,.4*s]],27)
     disk(satin,[-2.079,1.239,.096*s],X,.017,.016)
     disk(iron,[-2.646,1.015,.413*s],X,.02,.018)
   }
   start('Coolant reservoirs, water pump and radiator hoses',[-.32,.59,-.47],true)
-  for(const s of sides){
-    const z=.411*s
-    box(0xbfc5bd,[-2.336,1.26,z],[.147,.116,.187],.041)
-    box(0xc68766,[-2.336,1.231,z],[.148,.044,.191],.019)
-    disk(trim,[-2.336,1.331,z],Y,.036,.025)
-    disk(yellow,[-2.336,1.345,z],Y,.024,.005)
-    hose(black,.011,[[-2.34,1.226,z],[-2.338,1.158,s*.51],[-2.438,1.193,s*.553],[-2.509,1.201,s*.558]])
+  // Broad degas bottle sits above the fan shroud with a smaller secondary tank.
+  for(const [x,z,l,w] of [[-2.402,.024,.194,.503],[-2.332,-.395,.144,.18]]){
+    box(0xc6bd85,[x,1.267,z],[l,.092,w],.034)
+    box(0xe4debd,[x,1.301,z],[l+.005,.014,w+.007],.006)
+    box(0xddd6aa,[x,1.331,z],[l,.056,w],.025)
+    const count=w>.25?5:2
+    for(let j=1;j<count;j++){
+      box(0xeae5c8,[x,1.358,z-w/2+j*w/count],[l-.052,.009,.016],.004)
+    }
+    const cap=z+w*.25
+    disk(trim,[x+.016,1.365,cap],Y,.035,.028)
+    disk(black,[x+.016,1.38,cap],Y,.032,.005)
+    ring(yellow,[x+.016,1.384,cap],Y,.02,.0015)
+    for(let j=-1;j<=1;j++)box(yellow,[x+.016+j*.007,1.385,cap],[.003,.002,.015])
+    hose(black,.011,[[x,1.249,z],[x,1.186,z],[-2.467,1.191,z>0?.336:-.461],[-2.509,1.201,z>0?.558:-.558]])
   }
+  hose(trim,.01,[[-2.39,1.325,-.204],[-2.35,1.337,-.259],[-2.32,1.32,-.324]])
   hose(black,.023,[[-2.161,1.018,.217],[-2.245,1.031,.236],[-2.307,.981,.412],[-2.399,.933,.531],[-2.493,.916,.55]])
   hose(black,.024,[[-2.492,.848,-.552],[-2.414,.805,-.561],[-2.342,.796,-.365],[-2.279,.831,-.214],[-2.154,.984,-.035]])
 
+  start('Radiator support, upper tie bar and hood latch',[-.69,.64,0],true)
+  box(trim,[-2.597,1.309,0],[.163,.044,1.53],.019)
+  box(black,[-2.628,1.334,0],[.053,.012,1.265],.005)
+  for(const s of sides){
+    box(iron,[-2.586,1.319,.683*s],[.159,.043,.174],.016)
+    beam(iron,[-2.596,1.316,s*.668],[-2.505,.728,s*.461],.054,.046)
+    for(let j=0;j<5;j++){
+      disk(black,[-2.562,1.334,s*(.131+.117*j)],Y,.014,.011,12)
+      disk(satin,[-2.562,1.341,s*(.131+.117*j)],Y,.009,.006,6)
+    }
+  }
+  box(iron,[-2.609,1.341,0],[.111,.022,.141],.009)
+  box(black,[-2.608,1.352,0],[.069,.009,.039],.004)
+  pin(yellow,[-2.598,1.355,-.034],[-2.645,1.362,.017],.007)
   start('Intake airbox and fresh air duct',[-.11,.61,.73],true)
   box(black,[-1.917,1.143,.606],[.435,.234,.314],.038)
   box(iron,[-1.917,1.192,.606],[.451,.018,.328],.008)

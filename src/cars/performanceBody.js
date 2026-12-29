@@ -79,7 +79,9 @@ function envelope(config,design){
   function end(sign){
     const x=sign<0?fx:rx, tip=sign<0?front:rear
     return (u,v,d=0)=>{
-      const a=Math.abs(u),t=clamp((a-.663)/.337),angle=Math.PI*.5*t
+      const a=Math.abs(u),t=clamp((a-.663)/.337)
+      // Match the centre panel's slope as the corner starts to roll.
+      const angle=t+(Math.PI*.5-1)*t*t
       const z=a<.663?a:.663+.337*Math.sin(angle)
       const y=mix(sill,belt(x),v)+.023*(1-z*z)*curve(.48,1,v)
       const bulge=.037+.038*a*a+.029*(1-curve(.13,.52,v))-.014*bell((v-.398)/.124)
@@ -95,14 +97,14 @@ function envelope(config,design){
 
 function finishes(design){
   return {
-    paint:material('Pearl white',0xf5f3ee,.358,.194),
+    paint:material('Pearl white',0xeeeff0,.335,.244),
     trim:material('Textured trim',0x25282c,.13,.51),
     rubber:material('Rubber',0x131416,.045,.677),
     black:material('Gloss black',0x101318,.32,.2),
     gun:material('Graphite',0x464d56,.43,.36),
     satin:material('Satin aluminium',0x949ca5,.65,.28),
     alloy:material('Polished aluminium',0xe2e4e8,.73,.144),
-    glass:design.smoke ? material('Tinted glass',0x182539,.18,.094,0,.59)
+    glass:design.smoke ? material('Tinted glass',0x16202b,.14,.096,0,.665)
       : material('Clear automotive glass',0x698398,.16,.08,0,.205),
     daylight:material('LED light guide',0xf4faff,.14,.116,0xc0ebff),
     lens:material('Projector lens',0x526376,.65,.12),
@@ -208,9 +210,18 @@ function flanks(c){
     stations.push(x-r-.0001,x+r+.0001)
     for(const a of range(-Math.PI/2,Math.PI/2,34))stations.push(x+r*Math.sin(a))
   }
-  const fractions=[0,.041,.104,.146,.18,.219,.316,.463,.6,.7,.752,.79,.821,.854,.892,.927,.967,1]
+  const fractions=[0,.041,.104,.146,.18,.219,.265,.316,.385,.463,.533,.6,.658,.7,.752,.79,.821,.854,.892,.927,.967,1]
   for(const s of sides){
     const side=sideName(s)
+    // The opening cuts diagonally through the section grid. Normals from
+    // those thin triangles otherwise leave ripples above each tire.
+    const flankNormal=([x,y])=>{
+      const h=.0015
+      const dx=s*(widthAt(x+h,y)-widthAt(x-h,y))
+      const dy=s*(widthAt(x,y+h)-widthAt(x,y-h))
+      const n=Math.hypot(dx,dy,h*2)
+      return [dx/n,dy/n,-2*h/n]
+    }
     // Curve the door seam above the tire shoulder on tight wheel openings.
     const seam=(x,v)=>x+rearJoin(x)*v*v*(rearRadius-tireRear<.04?v:1)
     const profile=x=>fractions.map(t=>{
@@ -224,7 +235,7 @@ function flanks(c){
       begin(side+' '+title,[nose?-.477:tail ? .514:i===2?-.234:.284,door ? .097:.384,s*(door?1.389:.971)])
       const regular=range(a,b,Math.ceil((b-a)*19))
       const xs=[...new Set([...regular,...stations.filter(x=>x>a&&x<b)])].sort((x,y)=>x-y)
-      skin(paint,xs.map(profile))
+      skin(paint,xs.map(profile),flankNormal)
       if(!nose){
         const edge=profile(a)
         strip(rubber,edge,.0037)
@@ -324,7 +335,7 @@ function greenhouse(c){
     begin(front?'Windscreen and wipers':'Rear windshield',[sign*.58,1.119,0])
     const edge=front?base:cabinEnd,limit=front?roofStart:roofFinish
     const at=(u,v)=>windshield(edge,limit,u,v)
-    const pane=front&&design.smoke?material('Windscreen',0x324159,.17,.095,0,.34):glass
+    const pane=front&&design.smoke?material('Windscreen',0x283746,.13,.094,0,.42):glass
     skin(pane,seq(18,t=>range(-1,1,28).map(v=>at(t,v))))
     for(const s of sides){
       skin(black,[.944,1].map(v=>seq(18,t=>at(t,v*s))))
@@ -364,26 +375,36 @@ function greenhouse(c){
     strip(cap,range(roofStart,roofFinish,26).map(x=>roofAt(x,s)),.026,9)
     const frame=(x,y,d=0)=>sideGlass(s,x,y,d)
     const at=x=>frame(x,top(x))
-    const lower=x=>belt(x)+.019+.043*curve(end-.309,end,x)
-    const upper=x=>Math.max(lower(x),top(x)-.039-.029*curve(end-.185,end,x))
+    // Quarter glass closes into a curved pillar. The X6, M3 and 4Runner
+    // have additional mouldings fitted by their own exterior designers.
+    const sweep=({f90:.154,g90:.188,rs3:.138,rs5:.245,k5:.233,grcorolla:.092})[c.id]??.058
+    const tip=clamp((top(end)-belt(end))*.45)
+    const turn=x=>curve(end-sweep,end,x)
+    const lower=x=>belt(x)+mix(.019+.024*curve(end-.32,end,x),tip,turn(x)**1.55)
+    const upper=x=>Math.max(lower(x),mix(top(x)-.039,belt(x)+tip,turn(x)**2))
     // Keep the painted pillars and black window surrounds on disjoint spans.
-    const stations=range(beginGlass,end,46)
+    const stations=[...range(beginGlass,end-sweep,42),...range(end-sweep,end,12).slice(1)]
     const topEdge=x=>frame(x,Math.min(top(x),upper(x)))
     const sill=x=>frame(x,Math.min(top(x),lower(x)))
     const edge=x=>frame(x,belt(x))
     skin(cap,[stations.map(at),stations.map(topEdge)])
-    skin(black,[stations.map(sill),stations.map(edge)])
+    skin(black,[stations.map(sill),stations.map(x=>frame(x,belt(x)+.009))])
+    // Paint wraps up under the rear glass, leaving a slim window seal.
+    const returnAt=x=>frame(x,Math.max(belt(x),lower(x)-.014),.004)
+    skin(paint,[stations.map(returnAt),stations.map(x=>frame(x,belt(x),.004))])
     skin(paint,range(end,cabinEnd,18).map(x=>[edge(x),at(x)]))
     skin(cap,range(base,beginGlass,10).map(x=>[edge(x),at(x)]))
-    const glassEdge=stations
-    skin(glass,[glassEdge.map(sill),glassEdge.map(topEdge)])
-    strip(black,glassEdge.map(topEdge),.014)
-    strip(design.chromeWindow?c.satin:black,glassEdge.map(sill),.014)
-    const pillars=[[beginGlass,.026],[division,.086],[end,.034]]
-    if(design.quarterDivider!==false)pillars.push([end-.271,.021])
-    for(const [center,width] of pillars){
-      const section=[center-width/2,center+width/2]
-      skin(black,section.map(x=>[frame(x,belt(x),.004),frame(x,top(x),.004)]))
+    skin(glass,seq(5,t=>stations.map(x=>frame(x,mix(sill(x)[1],topEdge(x)[1],t),
+      .009*Math.sin(Math.PI*t)*(1-turn(x))))))
+    strip(black,stations.map(topEdge),.012)
+    strip(design.chromeWindow?c.satin:black,stations.map(sill),.011)
+    const pillars=[[beginGlass,.026,.006],[division,.082,.046]]
+    if(design.quarterDivider!==false)pillars.push([end-.271,.023,-.075])
+    for(const [center,width,rake] of pillars){
+      skin(black,seq(8,t=>[-1,1].map(j=>{
+        const x=center+rake*t+j*width*(.5-.071*t)
+        return frame(x,mix(lower(x),upper(x),t),.014)
+      })))
     }
   }
 }

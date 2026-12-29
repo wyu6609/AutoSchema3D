@@ -54,9 +54,18 @@ function details(c){
     line(amber,marker,[[fx+.027,.483],[fx+.083,.551]],.009,.011)
     line(red,marker,[[axis+.402,.512],[axis+.429,.405]],.011,.012)
     begin(name+' front wing ridge',[-.417,.651,s*.78])
-    const ridge=seq(25,t=>hoodAt(t,s*(.884-.094*t)))
-    skin(paint,[-1,0,1].map(k=>ridge.map(([x,y,z],i)=>
-      [x,y+(.013-.016*Math.abs(k))*Math.sin(Math.PI*i/24),z+s*k*.034])))
+    // Broad wing peaks follow the bonnet surface into the scuttle on each side.
+    skin(paint,seq(32,t=>seq(16,q=>{
+      const v=.879-.082*t+.115*(2*q-1)
+      const p=hoodAt(t,s*v)
+      p[1]+=.024*Math.sin(Math.PI*t)**.8*Math.sin(q*Math.PI)**2-.0007
+      return p
+    })))
+    strip(trim,seq(31,t=>{
+      const p=hoodAt(t,s*(.764-.082*t))
+      p[1]+=.001
+      return p
+    }),.0018)
 
     begin(name+' ring and blade rear lamp',[.833,.274,.831*s])
     const rear=[[.48,.772],[.565,.814],[.724,.815],[.848,.798],[.968,.73],
@@ -66,11 +75,12 @@ function details(c){
     patch(lens,back,[[.603,.704],[.747,.733],[.87,.734],[.789,.706],[.698,.691]],.019)
     line(led,back,[[.59,.761],[.754,.782],[.833,.769],[.936,.729],[.798,.68],[.567,.671]],.022,.006)
     const ring=(u,v)=>back(u,v,.024)
-    const disc=seq(33,t=>[.507+.114*Math.cos(Math.PI*2*t),.72+.115*Math.sin(Math.PI*2*t)])
+    // Compensate for the different physical scales of tail width and height.
+    const disc=seq(36,t=>[.507+.109*Math.cos(Math.PI*2*t),.72+.13*Math.sin(Math.PI*2*t)]).slice(0,-1)
     patch(red,back,disc,.022)
-    oval(black,ring,.507,.72,.113,.114,.007)
-    oval(led,ring,.507,.72,.084,.082,.013)
-    oval(red,ring,.507,.72,.042,.043,.012)
+    oval(black,ring,.507,.72,.108,.129,.007)
+    oval(led,ring,.507,.72,.083,.099,.013)
+    oval(red,ring,.507,.72,.042,.05,.012)
     line(trim,back,[[.403,.746],[.391,.759],[.015,.759]],.006,.003)
     patch(black,back,[[.603,.316],[.782,.274],[.818,.238],[.792,.196],[.744,.196]],.012)
     line(red,back,[[.677,.281],[.761,.25],[.791,.219]],.019,.011)
@@ -99,6 +109,14 @@ function details(c){
     })))
   }
   const h=belt(division)
+  // Hooded plastic shells cover the two rounded rollover bars.
+  for(const s of sides){
+    skin(black,[[.006,.195,.179],[.052,.216,.204],[.098,.21,.162],[.155,.184,.041]].map(
+      ([d,w,r])=>seq(30,t=>{
+        const a=t*Math.PI
+        return [division+d,h+.018+r*Math.sin(a),s*(.371+w*Math.cos(a))]
+      })))
+  }
   for(let i=-7;i<=7;i++)strip(trim,[[division+.045,h,i*.02],[division+.073,h+.136,i*.02]],.007)
   strip(black,[[division+.073,h+.136,-.17],[division+.073,h+.136,.17]],.01)
   const mast=deckAt(.287,-.87)
