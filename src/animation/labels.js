@@ -61,17 +61,15 @@ export function createLabels(scene) {
       label, point: new Vector3(...xyz), screen: new Vector3(),
     })))
   }
-  return function position(container, view, camera, w, h, translations, layout) {
+  return function position(container, view, camera, w, h, translations) {
     const visible = groups.get(view)
     const compact = w < 570
     const pad = compact ? 8 : 18
     const width = compact ? 105 : 128
     const used = []
-    const x0 = layout?.x ?? 0, y0 = layout?.y ?? 0
-    const centerX = (w + x0) / 2
-    const height = layout?.height ?? h
-    const top = Math.max(35, y0 + 4)
-    const bottom = h - (y0 ? Math.min(64, h * .18) : h < 350 ? 58 : 20)
+    const centerX = w / 2
+    const top = 35
+    const bottom = h - (h < 350 ? 58 : 20)
     for (const anchor of visible ?? []) {
       if (!anchor.node) continue
       pointer.copy(anchor.point).applyMatrix4(anchor.node.matrixWorld).project(camera)
@@ -85,18 +83,18 @@ export function createLabels(scene) {
         continue
       }
       const { x, y, z } = anchor.screen
-      if (x < x0 || x > w || y < y0 || y > h || Math.abs(z) > 1) {
+      if (x < 0 || x > w || y < 0 || y > h || Math.abs(z) > 1) {
         tag.hidden = true
         continue
       }
       // Attach to the nearest edge of a label, keeping the label inside the
       // safe area. Put the two gear names on opposite sides of their orbit.
       const left = view === 'split' || view === 'shaft' ? !i : x < centerX
-      const dx = Math.min((w - x0) * .18, height * .38)
-      const labelX = onLeft => Math.max(x0 + pad, Math.min(w - pad - width, x + (onLeft ? -dx - width : dx)))
-      const direction = Math.max(-1, Math.min(1, ((y - y0) / height - .5) * 6))
-      const preferred = view === 'split' ? y0 + height * (i ? .18 : .72)
-        : view === 'shaft' ? y0 + height * [.23, .77, .68][i] : y + direction * Math.min(65, height * .14)
+      const dx = Math.min(w * .18, h * .38)
+      const labelX = onLeft => Math.max(pad, Math.min(w - pad - width, x + (onLeft ? -dx - width : dx)))
+      const direction = Math.max(-1, Math.min(1, (y / h - .5) * 6))
+      const preferred = view === 'split' ? h * (i ? .18 : .72)
+        : view === 'shaft' ? h * [.23, .77, .68][i] : y + direction * Math.min(65, h * .14)
       // Near a narrow screen edge the callout can sit directly over its
       // marker. Move to the nearest clear row without leaving the viewport.
       let posX = labelX(left), posY

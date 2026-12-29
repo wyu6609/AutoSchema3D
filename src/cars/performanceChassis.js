@@ -290,13 +290,15 @@ function structure(c) {
     cross.box(iron,point(d*.413,.125,0),[.066,.077,r.rail*2])
     const bar=item(label+'anti-roll bar and links','suspension',[d*.39,-.075,0])
     bar.disk(iron,point(d*.253,.04,0),Z,.016,.711)
-    const sub=item(label+'suspension cradle and mounts','frame',[d*.233,-.211,0])
-    if(axle.suspension==='solid') {
+    const solid=axle.suspension==='solid'
+    const sub=item(label+(solid?'lateral rod brackets':'suspension cradle and mounts'),'frame',[d*.233,-.211,0])
+    if(solid) {
       const panhard=item('Rear Panhard rod','suspension',[.361,-.103,.03])
-      const left=point(.109,.104,r.rail), right=point(.109,.009,-r.rail)
+      const left=point(.167,.104,r.rail), right=point(.167,.009,-r.rail)
       panhard.rod(steel,left,right,.017)
       for(const p of [left,right])joints(panhard,p,X)
-      sub.bar(slate,point(.109,.009,-r.rail),point(0,0,-r.rail),.049,.056)
+      sub.bar(slate,right,point(0,0,-r.rail),.049,.056)
+      sub.bar(slate,left,point(.167,.138,r.rail),.053,.056)
     }
     for(const s of sides) {
       const v=uprightZ(axle)
@@ -304,6 +306,7 @@ function structure(c) {
         point(.176*d,.032,s*v),point(.076*d,.017,s*v)],.016)
       bar.rod(steel,point(.076*d,.017,s*v),point(.033*d,-.076,s*v),.011)
       bar.disk(black,point(.253*d,.04,s*r.rail),Z,.024,.047)
+      if(solid)continue
       sub.box(slate,point(0,-.066,s*.307),[.388,.056,.069],.009)
       for(const t of sides) {
         const p=point(.159*t,-.061,s*.306), q=point(.159*t,.122,s*r.rail)
@@ -311,6 +314,7 @@ function structure(c) {
         joints(sub,q,Y)
       }
     }
+    if(solid)continue
     for(const t of sides) {
       sub.path(slate,[point(.18*t,-.062,-.307),point(.18*t,-.072,-.204),point(.18*t,-.122,0),
         point(.18*t,-.072,.204),point(.18*t,-.062,.307)],.026)
@@ -336,10 +340,13 @@ function structure(c) {
       }
     }
     if(first) {
-      const rack=item('Steering rack, assist motor and tie rods','suspension',[.057,.026,.29])
+      const rack=item(r.hydraulic?'Hydraulic steering rack and tie rods':'Steering rack, assist motor and tie rods','suspension',[.057,.026,.29])
       const column=item('Steering intermediate shaft and two universal joints','suspension',[-.061,.17,.37])
       rack.disk(steel,point(.172,.046,0),Z,.029,.748)
-      rack.disk(slate,point(.19,.102,.159),Z,.039,.184)
+      if(r.hydraulic) {
+        rack.disk(slate,point(.172,.046,0),Z,.035,.384)
+        for(const s of sides)rack.path(steel,[point(.172,.046,s*.17),point(.19,.086,s*.139),point(.217,.103,.271)],.004)
+      } else rack.disk(slate,point(.19,.102,.159),Z,.039,.184)
       const pinion=point(.204,.113,.288), joint=[base-.106,floor+.173,.271]
       rack.rod(iron,point(.18,.048,.26),pinion,.023)
       column.rod(silver,pinion,joint,.015)
@@ -356,6 +363,7 @@ function structure(c) {
       }
     }
   }
+  if(c.design?.fuelTank)return c.design.fuelTank(c)
   const tank=item('Saddle fuel tank, pump and straps','frame',[.241,-.207,-.293])
   const ty=floor+.03, tx=c.motor.electric==='phev'?a-.487:a-.698
   for(const s of sides) {
@@ -480,7 +488,9 @@ function differential(c,axle,center,ratio) {
   }
   const nose=add(center,X,-d*.199)
   housing.rod(iron,nose,center,.046,.083,18)
-  const diff=c.item(label+'differential carrier and crown wheel','drive',[d*.098,.15,.151],{pivot:center,dir:Z})
+  const split=!front&&c.running.torqueSplitter
+  if(split)splitter(c,center,housing)
+  const diff=c.item(label+(split?'torque splitter input and crown wheel':'differential carrier and crown wheel'),'drive',[d*.098,.15,.151],{pivot:center,dir:Z})
   diff.disk(steel,center,Z,.047,.191)
   diff.disk(copper,center,Z,size*.763,.023,32)
   const count=Math.round(ratio*12)
@@ -498,6 +508,23 @@ function differential(c,axle,center,ratio) {
   return nose
 }
 
+// Split the rear input between two driven clutch drums. Each output
+// is coupled by its own plate stack rather than an open differential.
+function splitter(c,center,housing) {
+  for(const s of sides) {
+    const hub=add(center,Z,s*.108)
+    housing.disk(iron,hub,Z,.081,.086,24)
+    const clutch=c.item('Rear torque splitter '+side(s).toLowerCase()+'wet clutch','drive',
+      [.13,.136,s*.265],{pivot:hub,dir:Z})
+    for(let i=-5;i<=5;i++)
+      clutch.disk(i%2?copper:steel,add(hub,Z,i*.006),Z,i%2?.059:.067,.0045,22)
+    clutch.disk(steel,hub,Z,.022,.097)
+    const actuator=c.item('Rear torque splitter '+side(s).toLowerCase()+'actuator','drive',[.22,.17,s*.14])
+    actuator.disk(slate,add(hub,Y,.091),X,.026,.089)
+    actuator.box(iron,add(hub,Y,.071),[.063,.038,.043],.005)
+  }
+}
+
 function drivetrain(c) {
   const {motor:m,drive,axles,item,running:r}=c
   const origin=m.output
@@ -505,13 +532,35 @@ function drivetrain(c) {
   const ratio=r.finalDrive??m.finalDrive??3
   const transfer=add(origin,X,.086)
   if(awd) {
-    const box=item(drive==='4wd'?'Two-speed transfer case':'All-wheel-drive transfer case','drive',[-.018,.22,.241],{housing:true})
+    const box=item(r.torqueSplitter?'Angle drive housing':r.quattroCenter?'Self-locking centre differential case':drive==='4wd'?'Two-speed transfer case':'All-wheel-drive transfer case','drive',[-.018,.22,.241],{housing:true})
     box.disk(iron,transfer,X,.094,.181,22)
     const z=m.transverse?0 : .16
     box.box(steel,add(transfer,Z,z/2),[.141,.134,z+.064],.023)
-    if(c.activeM) {
+    if(r.torqueSplitter) {
+      const bevel=item('Angle drive bevel gears','drive',[.083,.193,.16],{pivot:origin,dir:Z})
+      bevel.disk(steel,origin,Z,.078,.024,28)
+      const output=item('Angle drive pinion','drive',[.14,-.217,0],{pivot:origin,dir:X,speed:ratio})
+      output.disk(steel,transfer,X,.018,.205)
+      output.disk(copper,add(origin,X,.072),X,.036,.025,22)
+    } else if(r.quattroCenter) {
+      const carrier=item('Self-locking centre differential carrier','drive',[.085,-.16,0],{pivot:transfer,dir:X,speed:ratio})
+      carrier.disk(iron,transfer,X,.023,.204)
+      for(const s of sides)carrier.disk(copper,add(transfer,X,s*.047),X,.063,.012,24)
+      circle(6,a=>{
+        const pivot=add(add(transfer,Y,Math.cos(a)*.047),Z,Math.sin(a)*.047)
+        carrier.disk(steel,pivot,X,.016,.082,16)
+      })
+      box.disk(iron,add(transfer,Z,z),X,.056,.162)
+      const takeoff=item('Front output gears','drive',[.11,.23,.15],{pivot:origin,dir:X,speed:ratio})
+      takeoff.disk(steel,add(origin,X,.021),X,.079,.019,28)
+      const output=item('Front output flange','drive',[.11,.2,.24],{pivot:add(origin,Z,z),dir:X,speed:-ratio})
+      output.disk(copper,add(add(origin,Z,z),X,.021),X,.081,.019,28)
+    } else if(c.activeM) {
       box.disk(iron,add(transfer,Z,z),X,.057,.161)
       mTransfer(c,transfer,ratio)
+    } else if(c.design?.transfer) {
+      box.disk(iron,add(transfer,Z,z),X,.057,.161)
+      c.design.transfer(c,transfer,ratio)
     } else {
       const clutch=item('Transfer shaft and clutch pack','drive',[.111,-.153,.157],{pivot:origin,dir:X,speed:ratio})
       clutch.disk(steel,transfer,X,.027,.207)
@@ -548,7 +597,7 @@ function drivetrain(c) {
     }
     for(const s of sides) {
       const live=suspension==='solid'
-      const a=add(diff,Z,s*.15), b=[x,y,s*(z-.064)]
+      const a=add(diff,Z,s*(front?.15:(r.rearFlange??.15))), b=[x,y,s*(z-.064)]
       const dir=axis(a,b)
       const axleName=label+(s>0?'left ':'right ')+(live?'splined axle shaft':'CV half shaft and boots')
       const body=item(axleName,'drive',[d*.065,-.138,.279*s],{pivot:a,dir,speed:s})
@@ -613,7 +662,10 @@ function exhaust({item,floor,axis:a,running:r,motor,drive}) {
   const single=outlets.length===1
   const join=[a-.272,h+.021,0]
   for(const [i,port] of outlets.entries()) {
-    const sign=single?-1:Math.sign(port[2])||sides[i]
+    // On a twin-turbo straight six both downpipes emerge on the same side.
+    // Separate the two catalyst positions before continuing down the tunnel.
+    const parallel=!single && outlets[0][2]*outlets[1][2]>0
+    const sign=single?-1:parallel?sides[i]:Math.sign(port[2])||sides[i]
     const z=sign*(drive==='fwd'&&single ? .064 : .128)
     const prefix=single?'':'Bank '+(i+1)+' '
     const cat=item(prefix+'Downpipe and catalytic converter','exhaust',[-.129,-.126,.374*sign])
@@ -689,7 +741,7 @@ function settings(id,config) {
   Object.assign(motor,motorMounts(motor))
   if(!validPoint(motor.output)||motor.coolant.length!==2||!motor.coolant.every(validPoint)||
     ![1,2].includes(motor.exhaust.length)||!motor.exhaust.every(validPoint))throw new Error('Invalid chassis connection for '+id)
-  return {...config,drive,motor,running,activeM:['f90','g90','x6'].includes(id),sport:id==='x6'}
+  return {...config,drive,motor,running,activeM:['f90','g90','x6','m3'].includes(id),sport:id==='x6'}
 }
 
 export function performanceChassis({part,profile,id,config}) {
@@ -714,7 +766,7 @@ export function performanceChassis({part,profile,id,config}) {
       kit.finish()
     }
   }
-  for(const build of [structure,drivetrain,cooling,exhaust]) {
+  for(const build of [structure,drivetrain,c.design?.cooling??cooling,c.design?.exhaust??exhaust]) {
     build(c)
     kit.finish()
   }

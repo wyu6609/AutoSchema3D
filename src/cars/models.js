@@ -6,6 +6,7 @@ export const models={
   f90:{"cockpit":true,"audio":"en","name":"BMW M5 Competition","spec":"2023  ·  F90  ·  M xDrive","title":"BMW M5 Competition F90","part":"v8","systems":[["engine","S63 V8"],["boost","Twin turbos"],["intake","Intake"],["gearbox","M Steptronic"],["drive","M xDrive"]]},
   g90:{"cockpit":true,"audio":"en","name":"BMW M5","spec":"2025  \u00b7  G90  \u00b7  M Hybrid","title":"BMW M5 G90 M Hybrid","part":"v8","systems":[["engine","S68 V8"],["boost","Twin turbos"],["hybrid","Electric motor"],["battery","Battery"],["intake","Intake"],["gearbox","M Steptronic"],["drive","M xDrive"]]},
   x6:{"cockpit":true,"audio":"en","name":"BMW X6","spec":"2024  \u00b7  M60i xDrive  \u00b7  G06","title":"BMW X6 M60i xDrive","part":"v8","systems":[["engine","S68 V8"],["boost","Twin turbos"],["hybrid","Starter-generator"],["battery","48 V battery"],["intake","Intake"],["gearbox","Steptronic"],["drive","xDrive"]]},
+  m3:{"cockpit":true,"audio":"en","name":"BMW M3 Competition","spec":"2024  \u00b7  G80  \u00b7  Rear-wheel drive","title":"BMW M3 Competition G80","part":"i6","systems":[["engine","S58 inline-six"],["boost","Twin turbos"],["intake","Intake"],["gearbox","M Steptronic"],["drive","Rear drive"],["differential","Active M differential"]]},
 }
 export const ids=['rav4','juniper',...Object.keys(models)]
 export const modelName=id=>models[id]?.title??(id==='juniper'?'Tesla Model Y Juniper':'Toyota RAV4 Hybrid')

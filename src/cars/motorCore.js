@@ -92,7 +92,7 @@ export function tooling(low) {
 export function combustionCore({
   surface,unit,intake,moving,block,crank,bore,throwR,rodLength,deck,crankEnd,
   centers,firing,stride,inline,halfAngle=PI/6,byBank=false,hotV=false,atkinson=false,
-  dualInjection=false,accent=rubber,banksNamed=['Rear','Front']
+  dualInjection=false,portOnly=false,accent=rubber,banksNamed=['Rear','Front']
 }){
   surface(block,({box,disk})=>{
     box(cast,0,-69,0,198,24,2*crankEnd+24)
@@ -266,16 +266,18 @@ export function combustionCore({
       moving.push(({theta})=>{ cam.rotation.z=theta/2 })
     }
     const inlet=inline?-1:hotV?side:-side
-    const rail=joint(intake(bank+(dualInjection?' D-4S port and direct injectors':' direct injection rail'),
+    const rail=joint(intake(bank+(portOnly?' port injection rail':dualInjection?' D-4S port and direct injectors':' direct injection rail'),
       [.2*inlet,.32,-.11]),0,0,0,lean)
     surface(rail,({disk,tube,box})=>{
-      disk(steel,76*inlet,deck+75,0,9,crankEnd*2)
-      if(dualInjection)disk(iron,102*inlet,deck+48,0,10,crankEnd*2)
+      if(!portOnly)disk(steel,76*inlet,deck+75,0,9,crankEnd*2)
+      if(dualInjection||portOnly)disk(iron,102*inlet,deck+48,0,10,crankEnd*2)
       for(const {z} of row){
-        tube(brass,5,[[76*inlet,deck+75,z],[55*inlet,deck+52,z],[17*inlet,deck+14,z]])
-        box(cast,73*inlet,deck+69,z,14,28,16,inlet*-.69)
-        box(blue,65*inlet,deck+76,z,17,13,16)
-        if(dualInjection){
+        if(!portOnly){
+          tube(brass,5,[[76*inlet,deck+75,z],[55*inlet,deck+52,z],[17*inlet,deck+14,z]])
+          box(cast,73*inlet,deck+69,z,14,28,16,inlet*-.69)
+          box(blue,65*inlet,deck+76,z,17,13,16)
+        }
+        if(dualInjection||portOnly){
           disk(steel,102*inlet,deck+33,z,7,31,0,10)
           box(rubber,102*inlet,deck+42,z,17,19,20)
           box(copper,112*inlet,deck+42,z,7,12,12)

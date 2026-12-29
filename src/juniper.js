@@ -1,3 +1,4 @@
+import {focusMount} from './animation/focusMount.js'
 import * as T from 'three'
 import {glassMaterial} from './animation/xray.js'
 import {fitGlass,fitSeal,matchGlassEdges} from './juniperGlass.js'
@@ -313,15 +314,33 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
   const out=new T.Vector3(), right=new T.Vector3(), up=new T.Vector3(), point=new T.Vector3()
   const box=new T.Box3(), center=new T.Vector3(), delta=new T.Vector3()
   const rad=Math.PI/180
+  function followComponent(time,mode) {
+    const elapsed=time%18
+    let key,span,start=0
+    switch(mode) {
+      case 'front': case 'rear':
+        key=mode+'_rotor';span=1.02;break
+      case 'thermal': key='octovalve';span=1.75;break
+      case 'suspension': key='fl_damper';span=1.9;start=5.8;break
+      case 'pack': key='cells';span=2.36;break
+      case 'charging': key='inlet';span=1.68;break
+      case 'cut':
+        if(time<137.7||time>=144)return
+        key='fl_caliper';span=1.08;start=11.7;break
+      case 'sensors': key='cabinCam';span=1.7;start=11.7;break
+      case 'cabin': key='frontTouch';span=2.19;break
+      default:return
+    }
+    const mount=parts.get(key)
+    if(mount)focusMount(camera,mount.center,span,elapsed-start,3.3)
+  }
   function draw(state,orbit) {
     const {film=false,time,selected}=state
     const xray=!film && !!state.xray
     const pose=film?shot(time):state
     const {mode,angle=0,reversing}=pose
-    // The intro and closing body lift retain their original timing. The
-    // intervening X-ray shots show moving hardware at its mounting points.
-    const installed=film && state.filmXray && mode!=='all'
-    const amount=installed ? 0 : pose.amount
+    const installed=film && (mode!=='all' || pose.amount>.01)
+    const amount=film ? 0 : pose.amount
     const highlight=(!film && state.highlight) ? mode : undefined
     if(lastXray!==xray || lastHighlight!==highlight || lastInstalled!==installed) {
       lastInstalled=installed
@@ -354,7 +373,7 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
     box.makeEmpty()
     visible.length=0
     for(const p of parts.values()) {
-      const match=highlight==='cut' ? powerPart(p) : includesPart(p,mode,amount,film ? time : null)
+      const match=installed && mode==='all' ? includesPart(p,'cut',0,time) : highlight==='cut' ? powerPart(p) : includesPart(p,mode,amount,film ? time : null)
       const shell=installed && landmark(p)
       p.node.visible=match||shell||!!(highlight&&landmark(p))
       const highlighted=selected ? p.key===selected.key : !!(highlight&&match) ||
@@ -410,13 +429,7 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
     camera.position.copy(center).addScaledVector(out,radius)
     camera.lookAt(center)
     camera.zoom=orbit.zoom
-    if(installed && (mode==='rear'||mode==='front')) {
-      // Track the stationary motor mount, independent of the rotor phase.
-      const mount=parts.get(mode+'_rotor')
-      const zoom=1+1.12*T.MathUtils.smoothstep(time%18,0,2.5)
-      camera.position.addScaledVector(point.copy(mount.center).sub(center),1-1/zoom)
-      camera.zoom*=zoom
-    }
+    if(installed && state.follow!==false)followComponent(time,mode)
     camera.near=.005*radius
     camera.far=4*radius
     camera.updateProjectionMatrix()

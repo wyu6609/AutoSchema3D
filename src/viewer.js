@@ -8,6 +8,7 @@ const loaders={
   f90:()=>import('./f90.js'),
   g90:()=>import('./g90.js'),
   x6:()=>import('./x6.js'),
+  m3:()=>import('./m3.js'),
 }
 const tick=()=>new Promise(requestAnimationFrame)
 async function build(steps, stepProgress) {
@@ -114,7 +115,7 @@ export function createViewer(canvas,quality) {
       if(!w||!h||!active)return
       const car=active.car
       if(film && car.renderFilm){
-        car.renderFilm(time,orbit,dt,state.markers,state.labels,state.filmXray)
+        car.renderFilm(time,orbit,dt,state.markers,state.labels,state.follow)
         active.presented=true
         return
       }

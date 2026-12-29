@@ -83,6 +83,7 @@ function envelope(config,design){
       const z=a<.663?a:.663+.337*Math.sin(angle)
       const y=mix(sill,belt(x),v)+.023*(1-z*z)*curve(.48,1,v)
       const bulge=.037+.038*a*a+.029*(1-curve(.13,.52,v))-.014*bell((v-.398)/.124)
+        +(sign<0?(design.noseRake??0)*curve(.54,1,v):0)
       const lon=mix(tip-sign*bulge,x,1-Math.cos(angle))+sign*d*Math.cos(angle)
       return [lon,y,Math.sign(u)*(z*widthAt(x,y)+Math.sin(angle)*d)]
     }
@@ -210,7 +211,8 @@ function flanks(c){
   const fractions=[0,.041,.104,.146,.18,.219,.316,.463,.6,.7,.752,.79,.821,.854,.892,.927,.967,1]
   for(const s of sides){
     const side=sideName(s)
-    const seam=(x,v)=>x+rearJoin(x)*v*v
+    // Curve the door seam above the tire shoulder on tight wheel openings.
+    const seam=(x,v)=>x+rearJoin(x)*v*v*(rearRadius-tireRear<.04?v:1)
     const profile=x=>fractions.map(t=>{
       const u=seam(x,t)
       return flank(s,u,mix(low(x),belt(u),t))
@@ -377,7 +379,9 @@ function greenhouse(c){
     skin(glass,[glassEdge.map(sill),glassEdge.map(topEdge)])
     strip(black,glassEdge.map(topEdge),.014)
     strip(design.chromeWindow?c.satin:black,glassEdge.map(sill),.014)
-    for(const [center,width] of [[beginGlass,.026],[division,.086],[end,.034],[end-.271,.021]]){
+    const pillars=[[beginGlass,.026],[division,.086],[end,.034]]
+    if(design.quarterDivider!==false)pillars.push([end-.271,.021])
+    for(const [center,width] of pillars){
       const section=[center-width/2,center+width/2]
       skin(black,section.map(x=>[frame(x,belt(x),.004),frame(x,top(x),.004)]))
     }

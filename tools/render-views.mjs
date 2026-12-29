@@ -58,7 +58,7 @@ try{
       const shots={
         angle:[[-6.8,3.08,7.6],[x,y,0],20],
         front:[[-8,y,0],[-1,y,0],height*9.3],
-        back:[[8,y,0],[1,y,0],height*9.3],
+        back:[[8,y,0],[1,y,0],id==='4runner'?21:height*9.3],
         side:[[x,y,12],[x,y,0],L*3.04],
         passenger:[[x,y,-12],[x,y,0],L*3.04],
         top:[[x,12,0],[x,0,0],L*3.08],
@@ -67,7 +67,7 @@ try{
         driver:[[base+.943,shoulder+.218,driver],[base+.407,shoulder-.014,driver],76,cab],
         seats:[[base-.48,shoulder+.45,1.42],[.08,shoulder-.08,0],39,p=>p.userData.system==='cab'&&/seat|selector/i.test(p.name)],
         wheel:[[-axis,tire,trackFront+1.4],[-axis,tire,trackFront],34*tire/.35,p=>['wheels','brakes'].includes(p.userData.system)&&/front left/i.test(p.name)],
-        motor:[[-axis-1.68,1.56,1.55],[-axis+.21,config.motor.origin[1]+.09,0],34,p=>['engine','boost','intake','gearbox','hybrid'].includes(p.userData.system)]
+        motor:[[-axis-1.68,1.56,1.55],[-axis+.21,config.motor.origin[1]+.09,0],['rs3','k5'].includes(id)?41:34,p=>['engine','boost','intake','gearbox','hybrid'].includes(p.userData.system)]
       }
       const temp=document.createElement('canvas')
       temp.width=784

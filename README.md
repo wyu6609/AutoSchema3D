@@ -6,11 +6,11 @@ Choose a vehicle in the top left to inspect its engineering. Select a system, dr
 
 Open the [animated V8 cutaway](https://wyu6609.github.io/AutoSchema3D/f150/exploded/?part=v8) or select **V8 engine** on the Raptor R. Use **X-ray** to switch between the external castings and the moving parts. Select **Full vehicle** and turn on **X-ray** to trace the driveline under the cab. See the [engine and chassis schematic](docs/f150.md) for component relationships, sources and modeling assumptions.
 
-**Animation** opens the vehicle's narrated film. Choose English, Mandarin, Cantonese, Hindi or Bengali. The BMW models pair English narration with all five subtitle options. In the other vehicles, the language menu changes narration and captions together. The audio clock drives the models, chapter jumps and captions. The Mandarin and Cantonese RAV4 tracks share Simplified Chinese text.
+**Animation** opens the vehicle's narrated film. Choose English, Mandarin, Cantonese, Hindi or Bengali. The RAV4, Model Y, F-150, CR-V and Camry have localized voices and captions. The additional cars pair English narration with all five subtitle options. The audio clock drives the models, chapter jumps and captions. The Mandarin and Cantonese RAV4 tracks share Simplified Chinese text.
 
 ## Sharing and downloads
 
-Use Share beside the vehicle name for the exploded view or beside the chapter title for a film. The film link includes the language selected in the header. Shared films open at the beginning, ready to play. The film starts with moving parts shown in place. Toggle **X-ray** to see the close-up view without interrupting playback.
+Use Share beside the vehicle name for the exploded view or beside the chapter title for a film. The film link includes the language selected in the header. Shared films open at the beginning, ready to play. The camera follows the narrated part inside one transparent vehicle. Toggle **Focus** to widen the shot or return to the moving part without interrupting playback. Drag to orbit and pinch to zoom in either setting.
 
 | Vehicle | Exploded view | English animation |
 | --- | --- | --- |
@@ -22,10 +22,11 @@ Use Share beside the vehicle name for the exploded view or beside the chapter ti
 | 2023 BMW M5 Competition F90 | [Explore](https://wyu6609.github.io/AutoSchema3D/f90/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/f90/animation/en/) |
 | 2025 BMW M5 G90 | [Explore](https://wyu6609.github.io/AutoSchema3D/g90/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/g90/animation/en/) |
 | 2024 BMW X6 M60i xDrive | [Explore](https://wyu6609.github.io/AutoSchema3D/x6/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/x6/animation/en/) |
+| [2024 BMW M3 Competition](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/m3.html) | [Explore](https://wyu6609.github.io/AutoSchema3D/m3/exploded/) | [Watch](https://wyu6609.github.io/AutoSchema3D/m3/animation/en/) |
 
 The final animation path segment uses the project's existing audio keys. English uses `en`, Mandarin `cmn`, Cantonese `zh`, Hindi `hi` and Bengali `bn-BD`. The short animation link without a language uses the visitor's saved preference.
 
-The download icon saves the complete film with its selected narration, chapters and optional subtitles. The [MP4 files](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-v2) use the scripted cameras and omit the browser controls and interactive markers. Downloads require a connection and never run during viewer startup.
+The download icon saves the complete film with its selected narration, chapters and optional subtitles. The [MP4 files](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-v4) use the scripted cameras and omit the browser controls and interactive markers. Downloads require a connection and never run during viewer startup.
 
 ## Local development
 
@@ -44,6 +45,7 @@ node tools/render-film.mjs ../AutoSchemaFilms camry
 node tools/render-film.mjs ../AutoSchemaFilms f90
 node tools/render-film.mjs ../AutoSchemaFilms g90
 node tools/render-film.mjs ../AutoSchemaFilms x6
+node tools/render-film.mjs ../AutoSchemaFilms m3
 node tools/mux-films.mjs ../AutoSchemaFilms
 ```
 
@@ -53,7 +55,7 @@ Each render command creates a 24 fps master and exports the vehicle's timeline d
 
 The [F90](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/f90.html), [G90](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/g90.html) and [X6](https://wyu6609.github.io/AutoSchema3D/docs/vehicles/x6.html) studies include reference drawings, sources, assembly notes and 12 rendered views per vehicle. Published dimensions anchor each mesh. Surface contours and hidden hard points remain estimates. HUD displays show example readings.
 
-Select **Dashboard & HUD** or **Seats** to isolate those parts. To regenerate the galleries from the repository root with the same Chromium installation as the movie renderer, run `node tools/render-views.mjs f90 g90 x6`. The updated BMW films use `films-v3`, with the previous releases retained.
+Select **Dashboard & HUD** or **Seats** to isolate those parts. To regenerate the galleries from the repository root with the same Chromium installation as the movie renderer, run `node tools/render-views.mjs f90 g90 x6 m3`. All current films use `films-v4`. Earlier releases remain available.
 
 ## Loading and repeat visits
 

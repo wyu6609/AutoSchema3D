@@ -4,83 +4,28 @@ import { resolution } from '../renderQuality.js'
 import { createRigCache } from './rigCache.js'
 import { shotAt } from './timeline.js'
 import { createLabels } from './labels.js'
-import { createGlassCar, tourLayout } from './glassCar.js'
+import { focusMount } from './focusMount.js'
+import { createGlassCar } from './glassCar.js'
 
 export { createRigCache }
 
 const chassisViews = new Set(['chassis', 'front', 'rear', 'pedal', 'steering', 'hydraulic', 'disc'])
 const rad = Math.PI / 180
 
-// Focus on fixed mounting points in metres, never on a moving piston or rack.
-// The final value controls how far to push in from the full vehicle view.
+// Mount coordinates and short-axis fields in metres. Contiguous cues for
+// the same part share a start time, avoiding a second zoom mid-sentence.
 const installedShots = {
-  engine: [-1.58,.65,-.08,1.85], shaft: [-1.58,.51,.16,2.65],
-  split: [-1.58,.51,.28,2.85,20.8], transaxle: [-1.45,.5,.3,1.95],
-  battery: [.79,.54,0,1.5], inverter: [-1.58,.83,.25,2.2],
-  motor: [-1.34,.51,.34,2.4], generator: [-1.34,.51,.34,2.4],
-  pedal: [-.67,.55,.27,2.65], steering: [-.94,.64,.25,1.6,95],
-  rearDrive: [1.52,.36,-.08,1.88], hydraulic: [-.95,.59,0,1.84,112],
-  front: [-1.34,.54,.25,1.58], rear: [1.35,.55,.2,1.53], disc: [-1.345,.364,.805,2.3],
+  engine: [-1.58,.65,-.08,1.12], shaft: [-1.58,.51,.16,.77],
+  split: [-1.58,.51,.28,.63,20.8], transaxle: [-1.45,.5,.3,.95],
+  battery: [.79,.54,0,1.86], inverter: [-1.58,.83,.25,.81],
+  motor: [-1.34,.51,.34,.83], generator: [-1.34,.51,.34,.83],
+  pedal: [-.67,.55,.27,.96], steering: [-.94,.64,.25,1.65,95],
+  rearDrive: [1.52,.36,-.08,1.44], hydraulic: [-.95,.59,0,1.6,112],
+  front: [-1.34,.54,.25,1.81], rear: [1.35,.55,.2,1.82], disc: [-1.345,.364,.805,.98],
+  ev: [-.38,.58,0,2.82], regen: [-.38,.58,0,2.82],
 }
-const offset = new T.Vector3()
-function approach(camera, shot, seconds, cue) {
-  const [x,y,z,factor,start=cue.start] = shot
-  const zoom = 1 + (factor - 1) * T.MathUtils.smoothstep(seconds - start, 0, 1.65)
-  camera.position.addScaledVector(offset.set(x,y-.82,z), 1 - 1/zoom)
-  camera.zoom *= zoom
-  camera.updateProjectionMatrix()
-}
+const mount = new T.Vector3()
 
-// Cache the outlines in car coordinates at an open and a seated pose. Using
-// live bounds every frame would make the camera pulse with the spinning gears.
-function measure(rig, view, cue) {
-  const box = new T.Box3()
-  const corners = []
-  const part = new T.Vector3()
-  for (const t of [0, 5]) {
-    rig.update(view, cue.start + t, cue.spread(t))
-    rig.root.updateMatrixWorld(true)
-    rig.root.traverseVisible(mesh => {
-      if (!mesh.isMesh || mesh.isInstancedMesh) return
-      const geo = mesh.geometry
-      if (!geo.boundingBox) geo.computeBoundingBox()
-      const { min, max } = geo.boundingBox
-      for (let i = 0; i < 8; i++) {
-        part.set(i & 1 ? min.x : max.x, i & 2 ? min.y : max.y, i & 4 ? min.z : max.z)
-        part.applyMatrix4(mesh.matrixWorld)
-        box.expandByPoint(part)
-        corners.push(part.clone())
-      }
-    })
-  }
-  const center = box.getCenter(new T.Vector3())
-  for (const p of corners) p.sub(center)
-  return { corners, center, bottom: box.min.y, size: box.getSize(new T.Vector3()).length() }
-}
-
-const right = new T.Vector3(), up = new T.Vector3(), back = new T.Vector3()
-function frame(camera, bounds, yaw, pitch, zoom) {
-  const { corners, center } = bounds
-  back.set(-Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch))
-  right.crossVectors(camera.up, back).normalize()
-  up.crossVectors(back, right)
-  const slope = Math.tan(13 * rad)
-  let radius = 0
-  for (const p of corners) {
-    const reach = Math.max(Math.abs(p.dot(right)) / camera.aspect, Math.abs(p.dot(up)))
-    radius = Math.max(radius, p.dot(back) + reach / (.89 * slope))
-  }
-  camera.position.copy(center).addScaledVector(back, radius)
-  camera.lookAt(center)
-  camera.near = radius * .015
-  camera.far = radius * 4
-  camera.fov = 26
-  camera.zoom = zoom
-  camera.updateProjectionMatrix()
-}
-
-// The explorer owns the shared shell. The film owns its lighting, locator
-// and moving assemblies, and takes the shell only when it needs to draw.
 export function* buildTour(studio) {
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera()
@@ -94,7 +39,6 @@ export function* buildTour(studio) {
   const cache = studio.rigCache ?? createRigCache()
   const canvas = renderer.domElement
   const size = resolution(profile)
-  const outlines = new Map()
   scene.environment = environment
   scene.environmentIntensity = 1
   const key = new T.DirectionalLight(0xfff3df, 1.42)
@@ -167,7 +111,7 @@ export function* buildTour(studio) {
     if (!complete) dispose()
   }
 
-  function render(seconds, orbit, dt, markers, translations, inCar = false) {
+  function render(seconds, orbit, dt, markers, translations, follow = true) {
     if (disposed || cache.disposed) return
     const { cue, yaw, pitch, spread } = shotAt(seconds)
     const { view } = cue
@@ -196,10 +140,8 @@ export function* buildTour(studio) {
     if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio)) {
       renderer.setDrawingBufferSize(w, h, ratio)
     }
-    const layout = inCar ? null : tourLayout(view, w, h)
-    setAccent(inCar && !car)
-    camera.clearViewOffset()
-    camera.aspect = layout ? layout.width / layout.height : w / h
+    setAccent(!car)
+    camera.aspect = w / h
     const a = (yaw + orbit.yaw) * rad
     const e = T.MathUtils.clamp(pitch + orbit.pitch, -84, 84) * rad
     if (floor) {
@@ -212,58 +154,30 @@ export function* buildTour(studio) {
       power.root.visible = car ? spread > .01 : !chassisViews.has(view) || view === 'rear'
       chassis.root.visible = chassisViews.has(view)
     }
+    shell.frame(camera, a, e, orbit.zoom, { mode: 'all', amount: 0 })
     if (car) {
-      const amount = inCar ? 0 : spread
-      shell.frame(camera, a, e, orbit.zoom, { mode: 'all', amount })
-      if (floor) {
-        floor.scale.setScalar(1)
-        floor.position.set(0, -.004 - 1.85 * amount, 0)
-      }
-      contact.material.opacity = 1 - .87 * amount
+      contact.material.opacity = 1
       if (power?.root.visible) {
         power.update('all', seconds)
-        if (inCar) {
-          shell.root.visible = contact.visible = false
-          glass.backdrop.visible = true
-          glass.draw(view, null, camera, orbit, w, h, seconds)
-        }
+        shell.root.visible = contact.visible = false
+        glass.backdrop.visible = true
+        glass.draw(view, camera, w, h)
       }
     } else {
       const rig = chassisViews.has(view) ? chassis : power
-      const name = view === 'rearDrive' ? 'rear' : view
-      if (layout && !outlines.has(cue)) outlines.set(cue, measure(rig, name, cue))
-      rig.update(name, seconds, inCar ? 0 : spread, inCar)
+      rig.update(view === 'rearDrive' ? 'rear' : view, seconds, 0, true)
       if (view === 'rear') power.update('rear', seconds)
-      if (layout) {
-        const bounds = outlines.get(cue)
-        frame(camera, bounds, a, e, orbit.zoom)
-        if (view === 'shaft') {
-          // Track along the rotating shaft, ending on the carrier hub.
-          const target = back.set(-1.583, .511, -.045 + .246 * spread)
-          const distance = Math.max(.98, (2.06 - 1.18 * spread) / camera.aspect)
-          camera.position.set(-Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e))
-            .multiplyScalar(distance).add(target)
-          camera.lookAt(target)
-          camera.far = Math.max(camera.far, distance * 4)
-        }
-        camera.setViewOffset(layout.width, layout.height, -layout.x, -layout.y, w, h)
-        if (floor) {
-          floor.scale.setScalar(bounds.size / 4.6)
-          floor.position.set(bounds.center.x, bounds.bottom - bounds.size * .035, bounds.center.z)
-        }
-      } else {
-        shell.frame(camera, a, e, orbit.zoom, { mode: 'all', amount: 0 })
-        if (inCar && installedShots[view]) approach(camera, installedShots[view], seconds, cue)
-        if (floor) {
-          floor.scale.setScalar(1)
-          floor.position.set(0, -.004, 0)
-        }
+      const shot = follow && installedShots[view]
+      if (shot) {
+        const [x,y,z,span,start=cue.start] = shot
+        const duration = ['pedal','shaft','generator','ev'].includes(view) ? 1.25 : 2.1
+        focusMount(camera, mount.set(x,y,z), span, seconds - start, duration)
       }
-      glass.draw(view, layout, camera, orbit, w, h, seconds)
+      glass.draw(view, camera, w, h)
     }
     renderer.render(scene, camera)
     if (markers && !markers.hidden) {
-      if (labels) labels(markers, view, camera, w, h, translations, layout)
+      if (labels) labels(markers, view, camera, w, h, translations)
       else for (const tag of markers.children) tag.hidden = true
     }
   }

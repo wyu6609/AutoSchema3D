@@ -79,7 +79,7 @@ test('Low starts with the explorer shell, then attaches moving rigs at the same 
     assert.equal(model.root.parent,renderer.scene)
     assert.equal(Boolean(renderer.scene.getObjectByName('Powertrain')),time!==0)
     const {yaw,pitch,spread}=shotAt(time)
-    reference.frame(camera,yaw*Math.PI/180,pitch*Math.PI/180,1,{mode:'all',amount:spread})
+    reference.frame(camera,yaw*Math.PI/180,pitch*Math.PI/180,1,{mode:'all',amount:0})
     assert.deepEqual(visibleNames(model.root),visibleNames(reference.root))
     assert.ok(camera.position.distanceTo(renderer.camera.position)<1e-6)
     assert.equal(full.length-visibleNames(model.root).length,prepared.internals.length)
@@ -93,7 +93,7 @@ test('Low starts with the explorer shell, then attaches moving rigs at the same 
   assert.equal(requested,1)
 })
 
-test('direct seek cancels outstanding preparation and draws a complete glass locator', t=>{
+test('direct seek cancels outstanding preparation and draws a complete glass car', t=>{
   let signal
   const {model,tour,renderer}=setup(t,s=>{signal=s;return new Promise(()=>{})})
   tour.render(0,orbit,0)
@@ -122,36 +122,27 @@ test('the portrait X-ray turns on film time and preserves drag, pause and direct
   tour.render(98,orbit,0)
   const start=renderer.glassCamera.position.clone()
   const first=yaw(renderer.glassCamera)
-  assert.notEqual(renderer.glassCamera,renderer.camera)
-  assert.ok(Math.abs(yaw(renderer.camera)-shotAt(98).yaw)<1e-6)
+  assert.equal(renderer.glassCamera,renderer.camera)
+  assert.ok(Math.abs(first-shotAt(98).yaw)<1e-6)
+  assert.ok(renderer.camera.zoom>1)
   tour.render(98,orbit,.02)
-  tour.render(98.01,orbit,.01)
-  assert.equal(renderer.glassFrames,1)
-  assert.ok(Math.abs(yaw(renderer.camera)-shotAt(98.01).yaw)<1e-6)
-  tour.render(98.01,{...orbit,yaw:13},0)
+  assert.ok(renderer.camera.position.distanceTo(start)<1e-6)
+  tour.render(98,{...orbit,yaw:13},0)
   assert.ok(Math.abs(yaw(renderer.glassCamera)-first-13)<1e-6)
   tour.render(99,orbit,0)
-  const turn=first-yaw(renderer.glassCamera)
-  assert.ok(turn>2 && turn<5)
+  assert.ok(Math.abs(yaw(renderer.camera)-shotAt(99).yaw)<1e-6)
   tour.render(98,orbit,0)
   assert.ok(renderer.glassCamera.position.distanceTo(start)<1e-6)
 })
 
-test('the landscape X-ray turns smoothly across cuts and full-screen systems share the main camera', t=>{
+test('the landscape glass and every detail share one projection across cuts',t=>{
   const {tour,renderer}=setup(t,undefined,'High')
-  tour.render(86.49,orbit,0)
-  const before=renderer.glassCamera.quaternion.clone()
-  const selected=()=>renderer.glass.children.filter(m=>m.renderOrder===1)
-  const front=selected()
-  tour.render(86.5,orbit,0)
-  const turn=before.angleTo(renderer.glassCamera.quaternion)
-  assert.ok(turn>0 && turn<.001)
-  assert.ok(front.length && selected().length && front.some(m=>m.renderOrder!==1))
-  tour.render(86.51,orbit,0)
-  assert.equal(renderer.glassFrames,3)
-  for (const time of [45,61,78,132]) {
+  for (const time of [15,22,45,61,78,86.49,86.5,86.51,98,132]) {
     tour.render(time,orbit,0)
     assert.equal(renderer.glassCamera,renderer.camera)
+    assert.equal(renderer.camera.aspect,800/480)
+    assert.ok(!renderer.camera.view?.enabled)
+    assert.ok(renderer.camera.zoom>=1)
   }
 })
 
@@ -168,7 +159,8 @@ test('installed steering animates on the vehicle camera and survives toggles and
   assert.ok(wheel.quaternion.angleTo(rotation)>.01)
   assert.ok(rack.position.distanceTo(start)>0)
   draw(104,false)
-  assert.notEqual(renderer.glassCamera,renderer.camera)
+  assert.equal(renderer.glassCamera,renderer.camera)
+  assert.equal(renderer.camera.zoom,1)
   draw(104)
   assert.equal(renderer.glassCamera,renderer.camera)
   assert.ok(wheel.quaternion.angleTo(rotation)<1e-6)

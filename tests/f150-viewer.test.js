@@ -59,11 +59,12 @@ test('Ford X-ray reveals moving parts and restores finishes, framing and selecti
     car.renderFilm(time,film,0)
     assert.ok(renderer.autoClear)
     assert.deepEqual(renderer.rect,[0,0,400,600])
-    assert.ok(passes.at(-2).visible.includes(roof.name))
+    assert.equal(passes.length,time/5+1)
+    assert.ok(passes.at(-1).visible.includes(roof.name))
     assert.ok(passes.at(-1).visible.length)
   }
   assert.ok(passes[5].visible.includes(piston.name))
-  assert.ok(!passes[5].visible.includes(roof.name))
+  assert.ok(passes[5].visible.includes(roof.name))
   state.mode='all'
   state.amount=0
   draw()
@@ -104,8 +105,8 @@ test('Ford X-ray reveals moving parts and restores finishes, framing and selecti
   installed(15.4)
   assert.ok(slider.position.distanceTo(seated)>0)
   car.renderFilm(15,film,0)
-  assert.equal(passes.length,count+4)
-  assert.ok(!roof.visible)
+  assert.equal(passes.length,count+3)
+  assert.ok(roof.visible)
   installed(15)
   assert.ok(slider.position.distanceTo(seated)<1e-6)
   state.mode='all'

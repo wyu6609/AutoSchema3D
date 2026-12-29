@@ -191,7 +191,7 @@ function Player({car,v,track,lang,open,labels,setLabels}){
   const [cc,setCC]=useState(true), [muted,setMuted]=useState(false)
   const translated=car.audio && car.audio!==lang
   const description=translated ? languages[car.audio]+' audio, '+languages[lang]+' subtitles' : languages[lang]
-  const release=car.cockpit ? 'films-v3' : v.filmXray || car.audio ? 'films-v2' : 'films-v1'
+  const release='films-v4'
   const index=track.chapters.findLastIndex(([t])=>v.time>=t)
   const cue=cc?track.captions.find(c=>v.time>=c.start&&v.time<c.end):null
   const chapter=i=>v.seek(track.chapters[i]?.[0]??0)
@@ -310,10 +310,10 @@ function App(){
           <div className="spec">{car.spec}</div>
         </div>
         <div className="viewTools">
-          {film&&<button type="button" className="icon filmXray" aria-pressed={v.filmXray}
-            title={v.filmXray?'Switch to close-ups':'Show moving parts inside the car'}
-            aria-label="In-car X-ray" onClick={v.toggleFilmXray}>
-            <ScanLine aria-hidden="true" size={18}/>X-ray
+          {film&&<button type="button" className="icon followPart" aria-pressed={v.follow}
+            title={v.follow?'Show whole car':'Follow the narrated part'}
+            aria-label="Follow part" onClick={v.toggleFollow}>
+            <ScanSearch aria-hidden="true" size={18}/>Focus
           </button>}
           {!film&&<Share key={car.id+v.mode} car={car} directEngine={models[car.id]&&v.mode==='engine'}/>}
           <Icon label={focus?'Exit expanded view':'Expand view'} icon={focus?Minimize:Maximize} onClick={()=>setFocus(!focus)}/>

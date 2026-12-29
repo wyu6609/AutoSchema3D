@@ -31,7 +31,7 @@ export const cars = {
     ...m,id,duration:90,systems:[
       ['all','Full vehicle'],...m.systems,['frame','Chassis'],['suspension','Suspension'],
       ['brakes','Brakes'],['wheels','Wheels'],['cooling','Cooling'],['exhaust','Exhaust'],
-      ['cab','Interior'],...(m.cockpit?[['cockpit','Dashboard & HUD'],['seats','Seats']]:[]),
+      ['cab','Interior'],...(m.cockpit?[['cockpit',m.hud===false?'Dashboard':'Dashboard & HUD'],['seats','Seats']]:[]),
       ['body','Body'],...lights,
     ],
   }])),

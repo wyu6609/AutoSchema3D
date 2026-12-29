@@ -81,7 +81,7 @@ export function performanceMotor({part,profile,id,config}){
   const journals=combustionCore({
     surface,unit,intake,moving,block,crank,bore,throwR,rodLength,deck,crankEnd,
     centers,firing,stride,inline,halfAngle,banksNamed,accent,hotV,
-    byBank:spec.numbering==='bank',dualInjection:spec.dualInjection,atkinson:spec.atkinson
+    byBank:spec.numbering==='bank',dualInjection:spec.dualInjection,portOnly:spec.portOnly,atkinson:spec.atkinson
   })
   const coolant=mounts.coolant.map(local)
   surface(unit('Water pump and thermostat necks',[-.22,.06,-.18]),({disk,tube})=>{
@@ -144,7 +144,7 @@ function plumbing(rig){
     }
   },true)
   const feed=make('intake','Air cleaner and electronic throttle',[-.38,.21,-.24],true)
-  const ax=inline?-208:-286,ay=inline?deck+44:deck-78,az=-crankEnd+44
+  const [ax,ay,az]=spec.airbox??[inline?-208:-286,inline?deck+44:deck-78,-crankEnd+44]
   surface(feed,({box,disk,tube,sleeve})=>{
     box(black,ax,ay,az,108,94,149)
     box(rubber,ax,ay+19,az,113,8,155)
@@ -188,6 +188,7 @@ function plumbing(rig){
       const x=hotV?side*259:plenumX,y=hotV?deck+39:plenumY
       const z=-crankEnd-77
       tube(rubber,24,[[ax,ay,az],[ax,ay+38,z+5],[0,ty+78,z],[tx,ty,z+5],[tx,ty,tz-64]])
+      if(spec.frontIntercooler)return
       const ix=(tx+x)/2
       tube(iron,23,[[tx+50,ty,tz-36],[tx+67,ty+73,tz-36],[tx,ty+75,z],[ix,y,z]])
       box(cast,ix,y,z,148,83,56)
@@ -356,7 +357,7 @@ function crossBankInduction(rig,ports){
 
 // Sectioned gearbox. A fixed demonstration gear illustrates meshing and
 // counter-rotation. Gear count describes the unit, not a simulated shift map.
-function transmissionRig({s63,crossBank,surface,make,moving,crankEnd,transverse,output,transmission,gears,electric}){
+function transmissionRig({spec,s63,crossBank,surface,make,moving,crankEnd,transverse,output,transmission,gears,electric}){
   const [x,y,z]=output
   const start=crankEnd+17, stop=transverse?crankEnd+321:z
   const face=start+(electric?88:0)
@@ -404,7 +405,7 @@ function transmissionRig({s63,crossBank,surface,make,moving,crankEnd,transverse,
   if(auto){
     // The F90 uses the four planetary sets and five shift elements of the ZF 8HP.
     // https://www.zf.com/products/en/cars/products_64238.html
-    const stages=crossBank || electric==='phev'?4:Math.min(4,Math.ceil(gears/3))
+    const stages=spec.gearbox==='A750F'?3:crossBank || gears===8 || electric==='phev'?4:Math.min(4,Math.ceil(gears/3))
     for(let j=0;j<stages;j++){
       const at=first+(last-first)*(j+.5)/stages
       const stage=gear('Planetary gearset '+(j+1),[(j%2-.5)*.48,-.27,.09+j*.16])

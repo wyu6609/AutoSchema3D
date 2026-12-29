@@ -4,22 +4,6 @@ import { wheelSections } from '../model/mechanics.js'
 
 // These systems already have a second, articulated version in the tour.
 const replaced = new Set(['suspension', 'strut', 'chassis', 'sparePan', 'brakes'])
-const integrated = new Set(['ev', 'awd', 'regen', 'chassis'])
-const rad = Math.PI / 180
-const overviewPeriod = 110 // seconds per revolution
-
-// Keep a detail large enough to read while retaining the whole car.
-// Pixel offsets are in the same CSS coordinate space as the moving labels.
-export function tourLayout(view, w, h) {
-  if (view === 'car' || integrated.has(view)) return null
-  if (w >= 480 && w / h >= 1.4) {
-    const x = Math.round(w * .46)
-    return { x, y: 0, width: w - x, height: h }
-  }
-  const y = Math.round(h * .42)
-  return { x: 0, y, width: w, height: h - y - Math.min(35, Math.round(h * .07)) }
-}
-
 // Query once per context. MAX_SAMPLES can exceed the limits of either
 // attachment, and some mobile GPUs round every nonzero request up to 4x.
 export function glassSampling(renderer, requested) {
@@ -47,31 +31,22 @@ export function glassSampling(renderer, requested) {
 export function createGlassCar(renderer, shell, power, chassis, profile = {}) {
   const scene = new T.Scene()
   scene.background = new T.Color(0xffffff)
-  const camera = new T.PerspectiveCamera()
-  const panels = glassMaterial(1)
-  const wheels = glassMaterial(1.8, .48)
-  const systems = glassMaterial(1.34, .72)
-  // Draw selected assemblies last so even a tiny accelerator is visible
-  // through every layer of trim, with its own internal depth intact.
-  const selected = new T.MeshMatcapMaterial({
-    color: 0xf02e32, transparent: true, toneMapped: false,
-  })
+  const panels = glassMaterial(.47)
+  const wheels = glassMaterial(1.36, .48)
+  const systems = glassMaterial(.62, .72)
   const assemblies = []
   // The offscreen glass pass does not inherit canvas MSAA.
   const samplesFor = glassSampling(renderer, profile.glassSamples)
   const target = new T.WebGLRenderTarget(1, 1, { colorSpace: T.SRGBColorSpace })
-  // A single quad reuses the glass pass. It occupies just the locator's
-  // rectangle for close-ups, or the whole backdrop for a system shot.
-  const coverage = new T.Vector2()
+  // Composite the glass and moving mechanisms with the same projection.
   const backdrop = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
-    uniforms: { image: { value: target.texture }, coverage: { value: coverage } },
+    depthWrite: false,
+    uniforms: { image: { value: target.texture } },
     vertexShader: `
-      uniform vec2 coverage;
       varying vec2 tex;
       void main() {
         tex = uv;
-        vec2 corner = vec2(-1.0, 1.0);
-        gl_Position = vec4(corner + (position.xy - corner) * coverage, -1.0, 1.0);
+        gl_Position = vec4(position.xy, -1.0, 1.0);
       }`,
     fragmentShader: `
       uniform sampler2D image;
@@ -84,7 +59,7 @@ export function createGlassCar(renderer, shell, power, chassis, profile = {}) {
   backdrop.name = 'Glass vehicle'
   backdrop.frustumCulled = false
   backdrop.renderOrder = -2
-  let previous, previousView, previousSplit
+  let previousView
 
   // Snapshot the installed transforms once, including when resuming cached
   // rigs left on an exploded shot. The garage still owns its mesh buffers.
@@ -96,7 +71,7 @@ export function createGlassCar(renderer, shell, power, chassis, profile = {}) {
     scene.add(mesh)
     return mesh
   }
-  shell.frame(camera, 0, 0, 1, { mode: 'all', amount: 0 })
+  shell.frame(new T.PerspectiveCamera(), 0, 0, 1, { mode: 'all', amount: 0 })
   shell.root.updateMatrixWorld(true)
   shell.root.traverseVisible(node => {
     if (node.isMesh && !replaced.has(node.name))
@@ -123,41 +98,18 @@ export function createGlassCar(renderer, shell, power, chassis, profile = {}) {
     }
   }
 
-  function draw(view, layout, main, orbit, w, h, seconds) {
-    // At manual zoom, reserve the locator's depth so an enlarged part
-    // can't cover it. At normal zoom let the studio grid continue below.
-    backdrop.material.depthWrite = !!layout && orbit.zoom > 1
-    // Drive the overview from film time so cuts, seeks and exports all
-    // follow the same orbit. Low only redraws this extra pass at 15 fps.
-    const time = profile.tier === 'Low' ? Math.floor(seconds * 15) / 15 : seconds
-    const width = layout?.x || w
-    const height = layout?.y || (layout && h < 350 ? Math.max(1, h - 42) : h)
+  function draw(view, main, width, height) {
     const limit = renderer.capabilities?.maxTextureSize ?? 4096
-    const scale = Math.min(renderer.domElement.width / w, limit / width, limit / height,
+    const scale = Math.min(renderer.domElement.width / width, limit / width, limit / height,
       Math.sqrt((profile.pixels ?? 2000000) / (width * height)))
     const tw = Math.max(1, Math.floor(width * scale))
     const th = Math.max(1, Math.floor(height * scale))
-    const key = layout && [view, w, h, tw, th, time, orbit.yaw, orbit.pitch].join('/')
-    if (key && key === previous) return
-    if (view !== previousView || previousSplit !== !!layout) {
-      previousSplit = !!layout
+    if (view !== previousView) {
       for (const { rig, group, parts, brake } of assemblies) {
         const active = (rig.root.visible && group.visible && group.parent.visible) || (brake && view === 'disc')
-        for (const part of parts) {
-          part.visible = !active || !!layout
-          part.material = active ? selected : systems
-          part.renderOrder = active ? 1 : 0
-        }
+        for (const part of parts) part.visible = !active
       }
       previousView = view
-    }
-    // Short landscape players place the shot title below the car.
-    coverage.set(width / w, height / h)
-    if (layout) {
-      camera.aspect = width / height
-      const yaw = (90 - 360 * time / overviewPeriod + orbit.yaw) * rad
-      const pitch = T.MathUtils.clamp(24 + orbit.pitch, -80, 80) * rad
-      shell.frame(camera, yaw, pitch, 1.02, { mode: 'all', amount: 0 })
     }
     // A change in sample count always coincides with setSize reallocating the buffers.
     target.samples = samplesFor(tw * th)
@@ -165,8 +117,7 @@ export function createGlassCar(renderer, shell, power, chassis, profile = {}) {
     const saved = renderer.getRenderTarget()
     try {
       renderer.setRenderTarget(target)
-      renderer.render(scene, layout ? camera : main)
-      previous = key
+      renderer.render(scene, main)
     } finally {
       renderer.setRenderTarget(saved)
     }
@@ -176,7 +127,7 @@ export function createGlassCar(renderer, shell, power, chassis, profile = {}) {
     backdrop.geometry.dispose()
     backdrop.material.dispose()
     target.dispose()
-    for (const material of [panels, wheels, systems, selected]) material.dispose()
+    for (const material of [panels, wheels, systems]) material.dispose()
     scene.clear()
   }
   return { backdrop, draw, dispose }
