@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {languages} from '../src/languageOptions.js'
 import {featured} from '../src/showroom.js'
-import {homeText,markerText} from '../src/homeText.js'
+import {homeText} from '../src/homeText.js'
 import {translator,uiLocale} from '../src/uiText.js'
 
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||'playwright')
@@ -18,7 +18,7 @@ try{
   await page.goto(root.href,{waitUntil:'domcontentloaded'})
   const one=s=>page.locator(s)
   const text=s=>one(s).textContent()
-  const active='.displayArt:not([aria-hidden=true]) '
+  const active=one('.displayArt:not([aria-hidden=true])')
   const choose=async i=>{
     await page.click('.language')
     await one('dialog .option').nth(i).click()
@@ -33,19 +33,21 @@ try{
     assert.equal(await text('nav a:first-child'),t('Showroom'))
     assert.equal(await text('nav a[href$="#vehicles"]'),t('Vehicles'))
     assert.equal(await one('.hero').getAttribute('data-car'),'k4')
-    assert.equal(await text(active+'.callout.front span'),markerText(t,featured.find(x=>x.id==='k4').front[0]))
+    const name=await one('.vehicleStrip button[aria-current]').getAttribute('title')
+    assert.equal(await active.locator('.cutaway').getAttribute('alt'),t('{name} engineering cutaway',{name}))
+    assert.equal(await active.locator('.callout').count(),0)
     assert.ok((await one('.watchLink').getAttribute('href')).endsWith('/animation/'+code+'/'))
     assert.equal(await one('.exploreLink').getAttribute('href'),'./k4/exploded/')
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('autoschema3d-language-v1'))),code)
     for(const [width,height] of [[320,568],[390,844],[844,390],[1280,800]]){
       await page.setViewportSize({width,height})
-      const clipped=await page.evaluate(active=>{
+      const clipped=await page.evaluate(()=>{
         const edge=s=>document.querySelector(s).getBoundingClientRect()
-        return ['.heroCopy h1 span','.heroActions a','.watchLink',active+'.callout.front span',active+'.callout.rear span','nav','.tools'].filter(s=>{
+        return ['.heroCopy h1 span','.heroActions a','.watchLink','nav','.tools'].filter(s=>{
           const r=edge(s)
           return r.left< -1||r.right>innerWidth+1
         })
-      },active)
+      })
       if(clipped.length)errors.push([code,width,clipped])
       if(snaps)await page.screenshot({path:'qa-'+code+width+'.jpg',quality:82})
     }
@@ -65,7 +67,7 @@ try{
     await one('.hero').waitFor()
     assert.equal(await text('.eyebrow'),t('Interactive engineering'))
     assert.equal(await one('.hero').getAttribute('data-car'),'k4')
-    console.log(code,'banner, labels, routes, tabs, search, reload')
+    console.log(code,'banner, cutaway alt text, routes, tabs, search, reload')
   }
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

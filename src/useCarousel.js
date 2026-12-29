@@ -30,17 +30,6 @@ function settle(node,x,rapid=false){
 export function useCarousel(index,setIndex,count){
   const track=useRef(null),rail=useRef(null),gesture=useRef(null),railWheel=useRef(null),selected=useRef(index)
   selected.current=index
-  const [showLabels,setShowLabels]=useState(true),labelTimer=useRef(null)
-  function waitForLabels(){
-    clearTimeout(labelTimer.current)
-    labelTimer.current=setTimeout(()=>{
-      // The active slide is already selected, but its tags should wait until
-      // wheel momentum, pointer tracking and the compositor have finished.
-      if(gesture.current?.active||railWheel.current||track.current?.getAnimations().length){waitForLabels();return}
-      setShowLabels(true)
-    },95)
-  }
-  function hideLabels(){setShowLabels(false);waitForLabels()}
   const [page,remember]=useState({index,from:null})
   if(index!==page.index)remember({index,from:page.index})
   const {from}=page
@@ -66,7 +55,6 @@ export function useCarousel(index,setIndex,count){
   }
   useLayoutEffect(()=>{
     if(!direction)return
-    hideLabels()
     const node=track.current,w=node.clientWidth
     const residual=stopTrack(node)
     const drag=gesture.current
@@ -91,7 +79,6 @@ export function useCarousel(index,setIndex,count){
       const delta=wheelPixels(e,track.current.clientWidth)
       if(!delta||gesture.current)return
       stopRailWheel()
-      hideLabels()
       if(e.cancelable)e.preventDefault()
       const step=advance(delta,e.timeStamp)
       if(step)setIndex(i=>wrapIndex(i+step,count))
@@ -103,7 +90,6 @@ export function useCarousel(index,setIndex,count){
     function stripWheel(e){
       const delta=wheelPixels(e,node.clientWidth)
       if(!delta||gesture.current)return
-      hideLabels()
       if(e.cancelable)e.preventDefault()
       const cells=node.children,unit=cells[1]?.offsetLeft-cells[0].offsetLeft||cells[0].offsetWidth
       let session=railWheel.current
@@ -134,7 +120,6 @@ export function useCarousel(index,setIndex,count){
       viewport.removeEventListener('wheel',heroWheel)
       node.removeEventListener('wheel',stripWheel)
       stopRailWheel()
-      clearTimeout(labelTimer.current)
     }
   },[count,setIndex])
 
@@ -158,7 +143,6 @@ export function useCarousel(index,setIndex,count){
       e.currentTarget.setPointerCapture(e.pointerId)
       e.currentTarget.dataset.dragging='true'
       d.active=true
-      hideLabels()
       d.base=stopTrack(track.current)
     }
     const dt=e.timeStamp-d.time
@@ -186,7 +170,6 @@ export function useCarousel(index,setIndex,count){
     gesture.current=null
     delete e.currentTarget.dataset.dragging
     if(!d.active)return
-    waitForLabels()
     const velocity=e.timeStamp-d.time>100?0:d.velocity
     const step=e.type==='pointerup'?releaseDirection(e.clientX-d.x,d.unit,velocity):0
     if(step)move(step)
@@ -197,5 +180,5 @@ export function useCarousel(index,setIndex,count){
   }
   const handlers={onPointerDown:start,onPointerMove:drag,onPointerUp:finish,onPointerCancel:finish,
     onLostPointerCapture:finish,onPointerLeave:leave}
-  return {rail,track,slots,handlers,move,select,showLabels}
+  return {rail,track,slots,handlers,move,select}
 }

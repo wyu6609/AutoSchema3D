@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {translator,uiLocale} from '../src/uiText.js'
-import {homeText,markerText} from '../src/homeText.js'
+import {homeText} from '../src/homeText.js'
 import {viewerText} from '../src/viewerText.js'
 import {detailText} from '../src/detailText.js'
 import {commonText} from '../src/commonText.js'
@@ -31,18 +31,15 @@ test('All interface strings preserve interpolation, independently of speech and 
   assert.equal(localizedPart('Crankshaft','zh'),'曲轴')
 })
 
-test('Every engineering cutaway has localized part labels and the original language-specific film URL',()=>{
-  const trademarks=new Set(['M xDrive','xDrive','GR-FOUR AWD'])
+test('Engineering cutaways keep localized alt text and language-specific film URLs',()=>{
   for(const lang of Object.keys(languages)){
     const t=translator(homeText,lang)
-    for(const {id,front,rear} of featured){
+    const name='Toyota GR Corolla'
+    const alt=t('{name} engineering cutaway',{name})
+    assert.ok(alt.includes(name)&&!alt.includes('{'))
+    assert.equal(alt===name+' engineering cutaway',lang==='en',lang)
+    for(const {id} of featured){
       assert.equal(routePath(id,true,lang),id+'/animation/'+lang+'/')
-      for(const [label] of [front,rear]){
-        const shown=markerText(t,label)
-        assert.ok(shown&&!shown.includes('{'),label)
-        if(lang==='en')assert.equal(shown,label)
-        else if(!trademarks.has(label))assert.notEqual(shown,label,lang+' '+label)
-      }
     }
   }
 })

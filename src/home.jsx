@@ -1,4 +1,4 @@
-import {vehiclePreview,stripPreview} from './vehiclePreview.js'
+import {vehiclePreview} from './vehiclePreview.js'
 import React,{useEffect,useState,useLayoutEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {ArrowRight,Box,ChevronDown,ChevronLeft,ChevronRight,Languages,Play,Search,Settings2,X} from 'lucide-react'
@@ -7,7 +7,7 @@ import {useCarousel} from './useCarousel.js'
 import {featured,filterCars,summary} from './showroom.js'
 import {LanguageContext,useText,uiLocale} from './uiText.js'
 import {commonText} from './commonText.js'
-import {homeText,markerText} from './homeText.js'
+import {homeText} from './homeText.js'
 import {languages} from './languageOptions.js'
 import {routePath} from './routes.js'
 import {read} from './storage.js'
@@ -37,20 +37,6 @@ function launch(event,car,film,t){
   }catch{}
 }
 
-function Marker({part,side}){
-  const t=useText(homeText)
-  const [text,x,y]=part
-  const front=side==='front'
-  const edge=front?17:84, row=front?14:88
-  return <div className={'callout '+side}>
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <polyline points={[x+','+y,(edge+(front?4:-4))+','+row,edge+','+row].join(' ')}/>
-    </svg>
-    <i style={{left:x+'%',top:y+'%'}}/>
-    <span>{markerText(t,text)}</span>
-  </div>
-}
-
 // The selected thumbnail is the only tab stop in the strip.
 function VehicleStrip({slides,index,setIndex,rail,handlers}){
   const t=useText(homeText)
@@ -76,7 +62,7 @@ function VehicleStrip({slides,index,setIndex,rail,handlers}){
       tabIndex={i===index?0:-1} aria-current={i===index||undefined} onClick={()=>setIndex(i)}>
       <img alt="" width="240" height="120" draggable="false" loading={Math.abs(i-index)<=3?'eager':'lazy'} fetchPriority={i===index?'auto':'low'}
         onLoad={e=>{e.currentTarget.dataset.ready='true'}}
-        {...stripPreview(id)}/>
+        {...vehiclePreview(id)}/>
     </button>)}
   </div>
 }
@@ -88,7 +74,7 @@ const groups=[...new Set(featured.map(({id})=>cars[id].make))].sort().map(make=>
 
 // Warm just the two neighbors at low priority. Conserve data on metered
 // connections and keep outgoing artwork mounted during the slide.
-function Artwork({slide,offset,showLabels}){
+function Artwork({slide,offset}){
   const t=useText(homeText)
   const car=cars[slide.id],active=offset===0
   const [loaded,setLoaded]=useState('')
@@ -96,20 +82,16 @@ function Artwork({slide,offset,showLabels}){
   return <div className="carPage" style={{transform:'translateX('+offset*100+'%)','--page-offset':offset}}>
     <div className="displayArt" data-car={car.id} aria-hidden={!active||undefined}>
       {!loaded&&<img alt="" className="draftCutaway" fetchPriority={active?'auto':'low'}
-        {...vehiclePreview(car.id,slide.front)}/>}
+        src={'./showroom/hero/'+car.id+'-small.webp'} onError={e=>{e.currentTarget.hidden=true}}/>}
       {(active||loaded||preload)&&<img className="cutaway" width="1600" height="800" fetchPriority={active?'high':'low'}
-        alt={slide.front&&loaded!=='fallback'?t('{name} engineering cutaway',{name:car.name}):car.name}
-        src={slide.front?'./showroom/hero/'+car.id+'.webp':'./showroom/cards/'+car.id+'.webp'}
+        alt={loaded==='fallback'?car.name:t('{name} engineering cutaway',{name:car.name})}
+        src={'./showroom/hero/'+car.id+'.webp'}
         onLoad={e=>setLoaded(e.currentTarget.src.includes('/hero/')?'hero':'fallback')}
         onError={e=>{
           const img=e.currentTarget
-          if(!img.src.endsWith('-all.webp'))img.src='./thumbs/'+car.id+'-all.webp'
+          if(img.src.includes('/hero/'))img.src=vehiclePreview(car.id,true).src
           else img.hidden=true
         }}/>}
-      {active&&showLabels&&loaded==='hero'&&<>
-        <Marker side="front" part={slide.front}/>
-        <Marker side="rear" part={slide.rear}/>
-      </>}
     </div>
   </div>
 }
@@ -117,7 +99,7 @@ function Artwork({slide,offset,showLabels}){
 function Hero({lang,index,setIndex}){
   const t=useText(homeText)
   const car=cars[featured[index].id]
-  const {rail,track,slots,handlers,move,select,showLabels}=useCarousel(index,setIndex,featured.length)
+  const {rail,track,slots,handlers,move,select}=useCarousel(index,setIndex,featured.length)
   return <section className="hero" aria-label={t('Featured vehicles')} aria-roledescription={t('carousel')} data-car={car.id}>
     <div className="heroLayout">
       <div className="heroCopy">
@@ -135,7 +117,7 @@ function Hero({lang,index,setIndex}){
       </div>
       <div className="displayCar" {...handlers}>
         <div className="carTrack" ref={track}>
-          {slots.map(({at,offset})=><Artwork key={featured[at].id} slide={featured[at]} offset={offset} showLabels={showLabels}/>)}
+          {slots.map(({at,offset})=><Artwork key={featured[at].id} slide={featured[at]} offset={offset}/>)}
         </div>
       </div>
       <div className="heroFooter">
@@ -248,8 +230,7 @@ function Home(){
       <div className="vehicleGrid">
         {results.map((car,i)=><article className="carCard" key={car.id}>
           <div className="cardImage">
-            <img src={'./showroom/cards/'+car.id+'.webp'} alt="" width="800" height="450" loading={i<4?'eager':'lazy'}
-              onError={e=>{if(!e.currentTarget.src.endsWith('-all.webp'))e.currentTarget.src='./thumbs/'+car.id+'-all.webp'}}/>
+            <img {...vehiclePreview(car.id,true)} alt="" width="640" height="360" loading={i<4?'eager':'lazy'}/>
           </div>
           <div className="cardMeta">
             <MakeLogo make={car.make}/>

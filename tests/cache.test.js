@@ -15,7 +15,7 @@ const build = {
   version:'v2', shell:['index.html','assets/app.js'],
   files:['media/4runner-en.mp3','media/f150-hi.mp3','thumbs/f150-all.webp','juniper/geometry.dat','thumbs/rav4-all.webp',
     'media/rav4-en.mp3','media/juniper-en.mp3','media/rav4-hi.mp3','media/juniper-hi.mp3',
-    'showroom/cards/grcorolla.webp','showroom/hero/coupe.webp','showroom/hero/coupe.webm','showroom/hero/coupe.mp4',
+    'showroom/exterior/grcorolla.webp','showroom/strip/grcorolla.webp','showroom/hero/coupe.webp','showroom/hero/coupe.webm','showroom/hero/coupe.mp4',
     'assets/main.js','assets/viewer.js',...ids.map(id=>'assets/'+id+'.js')].map(playbackFile),
 }
 
@@ -137,10 +137,10 @@ test('showroom images and viewer modules cache on demand, no vehicle is primed b
   await dispatch('install')
   await dispatch('message',{data:{type:'prime',lang:'en'}})
   assert.deepEqual(requests,build.shell)
-  const files=['showroom/cards/grcorolla.webp','showroom/hero/coupe.webp']
+  const files=['showroom/exterior/grcorolla.webp','showroom/strip/grcorolla.webp','showroom/hero/coupe.webp']
   for (const file of files) await get(file)
   assert.deepEqual(requests,[...build.shell,...files])
-  assert.equal(await get('showroom/cards/unknown.webp'),undefined)
+  assert.equal(await get('showroom/exterior/unknown.webp'),undefined)
   await get('assets/main.js')
   await dispatch('message',{data:{type:'prime',id:'grcorolla',small:true}})
   assert.deepEqual(requests.slice(-3),['assets/main.js','assets/viewer.js','assets/grcorolla.js'])
@@ -166,7 +166,7 @@ test('complete showroom video streams replay offline without downloading a secon
 
 test('a first visit recovers requested showroom images from the HTTP cache without fetching anything else', async () => {
   const {dispatch,http,files,requests}=worker()
-  const card='showroom/cards/grcorolla.webp'
+  const card='showroom/exterior/grcorolla.webp'
   http.set(scope+card,new Response('card'))
   http.set(scope+'media/rav4-en.mp3',new Response('audio'))
   await dispatch('message',{data:{type:'showroom',files:[card,card,'media/rav4-en.mp3','showroom/hero/coupe.mp4']}})

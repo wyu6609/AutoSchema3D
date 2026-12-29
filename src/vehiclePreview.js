@@ -1,22 +1,13 @@
-// The rail always shows intact bodywork. Keep its URLs independent of the
-// low-resolution cutaways used while the large hero artwork decodes.
-export function stripPreview(id){
+// The showroom strip and viewer picker share a small version of the
+// exterior artwork on the Vehicles cards. Neither uses a WebGL render.
+export function vehiclePreview(id,large=false){
+  const full='./showroom/exterior/'+id+'.webp'
   return {
-    src:'./showroom/cards/'+id+'-small.webp',
+    src:large?full:'./showroom/strip/'+id+'.webp',
     onError(e){
       const img=e.currentTarget
-      if(img.src.endsWith('-small.webp'))img.src=vehiclePreview(id).src
-    }
-  }
-}
-
-export function vehiclePreview(id,front=false){
-  return {
-    src:front?'./showroom/hero/'+id+'-small.webp':'./showroom/cards/'+id+'.webp',
-    onError(e){
-      const img=e.currentTarget
-      if(img.src.includes('/hero/'))img.src='./showroom/cards/'+id+'.webp'
-      else if(img.src.includes('/cards/'))img.src='./thumbs/'+id+'-all.webp'
+      if(large||img.src.includes('/exterior/'))img.style.visibility='hidden'
+      else img.src=full
     }
   }
 }

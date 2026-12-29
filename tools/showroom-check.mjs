@@ -22,6 +22,14 @@ try{
   await rail.waitFor()
   assert.deepEqual(await page.locator('nav a').evaluateAll(links=>links.map(a=>a.hash)),['#showroom','#vehicles'])
   const active=page.locator('.displayArt:not([aria-hidden=true])')
+  const checkCutaway=async id=>{
+    const art=active.locator('.cutaway')
+    await art.evaluate(img=>img.decode())
+    await active.locator('.draftCutaway').waitFor({state:'detached'})
+    assert.equal(await art.evaluate(img=>img.src),new URL('showroom/hero/'+id+'.webp',root).href)
+    // Check the neighbouring slides as well, so a drag cannot reveal overlays.
+    assert.equal(await page.locator('.displayArt :is(.callout,svg,i,span)').count(),0,id)
+  }
   const picker=page.getByLabel('Jump to vehicle')
   const current=()=>page.locator('.hero').getAttribute('data-car')
   const choices=await picker.locator('option').evaluateAll(list=>list.map(o=>o.value))
@@ -30,17 +38,14 @@ try{
   for(const id of ids){
     await picker.selectOption(id)
     assert.equal(await current(),id)
-    const art=active.locator('.cutaway')
-    await art.evaluate(img=>img.decode())
-    await active.locator('.callout.rear').waitFor()
-    assert.equal(await art.evaluate(img=>img.src),new URL('showroom/hero/'+id+'.webp',root).href)
+    await checkCutaway(id)
     for(const [selector,path] of [['.exploreLink','exploded/'],['.watchLink','animation/en/']]){
       assert.equal(await page.locator(selector).evaluate(a=>a.href),new URL(id+'/'+path,root).href)
     }
   }
-  await rail.locator('img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())))
+  await rail.locator('img').evaluateAll(images=>Promise.all(images.map(img=>{img.loading='eager';return img.decode()})))
   assert.deepEqual(await rail.locator('img').evaluateAll(images=>images.map(img=>img.src)),
-    featured.map(({id})=>new URL('showroom/cards/'+id+'-small.webp',root).href))
+    featured.map(({id})=>new URL('showroom/strip/'+id+'.webp',root).href))
   await rail.locator('button[aria-current]').focus()
   await page.keyboard.press('End')
   assert.equal(await current(),featured.at(-1).id)
@@ -75,16 +80,15 @@ try{
   assert.equal(await page.locator('.displayArt .callout').count(),0,'Labels must hide while dragging')
   await page.mouse.up()
   await settled(2)
-  await active.locator('.callout.rear').waitFor()
+  await checkCutaway(await current())
   assert.equal(await active.evaluate(el=>getComputedStyle(el).opacity),'1')
   await page.mouse.wheel(-100,0)
   await settled(1)
   // Wheel through the thumbnail rail without waiting for each transition.
-  // The main image, actions and rail must move together, with labels hidden
-  // until the selected image has arrived at the center.
+  // The main image, actions and rail must move together.
   await picker.selectOption(featured[18].id)
   await settled(18)
-  await active.locator('.callout.rear').waitFor()
+  await checkCutaway(await current())
   const beforeScroll=await rail.evaluate(el=>el.scrollLeft)
   await rail.hover()
   for(let i=0;i<5;i++){
@@ -93,19 +97,19 @@ try{
   }
   assert.equal(await active.locator('.callout').count(),0,'Labels must stay hidden during wheel scrolling')
   await settled(23)
-  await active.locator('.callout.rear').waitFor()
+  await checkCutaway(await current())
   assert.ok(await rail.evaluate(el=>el.scrollLeft)>beforeScroll,'Rail must scroll with wheel selection')
   for(let i=0;i<10;i++){
     await page.mouse.wheel(-10,0)
     await page.waitForTimeout(16)
   }
   await settled(22)
-  await active.locator('.callout.rear').waitFor()
+  await checkCutaway(await current())
   await page.emulateMedia({reducedMotion:'reduce'})
   for(const [width,height] of [[320,568],[390,844],[844,390],[1440,900]]){
     await page.setViewportSize({width,height})
     await picker.selectOption('grandhighlander')
-    await active.locator('.callout.rear').waitFor()
+    await checkCutaway('grandhighlander')
     assert.ok(await page.locator('.hero').evaluate(hero=>{
       const rect=s=>hero.querySelector(s).getBoundingClientRect()
       const model=rect('.featureName'),prev=rect('.heroControls button')
@@ -117,8 +121,12 @@ try{
   const cards=page.locator('.carCard')
   await cards.first().waitFor()
   assert.equal(await page.locator('.hero').count(),0)
+  await cards.locator('.cardImage img').evaluateAll(images=>Promise.all(images.map(img=>{
+    img.loading='eager'
+    return img.decode()
+  })))
   const entries=await cards.evaluateAll(items=>items.map(card=>[
-    card.querySelector('a.cardExplore')?.href,card.querySelector('a.cardWatch')?.href,
+    card.querySelector('.cardImage img').src,card.querySelector('a.cardExplore')?.href,card.querySelector('a.cardWatch')?.href,
     card.querySelector('a.cardWatch time')?.textContent.trim()
   ]))
   for(const selector of ['.cardExplore','.cardWatch','.cardImage']){
@@ -131,7 +139,7 @@ try{
   const durations={rav4:rav4Duration,juniper:juniperTour.length*18}
   assert.deepEqual(entries.sort(),ids.map(id=>{
     const seconds=durations[id]??90
-    return [new URL(id+'/exploded/',root).href,new URL(id+'/animation/en/',root).href,
+    return [new URL('showroom/exterior/'+id+'.webp',root).href,new URL(id+'/exploded/',root).href,new URL(id+'/animation/en/',root).href,
       Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')]
   }).sort())
   await page.click('.makeTrigger')
@@ -168,6 +176,12 @@ try{
     await page.keyboard.press('End')
     await page.waitForFunction(()=>document.querySelector('.bar input[type=range]').value==='100')
   }
+  await page.locator('h1 button[aria-haspopup=dialog]').click()
+  const pickerImages=page.locator('.vehicleList .vehicle > img')
+  await pickerImages.first().waitFor()
+  await pickerImages.evaluateAll(images=>Promise.all(images.map(img=>{img.loading='eager';return img.decode()})))
+  assert.deepEqual(await pickerImages.evaluateAll(images=>images.map(img=>img.src).sort()),
+    ids.map(id=>new URL('showroom/strip/'+id+'.webp',root).href).sort())
   assert.deepEqual(errors,[])
   console.log('Verified '+ids.length+' showroom entries and representative live 3D tours.')
 }finally{

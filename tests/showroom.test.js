@@ -1,4 +1,4 @@
-import {stripPreview,vehiclePreview} from '../src/vehiclePreview.js'
+import {vehiclePreview} from '../src/vehiclePreview.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -12,6 +12,19 @@ function checkImage(folder,id){
   assert.equal(readFileSync(file).toString('ascii',8,12),'WEBP',file.pathname)
 }
 
+test('strip and vehicle picker use small exteriors with a full exterior fallback',()=>{
+  for(const {id} of featured){
+    checkImage('strip',id)
+    const preview=vehiclePreview(id)
+    assert.equal(preview.src,'./showroom/strip/'+id+'.webp')
+    const img={src:preview.src,style:{}}
+    preview.onError({currentTarget:img})
+    assert.equal(img.src,vehiclePreview(id,true).src)
+    preview.onError({currentTarget:img})
+    assert.equal(img.style.visibility,'hidden')
+  }
+})
+
 test('showroom covers each vehicle and keeps destinations relative to the deployment base',async t=>{
   const vite=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},optimizeDeps:{noDiscovery:true}})
   t.after(()=>vite.close())
@@ -19,21 +32,15 @@ test('showroom covers each vehicle and keeps destinations relative to the deploy
   const items=filterCars(cars,'','')
   assert.deepEqual(items.map(c=>c.id).sort(),Object.keys(cars).sort())
   assert.deepEqual(featured.map(s=>s.id).sort(),Object.keys(cars).sort())
-  for(const {id,front,rear} of featured){
+  for(const {id} of featured){
     checkImage('hero',id+'-small')
     assert.ok(cars[id])
     checkImage('hero',id)
-    for(const [text,x,y] of [front,rear]){
-      assert.ok(text && x>0 && x<100 && y>0 && y<100)
-    }
   }
   for(const car of items){
     const {id}=car
-    checkImage('cards',id)
-    checkImage('cards',id+'-small')
-    assert.equal(stripPreview(id).src,'./showroom/cards/'+id+'-small.webp')
-    assert.equal(vehiclePreview(id).src,'./showroom/cards/'+id+'.webp')
-    assert.equal(vehiclePreview(id,true).src,'./showroom/hero/'+id+'-small.webp')
+    checkImage('exterior',id)
+    assert.equal(vehiclePreview(id,true).src,'./showroom/exterior/'+id+'.webp')
     assert.match(summary(car),/^\d{4} · .+/)
     assert.doesNotMatch(summary(car),/undefined/)
     assert.ok(Number.isFinite(car.duration) && car.duration>0)
