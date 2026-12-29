@@ -1,3 +1,4 @@
+export {createTeslaVision} from './animation/teslaVision.js'
 import {detailSurface,selectionFinishes} from './model/surfaceDetail.js'
 import {fitJuniperSection} from './juniperExterior.js'
 import {focusMount} from './animation/focusMount.js'
@@ -508,11 +509,12 @@ export async function loadCar({scene,camera,profile,shadow,environment,glassFade
       // Rewriting even one unchanged instance forces a batch texture upload.
       // A seek or filter can restore visibility without changing the pose.
       const rotation=angle*p.spin
-      const moved=p.lastSpread!==separation || p.node.rotation.z!==rotation
+      const steering=p.key==='steerWheel' ? state.steer||0 : 0
+      const moved=p.lastSpread!==separation || p.node.rotation.z!==rotation || p.node.rotation.x!==steering
       if(moved) {
         p.lastSpread=separation
         p.node.position.copy(p.center).add(delta)
-        p.node.rotation.z=rotation
+        p.node.rotation.set(steering,0,rotation)
         p.node.updateMatrix()
         transform.makeTranslation(-p.center.x,-p.center.y,-p.center.z).premultiply(p.node.matrix)
       }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Group,Box3,Vector3} from 'three'
+import {Group,Box3,Vector3,Raycaster} from 'three'
 import {renderProfile} from '../src/renderQuality.js'
 import {teslaDimensions,modelXBody,cybertruckBody} from '../src/cars/tesla2026Body.js'
 import {teslaMotors,teslaChassis,teslaCabin} from '../src/cars/tesla2026Systems.js'
@@ -117,4 +117,39 @@ test('Cybertruck stainless hood and windshield share a continuous wedge',()=>{
     for(let i=1;i<lower.length;i++)assert.ok(lower[i][1]>=lower[i-1][1]-.00002,'Window beltline cannot dip')
     assert.ok(lower.every(p=>p[1]<1.34),'Window beltline cannot rise toward the roof apex')
   }
+})
+
+test('Model X seat backs clear the wheel and the dashboard runs up to the panoramic glass',t=>{
+  const root=new Group()
+  const part=name=>{const g=new Group();g.name=name;root.add(g);return g}
+  modelXBody({part})
+  teslaCabin({part,id:'modelx'})
+  root.updateMatrixWorld()
+  t.after(()=>root.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}}))
+  const group=name=>root.getObjectByName(name)
+  const bounds=name=>new Box3().setFromObject(group(name))
+  const wheel=bounds('Steering wheel and control column')
+  for(const side of ['Driver','Passenger']){
+    const rows=['Front','Second row','Third row'].map(row=>bounds(row+' '+side+' seat'))
+    for(let i=1;i<rows.length;i++)assert.ok(rows[i].min.x>rows[i-1].max.x+.05)
+    // Only the cushion should extend under the steering rim.
+    group('Front '+side+' seat').traverse(m=>{
+      if(!m.isMesh)return
+      const p=m.geometry.attributes.position
+      for(let i=0;i<p.count;i++)if(p.getY(i)>=wheel.min.y)assert.ok(p.getX(i)>wheel.max.x+.13)
+    })
+  }
+  const glass=group('Panoramic windshield and roof glass').children.find(m=>m.material.name==='Laminated windshield')
+  const dash=group('Minimal dashboard and concealed air ducts')
+  const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0))
+  let samples=0
+  for(let i=-111;i<=-42;i+=4)for(let j=-78;j<=78;j+=4){
+    ray.ray.origin.set(i/100,3,j/100)
+    const pane=ray.intersectObject(glass)[0]
+    if(!pane)continue
+    const pad=ray.intersectObject(dash)[0]
+    assert.ok(pad && pad.point.y>.93 && pad.point.y<pane.point.y-.01)
+    samples++
+  }
+  assert.ok(samples>650)
 })

@@ -1,6 +1,7 @@
 import {alphabeticalIds,models} from './cars/models.js'
 import { chapters, duration, parseCaptions } from './animation/timeline.js'
 import subtitles from './animation/en.srt?raw'
+import {extendedTeslas} from './animation/teslaSequence.js'
 import film from './juniper-tour.json'
 
 const lights=[['headlights','Headlights'],['taillights','Taillights']]
@@ -28,7 +29,7 @@ export const cars = {
     ],
   },
   ...Object.fromEntries(Object.entries(models).filter(([,m])=>m.systems).map(([id,m])=>[id,{
-    ...m,id,duration:90,systems:[
+    ...m,id,duration:extendedTeslas.has(id)?120:90,systems:[
       ['all','Full vehicle'],...m.systems,['frame','Chassis'],['suspension','Suspension'],
       ['brakes','Brakes'],['wheels','Wheels'],['cooling','Cooling'],...(m.electric?[]:[['exhaust','Exhaust']]),
       ['cab','Interior'],...(m.cockpit?[['cockpit',m.hud===false?'Dashboard':'Dashboard & HUD'],['seats','Seats']]:[]),

@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useState} from 'react'
 import ford from './ford/tour.json'
+import {extendedTeslas,visionStart,visionTitles} from './animation/teslaSequence.js'
 import { cars } from './catalog.js'
 import { parseCaptions, shotAt } from './animation/timeline.js'
 import { translations } from './animation/translations.js'
@@ -58,24 +59,31 @@ export function soundtrack(id, lang, data) {
     }
     return {source,captions,chapters,title,labels:copy?.labels}
   }
-  // Keep playback and chapter seeking available even during a slow fetch.
-  // All standard tours have nine 10-second chapters. Juniper is separate.
-  if(id!=='f150'&&id!=='juniper'&&!data){
-    const chapters=Array.from({length:9},(_,i)=>[i*10,'Chapter '+(i+1)])
-    return {source,chapters,captions:[],title:t=>chapters[Math.min(8,Math.floor(t/10))][1]}
-  }
-  const tour=id==='f150'?ford:data
-  if(tour) {
-    const lines=tour[lang]??tour.en
+  const titles=visionTitles[lang]??visionTitles.en
+  if(id!=='juniper') {
+    // Numbered placeholders also let the viewer seek while a script loads.
+    const tour=id==='f150'?ford:data
+    const lines=tour?.[lang]??tour?.en??Array.from({length:9},(_,i)=>['Chapter '+(i+1)])
     const chapters=lines.map(([name],i)=>[i*10,name])
     const captions=lines.flatMap((row,i)=>row.slice(1).map((text,j)=>{
       const start=10*i+5*j
       return {text,start,end:start+5}
     }))
-    return {source,chapters,captions,title:time=>chapters[Math.min(chapters.length-1,Math.floor(time/10))][1]}
+    if(extendedTeslas.has(id)){
+      const start=visionStart(id)
+      chapters.push([start,titles[0]],[start+18,titles[1]])
+      if(tour){
+        const offset=visionStart('juniper')-start
+        const cues=soundtrack('juniper',lang).captions
+        for(const {start:a,end:b,text} of cues){
+          if(a>=start+offset && b<=car.duration+offset)captions.push({start:a-offset,end:b-offset,text})
+        }
+      }
+    }
+    return {source,chapters,captions,title:time=>chapters.findLast(([start])=>time>=start)?.[1]??chapters[0][1]}
   }
   const script=scripts['./juniper-tour-'+lang+'.json']
-  const chapters=car.chapters.map(([time,name],i)=>[time,script?.[i][0]??name])
+  const chapters=car.chapters.map(([time,name],i)=>[time,titles[i-8]??script?.[i][0]??name])
   const captions=car.captions.map((c,i)=>({...c,text:script?.[Math.floor(i/3)][1+i%3]??c.text}))
   return {source,captions,chapters,title: time=>chapters[Math.min(chapters.length-1,Math.floor(time/18))][1]}
 }

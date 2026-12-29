@@ -1,3 +1,4 @@
+export {createTeslaVision} from './animation/teslaVision.js'
 import * as T from 'three'
 import {mechanicalViewer} from './cars/mechanicalViewer.js'
 import {highland,highlandMotor,highlandChassis,highlandBrakes} from './cars/model3Systems.js'

@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {castingKit,rot,Y,circle} from './castings.js'
-import {builder,material,seq,mix} from './bodyKit.js'
+import {builder,material,seq,mix,curve} from './bodyKit.js'
 import {cybertruckCockpit} from './cybertruckCockpit.js'
+import {modelXCockpit} from './modelXCockpit.js'
 import {teslaDimensions} from './tesla2026Body.js'
 
 const S=[-1,1],side=s=>s>0?'Driver':'Passenger'
@@ -188,18 +189,32 @@ export function teslaChassis({part,id,profile}){
   return (time,spread,phase)=>spin(phase==='suspension'?0:time*(phase==='regen'?-1.6:1.6))
 }
 export function teslaCabin({part,id}){
-  const truck=isTruck(id),d=teslaDimensions[id],a=d.wheelbase/2,base=d.clearance+.29
-  const {begin,box,skin,bead,rod,panel,finish}=builder(part)
+  const truck=isTruck(id),base=teslaDimensions[id].clearance+.29
+  const {begin,box,skin,bead,rod,panel,finish,markRange}=builder(part)
   const carpet=material('Woven carpet',0x27282b,.03,.91),trim=material('Charcoal interior trim',0x292e35,.22,.45),
-    leather=material('Black seat leather',0x25282c,.07,.59),insert=material('Seat upholstery',0x3c4045,.05,.73),
+    leather=material('Black leather',0x25282c,.07,.59),upholstery=truck?leather:material('Ivory seat leather',0xe2e1db,.03,.64),
+    insert=material('Seat upholstery',truck?0x3c4045:0xd1d1cf,.05,.73),
     metal=material('Brushed trim',0xb1b5b9,.65,.32),screen=material('Touchscreen',0x15263b,.2,.15,0x0c1e38),
     buckle=material('Buckle red',0xc8222c,.19,.45),accent=material('Cabin display illuminated line',0x86bce2,.18,.2,0x12436e)
   const cab=(n,o)=>begin(n,o,'cab')
-  const front=truck?-1.21:-.79,back=truck?1.043:1.85,seatX=truck?-.66:-.48
+  const front=truck?-1.21:-.79,back=truck?1.043:1.85
   cab('Passenger floor and sill covers',[0,-.34,0])
-  box(carpet,(front+back)/2,base,0,back-front,.07,1.61,.014)
+  box(carpet,(front+back)/2-.013,base,0,back-front+.026,.07,1.61,.014)
   for(const s of S)box(trim,(front+back)/2,base+.125,s*.767,back-front,.25,.085,.018)
   box(trim,front-.055,base+.26,0,.09,.50,1.53,.018)
+  // The inner skins cover the bare exterior panels visible below the glass.
+  for(const s of S){
+    const lo=truck?-1.15:-.94,hi=truck?-.105:-.023,top=truck?1.153:1.008
+    const z=truck?.856:.81,span=hi-lo
+    box(trim,(lo+hi)/2,(top+base)/2,s*z,span,top-base,.082,.026)
+    box(carpet,(lo+hi)/2,top-.108,s*(z-.042),span-.06,.128,.017,.008)
+    const sill=(t,h,d)=>[mix(lo,hi,t),(truck?1.201+.083*t:.979+.042*t)+h,s*(z+d)]
+    const crown=[[-.059,-.054],[-.052,-.056],[-.011,-.044],[0,-.023],[0,truck?.025:.095]]
+    skin(trim,seq(10,t=>crown.map(([h,d])=>sill(t,h,d))))
+    skin(upholstery,seq(10,t=>[sill(t,-.049,-.054),sill(t,-.105,-.049)]))
+    box(trim,hi-.334,top-.224,s*(z-.067),.59,.06,.115,.022)
+    rod(trim,[hi-.52,top-.218,s*(z-.106)],[hi-.607,top-.05,s*(z-.059)],.024)
+  }
   cab(truck?'Cargo bed and bulkhead':'Rear cargo floor',[.6,.12,0])
   if(truck){
     // Premium AWD vault. The flat load area is 71.84 by 51 inches.
@@ -223,59 +238,46 @@ export function teslaCabin({part,id}){
     box(trim,x-.929,y+.683,0,.035,.18,1.29,.003)
   }else box(carpet,1.91,base+.175,0,.90,.09,1.50,.015)
   box(trim,back,base+.32,0,.085,.48,1.53,.02)
-  const rows=truck?[[seatX,S],[.49,[-1,0,1]]]:[[seatX,S],[.47,S],[1.34,S]]
+  // The six-seat X has three pairs of seats. Place the front backrests
+  // behind the steering rim, with room for the captain's chairs and rear row.
+  const rows=truck?[[-.66,S],[.49,[-1,0,1]]]:[[-.065,S],[.668,S],[1.39,S]]
   for(let i=0;i<rows.length;i++){
     const [x,positions]=rows[i],third=i===2
     for(const s of positions){
-      const z=s*(i===1&&truck?.47:.38),w=third?.43:i===1&&truck?.462:.51,y=base+(third?.19:.23),h=third?.47:.64
+      const z=s*(i===0?.40:i===1&&truck?.47:.38),w=third?.43:i===1&&truck?.462:.51
+      const y=base+(third?.19:.23),h=third?.47:.64
       cab((i?i===1?'Second row':'Third row':'Front')+' '+(s===0?'centre':side(s))+' seat',[.15*i,.32,s*.59])
       for(const k of S)box(metal,x,y-.155,z+k*w*.31,.44,.035,.044,.005)
       box(trim,x,y-.091,z,.39,.14,w-.073,.04)
-      box(leather,x-.046,y,z,.51,.147,w,.06)
+      box(upholstery,x-.046,y,z,.51,.147,w,.06)
       box(insert,x-.055,y+.069,z,.37,.027,w-.12,.014)
-      const back=(t,v)=>[x+.149+.13*t-.027*Math.sin(Math.PI*t),y+.047+h*t,z+w*.5*v]
-      skin(leather,seq(14,t=>[-1,-.83,.83,1].map(v=>{const p=back(t,v);p[0]-=.053-.021*Math.abs(v);return p})))
-      skin(leather,seq(14,t=>[-1,-.83,.83,1].map(v=>{const p=back(t,v);p[0]+=.053;return p})))
+      box(buckle,x+.08,y+.067,z+(s===0?1:-s)*w*.47,.046,.09,.035,.01)
+      for(const k of S)box(upholstery,x-.03,y+.052,z+k*(w*.5-.045),.41,.08,.089,.034)
+      if(i===0)markRange('cushion')
+      // Bolstered sides curve into a narrower shoulder, keeping the
+      // sightline between the seats open from the back of the cabin.
+      const back=(t,v,d)=>{
+        const shoulder=curve(.55,1,t),a=Math.abs(v)
+        return [x+.149+.13*t-.027*Math.sin(Math.PI*t)+d,
+          y+.047+h*t-.05*shoulder*a**5,z+(w*.5-.056*shoulder)*v]
+      }
+      const face=[[-1,-.004],[-.95,-.051],[-.83,-.073],[-.69,-.061],[-.57,-.052],
+        [0,-.05],[.57,-.052],[.69,-.061],[.83,-.073],[.95,-.051],[1,-.004]]
+      skin(upholstery,seq(16,t=>face.map(([v,d])=>back(t,v,d))))
+      skin(upholstery,seq(16,t=>face.map(([v])=>back(t,v,.053-.057*v**8))))
+      skin(upholstery,[face.map(([v,d])=>back(1,v,d)),face.map(([v])=>back(1,v,.053-.057*v**8))])
       for(const k of S){
-        skin(leather,seq(14,t=>{const p=back(t,k);return [[p[0]-.032,p[1],p[2]],[p[0]+.053,p[1],p[2]]]}))
-        box(leather,x-.03,y+.052,z+k*(w*.5-.045),.41,.08,.089,.034)
-        bead(metal,seq(10,t=>{const p=back(t,k*.69);p[0]-=.054;return p}),.0019,5)
+        bead(metal,seq(16,t=>back(t,k*.69,-.062)),.0019,5)
       }
       for(const k of S)rod(metal,[x+.28,y+h-.015,z+k*.063],[x+.28,y+h+.066,z+k*.063],.009)
-      box(leather,x+.28,y+h+.047,z,.146,.173,third?.22:.259,.043)
-      box(buckle,x+.08,y+.067,z+(s===0?1:-s)*w*.47,.046,.09,.035,.01)
+      box(upholstery,x+.28,y+h+.047,z,.146,.173,third?.22:.259,.043)
     }
   }
-  if(truck){
-    cybertruckCockpit({cab,skin,box,panel,rod,leather,trim,metal,carpet,screen,accent})
-  }else{
-    cab('Minimal dashboard and concealed air ducts',[-.48,.42,0])
-    const dash=front+.20,dy=base+.62
-    box(trim,dash,dy,0,.35,.23,1.56,.065)
-    box(leather,dash+.16,dy-.006,0,.08,.12,1.50,.024)
-    box(metal,dash+.21,dy+.012,0,.009,.039,1.48,.003)
-    box(trim,dash+.073,dy+.121,.386,.145,.139,.385,.044)
-    box(screen,dash+.148,dy+.128,.386,.013,.103,.324,.01)
-    cab('Landscape touchscreen and centre console',[-.01,.57,0])
-    const wz=.387,hz=.237
-    box(trim,dash+.292,dy+.175,0,.042,hz+.018,wz+.025,.012)
-    box(screen,dash+.317,dy+.175,0,.008,hz,wz,.008)
-    for(let i=0;i<4;i++)box(accent,dash+.322,dy+.10+i*.036,-.11,.003,.009,.116,.002)
-    for(let i=0;i<5;i++)box(metal,dash+.322,dy+.084,.10-i*.04,.003,.005,.018,.001)
-    box(trim,seatX-.05,base+.263,0,.79,.25,.245,.028)
-    box(leather,seatX+.22,base+.40,0,.33,.095,.258,.034)
-    for(const xx of [seatX-.18,seatX-.04]){rod(metal,[xx,base+.399,0],[xx,base+.408,0],.057,24);rod(carpet,[xx,base+.406,0],[xx,base+.411,0],.048,24)}
-    cab('Steering wheel and control column',[-.22,.35,.60])
-    const p=[dash+.40,dy+.03,.386],wheel=(u,v)=>[p[0]-.28*v,p[1]+v,p[2]+u]
-    rod(trim,[dash+.10,dy-.084,.386],p,.044)
-    const ring=seq(40,t=>[.174*Math.cos(t*Math.PI*2),.166*Math.sin(t*Math.PI*2)])
-    bead(leather,ring.map(([u,v])=>wheel(u,v)),.021,10)
-    for(const s of S)rod(trim,p,wheel(s*.155,0),.025)
-    box(trim,...p,.079,.112,.14,.028)
-  }
+  const cockpit=truck?cybertruckCockpit:modelXCockpit
+  cockpit({cab,skin,box,panel,rod,leather,trim,metal,carpet,screen,accent,upholstery})
   for(const [name,z,w] of [['Brake pedal',.359,.092],['Accelerator pedal',.219,.051]]){
     cab(name,[-.23,-.13,z+.24])
-    rod(metal,[front+.066,base+.38,z],[front+.21,base+.15,z],.013)
+    rod(trim,[front+.066,base+.38,z],[front+.21,base+.15,z],.013)
     box(trim,front+.21,base+.15,z,.029,.108,w,.008)
     for(let i=0;i<4;i++)box(metal,front+.228,base+.116+i*.02,z,.004,.009,w-.012)
   }

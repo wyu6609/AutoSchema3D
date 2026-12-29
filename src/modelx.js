@@ -1,3 +1,4 @@
+export {createTeslaVision} from './animation/teslaVision.js'
 import {mechanicalViewer} from './cars/mechanicalViewer.js'
 import {modelXBody} from './cars/tesla2026Body.js'
 import {teslaMotors,teslaChassis,teslaCabin} from './cars/tesla2026Systems.js'

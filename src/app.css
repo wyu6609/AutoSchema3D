@@ -215,6 +215,10 @@ input.timeline::-moz-range-progress{background:transparent}
 .focus .chapter{justify-content:center;width:auto;height:auto}
 .focus .caption:not(:empty){padding:4px 12px;border-radius:10px;background:var(--floating);box-shadow:var(--lift);pointer-events:auto}
 .viewport{position:absolute;inset:72px 0 82px}
+/* Leave the model and trim line above full-bleed driving footage. */
+@media(min-width:1021px) and (min-height:601px){
+  .film .stage[data-make="Tesla"] .viewport{top:calc(clamp(14px,2.4vh,30px) + clamp(26px,2.66vw,48px) + 40px)}
+}
 .focus .viewport{bottom:142px}
 .markers span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline:3px}
 

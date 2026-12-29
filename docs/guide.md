@@ -48,6 +48,19 @@ The final animation path segment uses the project's existing audio keys. English
 
 The download icon saves the complete film with its selected narration, chapters and optional subtitles. The [updated RAV4 films](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-rav4-v7) and [other localized films](https://github.com/wyu6609/AutoSchema3D/releases/tag/films-pearl-v9) use the scripted cameras and omit the browser controls and interactive markers. Prebuilt downloads require a connection and never run during viewer startup. Newer directory models may instead use the browser's on-demand MP4 recording feature on compatible desktop browsers.
 
+### Tesla camera and driving chapters
+
+Choose **Auto** and enable **Focus** for the narrated cabin shots. With a manual transparency setting you can orbit the vehicle from outside. Use the chapter bar to replay the windshield, side, rear and cabin camera views or jump straight to the drive.
+
+| Vehicle | Camera coverage | FSD (Supervised) |
+| --- | --- | --- |
+| Cybertruck | [1:30](https://wyu6609.github.io/AutoSchema3D/cybertruck/animation/en/?t=90) | [1:48](https://wyu6609.github.io/AutoSchema3D/cybertruck/animation/en/?t=108) |
+| Model 3 Highland | [1:30](https://wyu6609.github.io/AutoSchema3D/model3/animation/en/?t=90) | [1:48](https://wyu6609.github.io/AutoSchema3D/model3/animation/en/?t=108) |
+| Model X Plaid | [1:30](https://wyu6609.github.io/AutoSchema3D/modelx/animation/en/?t=90) | [1:48](https://wyu6609.github.io/AutoSchema3D/modelx/animation/en/?t=108) |
+| Model Y Juniper | [2:24](https://wyu6609.github.io/AutoSchema3D/juniper/animation/en/?t=144) | [2:42](https://wyu6609.github.io/AutoSchema3D/juniper/animation/en/?t=162) |
+
+The colored fields illustrate where the cameras look. The viewing angles, route, screen graphics, steering and traffic are simulated. [Tesla’s FSD (Supervised)](https://www.tesla.com/support/fsd) requires an attentive driver ready to intervene. Camera placement varies by model and equipment. See the owner’s manuals for [Cybertruck](https://www.tesla.com/ownersmanual/cybertruck/en_us/GUID-60A2EFBA-78D7-47BB-BCDE-77582529EB48.html), [Model 3](https://service.tesla.com/docs/Public/OwnersManual/model3/en_us/GUID-682FF4A7-D083-4C95-925A-5EE3752F4865.html), [Model X](https://www.tesla.com/ownersmanual/modelx/en_us/GUID-682FF4A7-D083-4C95-925A-5EE3752F4865.html) and [Model Y](https://www.tesla.com/ownersmanual/modely/en_us/GUID-682FF4A7-D083-4C95-925A-5EE3752F4865.html).
+
 ## Local development
 
 Use Node 22 or 24 with npm. Run `npm ci`, then `npm run dev`. Run `npm test` and `npm run build` before pushing. The Pages workflow publishes only the contents of `dist` from main. All assets resolve relative to the deployment path.

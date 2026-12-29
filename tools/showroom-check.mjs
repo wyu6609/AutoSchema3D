@@ -226,7 +226,7 @@ try{
     })
     assert.equal(target,selector==='.cardWatch'?'cardWatch':'cardExplore')
   }
-  const durations={rav4:rav4Duration,juniper:juniperTour.length*18}
+  const durations={rav4:rav4Duration,juniper:juniperTour.length*18,modelx:120,cybertruck:120,model3:120}
   assert.deepEqual(entries.sort(),ids.map(id=>{
     const seconds=durations[id]??90
     return [new URL('showroom/exterior/'+id+'.webp',root).href,new URL(id+'/exploded/',root).href,new URL(id+'/animation/en/',root).href,

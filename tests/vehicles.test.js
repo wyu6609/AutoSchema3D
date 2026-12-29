@@ -114,7 +114,7 @@ test('every car has five independent narrated soundtracks',()=>{
       // music edit on every other voice, including English Juniper.
       if(id!=='rav4')assert.ok(bytes.subarray(0,4096).includes('AutoSchema3D-Pearl-2'),
         id+' '+lang+' missing the Pearl music mix, see tools/audio/README.md')
-      const duration=id==='rav4'?169:id==='juniper'?180:90
+      const duration=id==='rav4'?169:id==='juniper'?180:['model3','modelx','cybertruck'].includes(id)?120:90
       assert.equal(narrationSeconds(bytes),duration,id+' '+lang+' tour duration')
       tracks.add(createHash('sha256').update(bytes).digest('hex'))
     }

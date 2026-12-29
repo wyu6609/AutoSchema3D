@@ -1,3 +1,4 @@
+import {visionTime} from './animation/teslaSequence.js'
 import {bodyFinish,savedPaint} from './paint.js'
 import * as T from 'three'
 import {deviceProfile, resolution} from './renderQuality.js'
@@ -70,6 +71,7 @@ export function createViewer(canvas,quality) {
       const oldest=slots.values().next().value
       slots.delete(oldest.id)
       oldest.group.removeFromParent()
+      oldest.vision?.dispose()
       oldest.car.dispose()
       renderer.renderLists.dispose()
       if(active===oldest)active=null
@@ -91,6 +93,7 @@ export function createViewer(canvas,quality) {
         shadow.scale.set(1,1,1)
         job.car=await mod.loadCar({renderer,profile,shadow,grid,glassFade,environment:map.texture,scene:group,camera,build,progress,prepared,
           frameCamera:handoff.frameCamera,handoff})
+        job.createVision=mod.createTeslaVision
         job.finish=bodyFinish(group,id)
         job.finish.apply(savedPaint(id))
         progress(.97,'Rendering vehicle')
@@ -134,6 +137,18 @@ export function createViewer(canvas,quality) {
       shadow.scale.set(active.id==='f150'?1.27:1,active.id==='f150'?1.17:1,1)
       shadow.visible=ground>0 && inspection?.mode==='all' && !inspection.context && !inspection.xray && !inspection.highlight && amount<.18
       shadow.material.opacity=ground*Math.max(0,1-amount/.18)
+      const vision=film ? visionTime(active.id,time) : null
+      if(vision!==null){
+        active.vision??=active.createVision(active.id,active.group)
+        const ratio=size(w,h,dt,true)
+        if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setDrawingBufferSize(w,h,ratio)
+        camera.aspect=w/h
+        grid.visible=false
+        renderer.setViewport(0,0,w,h)
+        active.vision.draw({renderer,scene,car,shadow,state,time:vision,w,h})
+        active.presented=true
+        return handoff.active
+      }
       if(film && car.renderFilm){
         car.renderFilm(time,orbit,dt,state.markers,state.labels,state.follow,state.transparency)
         active.presented=true

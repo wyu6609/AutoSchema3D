@@ -218,7 +218,10 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     const sameCar=s.carId===car.id
     if(!sameCar){
       s.inspection=null
-      s.time=0
+      // Honor a shared chapter link on entry only. Mode and language switches
+      // must preserve the current playhead, including paused seeks.
+      const start=film && !s.carId ? Number(new URLSearchParams(location.search).get('t')) : 0
+      s.time=start>0 && start<car.duration ? start : 0
       setGlass({})
     }else if(film&&!s.film){
       // Keep inspection controls independent of the scripted camera and assembly.

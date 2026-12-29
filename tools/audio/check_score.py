@@ -10,6 +10,7 @@ import sys
 
 import numpy as np
 
+from extend_tesla import MODELS
 from mix_score import SCORE, samples
 
 RATE = 12000
@@ -25,8 +26,8 @@ def correlation(x, y):
     return float(np.dot(x, y) / denom) if denom else 0.0
 
 
-def windows(name, audio, score):
-    if name.startswith("rav4-"):
+def windows(model, audio, score):
+    if model == "rav4":
         # The untouched 169 s RAV4 master has different edits. Its common
         # main cue is 3.15 s later than in the shorter tour mix.
         delay = round(3.15 * RATE)
@@ -34,18 +35,21 @@ def windows(name, audio, score):
             stop = start + 10 * RATE
             yield start + delay, audio[start+delay:stop+delay], score[start:stop]
     else:
-        bed = np.resize(score, len(audio))
+        # The 30 s extension follows the second Juniper cycle at 144 s.
+        bed = (np.concatenate((score, score[54*RATE:84*RATE])) if model in MODELS
+               else np.resize(score, len(audio)))
         for start in range(0, len(audio), WINDOW):
             yield start, audio[start:start+WINDOW], bed[start:start+WINDOW]
 
 
 def check(path, score):
     audio = samples(path, RATE, 1).ravel()
-    duration = 169 if path.name.startswith("rav4-") else 180 if path.name.startswith("juniper-") else 90
+    model = path.name.split("-", 1)[0]
+    duration = {"rav4": 169, "juniper": 180}.get(model, 120 if model in MODELS else 90)
     issues = []
     if abs(len(audio) - duration * RATE) > 1:
         issues.append(f"{path.name}: expected {duration} seconds, got {len(audio)/RATE:.3f}")
-    for start, mix, ref in windows(path.name, audio, score):
+    for start, mix, ref in windows(model, audio, score):
         value = correlation(mix, ref)
         # Speech keeps the correlations small. The weakest measured 30 s
         # window in the 69-car catalog was 0.124. Allow for encoding noise.

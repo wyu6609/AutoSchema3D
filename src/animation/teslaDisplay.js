@@ -1,0 +1,115 @@
+import * as T from 'three'
+import {teslaDrive} from './teslaRoad.js'
+
+// An illustrative driving visualization, mapped onto each car's existing
+// touchscreen. World and display use the same speed, path and vehicle gap.
+export function createDriveDisplay([x,y,z,w,h,tilt]){
+  const canvas=document.createElement('canvas')
+  canvas.width=640
+  canvas.height=384
+  const c=canvas.getContext('2d',{alpha:false})
+  const texture=new T.CanvasTexture(canvas)
+  texture.colorSpace=T.SRGBColorSpace
+  texture.generateMipmaps=false
+  texture.minFilter=T.LinearFilter
+  const panel=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:texture,toneMapped:false}))
+  panel.rotation.set(0,Math.PI/2,tilt,'ZYX')
+  panel.position.set(x,y,z)
+  const blue='#0971ff',black='#111b28'
+  function box(x,y,w,h,color,r=0){
+    c.fillStyle=color
+    c.beginPath()
+    c.roundRect(x,y,w,h,r)
+    c.fill()
+  }
+  function label(text,x,y,size,color=black,weight=600){
+    c.fillStyle=color
+    c.font=weight+' '+size+'px Arial,sans-serif'
+    c.fillText(text,x,y)
+  }
+  function stroke(color,width,...path){
+    c.beginPath()
+    for(const [x,y] of path)c.lineTo(x,y)
+    c.strokeStyle=color
+    c.lineWidth=width
+    c.stroke()
+  }
+  function vehicle(x,y,k,paint,lit=false){
+    c.save()
+    c.translate(x,y)
+    c.scale(k,k)
+    box(-28,-12,56,19,'#a1acb6',6)
+    box(-24,-35,48,27,paint,10)
+    box(-21,-33,42,18,'#344454',7)
+    box(-28,-21,56,23,paint,7)
+    box(-23,-4,46,5,'#263141',2)
+    for(const s of [-1,1])box(s*18-8,-16,16,4,lit?'#ff2600':'#aa4141',2)
+    c.restore()
+  }
+  let last
+  function update(seconds){
+    const frame=Math.floor(seconds*24)
+    if(frame===last)return
+    last=frame
+    const {speed,gap,braking,distance,adjacent}=teslaDrive(frame/24)
+    const mph=Math.round(speed*2.23694)
+    c.fillStyle='#eff2f6'
+    c.fillRect(0,0,640,384)
+    // Lane projection and nearby traffic.
+    const pix=d=>[193+720/(d+8),82+2000/(d+8)]
+    for(const s of [-1,1]){
+      const point=d=>{const [x,y]=pix(d);return [x+s*980/(d+8),y]}
+      stroke('#abb8c4',3,point(60),point(0))
+      for(let d=7-distance%7;d<52;d+=7){
+        stroke('#ffffff',6,point(d),point(d+3))
+      }
+    }
+    stroke(blue,11,pix(45),pix(1))
+    vehicle(...pix(gap),16/(gap+8),'#729099',braking)
+    for(const [i,x] of adjacent.entries()){
+      if(x>-.5 || x< -45)continue
+      const [cx,cy]=pix(-x)
+      vehicle(cx+(i?1:-1)*1570/(8-x),cy,14/(8-x),['#eeeae3','#ba684a','#566478'][i])
+    }
+    vehicle(...pix(.65),1.55,'#d9e1e9')
+    label(mph,18,61,54)
+    label('MPH',93,58,16)
+    label('D',21,90,20)
+    label('FSD',145,38,22,blue)
+    label('SUPERVISED',145,58,14,'#415369')
+    box(316,24,45,19,'#c5d0db',4)
+    box(319,27,33,13,'#24a979',2)
+    // Vector street map scrolls with the same odometer as the road.
+    c.save()
+    c.beginPath()
+    c.rect(385,0,255,341)
+    c.clip()
+    c.fillStyle='#d4e1e4'
+    c.fillRect(385,0,255,341)
+    c.translate(510,210)
+    c.rotate(-.28)
+    c.translate(0,distance*.42)
+    box(-133,-245,95,158,'#b3d6bd',12)
+    box(89,-126,60,150,'#b3d6bd',15)
+    for(let i=-6;i<=5;i++){
+      stroke('#fff',5,[-300,i*52],[300,i*52])
+      stroke('#fff',5,[i*60,-350],[i*60,350])
+    }
+    stroke('#f9fcfa',19,[0,255],[0,-104],[-120,-104],[-120,-325])
+    stroke(blue,10,[0,-distance*.42],[0,-104],[-120,-104],[-120,-325])
+    c.restore()
+    box(402,17,213,45,'#192936',12)
+    stroke('#fff',4,[440,51],[440,33],[418,33])
+    stroke('#fff',4,[428,24],[418,33],[428,42])
+    label(Math.round((800-distance*3.28)/10)*10+' ft',463,48,24,'#fff')
+    c.fillStyle=blue
+    c.beginPath()
+    c.moveTo(510,192);c.lineTo(526,228);c.lineTo(510,221);c.lineTo(494,228);c.fill()
+    box(0,338,640,46,black)
+    label('68°',27,370,22,'#fff')
+    label('68°',566,370,22,'#fff')
+    for(let i=0;i<7;i++)box(147+i*53,350,23,23,['#3c94ff','#818d9b','#20b386','#ed5757','#dac5ac','#74819b','#509ae8'][i],7)
+    texture.needsUpdate=true
+  }
+  return {panel,update,dispose(){panel.material.dispose();panel.geometry.dispose();texture.dispose()}}
+}

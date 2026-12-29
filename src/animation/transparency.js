@@ -1,3 +1,4 @@
+import {visionTime} from './teslaSequence.js'
 import {shotAt} from './timeline.js'
 import {shot} from '../flux.js'
 
@@ -12,6 +13,7 @@ export function paintedShot(percent, exterior = false) {
 // Use the renderer's own shot cues for the readout, including paused seeks.
 // The other tours already show the installed powertrain on their first frame.
 export function automaticTransparency(id, time) {
+  if (visionTime(id,time)!==null) return 0
   const exterior = id === 'rav4' ? shotAt(time).exterior : id === 'juniper' && shot(time).exterior
   return exterior ? 0 : defaultTransparency
 }

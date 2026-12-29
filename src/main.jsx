@@ -499,6 +499,7 @@ function App(){
       const url=new URL(routePath(next.car.id,next.film,next.lang),root)
       url.search=location.search
       if(models[car.id])url.searchParams.delete('part')
+      if(next.car!==car || !next.film)url.searchParams.delete('t')
       next.directEngine=!!(!next.film && next.car===car && models[car.id]?.part && v.inspectionMode===(car.electric?'hybrid':'engine'))
       if(next.directEngine)url.searchParams.set('part',models[car.id].part)
       history.pushState(null,'',url)

@@ -1,3 +1,4 @@
+export {createTeslaVision} from './animation/teslaVision.js'
 import {MathUtils} from 'three'
 import {mechanicalViewer} from './cars/mechanicalViewer.js'
 import {truckBody} from './cybertruckBody.js'

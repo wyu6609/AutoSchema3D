@@ -20,8 +20,17 @@ test('film exports pair every narration with complete timed scripts before rende
       assert.equal(chapters[0][0],0,label)
       assert.ok(captions.length>0,label)
       if(script){
-        assert.deepEqual(chapters,script[lang].map(([name],i)=>[10*i,name]),label)
-        assert.deepEqual(captions.map(c=>c.text),script[lang].flatMap(row=>row.slice(1)),label)
+        const extended=['cybertruck','model3','modelx'].includes(id)
+        assert.equal(chapters.length,extended?11:9,label)
+        assert.equal(captions.length,extended?23:18,label)
+        if(extended){
+          const reference=(await filmTracks('juniper'))[lang]
+          assert.deepEqual(chapters.slice(9),reference.chapters.slice(8).map(([at,title])=>[at-54,title]))
+          assert.deepEqual(captions.slice(18),reference.captions.slice(24,29).map(({start,end,text})=>({start:start-54,end:end-54,text})))
+          assert.equal(cars[id].duration,120)
+        }
+        assert.deepEqual(chapters.slice(0,9),script[lang].map(([name],i)=>[10*i,name]),label)
+        assert.deepEqual(captions.slice(0,18).map(c=>c.text),script[lang].flatMap(row=>row.slice(1)),label)
       }
       let previous=0
       for(const {start,end,text} of captions){

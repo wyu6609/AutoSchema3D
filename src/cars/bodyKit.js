@@ -19,12 +19,18 @@ function builder(part) {
     for (const p of points) dst.points.push(...p)
     for (const i of faces) dst.indices.push(base+i)
   }
+  // Save a partial draw range on the current part without splitting its
+  // materials into extra draw calls. Offsets are in indices, not vertices.
+  function markRange(name) {
+    for(const data of batch.values())(data.ranges??={})[name]=data.indices.length
+  }
   function finish() {
     for (const [node, materials] of groups) {
-      for (const [mat, {points,indices,smooth}] of materials) {
+      for (const [mat, {points,indices,smooth,ranges}] of materials) {
         const g = new T.BufferGeometry()
         g.setAttribute('position', new T.Float32BufferAttribute(points,3))
         g.setIndex(indices)
+        if(ranges)g.userData.ranges=ranges
         g.computeVertexNormals()
         // Preserve the analytic bevel normals even though the box faces
         // are unindexed, and match the flank normals across door cuts.
@@ -91,7 +97,7 @@ function builder(part) {
   function bead(mat,path,r,n=6) {
     for(let i=1;i<path.length;i++) rod(mat,path[i-1],path[i],r,n)
   }
-  return {begin,finish,skin,panel,box,rod,bead}
+  return {begin,finish,skin,panel,box,rod,bead,markRange}
 }
 
 const seq=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n))
