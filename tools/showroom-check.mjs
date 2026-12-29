@@ -68,6 +68,30 @@ try{
   await rail.locator('img').evaluateAll(images=>Promise.all(images.map(img=>{img.loading='eager';return img.decode()})))
   assert.deepEqual(await rail.locator('img').evaluateAll(images=>images.map(img=>img.src)),
     featured.map(({id})=>new URL('showroom/strip/'+id+'.webp',root).href))
+  // A transparent button cannot hide a studio backdrop baked into the
+  // artwork. Check every variant, including the initial low-res preview.
+  const backdrops=await page.evaluate(async ({ids,base})=>{
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=2
+    const ctx=canvas.getContext('2d',{willReadFrequently:true})
+    const invalid=[]
+    for(const id of ids){
+      for(const file of ['hero/'+id,'hero/'+id+'-small','exterior/'+id,'strip/'+id]){
+        const img=new Image()
+        img.src=new URL('showroom/'+file+'.webp',base).href
+        await img.decode()
+        const w=img.naturalWidth,h=img.naturalHeight
+        ctx.clearRect(0,0,2,2)
+        for(const i of [0,1])for(const j of [0,1]){
+          ctx.drawImage(img,i*(w-1),j*(h-1),1,1,i,j,1,1)
+        }
+        const pixels=ctx.getImageData(0,0,2,2).data
+        if([3,7,11,15].some(k=>pixels[k]>16)||file.startsWith('strip/')&&w!==2*h)invalid.push(file)
+      }
+    }
+    return invalid
+  },{ids,base:root.href})
+  assert.deepEqual(backdrops,[],'Showroom images need clear corners and a consistent 2:1 strip')
   await rail.locator('button[aria-current]').focus()
   await page.keyboard.press('End')
   assert.equal(await current(),featured.at(-1).id)
@@ -196,7 +220,7 @@ try{
   assert.equal(await cards.count(),ids.length)
   // Test the real loader, rather than importing each model outside the app.
   // Monitor the network so eager downloads of unrelated tours fail this check.
-  for(const [id,lang] of [['4runner','en'],['wrx','en'],['grandhighlander','zh'],['brz','hi']]){
+  for(const [id,lang] of [['4runner','en'],['wrx','en'],['grandhighlander','zh'],['brz','hi'],['is500','en'],['is350','en']]){
     await page.goto(new URL(id+'/animation/'+lang+'/',root).href,{waitUntil:'domcontentloaded'})
     await page.locator('.viewport canvas:visible').waitFor({timeout:45000})
     await page.waitForFunction(()=>document.querySelector('.caption')?.innerText.trim()
