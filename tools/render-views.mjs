@@ -158,6 +158,14 @@ try{
         shots.seats=[[-1.493,1.864,2.407],[.284,.877,0],34,shots.seats[3]]
         shots.motor=[[-3.131,1.716,1.557],[-1.427,.609,.077],30,shots.motor[3]]
       }
+      if(id==='tucson'){
+        shots.angle[2]=21.1
+        shots.front[2]=shots.back[2]=17.6
+        shots.dash=[[.427,1.297,.012],[-.662,.914,.012],46,p=>cab(p)&&!/mirror|headlining/i.test(p.name)]
+        shots.driver=[[-.023,1.314,.39],[-.771,.924,.178],64,cab]
+        shots.seats=[[-1.416,1.984,2.739],[.363,.892,0],33,shots.seats[3]]
+        shots.motor=[[-3.116,1.711,1.446],[-1.39,.558,.012],30,p=>['engine','intake','gearbox'].includes(p.userData.system)&&!/battery|fuse/i.test(p.name)]
+      }
       if(id==='sonata'){
         shots.front[2]=shots.back[2]=15
         shots.dash=[[.349,1.142,.009],[-.66,.795,.008],47,p=>cab(p)&&!/mirror|headlining/i.test(p.name)]

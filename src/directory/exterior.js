@@ -1,3 +1,4 @@
+import {tucsonBody} from './tucsonBody.js'
 import {sonataBody} from './sonataBody.js'
 import {santafeBody} from './santafeBody.js'
 import {palisadeBody} from './palisadeBody.js'
@@ -29,6 +30,7 @@ import {exteriorDetails} from './exteriorDetails.js'
 // All geometry in metres. Front is -X, the left side is +Z. Body dimensions
 // exclude mirrors. Tire apertures follow the measured axle stations.
 export function exterior({part,id,vehicle:v,config,profile}){
+  if(id==='tucson')return tucsonBody({part,config,vehicle:v,profile})
   if(id==='sonata')return sonataBody({part,config,vehicle:v,profile})
   if(id==='santafe')return santafeBody({part,config,vehicle:v,profile})
   if(id==='palisade')return palisadeBody({part,config,vehicle:v,profile})

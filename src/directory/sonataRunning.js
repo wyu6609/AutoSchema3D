@@ -2,6 +2,8 @@ import {BufferGeometry,Float32BufferAttribute,Shape,ExtrudeGeometry} from 'three
 import {X,Y,Z,add,axis,circle,lerp,radial,rot,tau} from '../cars/castings.js'
 import {joint} from '../cars/motorCore.js'
 
+export {accessoryDrive,transmission}
+
 // US DN8 facelift SEL 2WD, 29442F4S. See docs/references/22-sonata.md.
 // Chassis in metres, internal powertrain rig in mm. Mounts and route
 // clearances are estimated around the identified production assemblies.

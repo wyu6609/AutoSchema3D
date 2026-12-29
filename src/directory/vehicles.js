@@ -91,6 +91,7 @@ export const vehicles = {
     ],
   },
   tucson: {
+    cockpit: true,
     make: 'Hyundai', name: 'Hyundai Tucson', year: 2024, trim: 'SE', kind: 'suv',
     length: 4630, width: 1865, height: 1665, wheelbase: 2755, frontTrack: 1620, rearTrack: 1627, clearance: 180,
     tire: '235/65R17', drive: 'FWD', engine: '2.5L I4', cc: 2497, bore: 88.5, stroke: 101.5, hp: 187, torque: 178,

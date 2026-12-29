@@ -34,7 +34,7 @@ The rear overhang equals the catalog length minus the wheelbase and front overha
 | Pilot | 1,018.54 mm | [Honda US 2024](https://hondanews.com/en-US/honda-automobiles/releases/release-5003aaa39c009393f5d06d620f07211a-2024-honda-pilot-specifications-features) gives 40.1 in |
 | CX-5 | 965 mm | [Mazda US 2024](https://filecache.mediaroom.com/mr5mr_mazdausa2/223242/download/24MY%20CX5%20Spec%20Deck%20UPDATED%2010.6.23.pdf#page=10) gives 38.0 in |
 | CX-50 | 960 mm | [Mazda US 2024](https://filecache.mediaroom.com/mr5mr_mazdausa2/223265/download/2024_CX-50_Spec_Deck.pdf#page=10) gives 37.8 in |
-| Tucson | 894 mm | [Hyundai 2024 specification sheet, mirrored](https://p.globalsources.com/IMAGES/PDT/SPEC/065/K1216211065.pdf#page=8) gives 35.2 in |
+| Tucson | 895 mm | [Hyundai metric table](https://cdn.hyundai.co.za/E_NX4_Tucson_Spec_sheet_20230222_pdf_1677050854.pdf#page=2) gives 895 / 980 mm for the 4630 mm body, matching [US figures](references/23-tucson.md) rounded to tenths of an inch |
 | Elantra | 920 mm | [Hyundai Canada 2024 product guide](https://tadvantagegroupprod-com.cdn-convertus.com/uploads/sites/274/2023/12/2024-Elantra.pdf#page=63) for the same 4,710 mm body and 2,720 mm wheelbase |
 | Palisade | 965 mm | [Hyundai 2024 Thai-market drawing](https://www.hyundai.com/content/dam/hyundai/th/en/data/marketing/brochure/product/palisade/PALISADE_BROCHURE_Nov2024.pdf#page=4) with matching body, tracks and wheelbase |
 | Corolla | 935 mm | [Toyota Adria 2022 sedan](https://www.toyotaadria.com/ks/pdf/katalogjet/COROLLA_SEDAN_MY_2022.pdf#page=21) proxy with matching length and wheelbase |
