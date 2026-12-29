@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import {Box, ChevronDown, ChevronLeft, ChevronRight, Layers, Play, Pause, Settings2,
   Check, RotateCcw, Plus, Minus, CarFront, Maximize, Minimize, X, Volume2, VolumeX,
   Captions, Tags, SkipBack, SkipForward, Languages, ListVideo, Rotate3D,
-  Combine, Download, Share2, ScanLine} from 'lucide-react'
+  Combine, Download, Share2, ScanLine, ScanSearch} from 'lucide-react'
 import {engineLink, parseRoute, routePath} from './routes.js'
 import {cars} from './catalog.js'
 import {soundtrack,languages,langCode} from './languages.js'
@@ -111,12 +111,22 @@ function Components({car,v,choosePart}){
     return ()=>observer.disconnect()
   },[])
   return <section className="components" aria-label="Filter by component">
-    <div className="row"><h2>Components</h2><div className="arrows">
-      <Icon icon={ChevronLeft} label="Previous components" disabled={ends[0]} onClick={()=>move(-1)}/>
-      <Icon icon={ChevronRight} label="More components" disabled={ends[1]} onClick={()=>move(1)}/>
-    </div></div>
+    <div className="row"><h2>Components</h2>
+      <button className="highlightMode" type="button" onClick={()=>{
+        if(!v.highlight && v.mode==='all')choosePart(car.id==='juniper'?'cut':car.id==='rav4'?'hybrid':'engine')
+        v.toggleHighlight()
+      }} aria-pressed={v.highlight}
+        disabled={v.loading||!!v.error} title="Highlight selected components on the vehicle">
+        <ScanSearch size={16} aria-hidden="true"/>Highlight
+      </button>
+      <div className="arrows">
+        <Icon icon={ChevronLeft} label="Previous components" disabled={ends[0]} onClick={()=>move(-1)}/>
+        <Icon icon={ChevronRight} label="More components" disabled={ends[1]} onClick={()=>move(1)}/>
+      </div>
+    </div>
     <div className="rail" ref={rail} onScroll={update}>{car.systems.map(([name,title])=>
       <button className="component" key={name} disabled={v.loading} aria-pressed={name===v.mode}
+        data-highlight={v.highlight&&name===v.mode&&name!=='all'||undefined}
         onClick={e=>{choosePart(name);e.currentTarget.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}}>
         <img fetchPriority="low" src={imagesReady?image(car.id,name):undefined} alt="" draggable="false"/><span>{title}</span>
       </button>)}</div>

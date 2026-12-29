@@ -42,6 +42,23 @@ function setup(t,prepareMotion,tier) {
   return {group,model,tour,renderer}
 }
 
+test('RAV4 highlights the battery in place and restores isolated materials',t=>{
+  const model=makeExploded([],wheels,null,null,null,[],{prepared})
+  t.after(()=>model.dispose())
+  const camera=new PerspectiveCamera(18,1.6)
+  const frame=highlight=>model.frame(camera,0,0,1,{mode:'battery',amount:0,highlight})
+  frame(false)
+  const visible=visibleNames(model.root)
+  const battery=model.root.getObjectByName('battery')
+  const original=battery.material
+  frame(true)
+  assert.equal(battery.material.color.getHex(),0xe40920)
+  assert.ok(model.root.children.some(m=>m.name==='wheels' && m.visible && m.material.transparent))
+  frame(false)
+  assert.equal(battery.material,original)
+  assert.deepEqual(visibleNames(model.root),visible)
+})
+
 test('Low starts with the explorer shell, then attaches moving rigs at the same camera pose', async t=>{
   let requested=0
   const {group,model,tour,renderer}=setup(t,async()=>{

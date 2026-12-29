@@ -48,11 +48,11 @@ export async function loadCar(studio) {
   const rad=Math.PI/180
   return {
     renderFilm:tour.render,
-    draw({mode,amount,selected,xray}, {yaw,pitch,zoom}) {
+    draw({mode,amount,selected,xray,highlight}, {yaw,pitch,zoom}) {
       if(model.root.parent!==scene)scene.add(model.root)
       model.root.visible=true
-      if(xray)studio.shadow.visible=false
-      model.frame(camera,yaw*rad,pitch*rad,zoom,{mode,amount,xray,part:selected?.name})
+      if(xray||highlight)studio.shadow.visible=false
+      model.frame(camera,yaw*rad,pitch*rad,zoom,{mode,amount,xray,highlight,part:selected?.name})
     },
     pick(x,y) {
       const name=model.pick(camera,x,y)

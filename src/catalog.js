@@ -3,6 +3,8 @@ import { chapters, duration, parseCaptions } from './animation/timeline.js'
 import subtitles from './animation/en.srt?raw'
 import film from './juniper-tour.json'
 
+const lights=[['headlights','Headlights'],['taillights','Taillights']]
+
 export const cars = {
   rav4: {
     id: 'rav4', name: 'Toyota RAV4', spec: '2022  ·  Hybrid SE AWD',
@@ -12,7 +14,7 @@ export const cars = {
       ['transaxle','Transaxle'], ['battery','Battery'], ['suspension','Suspension'],
       ['frontBrake','Front brake'], ['frame','Chassis'], ['frontWheel','Wheel'],
       ['inverter','Inverter'], ['rear','Rear drive'], ['exhaust','Exhaust'],
-      ['cooling','Cooling'], ['lampLeft','Headlight'], ['frontLeft','Driver door'],
+      ['cooling','Cooling'], ['frontLeft','Driver door'], ...lights,
     ],
   },
   f150: {
@@ -22,14 +24,14 @@ export const cars = {
       ['all','Full vehicle'], ['engine','V8 engine'], ['blower','Supercharger'],
       ['gearbox','Transmission'], ['drive','Drivetrain'], ['frame','Chassis'],
       ['suspension','Suspension'], ['brakes','Brakes'], ['wheels','Wheels'],
-      ['cooling','Cooling & intake'], ['exhaust','Exhaust'], ['cab','Interior'], ['body','Body'],
+      ['cooling','Cooling & intake'], ['exhaust','Exhaust'], ['cab','Interior'], ['body','Body'], ...lights,
     ],
   },
   ...Object.fromEntries(Object.entries(models).filter(([,m])=>m.systems).map(([id,m])=>[id,{
     ...m,id,duration:90,systems:[
       ['all','Full vehicle'],...m.systems,['frame','Chassis'],['suspension','Suspension'],
       ['brakes','Brakes'],['wheels','Wheels'],['cooling','Cooling'],['exhaust','Exhaust'],
-      ['cab','Interior'],['body','Body'],
+      ['cab','Interior'],['body','Body'],...lights,
     ],
   }])),
   juniper: {
@@ -44,7 +46,7 @@ export const cars = {
       ['all','Full vehicle'], ['cut','Powertrain'], ['pack','Battery'],
       ['front','Front drive'], ['rear','Rear drive'], ['suspension','Suspension'],
       ['charging','Charging'], ['thermal','Thermal system'], ['sensors','Cameras'],
-      ['cabin','Interior'], ['structure','Chassis'], ['wheels','Wheels'],
+      ['cabin','Interior'], ['structure','Chassis'], ['wheels','Wheels'], ...lights,
     ],
   }
 }
@@ -53,6 +55,7 @@ export function home(mode, film = false) {
   if (film) return {yaw: 0, pitch: 0, zoom: 1}
   const [yaw,pitch] = ({
     all: [49, 12], frontBrake:[58,17], frontWheel:[58,17], lampLeft:[42,14],
+    headlights:[24,11], taillights:[156,11],
     frontLeft:[68,15], frame:[47,31], battery:[38,24], pack:[38,24],
     charging:[133,30], rear:[135,22], cut:[45,26], cabin:[55,25],
   })[mode] || [44,20]

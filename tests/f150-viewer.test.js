@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
-import {Group,Scene,PerspectiveCamera} from 'three'
+import {Box3,Group,Scene,PerspectiveCamera,Vector3} from 'three'
 import {loadCar} from '../src/f150.js'
 import {renderProfile} from '../src/renderQuality.js'
 
@@ -70,6 +70,29 @@ test('Ford X-ray reveals moving parts and restores finishes, framing and selecti
   assert.ok(roof.visible)
   assert.equal(piston.position.length(),0)
   assert.equal(caseMesh.material,original)
+  state.mode='engine'
+  state.highlight=true
+  draw()
+  assert.ok(roof.visible)
+  roof.traverse(n=>{if(n.isMesh)assert.ok(n.material.transparent)})
+  assert.equal(caseMesh.material.color.getHex(),0xe0102d)
+  // Tap the projected block through the hood, allowing for the intake above it.
+  const point=new Box3().setFromObject(block).getCenter(new Vector3()).project(camera)
+  const hit=car.pick(point.x,point.y)
+  assert.ok(hit)
+  assert.equal(group(hit.name).visible,true)
+  state.highlight=false
+  draw()
+  assert.ok(!roof.visible)
+  assert.equal(caseMesh.material,original)
+  assert.ok(group(hit.name).visible,'translucent body must not intercept a pick')
+  for(const [mode,pattern] of [['headlights',/LED headlamp$/],['taillights',/LED tail lamp$/]]) {
+    state.mode=mode
+    draw()
+    const lights=scene.children.filter(p=>p.visible)
+    assert.equal(lights.length,2)
+    assert.ok(lights.every(p=>pattern.test(p.name)))
+  }
   car.dispose()
   assert.equal(scene.children.length,0)
 })

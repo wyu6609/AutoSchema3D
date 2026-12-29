@@ -2,8 +2,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,statSync} from 'node:fs'
 import {Scene, Group, PerspectiveCamera} from 'three'
-import {models} from '../src/cars/models.js'
+import {ids,models} from '../src/cars/models.js'
 import {renderProfile} from '../src/renderQuality.js'
+
+test('every vehicle has thumbnails for both lighting groups',()=>{
+  for(const id of ids)for(const mode of ['headlights','taillights']){
+    const file=readFileSync('public/thumbs/'+id+'-'+mode+'.webp')
+    assert.equal(file.toString('ascii',8,12),'WEBP')
+    assert.ok(file.length>200)
+  }
+})
 
 for(const [id,model] of Object.entries(models)) {
   if(!model.systems)continue
@@ -40,7 +48,7 @@ for(const [id,model] of Object.entries(models)) {
     scene.traverse(n=>{if(n.isMesh)materials.set(n,n.material)})
     draw('all',true)
     assert.ok([...materials].some(([n,m])=>n.material!==m&&n.material.transparent))
-    for(const [mode] of [['all'],...model.systems,['frame'],['suspension'],['brakes'],['wheels'],['cooling'],['exhaust'],['cab'],['body']]){
+    for(const [mode] of [['all'],...model.systems,['frame'],['suspension'],['brakes'],['wheels'],['cooling'],['exhaust'],['cab'],['body'],['headlights'],['taillights']]){
       draw(mode,false,1)
       assert.ok(scene.children.some(g=>g.visible&&g.name&&g.children.length),mode)
       assert.ok(camera.position.toArray().every(Number.isFinite))

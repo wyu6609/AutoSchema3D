@@ -15,6 +15,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
   const [mode,setMode]=useState('all'), [spin,setSpin]=useState(false)
   const [selected,setSelected]=useState(null), [amount,setAmount]=useState(0)
   const [xray,setXray]=useState(false)
+  const [highlight,setHighlight]=useState(false)
   const [time,setTime]=useState(0), [playing,setPlaying]=useState(false)
   const [audioError,setAudioError]=useState(false)
   const ref=useRef({ready:false,mode:'all',amount:0,orbit:home('all'),time:0,queue:Promise.resolve()})
@@ -26,7 +27,14 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
     setXray(enabled)
     select(null)
   }
+  function highlightMode(enabled){
+    s.highlight=enabled
+    setHighlight(enabled)
+    if(enabled)s.restoreXray=s.xray
+    cutaway(!enabled && !!s.restoreXray)
+  }
   function toggleXray(){
+    if(s.highlight){highlightMode(false);if(s.xray)return}
     // Jump out of isolated trim or suspension views to reveal the whole system.
     const cutawayModes=['all','engine','hybrid','gearbox','blower','boost','drive','frame',
       'battery','transaxle','inverter','rear','front','pack','cut','charging']
@@ -34,7 +42,9 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
     cutaway(!s.xray)
   }
   function system(name){
-    cutaway(!!models[car.id] && ['engine','blower','boost','hybrid'].includes(name))
+    if(name==='all' && s.highlight)highlightMode(false)
+    s.restoreXray=!!models[car.id] && ['engine','blower','boost','hybrid'].includes(name)
+    cutaway(!s.highlight && s.restoreXray)
     s.mode=name
     s.orbit=home(name,s.film)
     setMode(name)
@@ -190,6 +200,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
     if(!film){a.pause();a.muted=false}
     setPlaying(!a.paused)
     s.carId=car.id
+    highlightMode(false)
     system(directEngine?'engine':'all')
   },[car,film,directEngine])
   useEffect(()=>{
@@ -216,5 +227,5 @@ export function useStudio(car, film, lang, track, labels, directEngine=false) {
     onError:()=>{if(audio.current?.hasAttribute('src'))setAudioError(true)}
   }
   return {canvas,audioProps,markers,loading:!!loading,switching:loading==='switch',progress,status,error,mode,spin,selected,amount,time,playing,audioError,
-    xray,toggleXray,select,rotate,system,spread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),reset:()=>s.controls.reset()}
+    xray,toggleXray,highlight,toggleHighlight:()=>highlightMode(!s.highlight),select,rotate,system,spread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),reset:()=>s.controls.reset()}
 }

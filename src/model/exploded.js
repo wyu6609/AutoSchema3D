@@ -39,6 +39,13 @@ const bodySections = new Set([
   'chassis', 'leftTrim', 'rightTrim', 'frontLeft', 'frontRight', 'rearLeft', 'rearRight',
   'frontBumper', 'rearBumper', 'hitch', 'liftgate', 'rearLampLeft', 'rearLampRight',
 ])
+// Limit the locator to the vehicle silhouette. Optional roof and tow gear
+// and loose wiring are intentionally excluded from the translucent shell.
+const landmarks = new Set([
+  'shell', ...roofAssembly, ...wheelSections, 'chassis', 'leftTrim', 'rightTrim',
+  'frontLeft', 'frontRight', 'rearLeft', 'rearRight', 'frontBumper', 'rearBumper',
+  'liftgate', 'lampLeft', 'lampRight', 'rearLampLeft', 'rearLampRight',
+])
 const systems = {
   ...Object.fromEntries([...bodySections].map((id) => [id, [id]])),
   sport: sportSections,
@@ -62,6 +69,8 @@ const systems = {
   powerSplit: ['powerSplit'],
   MG1: ['MG1'],
   MG2: ['MG2'],
+  headlights: ['lampLeft', 'lampRight'],
+  taillights: ['rearLampLeft', 'rearLampRight'],
   lampLeft: ['lampLeft'],
   lampRight: ['lampRight'],
   bikes: ['rack', 'inner', 'outer'],
@@ -488,7 +497,8 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
   const veil = new T.MeshPhongMaterial({color:0x7791b0,transparent:true,opacity:.045,
     depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
   const power = new Set(['engine',...systems.hybrid])
-  const ownedMaterials = new Set([veil])
+  const accent = new T.MeshStandardMaterial({color:0xe40920,side:T.DoubleSide,roughness:.34,metalness:.28})
+  const ownedMaterials = new Set([veil, accent])
   const point = vec(),
     direction = vec()
   function output(section, g, mat, pieces, transform, rigidBody = false) {
@@ -731,12 +741,12 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
   const center = vec(), guideStart = vec(),
     out = vec(), right = vec(), top = vec(), normal = vec(), lastUp = vec(),
     extents = new T.Box3(), assembled = new T.Box3()
-  let previousMode, previousEquipment, previousCount, previousAmount
+  let previousMode, previousEquipment, previousCount, previousAmount, previousHighlight
   let lastAngle, lastElevation, lastAspect, radius
   // Six world-aligned extrema per visible range. Keep double precision to
   // match the original Box3 framing, even for portrait trailer views.
   let posed = new Float64Array(0), used = 0
-  function filter(mode, bike, box, tent, film, xray) {
+  function filter(mode, bike, box, tent, film, xray, highlight) {
     const wheel = mode === 'frontWheel' || mode === 'rearWheel'
     const brake = mode === 'frontBrake' || mode === 'rearBrake'
     const front = mode.startsWith('front')
@@ -765,6 +775,11 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
             (mode === 'sport' && first.sportFinish === true) ||
             (mode === 'trail' && !!trail?.carrierEye && name === 'hitch') ||
             (mode === 'liftgate' && first.onGate === true))
+      }
+      if (highlight) {
+        // Keep the actual body and wheels as landmarks, outside the picking surface.
+        mesh.material = mesh.visible ? accent : veil
+        if (landmarks.has(name)) mesh.visible = true
       }
       if (!mesh.visible) continue
       visible.push(mesh)
@@ -821,20 +836,22 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     lastAspect = camera.aspect
     lastUp.copy(camera.up)
   }
-  function frame(camera, a, e, zoom, { mode, amount, part, film, xray }, bike, roof, kind = 'box') {
+  function frame(camera, a, e, zoom, { mode, amount, part, film, xray, highlight = false }, bike, roof, kind = 'box') {
     const box = roof && kind === 'box'
     const tent = roof && kind === 'tent'
     const equipmentMask = (bike ? 1 : 0) | (box ? 2 : 0) | (tent ? 4 : 0) | (film ? 8 : 0) | (xray ? 16 : 0)
-    const changed = mode !== previousMode || previousEquipment !== equipmentMask ||
+    const changed = mode !== previousMode || highlight !== previousHighlight || previousEquipment !== equipmentMask ||
       previousCount !== batches.length
     if (!part || mode !== previousMode) selection = null
     if (changed) {
-      filter(mode, bike, box, tent, film, xray)
+      filter(mode, bike, box, tent, film, xray, highlight)
+      previousHighlight = highlight
       if (selection && !selection.object.visible) selection = null
       previousMode = mode
       previousEquipment = equipmentMask
       previousCount = batches.length
     }
+    if (highlight) accent.color.setHex(selection ? 0x8793a0 : 0xe40920)
     selected.visible = !!selection
     const moved = changed || amount !== previousAmount
     if (moved) {

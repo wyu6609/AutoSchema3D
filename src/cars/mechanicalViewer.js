@@ -6,8 +6,11 @@ const power=new Set(['engine','blower','intake'])
 const electric=['hybrid','gearbox','drive','battery']
 const isFlow=mode=>['ev','regen','series','direct'].includes(mode)
 const shell=new Set(['body','cab'])
+const landmarks=new Set(['body','wheels','frame'])
 function visibleIn(part,mode) {
   if(mode==='all')return true
+  if(mode==='headlights')return /head(?:light|lamp)$/i.test(part.name)
+  if(mode==='taillights')return /(?:tail|rear) (?:light|lamp)$/i.test(part.name)
   if(isFlow(mode))return electric.includes(part.system) || (mode!=='regen'&&mode!=='ev'&&power.has(part.system))
   if(mode==='hybrid')return ['hybrid','gearbox'].includes(part.system)
   if(mode==='engine')return power.has(part.system)
@@ -64,19 +67,21 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   const right=new T.Vector3(),up=new T.Vector3(),delta=new T.Vector3(),ray=new T.Raycaster()
   const visible=[]
   const current=flow?.(scene)
-  function layout(mode,amount,xray,selected,locator=false) {
+  function layout(mode,amount,xray,selected,locator=false,highlight=false) {
     visible.length=hits.length=0
     box.makeEmpty()
     for(const p of parts) {
       const {group,system,meshes,bounds}=p
       const match=visibleIn(p,mode)
-      group.visible=locator||match
+      group.visible=locator||match||(highlight&&landmarks.has(system))
       if(!group.visible||bounds.isEmpty())continue
       // Keep the case translucent and the running gear distinct from the cab.
       let override=null
-      if(locator) {
+      if(highlight) {
+        override=match ? (selected&&p.key!==selected.key ? cast : focus) : system==='body'?veil:ghost
+      } else if(locator) {
         const target=mode==='all'?power.has(system):mode==='lift'?system==='frame':match
-        if(!target && !['body','wheels','frame'].includes(system)) {group.visible=false;continue}
+        if(!target && !landmarks.has(system)) {group.visible=false;continue}
         override=target?focus:system==='body'?veil:ghost
       } else if(mode==='lift'&&shell.has(system)) {
         lifting.opacity=.044+.956*(1-T.MathUtils.smoothstep(amount,0,.46))
@@ -93,11 +98,11 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       for(const {mesh,base} of meshes) {
         // The charge animation controls its own color, opacity and visibility.
         if(mesh.name.endsWith(' charge')) {
-          if(locator)mesh.visible=false
+          if(locator||highlight)mesh.visible=false
           continue
         }
         mesh.material=override||base
-        if(!locator && mesh.visible && (!override||override===focus))hits.push(mesh)
+        if(!locator && mesh.visible && (highlight ? match : !override||override===focus))hits.push(mesh)
       }
       if(mode==='lift')group.position.set(0,shell.has(system)?2.2*amount:0,0)
       else group.position.copy(p.offset).multiplyScalar(amount)
@@ -138,11 +143,11 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     motor(t,spread,phase)
     runningGear?.(t,spread,phase)
   }
-  function draw({mode,amount,selected,xray,engineTime=0,thumbnail},orbit) {
+  function draw({mode,amount,selected,xray,highlight,engineTime=0,thumbnail},orbit) {
     animate(engineTime,amount)
     current?.show(null)
-    layout(mode,amount,xray,selected)
-    if(xray)shadow.visible=false
+    layout(mode,amount,xray,selected,false,highlight)
+    if(xray||highlight)shadow.visible=false
     pose(orbit.yaw,orbit.pitch,orbit.zoom,camera.aspect,thumbnail ? .965 : .90)
   }
   const size=resolution(profile)

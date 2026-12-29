@@ -47,6 +47,8 @@ const cover = /^(packLid|bayCover|aiCover)$|(_case|_inverter_lid)$/
 export function includesPart({key,id}, mode, spread, filmTime = null) {
   const film = filmTime !== null
   const shell = key.startsWith('shell_')
+  if(mode==='headlights') return key==='frontLightbar'||key==='headlightL'||key==='headlightR'
+  if(mode==='taillights') return key==='rearBar'||key==='rearLightL'||key==='rearLightR'
   if(mode==='all') return !shell || spread>.18
   if(mode==='front'||mode==='rear') {
     // Keep the camera on the gear train, clear of its lid and half shafts.

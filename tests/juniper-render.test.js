@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {Color, Group, Matrix4, PerspectiveCamera, Vector3} from 'three'
+import {Box3, Color, Group, Matrix4, PerspectiveCamera, Vector3} from 'three'
 import {loadCar} from '../src/juniper.js'
 import {renderProfile, resolution} from '../src/renderQuality.js'
 
@@ -22,8 +22,8 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   assert.ok(batches.length>0 && batches.length<60)
   const buffers=batches.map(m=>m.geometry.index.array)
   const transform=new Matrix4(), point=new Vector3()
-  const draw=(amount,mode='all',selected=null)=>{
-    car.draw({amount,mode,selected},{yaw:38,pitch:20,zoom:1})
+  const draw=(amount,mode='all',selected=null,highlight=false)=>{
+    car.draw({amount,mode,selected,highlight},{yaw:38,pitch:20,zoom:1})
     camera.updateMatrixWorld()
     scene.updateMatrixWorld()
   }
@@ -58,6 +58,25 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   assert.equal(color(),0xe40920)
   draw(1,'all')
   assert.equal(color(),initial)
+  const hood=batches.find(m=>m.userData.keys.includes('hood'))
+  const paint=hood.material
+  for(const mode of ['pack','wheels','headlights','taillights']) {
+    draw(0,mode,null,true)
+    assert.ok(hood.getVisibleAt(hood.userData.keys.indexOf('hood')))
+    assert.ok(hood.material.transparent && !hood.material.depthWrite)
+    if(mode==='pack') {
+      assert.equal(color(),0xe40920)
+      const index=batch.getGeometryIdAt(id)
+      batch.getBoundingBoxAt(index,new Box3()).getCenter(point)
+      point.applyMatrix4(batch.getMatrixAt(id,transform)).applyMatrix4(batch.matrixWorld).project(camera)
+      const hit=car.pick(point.x,point.y)
+      assert.ok(hit && data.sections.some(p=>p.key===hit.key && p.id==='pack'))
+    }
+  }
+  draw(0)
+  assert.equal(hood.material,paint)
+  assert.equal(color(),initial)
+  assert.ok(batches.every((m,i)=>m.geometry.index.array===buffers[i]))
 })
 
 test('short motion reacts to sustained slow frames and restores full High detail',()=>{

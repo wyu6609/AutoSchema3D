@@ -10,6 +10,16 @@ import {fitGlass, fitSeal, matchGlassEdges} from '../src/juniperGlass.js'
 const read = path => readFileSync(new URL('../' + path, import.meta.url))
 const data = JSON.parse(read('public/juniper/assemblies.json'))
 
+test('Juniper lighting filters include both sides and the corresponding light bar',()=>{
+  for(const [mode,keys] of [
+    ['headlights',['frontLightbar','headlightL','headlightR']],
+    ['taillights',['rearBar','rearLightL','rearLightR']],
+  ]){
+    const visible=data.sections.filter(p=>includesPart(p,mode,1))
+    assert.deepEqual(new Set(visible.map(p=>p.key)),new Set(keys))
+  }
+})
+
 test('Juniper keeps its dark roof and clear windshield, with smoke tint on the side and rear glazing', () => {
   const panels = data.sections.filter(s => surface(s)==='panorama')
   assert.deepEqual(panels.map(s=>s.key),['sunroof'])

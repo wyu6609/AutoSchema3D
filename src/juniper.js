@@ -139,12 +139,18 @@ function sensorGuides(root, parts) {
 function powerPart(p) {
   return ['front','rear','pack','charging'].includes(p.id) && includesPart(p,p.id,0)
 }
+// Give the locator shell its own finish without duplicating geometry. Lights
+// and brake hardware must remain independently visible inside those batches.
+function landmark(p) {
+  return (p.id==='body' && !includesPart(p,'headlights',0) && !includesPart(p,'taillights',0)) ||
+    (p.id==='wheels' && /_(tire|rim|cover)$/.test(p.key))
+}
 function planBatches(sections, materials) {
   const byFinish=new Map()
   return sections.map(section=>{
     const finish=surface(section)
     if(finish==='frit' || materials[finish].transparent) return null
-    const key=finish+'/'+powerPart(section)
+    const key=finish+'/'+(landmark(section)?section.id:powerPart(section))
     let batch=byFinish.get(key)
     if(!batch || batch.vertices+section.length>65535) {
       batch={vertices:0,indices:0,count:0}
@@ -172,6 +178,7 @@ function addSection(root, batch, part, geometry, mat, finish) {
     mesh.userData.keys=[]
     mesh.userData.finish=mat
     mesh.userData.power=powerPart(part)
+    mesh.userData.landmark=landmark(part) ? part.id : null
     batch.mesh=mesh
     root.add(mesh)
   }
@@ -299,7 +306,7 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
   const veil=new T.MeshPhongMaterial({color:0x728ca9,opacity:.05,transparent:true,
     depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
   const batches=root.children.filter(m=>m.isBatchedMesh)
-  let lastSelection, lastXray=false
+  let lastXray=false, lastHighlight
   const visible=[]
   const out=new T.Vector3(), right=new T.Vector3(), up=new T.Vector3(), point=new T.Vector3()
   const box=new T.Box3(), center=new T.Vector3(), delta=new T.Vector3()
@@ -307,18 +314,23 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
   function draw(state,orbit) {
     const {film=false,time,selected}=state
     const xray=!film && !!state.xray
-    if(lastXray!==xray) {
-      lastXray=xray
-      for(const m of batches)m.material=xray&&!m.userData.power?veil:m.userData.finish
-    }
     const pose=film?shot(time):state
     const {mode,amount,angle=0,reversing}=pose
+    const highlight=(!film && state.highlight) ? mode : undefined
+    if(lastXray!==xray || lastHighlight!==highlight) {
+      lastXray=xray
+      for(const m of batches) {
+        const context=highlight && m.userData.landmark && m.userData.landmark!==mode
+        m.material=context||xray&&!m.userData.power ? veil : m.userData.finish
+      }
+      lastHighlight=highlight
+    }
     const yaw=(orbit.yaw+(pose.yaw||0))*rad
     const pitch=T.MathUtils.clamp(orbit.pitch+(pose.pitch||0),-82,82)*rad
     // The inspector already eases its 970 ms transition. Keep the film's
     // original motion curve, and follow the slider directly in the inspector.
     const spread=film ? T.MathUtils.smoothstep(amount,0,1) : amount
-    shadow.visible=!xray&&mode==='all'&&amount<.18
+    shadow.visible=!highlight&&!xray&&mode==='all'&&amount<.18
     shadow.material.opacity=Math.max(0,1-amount/.18)
     energy.color.setHex(reversing?0x0ecb89:0xff9636)
     for(const p of paths) {
@@ -334,9 +346,11 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
     box.makeEmpty()
     visible.length=0
     for(const p of parts.values()) {
-      p.node.visible=includesPart(p,mode,amount,film ? time : null)
-      const highlighted=p.key===selected?.key
-      if(lastSelection!==selected?.key && (highlighted || p.key===lastSelection)) {
+      const match=highlight==='cut' ? powerPart(p) : includesPart(p,mode,amount,film ? time : null)
+      p.node.visible=match||!!(highlight&&landmark(p))
+      const highlighted=selected ? p.key===selected.key : !!(highlight&&match)
+      if(!!p.highlighted!==highlighted) {
+        p.highlighted=highlighted
         for(const {mesh,instance} of p.instances) {
           mesh.setColorAt(instance,highlighted ? select.color : mesh.userData.finish.userData.base)
         }
@@ -355,13 +369,12 @@ export async function loadCar({scene,camera,shadow,environment,build,progress=()
         mesh.setMatrixAt(instance,transform)
       }
       for(const m of p.node.children) {
-        if(m!==p.marker) m.material=highlighted?select:xray&&!powerPart(p)?veil:materials[m.userData.finish]
+        if(m!==p.marker) m.material=highlighted?select:!match||xray&&!powerPart(p)?veil:materials[m.userData.finish]
       }
       visible.push(p)
       box.expandByPoint(point.copy(p.bounds.min).add(delta))
       box.expandByPoint(point.copy(p.bounds.max).add(delta))
     }
-    lastSelection=selected?.key
     updateGuides(mode,amount,film ? time : null,selected)
     const trace=mode==='sensors' && amount<.01
     if(trace) {
