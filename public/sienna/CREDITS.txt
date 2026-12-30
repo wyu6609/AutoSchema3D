@@ -1,0 +1,7 @@
+2022 Toyota Sienna XSE by OUTPISTON (https://sketchfab.com/outpiston)
+https://sketchfab.com/3d-models/2022-toyota-sienna-xse-ffaca377098d44c296fd0a1b3167c75f
+CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+
+AutoSchema3D adaptations include scaling, remapping surfaces, removing duplicate parts,
+separating and compressing panels, and integrating illustrative mechanical assemblies.
+Adapted surfaces and maps carry the same license as the source.
