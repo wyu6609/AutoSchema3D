@@ -115,6 +115,9 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
       const hood=new Box3().setFromObject(root.getObjectByName('Hood'))
       const gate=new Box3().setFromObject(root.children.find(g=>g.name.startsWith('Liftgate')))
       assert.ok(hood.min.y>0.85&&gate.min.y>0.65)
+      for(const side of ['Driver','Passenger']){
+        assert.ok(new Box3().setFromObject(root.getObjectByName(side+' LED headlight')).min.y>.72)
+      }
     }
     if(id==='civictyper'){
       for(const side of ['Driver','Passenger']){

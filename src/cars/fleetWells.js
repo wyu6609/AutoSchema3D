@@ -4,6 +4,7 @@ import {builder,material,seq} from './bodyKit.js'
 // lower cut and radial clearance. Dimensions in metres, per fitted shell.
 export const wells={
   civictyper:[1.36779,.3208,0,.638,.842,.157,.06],
+  nx350h:[1.345,0,.3715,.643,.837,.233,.072],
   camry2020:[1.412,.334,0,.65,.842,.185,.061],
   seal:[1.46,.34705,.34705,.65,.858,.195,.073],
   amggt3:[1.3125,0,.3525,.638,.907,.104,.056],

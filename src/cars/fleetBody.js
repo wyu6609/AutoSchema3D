@@ -194,6 +194,8 @@ export async function loadFleet(id){
       move('hood','nose',3,b=>b.min.y<.5)
       move('lid','bumper',3,b=>b.min.y<.68)
       for(const side of ['L','R']){
+        // The grille and side inlets were batched with the headlight lenses.
+        moveIslands(groups.get('head'+side),groups.get('nose'),null,b=>b.min.y<.72)
         move('front'+side,'shell',9,b=>b.max.x>.6&&b.max.y<.34)
         for(const k of [3,14])move('lid','tail'+side,k,b=>side==='L'?b.min.z>.595:b.max.z<-.595)
       }
