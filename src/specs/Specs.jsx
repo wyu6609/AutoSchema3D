@@ -6,6 +6,7 @@ import {specDetails} from './index.js'
 import {Schematic} from '../directory/Schematic.jsx'
 
 const exteriorCredits = {
+  modelx:['Tesla Model X Plaid (2021)','geyges','tesla-model-x-plaid-2021-10e3e02cb14e40419e54151d2144c01a',null,'Standard'],
   models:['Tesla Model S Plaid (2021)','geyges','tesla-model-s-plaid-2021-1dc136976d8746deb1b90700bbd55232',null,'Standard'],
   k5:['Kia K5 2025','Doniyor 3D','kia-k5-2025-1fa025db826442f18db0401757f5695a',null,'BY'],
   rav4:['2023 RAV4 Hybrid','Ddiaz Design','2023-toyota-rav4-hybrid-ed155ad0cb7d447085a519eaff9aa2df',null,'BY-NC-SA'],

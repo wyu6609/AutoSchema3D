@@ -1,0 +1,6 @@
+Tesla Model X Plaid (2021) by geyges (https://sketchfab.com/geyges)
+https://sketchfab.com/3d-models/tesla-model-x-plaid-2021-10e3e02cb14e40419e54151d2144c01a
+SKETCHFAB Standard (https://sketchfab.com/licenses)
+Adapted for AutoSchema3D. Body, door liners, luggage tub, glazing, lights and trim were aligned,
+regrouped, rigged and compressed. Interactive cockpit, wheels and schematic mechanical systems
+are separate app components. Original asset rights remain with their respective holders.
