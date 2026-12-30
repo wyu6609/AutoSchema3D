@@ -46,6 +46,10 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
         }
       }
     }
+    if(id==='gx550'){
+      const gate=new Box3().setFromObject(root.getObjectByName('Liftgate lower panel'))
+      assert.ok(gate.min.y>.69&&gate.max.z<.72&&gate.min.z>-.72)
+    }
     if(id==='4runner'){
       const gate=root.getObjectByName('Liftgate lower panel')
       const roof=new Box3().setFromObject(root.getObjectByName('Roof panel and side frames'))

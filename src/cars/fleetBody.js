@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {wheelhouses} from './fleetWells.js'
-import {hatchLights} from './fleetFit.js'
+import {alignWinding,hatchLights,moveIslands,transfer} from './fleetFit.js'
 import {decodeBody} from './importedBody.js'
 import {showroomColors} from '../paint.js'
 
@@ -111,6 +111,20 @@ export async function loadFleet(id){
     if(id==='gryaris'){
       materials.get(26).opacity=.78
       hatchLights(groups,(x,y,z)=>y>1.24||y>.85&&Math.abs(z)<.52)
+    }
+    if(id==='gx550'){
+      const lens=materials.get(0)
+      lens.color.setHex(0xa40813)
+      lens.opacity=.79
+      // The passenger housings were mirrored without reversing their winding.
+      const housing=groups.get('tailR').children.find(m=>m.material===materials.get(10))
+      alignWinding(housing.geometry)
+      const gate=groups.get('lid')
+      moveIslands(gate,groups.get('bumper'),materials.get(16),b=>b.min.y<.67)
+      moveIslands(gate,groups.get('shell'),materials.get(16),b=>b.min.x<2.4)
+      for(const side of [1,-1]){
+        transfer(gate,groups.get(side>0?'tailL':'tailR'),(x,y,z)=>z*side>0,materials.get(5))
+      }
     }
     if(groups.has('hatchTrim')){
       names.lid[0]='Liftgate'
