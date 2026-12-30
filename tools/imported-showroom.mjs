@@ -7,7 +7,11 @@ import {mkdir,writeFile} from 'node:fs/promises'
 import {createServer} from 'vite'
 import {showroomColors} from '../src/paint.js'
 
-const wheelbase={f90:2.982,supra:2.47,rs3:2.631,camryhybrid:2.82,rav4:2.69,rs5:2.826,civic:2.73558}
+const wheelbase={
+  models:2.96,modelx:2.965,gt3rs:2.453,fk8:2.70002,captiva:2.75,amggt3:2.625,raptor:3.683,
+  '4runner':2.84988,grcorolla:2.63906,gx550:2.84988,seal:2.92,m2:2.747,zr1:2.71,ls500h:3.125,
+  rs7r:2.93,bz4x:2.85,everest:2.9,gryaris:2.56,sienna:3.0607,is350:2.8,civictyper:2.73558,nx350h:2.69,
+  f90:2.982,supra:2.47,rs3:2.631,camryhybrid:2.82,rav4:2.69,rs5:2.826,civic:2.73558}
 const ids=process.argv.slice(2)
 if(!ids.length||ids.some(id=>!Object.hasOwn(wheelbase,id)||!Object.hasOwn(showroomColors,id)))
   throw Error('Specify vehicle IDs from '+Object.keys(wheelbase).join(', '))
@@ -91,7 +95,7 @@ async function capture({id,paint,base}){
     // the camera may occlude a view into the engine or through the tunnel.
     for(const wheel of wheels)if(box.setFromObject(wheel).max.z<0)wheels.delete(wheel)
   }
-  const modes=id==='rav4'?['engine','hybrid','exhaust','suspension']:
+  const modes=['models','modelx','seal','bz4x'].includes(id)?['battery','hybrid','gearbox','drive','suspension']:id==='rav4'?['engine','hybrid','exhaust','suspension']:
     ['engine','gearbox','drive','exhaust','suspension',...(id==='camryhybrid'?['battery','hybrid']:[])]
   for(const mode of modes)collect(mode,inside)
   // The shell stays continuous over the far suspension and cosmetic covers.

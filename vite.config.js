@@ -119,7 +119,7 @@ function offlineAssets() {
         .concat(logos, 'fonts/dm-sans.woff2', 'mark.svg','favicon.ico','apple-touch-icon.png').sort()
       // The traffic pack is loaded by URL during the Tesla camera chapter.
       const files = chunks.files.concat(Object.keys(bundle).filter(path=>/^assets\/tesla-traffic-.*\.bin$/.test(path)))
-      for (const folder of ['rav4','camryhybrid','f90','rs3','rs5','civic','supra','k5','thumbs','juniper','model3','cybertruck','media','showroom/hero','showroom/exterior','showroom/strip']) {
+      for (const folder of [...ids,'thumbs','media','showroom/hero','showroom/exterior','showroom/strip']) {
         if (!existsSync(join(dir, folder))) continue
         for (const entry of readdirSync(join(dir, folder), {withFileTypes:true})) {
           if (!entry.isFile() || entry.name === 'index.html') continue

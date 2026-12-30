@@ -3,3 +3,5 @@ dist/
 dist-frames/
 *.log
 .DS_Store
+
+/3dCARSfiles/

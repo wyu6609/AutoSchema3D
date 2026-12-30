@@ -1,0 +1,8 @@
+Tesla Model S Plaid (2021) by geyges (https://sketchfab.com/geyges)
+https://sketchfab.com/3d-models/tesla-model-s-plaid-2021-1dc136976d8746deb1b90700bbd55232
+SKETCHFAB Standard (https://sketchfab.com/licenses)
+
+AutoSchema3D adapted the body, cabin, glazing and selected texture maps.
+Geometry registered to the educational chassis, regrouped, quantized and compressed.
+The battery, motors, wheels, brakes and suspension are separate illustrative assemblies.
+The original Sketchfab license applies to the adapted asset.

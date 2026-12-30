@@ -6,6 +6,7 @@ import {specDetails} from './index.js'
 import {Schematic} from '../directory/Schematic.jsx'
 
 const exteriorCredits = {
+  models:['Tesla Model S Plaid (2021)','geyges','tesla-model-s-plaid-2021-1dc136976d8746deb1b90700bbd55232',null,'Standard'],
   k5:['Kia K5 2025','Doniyor 3D','kia-k5-2025-1fa025db826442f18db0401757f5695a',null,'BY'],
   rav4:['2023 RAV4 Hybrid','Ddiaz Design','2023-toyota-rav4-hybrid-ed155ad0cb7d447085a519eaff9aa2df',null,'BY-NC-SA'],
   camryhybrid:['2025 Camry Hybrid','Ddiaz Design','2025-toyota-camry-xv80-hybrid-53f8cbf2483940fba956f4e740a3a4ae',null,'BY-NC-SA'],
@@ -24,7 +25,7 @@ function ModelCredits({id}){
   return <>
     <a href={'https://sketchfab.com/3d-models/'+asset} target="_blank" rel="noopener noreferrer">{model} · {creator}<ArrowUpRight size={13}/></a>
     {study&&<a href={'https://vision-less.com/'+study+'?lang=en'} target="_blank" rel="noopener noreferrer">Visionless · GLB<ArrowUpRight size={13}/></a>}
-    <a href={'./'+id+'/CREDITS.txt'} target="_blank" rel="noopener noreferrer">CC {license} 4.0 · AutoSchema3D adaptation<ArrowUpRight size={13}/></a>
+    <a href={'./'+id+'/CREDITS.txt'} target="_blank" rel="noopener noreferrer">{license==='Standard'?'Sketchfab Standard':'CC '+license+' 4.0'} · AutoSchema3D adaptation<ArrowUpRight size={13}/></a>
   </>
 }
 
