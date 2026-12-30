@@ -167,6 +167,31 @@ export async function loadFleet(id){
         transfer(gate,groups.get(side>0?'tailL':'tailR'),(x,y,z)=>z*side>0,materials.get(5))
       }
     }
+    if(id==='elantran'){
+      // The LED bridge travels with the deck. The high stop lamp sits under the rear glass.
+      names.bridge=['Trunk lamp and LED tail light',[1.45,.62,0]]
+      names.stop=['High-mounted rear light',[.82,1.15,0]]
+      for(const k of [8,16,17])move('lid','bridge',k,b=>b.min.x>2.15)
+      move('lid','bridge',13,b=>b.min.x>2.18&&b.max.y<.92&&b.max.z-b.min.z>1.16)
+      for(const k of [8,16])move('lid','stop',k,b=>b.min.y>1.12)
+      move('lid','shell',13,b=>b.min.x<1.5)
+      move('lid','shell',11,b=>b.min.x<1.85&&b.max.z-b.min.z>1.5)
+      for(const side of ['L','R']){
+        // Bumper trim, tow covers and parking sensors share materials with the lamp surrounds.
+        move('head'+side,'nose',13,b=>b.max.y<.53)
+        move('head'+side,'nose',18,()=>true)
+        move('tail'+side,'bumper',13,b=>b.max.y<.60)
+        move('tail'+side,'bumper',8,b=>b.min.y>.61&&b.max.y<.65)
+        // The front opening's fixed sill and pillar lining share a seam with the door card.
+        move('front'+side,'shell',7,b=>b.max.x>.34||b.min.x<-.8)
+        move('front'+side,'shell',13,b=>b.min.x<-.99||b.max.y<.38)
+        move('front'+side,'shell',11,b=>b.min.x>0&&b.max.y<.52)
+        move('rear'+side,'shell',9,b=>b.max.y<.2)
+        move('rear'+side,'shell',7,b=>b.max.x<.32)
+        move('rear'+side,'shell',13,b=>b.max.x<.31&&Math.max(Math.abs(b.min.z),Math.abs(b.max.z))<.68)
+        for(const k of [9,13])move('rear'+side,'front'+side,k,b=>b.min.y>.96&&b.max.x<.31)
+      }
+    }
     if(id==='is350'){
       // The donor's rocker strips and jambs span more than one door.
       for(const side of ['L','R'])for(const row of ['front','rear']){
@@ -367,6 +392,8 @@ export async function loadFleet(id){
         if(id==='4runner'&&key==='lid')target.userData.doorHinge=new T.Vector3(2.204,1.788,0)
         // The Yaris roof seam sits forward of the visible rear glass.
         if(id==='gryaris'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.17,1.35,0)
+        // Midpoint of the two bent trunk arms at their pivots underneath the parcel shelf.
+        if(id==='elantran'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.764,1.098,0)
         if(id==='is350'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.92,1.058,0)
         if(id==='ls500h'&&key==='lid')target.userData.doorHinge=new T.Vector3(2.155,1.094,0)
         if(id==='nx350h'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.49,1.58,0)
