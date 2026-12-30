@@ -235,6 +235,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       p.posed??=new T.Box3()
       p.posed.copy(p.bounds)
       if(p.group.quaternion.w!==1)p.posed.applyMatrix4(p.group.matrix)
+      else p.posed.translate(p.group.position) // Sliding doors stay parallel to the body.
       panels.expandBounds?.(p,p.posed)
       box.union(p.posed)
     }

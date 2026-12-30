@@ -93,6 +93,28 @@ test('Sienna carries seven seats and slides each rear door, window and trim alon
       }
     }
   }
+  for(const side of ['Driver','Passenger']){
+    const front=new Box3().setFromObject(get(new RegExp('^'+side+' front door$')))
+    const rear=new Box3().setFromObject(get(new RegExp('^'+side+' rear door$')))
+    assert.ok(front.max.x<.16&&rear.min.x>0)
+    const card=new Box3().setFromObject(get(new RegExp('^'+side+' rear door card$')))
+    assert.ok(Math.max(card.max.z,-card.min.z)>.94)
+  }
+  // A slider translates without rotating. It still changes the camera fit.
+  const camera=car.visionCamera,aspect=camera.aspect
+  camera.aspect=390/740
+  car.draw({mode:'all',mobile:true,amount:0,doors:{rear:1}},{yaw:180,pitch:0,zoom:1})
+  camera.updateMatrixWorld(true)
+  for(const panels of sides){
+    for(const panel of panels){
+      const {min,max}=new Box3().setFromObject(panel)
+      for(const z of [min.z,max.z]){
+        const edge=new Vector3(max.x,max.y,z).project(camera)
+        assert.ok(Math.abs(edge.x)<=.981,panel.name+' clipped in portrait')
+      }
+    }
+  }
+  camera.aspect=aspect
   draw({rear:.37})
   assert.ok(sides[0][0].position.z>.25&&sides[0][0].position.x===0)
   draw({rear:1})

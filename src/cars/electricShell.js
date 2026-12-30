@@ -79,7 +79,14 @@ export function electricShell({part},d,ends){
         if(lexus)box(chrome,...at(x,y+.005,.037),.169,.009,.005,.002)
         begin(side+(j===1?' front':' rear')+' door card',[.06,.35,s*.771],'cab')
         const midpoint=(lo+hi)/2
-        box(cladding,midpoint,(belt(midpoint)+sill)/2-.019,s*.771,hi-lo-.033,belt(midpoint)-sill-.081,.072,.033)
+        if(van){
+          // The Sienna has a wider door cavity. Keep the armrest side at
+          // the same depth and bring the backing out to the sliding skin.
+          const [left,right,top]=j===1?[-.97,.003,1.046]:[.075,1.082,1.11]
+          const cx=(left+right)/2,cy=(top+.308)/2
+          box(gasket,cx,cy,s*.882,right-left,top-.308,.127,.046)
+          box(cladding,cx,cy,s*.789,right-left-.034,top-.34,.107,.045)
+        }else box(cladding,midpoint,(belt(midpoint)+sill)/2-.019,s*.771,hi-lo-.033,belt(midpoint)-sill-.081,.072,.033)
         box(gasket,midpoint,y-.185,s*.702,.577,.077,.087,.026)
         rod(chrome,[midpoint-.192,y-.092,s*.724],[midpoint+.213,y-.156,s*.724],.009)
       }

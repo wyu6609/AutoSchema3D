@@ -96,6 +96,12 @@ export async function loadFleet(id){
       moveIslands(groups.get(from),groups.get(to),materials.get(k),select)
     }
     if(id==='sienna'){
+      // The narrow sill strip runs across the seam between the two doors.
+      for(const side of ['L','R']){
+        move('front'+side,'shell',13,b=>b.max.y<.3)
+        move('rear'+side,'shell',13,b=>b.max.y<.5)
+        for(const k of [7,13])move('front'+side,'rear'+side,k,b=>b.min.x>.08)
+      }
       hatchLights(groups,(x,y,z)=>y>1.42||x>2.49&&y>.59&&Math.abs(z)<.67)
     }
     if(id==='bz4x'){
