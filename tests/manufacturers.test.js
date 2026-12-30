@@ -38,7 +38,7 @@ test('manufacturer filter covers the full picker and preserves vehicle identity'
   assert.deepEqual(grouped.sort(),[...ids].sort())
   assert.deepEqual(vehiclesForMake('BMW').map(car=>car.id),['m2','m3','g90','f90','x6'])
   assert.deepEqual(vehiclesForMake('Lexus').map(c=>c.id).sort(),['gx550','is350','is500','ls500h','nx350h'])
-  assert.deepEqual(vehiclesForMake('Chevrolet').map(c=>c.id),['zr1'])
+  assert.deepEqual(vehiclesForMake('Chevrolet').map(c=>c.id),['captiva','zr1'])
   assert.deepEqual(vehiclesForMake('BYD').map(c=>c.id),['seal','u9'])
   assert.deepEqual(vehiclesForMake('Tesla').map(c=>c.id).sort(),['cybertruck','juniper','model3','models','modelx'])
 })

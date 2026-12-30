@@ -40,3 +40,12 @@ test('GT3 RS flat-six sits behind the driven axle and strokes horizontally',asyn
   assert.ok(Math.abs(Math.abs(travel.z)-.0815)<1e-6)
   assert.ok(Math.hypot(travel.x,travel.y)<1e-6)
 })
+
+test('Captiva XL Premier couples a transverse turbo four to a front CVT and rear torsion beam',async t=>{
+  const {scene,find}=await assemble(t,'captiva')
+  assert.equal(scene.children.filter(g=>/piston and rings/.test(g.name)).length,4)
+  assert.ok(find(/^Primary CVT/))
+  assert.ok(find(/^Front left CV half/))
+  assert.ok(!find(/^Rear left CV half/))
+  assert.ok(find(/^Rear torsion beam/))
+})

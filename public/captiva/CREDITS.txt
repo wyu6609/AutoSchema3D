@@ -1,0 +1,7 @@
+2024 Chevrolet Captiva Premier XL by Ddiaz Design (https://sketchfab.com/ddiaz-design)
+https://sketchfab.com/3d-models/2024-chevrolet-captiva-premier-xl-e951a6fb3c8640cf9090cb7974d080ad
+CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+
+AutoSchema3D adaptations include scaling, remapping surfaces, removing duplicate parts,
+separating and compressing panels, and integrating illustrative mechanical assemblies.
+Adapted surfaces and maps carry the same license as the source.

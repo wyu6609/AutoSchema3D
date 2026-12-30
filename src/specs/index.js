@@ -15,7 +15,7 @@ const fuels = {
   diesel:'Diesel',gas:'Gasoline', hybrid:'Hybrid', mild:'Mild hybrid', phev:'Plug-in hybrid', ev:'Electric',
 }
 const transmissions = {
-  sequential:'sequential',automatic:'automatic', manual:'manual', dct:'dual-clutch', eCVT:'Electronic CVT',
+  sequential:'sequential',automatic:'automatic', manual:'manual', cvt:'CVT', dct:'dual-clutch', eCVT:'Electronic CVT',
   multistage:'Multistage eCVT + automatic',single:'Single-speed', hybrid:'Hybrid direct drive',
 }
 

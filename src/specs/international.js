@@ -1,5 +1,13 @@
 // Keep each market's original rating and test cycle. No EPA conversions.
 export const international={
+  captiva: {
+    market:'Ecuador', body:'suv', seats:7, drive:'FWD', fuel:'gas',
+    engine:'1.5 L turbo inline-4', transmission:'cvt', hp:149, wheelbaseMm:2750,
+    sources:[
+      'https://www.chevroletqatar.com/static/pdfs/24_chev_captiva_om_en_us_i_mem_2023sep06_hi.pdf#page=186',
+      'https://www.chevrolet.com.ec/content/dam/chevrolet/south-america/ecuador/espanol/index/technical-sheets/pdfs-enero-2024/suvs/ficha-tecnica-captiva-ecuador.pdf#page=2',
+    ],
+  },
   u9:{
     body:'coupe',seats:2,drive:'AWD',fuel:'ev',engine:'Four independent motors',transmission:'single',
     market:'China · CLTC',powerKW:960,torqueNm:1680,batteryKWh:80,sprint:2.36,cycle:'CLTC',ratedKm:450,

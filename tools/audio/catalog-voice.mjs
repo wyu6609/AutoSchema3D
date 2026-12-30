@@ -6,6 +6,17 @@ import {spawnSync} from 'node:child_process'
 
 const languages=['en','cmn','zh','hi','bn-BD']
 const tours={
+  captiva:[
+    ['Captiva XL Premier','sienna:1','civictyper:0'],
+    ['4runner:2','sienna:3','m2:3'],
+    ['gryaris:4','gryaris:4','gryaris:5'],
+    ['everest:4','everest:4','everest:5'],
+    ['everest:6','everest:6','everest:7'],
+    ['civictyper:10','m2:14','civictyper:10'],
+    ['nx350h:14','gryaris:14','nx350h:15'],
+    ['everest:14','everest:14','everest:15'],
+    ['gx550:16','civictyper:16','gx550:17'],
+  ],
   gt3rs:[
     ['911 GT3 RS Weissach','amggt3:17','zr1:1'],
     [['4.0 L flat-six','4.0 升水平对置六缸','4.0 公升水平對置六缸','4.0 लीटर फ्लैट-सिक्स','৪.০ লিটার ফ্ল্যাট সিক্স'],'raptor:3','amggt3:3'],

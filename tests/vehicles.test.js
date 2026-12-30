@@ -90,6 +90,12 @@ test('every trim has sourced specs with the appropriate efficiency units',()=>{
       }[id])
       continue
     }
+    if(id==='captiva'){
+      assert.deepEqual(metrics,[['Power',149,'hp'],['Wheelbase',2750,'mm'],['Seating',7,'seats']])
+      assert.equal(specDetails(id).market,'Ecuador')
+      assert.equal(mpg??mpge,undefined)
+      continue
+    }
     if(id==='modelx'){
       assert.ok(models[id].spec.startsWith('2021'))
       assert.deepEqual(metrics,[['System power',1020,'hp'],['Wheelbase',2965,'mm'],['Seating',5,'seats']])
@@ -147,7 +153,7 @@ test('every car has five independent narrated soundtracks',()=>{
       assert.ok(bytes.length>300000,id+' '+lang)
       // The RAV4 retains its original soundtrack. Model S and Type R
       // use dry speech, including the Model S camera and cost chapters.
-      const tag=['gt3rs','models','civictyper','bz4x','u9','seal','ls500h','nx350h','gx550','m2','rs7r','zr1','raptor','everest','sienna','4runner','g700','amggt3','gryaris'].includes(id)?'AutoSchema3D-Voice-1':'AutoSchema3D-Pearl-2'
+      const tag=['captiva','gt3rs','models','civictyper','bz4x','u9','seal','ls500h','nx350h','gx550','m2','rs7r','zr1','raptor','everest','sienna','4runner','g700','amggt3','gryaris'].includes(id)?'AutoSchema3D-Voice-1':'AutoSchema3D-Pearl-2'
       if(id!=='rav4')assert.ok(bytes.subarray(0,4096).includes(tag),
         id+' '+lang+' missing '+tag+', see tools/audio/README.md')
       const duration=id==='rav4'?169:id==='juniper'?195:['model3','models','modelx','cybertruck'].includes(id)?135:90
