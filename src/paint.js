@@ -4,7 +4,7 @@ import {read,persist} from './storage.js'
 
 // The card renderer and interactive studio share these exact sRGB finishes.
 export const showroomColors={
-  model3:0x275697,modelx:0xb71428,cybertruck:0xb2b3b5,
+  model3:0x275697,modelx:0x103f95,cybertruck:0xb2b3b5,
   rav4:0xebebea,juniper:0xb0b6bf,f150:0xca0c1b,crv:0x405a72,camry:0xf3f1ea,
   camryhybrid:0x536d78,
   supra:0xc81522,

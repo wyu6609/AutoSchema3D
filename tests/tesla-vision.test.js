@@ -26,7 +26,9 @@ test('Tesla camera views dissolve to onboard compute before returning to driving
     assert.equal(visionTime(id,start+30),id==='juniper'?null:30)
     for(const lang of ['en','zh','cmn','bn-BD','hi']){
       const path='./media/'+id+'-'+lang+'.mp3'
-      assert.equal(playbackFile(path),path+(id==='juniper'?'?v=pearl2':'?v=pearl2-120'))
+      const version={juniper:'pearl2',modelx:'pearl2-plaid'}[id]??'pearl2-120'
+      assert.equal(playbackFile(path),path+'?v='+version)
+      assert.equal(playbackFile(path.slice(2)),path.slice(2)+'?v='+version)
     }
   }
   assert.equal(visionTime('rav4',150),null)

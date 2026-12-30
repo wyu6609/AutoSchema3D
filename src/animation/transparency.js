@@ -18,14 +18,16 @@ export function rav4Reveal(time) {
   return ramp(time, 4.1, 6) - ramp(time, 146, 147.9) + ramp(time, 149, 150.4) - ramp(time, 158, 160)
 }
 
-export function mechanicalReveal(time) {
+export function mechanicalReveal(time,id) {
+  // Keep the Plaid painted through its two narrated door demonstrations.
+  if(id==='modelx')return ramp(time,8.2,10)-ramp(time,78.8,80.4)
   return ramp(time, 3.4, 5.6) - ramp(time, 85, 87.3)
 }
 
 // Use the renderer's own shot cues for the readout, including paused seeks.
 export function automaticTransparency(id, time) {
   if (id === 'rav4') return Math.round(defaultTransparency * rav4Reveal(time))
-  return teslaTransparency(id,time) ?? Math.round(defaultTransparency * mechanicalReveal(time))
+  return teslaTransparency(id,time) ?? Math.round(defaultTransparency * mechanicalReveal(time,id))
 }
 
 // One shared vec2 per viewer. Compute the curve once when the slider moves,

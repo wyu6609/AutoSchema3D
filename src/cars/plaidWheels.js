@@ -3,10 +3,11 @@ import {circle} from './castings.js'
 
 // Paired, swept aero blades. The high ridge turns into the rim, with
 // alternating deep pockets and a narrow machined edge on the outer face.
-export function plaidWheel(wheel,{hub,radius,tireW,s}){
+export function plaidWheel(wheel,{hub,radius,tireW,s,profile}){
   const [x,y,z]=hub, axle=[0,0,1], face=z+s*(tireW*.5-.011)
   const rubber=0x252629,graphite=0x282d36,alloy=0x4b515c
-  const barrel=(col,path)=>wheel.lathe(col,hub,axle,path,80)
+  const facets=profile?.tier==='Low'?40:80
+  const barrel=(col,path)=>wheel.lathe(col,hub,axle,path,facets)
   const wall=[[.252,.32],[.253,.444],[.257,.472],[.267,.477],[.27,.468],
     [.282,.49],[.312,.509],[.334,.503],[radius-.013,.47],[radius-.004,.407],[radius,.33]]
   const tread=[]
@@ -16,7 +17,7 @@ export function plaidWheel(wheel,{hub,radius,tireW,s}){
   barrel(rubber,[...wall.map(([r,t])=>[r,-t*tireW]),...tread.map(([r,t])=>[r,t*tireW]),
     ...wall.reverse().map(([r,t])=>[r,t*tireW]),[.252,-.32*tireW]])
   barrel(graphite,[[.231,-.102],[.252,-.102],[.256,.1],[.249,.122],[.236,.12],[.232,.104],[.231,-.102]])
-  wheel.lathe(alloy,[x,y,face],axle,[[.247,-.004],[.25,.001],[.246,.004],[.244,.001]],80)
+  wheel.lathe(alloy,[x,y,face],axle,[[.247,-.004],[.25,.001],[.246,.004],[.244,.001]],facets)
   const center=[x,y,face-s*.021]
   wheel.disk(graphite,center,axle,.066,.043,36)
   const point=(r,angle,d)=>[x+r*Math.cos(angle),y+r*Math.sin(angle),face+s*d]

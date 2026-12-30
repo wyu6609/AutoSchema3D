@@ -11,7 +11,7 @@ import { createRoot } from 'react-dom/client'
 import {MessageSquare, ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Layers, Play, Pause, Settings2,
   Check, RotateCcw, Plus, Minus, Maximize, Minimize, X, Volume2, VolumeX,
   Captions, Tags, SkipBack, SkipForward, Languages, ListVideo, Rotate3D,
-  Combine, Download, Cpu, ChevronsUp, Share2, ScanLine, ScanSearch, Search, Gauge, Ellipsis, Info} from 'lucide-react'
+  Combine, Download, Cpu, Share2, ScanLine, ScanSearch, Search, Gauge, Ellipsis, Info} from 'lucide-react'
 import {Specs} from './specs/Specs.jsx'
 import {visionStart} from './animation/teslaSequence.js'
 import {defaultTransparency} from './animation/transparency.js'
@@ -140,13 +140,6 @@ function Components({car,v,choosePart,film,mobile,focus,onStart,onEnd}){
   },[mobile,focus,v.inspecting,v.xray,!!v.amount])
   return <section className="components" onTouchStart={mobile?onStart:undefined} onTouchEnd={mobile?onEnd:undefined} inert={film} aria-label={t('Filter by component')}>
     {!mobile&&<div className="row"><h2>{t('Components')}</h2>
-      <button className="highlightMode" type="button" onClick={()=>{
-        if(!v.highlight && v.mode==='all')choosePart(car.id==='juniper'?'cut':car.id==='rav4'||car.electric?'hybrid':'engine')
-        v.toggleHighlight()
-      }} aria-pressed={v.highlight}
-        disabled={v.loading||!!v.error} title={t('Highlight selected components on the vehicle')}>
-        <ScanSearch size={16} aria-hidden="true"/>{t('Highlight')}
-      </button>
       <div className="arrows">
         <Icon icon={ChevronLeft} label={t('Previous components')} disabled={ends[0]} onClick={()=>move(-1)}/>
         <Icon icon={ChevronRight} label={t('More components')} disabled={ends[1]} onClick={()=>move(1)}/>
@@ -154,7 +147,6 @@ function Components({car,v,choosePart,film,mobile,focus,onStart,onEnd}){
     </div>}
     <div className="rail" ref={rail} onScroll={update}>{car.systems.map(([name,title])=>
       <button className="component" key={name} disabled={v.loading} aria-pressed={name===v.mode}
-        data-highlight={v.highlight&&name===v.mode&&name!=='all'||undefined}
         onClick={e=>{choosePart(name);e.currentTarget.scrollIntoView({block:'nearest',inline:mobile?'start':'nearest',behavior:mobile&&matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}}>
         <img fetchPriority="low" src={imagesReady?image(car.id,name):undefined} alt="" draggable="false"/><span>{t(title)}</span>
       </button>)}</div>
@@ -389,6 +381,27 @@ function ViewerMenu({car,v,open,close}){
   </Sheet>
 }
 
+// End and side profiles depict the panel the control will move.
+const doorIcons={
+  wings:'M7 17v-4l2-4h6l2 4v4H7Zm0-4-2-7-3-2m15 9 2-7 3-2M9 17v2m6-2v2',
+  front:'M8 18V8l2-4h4l2 4v10l-1 2H9l-1-2ZM8 8l-6 4v3m14-7 6 4v3M9 9h6',
+  hatch:'M2 16v-4l4-1 3-4h7l4 5h2v4h-2M16 7l6-3M6 16h9M3 16a2 2 0 1 0 4 0 2 2 0 1 0-4 0Zm12 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0Z',
+}
+function PlaidDoors({v}){
+  const t=useText(viewerText)
+  const state=v.doorTargets
+  const all=state?.front&&state.wings&&state.hatch&&state.hood
+  return <div className="doorControls" role="group" aria-label={t('Door controls')}>
+    {[['wings','Falcon wings'],['front','Front doors'],['hatch','Liftgate']].map(([key,label])=>
+      <button type="button" key={key} aria-pressed={!!state?.[key]} onClick={()=>v.moveDoor(key)}>
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none"
+          strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d={doorIcons[key]}/></svg>
+        {t(label)}
+      </button>)}
+    <button type="button" className="doorAll" onClick={()=>v.moveDoor('all')}>{t(all?'Close all':'Open all')}</button>
+  </div>
+}
+
 function MobileControls({staged,v,focus,setFocus,onStart,onEnd,fade,setFade}){
   const t=useText(viewerText)
   const value=fade?v.transparency:Math.round(v.amount*100)
@@ -434,9 +447,8 @@ function App(){
   const manualExterior=film&&!v.automatic&&v.transparency===0
   const following=v.follow&&!manualExterior
   useEffect(()=>{
-    if(mobile&&v.highlight)v.toggleHighlight()
     if(!mobile&&sheet==='more')open(null)
-  },[mobile,v.highlight,sheet])
+  },[mobile,sheet])
   const [cc,setCC]=useState(true)
   const index=track.chapters.findLastIndex(([start])=>v.time>=start)
   const resumeFilm=useRef(false)
@@ -517,6 +529,7 @@ function App(){
     return ()=>window.removeEventListener('keydown',escape)
   },[sheet,mobile])
   const selection=v.selected?.displayText?.(lang)??v.selected
+  const showDoors=car.id==='modelx'&&!film&&!v.inspecting&&!v.xray&&!v.amount&&!v.loading&&!v.error
   const staged=car.id==='rav4' && v.mode==='all' && !film
   const percentage=Math.round(v.amount*100)
   const startup=v.loading&&!v.switching
@@ -563,10 +576,6 @@ function App(){
         </div>
         {!mobile&&(film||v.inspecting)&&<Transparency v={v}/>}
         <div className="viewTools">
-          {!film&&car.id==='modelx'&&<a className="icon visionJump wingLink" href="plaid/"
-            title={t('2021 Falcon wings')} aria-label={t('2021 Falcon wings')}>
-            <ChevronsUp size={19} aria-hidden="true"/><span>{mobile?'2021':t('2021 Falcon wings')}</span>
-          </a>}
           {film&&Number.isFinite(visionStart(car.id))&&<button className="icon visionJump"
             title={t('Cameras & AI')} aria-label={t('Cameras & AI')} disabled={v.loading||!!v.error}
             onClick={()=>{
@@ -577,7 +586,7 @@ function App(){
             }}>
             <Cpu size={19} aria-hidden="true"/><span>{t('Cameras & AI')}</span>
           </button>}
-          {film&&<DownloadFilm car={car} lang={lang} v={v}/>}
+          {film&&car.id!=='modelx'&&<DownloadFilm car={car} lang={lang} v={v}/>}
           {!mobile&&<Share key={car.id+(film?lang:v.mode)} car={car} lang={film?lang:undefined} directEngine={models[car.id]&&v.mode===(car.electric?'hybrid':'engine')}/>}
           <Icon label={t(focus?'Exit expanded view':'Expand view')} icon={focus?Minimize:Maximize} onClick={()=>setFocus(!focus)}/>
         </div>
@@ -589,6 +598,7 @@ function App(){
         </div>
         {v.error&&<div className="error" role="alert">{t(v.error)}<button className="primary" onClick={()=>location.reload()}>{t('Reload')}</button></div>}
       </div>
+      {showDoors&&<PlaidDoors v={v}/>}
       {!v.loading&&!v.error&&!mobile&&<div className="orbit">
         {film?<button type="button" className={'icon xray followPart'+(following?' active':'')} aria-pressed={following}
           disabled={manualExterior} title={t(manualExterior?'Full car':following?'Show whole car':'Follow the narrated part')} aria-label={t('Follow part')} onClick={v.toggleFollow}>

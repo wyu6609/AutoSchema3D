@@ -19,7 +19,7 @@ function visibleIn(part,mode) {
   if(mode==='headlights')return /head(?:light|lamp)$/i.test(part.name)
   if(mode==='taillights')return /(?:tail|rear) (?:light|lamp)$/i.test(part.name)
   if(mode==='seats')return part.system==='cab'&&/seat/i.test(part.name)
-  if(mode==='cockpit')return part.system==='cab'&&/dashboard|control|cockpit|display|steering wheel|console|selector|projector|instruments/i.test(part.name)
+  if(mode==='cockpit')return part.system==='cab'&&/dashboard|control|cockpit|display|steering (?:wheel|yoke)|pedals|console|selector|projector|instruments/i.test(part.name)
   if(mode==='pack')return part.system==='battery'||part.system==='hybrid'
   if(isFlow(mode))return electric.includes(part.system) || (mode!=='regen'&&mode!=='ev'&&power.has(part.system))
   if(mode==='hybrid')return ['hybrid','gearbox'].includes(part.system)
@@ -38,7 +38,7 @@ function visibleIn(part,mode) {
 // A single hierarchy drives picking, component separation and the film camera.
 // Keep original finishes by reference so a cutaway never changes stored colors.
 export async function mechanicalViewer({renderer,profile,scene,camera,shadow,grid,progress,glassFade,frameCamera,handoff},
-    {id,motor:createEngine,chassis,cabin,exterior,chapters,flow,tourSpans={},rearSuspensionView=false}) {
+    {id,motor:createEngine,chassis,cabin,exterior,chapters,flow,panels:buildPanels=createPanelMotion,tourSpans={},rearSuspensionView=false}) {
   const parts=[], materials=new Set(), geometry=new Set(), hits=[]
   const skin=glassMaterial(.84,1,glassFade)
   const tires=glassMaterial(1.03,.58,glassFade)
@@ -127,6 +127,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     return hardware
   }
   function layout(mode,amount,{xray=false,selected,highlight=false,inCar=false,context=false,frameBody=false}) {
+    panels.restore()
     visible.length=hits.length=0
     box.makeEmpty()
     const mix=painted && glassTour && handoff?.active && (inCar||handoff.filmWeight>0) ? handoff.filmWeight : null
@@ -197,6 +198,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
         continue
       }
       if(mode==='lift')group.position.set(0,shell.has(system)?2.2*amount:0,0)
+      else if(amount && mode==='all' && panels.separate)panels.separate(group,system,p.offset,amount)
       else group.position.copy(p.offset).multiplyScalar(amount)
       visible.push(p)
       box.expandByPoint(point.copy(bounds.min).add(group.position))
@@ -205,8 +207,21 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     box.getCenter(center)
   }
 
+  // A raised door changes both the silhouette and the camera target. Fit
+  // its transformed bounds without changing the original inspection bounds.
+  function posedBounds(values){
+    panels.set(values)
+    box.makeEmpty()
+    for(const p of visible){
+      p.posed??=new T.Box3()
+      p.posed.copy(p.bounds)
+      if(p.group.quaternion.w!==1)p.posed.applyMatrix4(p.group.matrix)
+      box.union(p.posed)
+    }
+    box.getCenter(center)
+  }
   // Fit projected corners of each assembly, even as pieces separate.
-  function pose(yaw,pitch,zoom,aspect,fill=.9) {
+  function pose(yaw,pitch,zoom,aspect,fill=.9,posed=false) {
     yaw*=rad
     pitch=T.MathUtils.clamp(pitch,-86,86)*rad
     out.set(-Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch),Math.sin(yaw)*Math.cos(pitch))
@@ -215,8 +230,9 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     let radius=.15
     const scale=fill*Math.tan(camera.fov*.5*rad)
     for(const p of visible) {
-      const {min,max}=p.bounds
-      delta.copy(p.group.position).sub(center)
+      const {min,max}=posed?p.posed:p.bounds
+      if(posed)delta.copy(center).negate()
+      else delta.copy(p.group.position).sub(center)
       for(let i=0;i<8;i++) {
         point.set(i&1?min.x:max.x,i&2?min.y:max.y,i&4?min.z:max.z).add(delta)
         const edge=Math.max(Math.abs(point.dot(up)),Math.abs(point.dot(right))/aspect)
@@ -248,15 +264,17 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     layout(state.compute?'computer':mode,amount,
       {xray,selected,highlight,context,frameBody,inCar:state.vision&&xray})
     if(xray||highlight||context)shadow.visible=false
+    const doors=panels.set && mode==='all' && !amount && !xray && !state.vision && state.doors
+    if(doors)posedBounds(doors)
     const fill=thumbnail ? .965 : frameBody || (mobile && mode==='all'&&!state.vision) ? .98 : .90
     // A steeper three-quarter view gives the shaft and rear axle room on phones.
     const angle=frameBody && camera.aspect<1.5
-    const radius=pose(orbit.yaw-(angle?8:0),orbit.pitch+(angle?14:0),orbit.zoom,camera.aspect,fill)
+    const radius=pose(orbit.yaw-(angle?8:0),orbit.pitch+(angle?14:0),orbit.zoom,camera.aspect,fill,!!doors)
     frameCamera?.(camera,radius)
   }
   const size=resolution(profile)
   const annotate=createMechanicalAnnotations(parts,rearSuspensionView,id)
-  const panels=createPanelMotion(parts,id,chapters)
+  const panels=buildPanels(parts,id,chapters)
   const cutaway=createCutaways(parts)
   const electricDrive=chapters.includes('battery')
   let dissolve
@@ -314,7 +332,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       mode==='boost'?T.MathUtils.smootherstep(elapsed,4.2,6.5):T.MathUtils.smootherstep(elapsed,5.2,8.6)
     return {target:shot.target.clone().lerp(shot.circuit.target,amount),
       span:T.MathUtils.lerp(shot.span,shot.circuit.span,amount)}
-  })
+  },id)
   function renderFilm(time,orbit,dt,markers,labels,follow=true,transparency) {
     fadeCutaway({film:true})
     const {clientWidth:w,clientHeight:h}=renderer.domElement
@@ -324,8 +342,9 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     time=T.MathUtils.clamp(time,0,90)
     const index=Math.min(chapters.length-1,Math.floor(time/10))
     const chapter=chapters[index],elapsed=time-index*10
-    const reveal=transparency===undefined?mechanicalReveal(time):Number(transparency>0)
+    const reveal=transparency===undefined?mechanicalReveal(time,id):Number(transparency>0)
     const open=transparency!==0
+    const doors=panels.at?.(time)
     glassTour=reveal>0
     tourGlass=transparency??defaultTransparency
     const [yaw,pitch]=rail.angles(time)
@@ -344,23 +363,26 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       const lift=mode==='lift'?1.15/2.2*(T.MathUtils.smootherstep(age,.65,3.6)-T.MathUtils.smootherstep(age,6.4,9.35)):0
       // The camera survey starts with stationary wheels at phase zero.
       // Coast to that exact pose over the final two seconds.
-      const spin=electricDrive?(time<88?time-89:-((90-time)**2)/4):time
+      // Park the Plaid while the doors move, with continuous wheel phase
+      // at the entrance, exit and handoff to the camera demonstration.
+      const spin=id==='modelx'?T.MathUtils.clamp(time,10,80)-80:electricDrive?(time<88?time-89:-((90-time)**2)/4):time
       animate(spin,0,mode)
       current?.show(mode,time)
       layout(mode,lift,glass ? {xray:true,inCar:true} : {})
+      if(doors)posedBounds(doors)
       if(!framed){
-        const fill=.9*(open?panels.framing(time):1)
-        const radius=pose(yaw+orbit.yaw,pitch+orbit.pitch,orbit.zoom,w/h,fill)
+        const fill=.9*(open&&!doors?panels.framing(time):1)
+        const radius=pose(yaw+orbit.yaw,pitch+orbit.pitch,orbit.zoom,w/h,fill,!!doors)
         if(glassTour && follow)rail.focus(camera,time)
         frameCamera?.(camera,radius)
         framed=true
       }
       try{
-        if(open)panels.apply(time)
+        if(open&&!doors)panels.apply(time)
         if(glass)cutaway(mode,age)
         renderer.render(scene.parent,camera)
       }finally{
-        if(open)panels.restore()
+        if(open||doors)panels.restore()
       }
     }
     // Dissolve the two finishes at the *same* time and pose. Everywhere
@@ -379,9 +401,10 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       dissolve?.clear()
     }
     if(markers&&!markers.hidden){
-      const view=!open?'exterior':!glassTour?null:rs3BoostContext>.8?'boostCircuit':chapter
+      const doorLabel=doors && (doors.front?'frontDoors':doors.wings?'wings':null)
+      const view=doorLabel||(!open?'exterior':!glassTour?null:rs3BoostContext>.8?'boostCircuit':chapter)
       const opacity=chapters[neighbor]?T.MathUtils.smoothstep(edge,0,.7):1
-      if(markers.style)markers.style.opacity=String(open?reveal*opacity:1)
+      if(markers.style)markers.style.opacity=String(doorLabel?opacity:open?reveal*opacity:1)
       annotate(markers,view,camera,w,h)
     }
   }

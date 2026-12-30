@@ -50,11 +50,11 @@ test('film exports pair every narration with complete timed scripts before rende
   }
 })
 
-test('prebuilt films link to a localized asset and the remaining cars record on demand',()=>{
+test('prebuilt films link to a localized asset and retired cuts are never linked',()=>{
   for(const id of ids){
     for(const lang of Object.keys(languages)){
       const url=filmDownload(id,lang)
-      if(vehicles[id]||id==='supra'||id==='camryhybrid')assert.equal(url,undefined,id)
+      if(vehicles[id]||id==='supra'||id==='camryhybrid'||id==='modelx')assert.equal(url,undefined,id)
       else{
         const release=id==='rav4'?'films-rav4-v8':models[id]?.make==='Tesla'||id==='juniper'?'films-tesla-v10':'films-tours-v10'
         assert.equal(url,'https://github.com/wyu6609/AutoSchema3D/releases/download/'+release+'/AutoSchema3D-'+id+'-'+lang+'.mp4')

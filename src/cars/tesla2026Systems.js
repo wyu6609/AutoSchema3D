@@ -2,7 +2,6 @@ import * as T from 'three'
 import {castingKit,rot,Y,circle} from './castings.js'
 import {builder,material,seq,mix,curve} from './bodyKit.js'
 import {cybertruckCockpit} from './cybertruckCockpit.js'
-import {modelXCockpit} from './modelXCockpit.js'
 import {teslaDimensions} from './tesla2026Body.js'
 
 const S=[-1,1],side=s=>s>0?'Driver':'Passenger'
@@ -135,7 +134,7 @@ export function teslaChassis({part,id,profile,wheelBuilder}){
     caliper.box(truck?charcoal:red,[ax-.136,y+.069,z+s*.018],[.112,.162,.078],.028)
     const wheel=item(name+' 20-inch wheel and tire','wheels',[0,0,s*1.11],{pivot:hub,dir:[0,0,1],speed:1})
     if(wheelBuilder){
-      wheelBuilder(wheel,{hub,radius,tireW,s})
+      wheelBuilder(wheel,{hub,radius,tireW,s,profile})
       continue
     }
     wheel.lathe(0x25272a,hub,[0,0,1],
@@ -192,35 +191,35 @@ export function teslaChassis({part,id,profile,wheelBuilder}){
   finish()
   return (time,spread,phase)=>spin(phase==='suspension'?0:time*(phase==='regen'?-1.6:1.6))
 }
-export function teslaCabin({part,id}){
-  const truck=isTruck(id),base=teslaDimensions[id].clearance+.29
+export function cybertruckCabin({part}){
+  const base=teslaDimensions.cybertruck.clearance+.29
   const {begin,box,skin,bead,rod,panel,finish,markRange}=builder(part)
   const carpet=material('Woven carpet',0x27282b,.03,.91),trim=material('Charcoal interior trim',0x292e35,.22,.45),
-    leather=material('Black leather',0x25282c,.07,.59),upholstery=truck?leather:material('Ivory seat leather',0xe2e1db,.03,.64),
-    insert=material('Seat upholstery',truck?0x3c4045:0xd1d1cf,.05,.73),
+    leather=material('Black leather',0x25282c,.07,.59),upholstery=leather,
+    insert=material('Seat upholstery',0x3c4045,.05,.73),
     metal=material('Brushed trim',0xb1b5b9,.65,.32),screen=material('Touchscreen',0x15263b,.2,.15,0x0c1e38),
     buckle=material('Buckle red',0xc8222c,.19,.45),accent=material('Cabin display illuminated line',0x86bce2,.18,.2,0x12436e)
   const cab=(n,o)=>begin(n,o,'cab')
-  const front=truck?-1.21:-.79,back=truck?1.043:1.85
+  const front=-1.21,back=1.043
   cab('Passenger floor and sill covers',[0,-.34,0])
   box(carpet,(front+back)/2-.013,base,0,back-front+.026,.07,1.61,.014)
   for(const s of S)box(trim,(front+back)/2,base+.125,s*.767,back-front,.25,.085,.018)
   box(trim,front-.055,base+.26,0,.09,.50,1.53,.018)
   // The inner skins cover the bare exterior panels visible below the glass.
   for(const s of S){
-    const lo=truck?-1.15:-.94,hi=truck?-.105:-.023,top=truck?1.153:1.008
-    const z=truck?.856:.81,span=hi-lo
+    const lo=-1.15,hi=-.105,top=1.153
+    const z=.856,span=hi-lo
     box(trim,(lo+hi)/2,(top+base)/2,s*z,span,top-base,.082,.026)
     box(carpet,(lo+hi)/2,top-.108,s*(z-.042),span-.06,.128,.017,.008)
-    const sill=(t,h,d)=>[mix(lo,hi,t),(truck?1.201+.083*t:.979+.042*t)+h,s*(z+d)]
-    const crown=[[-.059,-.054],[-.052,-.056],[-.011,-.044],[0,-.023],[0,truck?.025:.095]]
+    const sill=(t,h,d)=>[mix(lo,hi,t),1.201+.083*t+h,s*(z+d)]
+    const crown=[[-.059,-.054],[-.052,-.056],[-.011,-.044],[0,-.023],[0,.025]]
     skin(trim,seq(10,t=>crown.map(([h,d])=>sill(t,h,d))))
     skin(upholstery,seq(10,t=>[sill(t,-.049,-.054),sill(t,-.105,-.049)]))
     box(trim,hi-.334,top-.224,s*(z-.067),.59,.06,.115,.022)
     rod(trim,[hi-.52,top-.218,s*(z-.106)],[hi-.607,top-.05,s*(z-.059)],.024)
   }
-  cab(truck?'Cargo bed and bulkhead':'Rear cargo floor',[.6,.12,0])
-  if(truck){
+  cab('Cargo bed and bulkhead',[.6,.12,0])
+  {
     // Premium AWD vault. The flat load area is 71.84 by 51 inches.
     const length=1.8246,width=1.2954,x=back+.043+length/2,y=.852-.045
     box(carpet,x,y,0,length,.09,width,.007)
@@ -240,17 +239,15 @@ export function teslaCabin({part,id}){
     }
     box(trim,x-.879,y+.49,0,.06,.257,1.516,.012)
     box(trim,x-.929,y+.683,0,.035,.18,1.29,.003)
-  }else box(carpet,1.91,base+.175,0,.90,.09,1.50,.015)
+  }
   box(trim,back,base+.32,0,.085,.48,1.53,.02)
-  // The six-seat X has three pairs of seats. Place the front backrests
-  // behind the steering rim, with room for the captain's chairs and rear row.
-  const rows=truck?[[-.66,S],[.49,[-1,0,1]]]:[[-.065,S],[.668,S],[1.39,S]]
+  const rows=[[-.66,S],[.49,[-1,0,1]]]
   for(let i=0;i<rows.length;i++){
-    const [x,positions]=rows[i],third=i===2
+    const [x,positions]=rows[i]
     for(const s of positions){
-      const z=s*(i===0?.40:i===1&&truck?.47:.38),w=third?.43:i===1&&truck?.462:.51
-      const y=base+(third?.19:.23),h=third?.47:.64
-      cab((i?i===1?'Second row':'Third row':'Front')+' '+(s===0?'centre':side(s))+' seat',[.15*i,.32,s*.59])
+      const z=s*(i?.47:.40),w=i?.462:.51
+      const y=base+.23,h=.64
+      cab((i?'Second row':'Front')+' '+(s===0?'centre':side(s))+' seat',[.15*i,.32,s*.59])
       for(const k of S)box(metal,x,y-.155,z+k*w*.31,.44,.035,.044,.005)
       box(trim,x,y-.091,z,.39,.14,w-.073,.04)
       box(upholstery,x-.046,y,z,.51,.147,w,.06)
@@ -274,11 +271,10 @@ export function teslaCabin({part,id}){
         bead(metal,seq(16,t=>back(t,k*.69,-.062)),.0019,5)
       }
       for(const k of S)rod(metal,[x+.28,y+h-.015,z+k*.063],[x+.28,y+h+.066,z+k*.063],.009)
-      box(upholstery,x+.28,y+h+.047,z,.146,.173,third?.22:.259,.043)
+      box(upholstery,x+.28,y+h+.047,z,.146,.173,.259,.043)
     }
   }
-  const cockpit=truck?cybertruckCockpit:modelXCockpit
-  cockpit({cab,skin,box,panel,rod,leather,trim,metal,carpet,screen,accent,upholstery})
+  cybertruckCockpit({cab,skin,box,panel,rod,leather,trim,metal,carpet,screen,accent,upholstery})
   for(const [name,z,w] of [['Brake pedal',.359,.092],['Accelerator pedal',.219,.051]]){
     cab(name,[-.23,-.13,z+.24])
     rod(trim,[front+.066,base+.38,z],[front+.21,base+.15,z],.013)

@@ -27,7 +27,7 @@ export function specDetails(id) {
   const unit = mpge ? 'MPGe' : 'MPG'
   const metrics = [
     hp ? [fuel==='gas'?'Power':'System power',hp,'hp'] : ['EPA range',range,'mi'],
-    ['Combined',efficiency[2],unit],
+    efficiency ? ['Combined',efficiency[2],unit] : ['Wheelbase',car.wheelbaseMm,'mm'],
     ['Seating',seats,'seats'],
   ]
   const rows = [
@@ -42,10 +42,10 @@ export function specDetails(id) {
     ['Engine torque',car.engineTorque+' lb-ft'],['Motor torque',car.motorTorque+' lb-ft'],
   )
   if(torque)rows.push(['Torque',torque+' lb-ft'])
-  rows.push(['City / highway',efficiency[0]+' / '+efficiency[1]+' '+unit])
+  if(efficiency)rows.push(['City / highway',efficiency[0]+' / '+efficiency[1]+' '+unit])
   if(fuel==='phev')rows.push(
     ['Gas only',mpg[2]+' MPG combined'],
     ['Electric range','Up to '+range+' mi'],
   )
-  return {metrics,rows,sources}
+  return {metrics,rows,sources,hasRatings:Boolean(efficiency)}
 }

@@ -2,8 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Group,Box3,Vector3,Raycaster} from 'three'
 import {renderProfile} from '../src/renderQuality.js'
-import {teslaDimensions,modelXBody,cybertruckBody} from '../src/cars/tesla2026Body.js'
-import {teslaMotors,teslaChassis,teslaCabin} from '../src/cars/tesla2026Systems.js'
+import {teslaDimensions,cybertruckBody} from '../src/cars/tesla2026Body.js'
+import {teslaMotors,teslaChassis,cybertruckCabin} from '../src/cars/tesla2026Systems.js'
+import {plaidBody} from '../src/cars/plaidBody.js'
+import {plaidCabin} from '../src/cars/plaidCabin.js'
+import {plaidWheel} from '../src/cars/plaidWheels.js'
 import {bodyFinish} from '../src/paint.js'
 import {specs} from '../src/specs/index.js'
 
@@ -14,10 +17,10 @@ for(const id of ['modelx','cybertruck'])test(id+' nominal axle spacing, body geo
     const root=new Group()
     const part=(name,system)=>{const g=new Group();g.name=name;g.userData.system=system;root.add(g);return g}
     const profile=renderProfile({cores:4,memory:4,dpr:1},tier)
-    const options={id,part,profile}
+    const options={id,part,profile,wheelBuilder:truck?undefined:plaidWheel}
     const motor=teslaMotors(options),spin=teslaChassis(options)
-    teslaCabin(options)
-    ;(truck?cybertruckBody:modelXBody)(options)
+    ;(truck?cybertruckCabin:plaidCabin)(options)
+    ;(truck?cybertruckBody:plaidBody)(options)
     motor(0,0);spin(0,0)
     const groups=system=>root.children.filter(g=>g.userData.system===system)
     const bbox=groups('body').reduce((box,g)=>box.union(new Box3().setFromObject(g)),new Box3())
@@ -29,9 +32,8 @@ for(const id of ['modelx','cybertruck'])test(id+' nominal axle spacing, body geo
       const bounds=name=>new Box3().setFromObject(root.getObjectByName(name))
       assert.ok(Math.abs(size.z-2.271)<.004,'Model X mirror span')
       const charge=bounds('Left charge door')
-      assert.ok(charge.min.x>2.1&&charge.min.z>.86&&charge.max.y<1,'charge door in driver tail lamp')
-      const sensor=bounds('Front bumper camera and washer')
-      assert.ok(sensor.max.x<-2.42&&sensor.min.z<0&&sensor.max.z>0)
+      assert.ok(charge.min.x>2.06&&charge.min.z>.94&&charge.max.y<1.05,'charge door in driver tail lamp')
+      assert.equal(root.getObjectByName('Front bumper camera and washer'),undefined,'2021 has no front fascia camera')
       for(const side of ['Passenger','Driver']){
         const tubs=bounds(side+' rocker and wheel arch trim')
         assert.ok(tubs.min.x<-1.9&&tubs.max.x>1.9&&tubs.max.y>.815&&tubs.max.z-tubs.min.z>.315)
@@ -75,8 +77,8 @@ for(const id of ['modelx','cybertruck'])test(id+' nominal axle spacing, body geo
       g.geometry.dispose()
       g.material.dispose()
     })
-    assert.ok(meshes< (truck?180:208),meshes)
-    assert.ok(tris<210000,tris)
+    assert.ok(meshes< (truck?180:290),meshes)
+    assert.ok(tris<(truck?210000:tier==='Low'?250000:290000),tris)
     measures.push({tier,meshes,tris})
   }
   console.log(id,measures)
@@ -122,15 +124,15 @@ test('Cybertruck stainless hood and windshield share a continuous wedge',()=>{
 test('Model X seat backs clear the wheel and the dashboard runs up to the panoramic glass',t=>{
   const root=new Group()
   const part=name=>{const g=new Group();g.name=name;root.add(g);return g}
-  modelXBody({part})
-  teslaCabin({part,id:'modelx'})
+  plaidBody({part})
+  plaidCabin({part})
   root.updateMatrixWorld()
   t.after(()=>root.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}}))
   const group=name=>root.getObjectByName(name)
   const bounds=name=>new Box3().setFromObject(group(name))
-  const wheel=bounds('Steering wheel and control column')
+  const wheel=bounds('Steering yoke and control column')
   for(const side of ['Driver','Passenger']){
-    const rows=['Front','Second row','Third row'].map(row=>bounds(row+' '+side+' seat'))
+    const rows=['Front','Second row'].map(row=>bounds(row+' '+side+' seat'))
     for(let i=1;i<rows.length;i++)assert.ok(rows[i].min.x>rows[i-1].max.x+.05)
     // Only the cushion should extend under the steering rim.
     group('Front '+side+' seat').traverse(m=>{

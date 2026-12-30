@@ -12,7 +12,7 @@ const rad=Math.PI/180
 const {lerp,smoothstep,clamp}=T.MathUtils
 // Metres in the assembled body frame (-X is forward, +Z is driver side).
 // Lens stations indicate camera families, not calibrated optical coverage.
-// The 2024 Highland has no front fascia camera.
+// The 2024 Highland and 2021 Plaid have no front fascia camera.
 const fit={
   juniper:{
     screen:[-.658,1.026,-.0063,.362,.222,.2618],eye:[.098,1.285,.078],wheel:[-.545,1.04,.393],radius:.356,
@@ -25,9 +25,10 @@ const fit={
     rear:[2.306,.842],cabin:[-.098,1.307]
   },
   modelx:{
-    screen:[-.264,1.131,0,.383,.233,0],eye:[.249,1.381,.082],wheel:[-.19,1.106,.386],radius:.38,
-    windshield:[-.446,1.552],pillar:[.022,1.277,.864],side:[-1.054,.834,.961],
-    front:[-2.469,.58],rear:[2.528,.892],cabin:[-.136,1.565]
+    screen:[-.264,1.003,0,.383,.233,0],eye:[.249,1.274,.082],wheel:[-.218,.98,.396],radius:.376,
+    instruments:[-.381,1.033,.386,.342,.114],
+    windshield:[-.305,1.529],pillar:[.304,1.276,.865],side:[-1.035,.864,.989],
+    narrow:true,rear:[2.539,.977],cabin:[-.136,1.488]
   },
   cybertruck:{
     screen:[-.934,1.249,0,.401,.230,0],eye:[-.296,1.48,.083],wheel:[-.771,1.196,.401],radius:.442,
@@ -88,6 +89,7 @@ function coverage(body) {
   }
   station(body.rear,180,86,3,3.9)
   if(body.front)station(body.front,0,110,1.8,.9)
+  if(body.narrow)station(body.windshield,0,18,5.25,.9)
   function update(t,camera){
     clock.value=t
     for(const {node,start} of stations){
@@ -142,6 +144,10 @@ function cabinDetails(id,body){
     trim(-.82,.743,.375,.165,.177,.41)
   }
   if(id==='model3')trim(-.469,.342,0,1.164,.116,1.266)
+  if(id==='modelx'){
+    // Tuck the camera into the mount above the mirror, under the glass.
+    trim(-.215,1.511,0,.171,.082,.125).rotation.z=.29
+  }
   if(id==='cybertruck'){
     trim(-.402,1.74,0,.172,.047,1.426)
     trim(-.594,1.676,0,.082,.084,.156)
@@ -188,7 +194,7 @@ export function createTeslaVision(id,model,invalidate){
   model.traverse(({geometry})=>{
     if(geometry?.userData.ranges?.cushion)seats.push(geometry)
   })
-  const steering=model.children.find(g=>/^Steering wheel and control/.test(g.name))
+  const steering=model.children.find(g=>/^Steering (wheel|yoke) and control/.test(g.name))
   const pivot=new T.Vector3(...body.wheel)
   const glass=new Map()
   function readGlass(){
@@ -261,7 +267,7 @@ export function createTeslaVision(id,model,invalidate){
     cabin.group.visible=inside
     cabin.highlight.visible=inside && t<15.65
     if(!tour && !display){
-      display=createDriveDisplay(body.screen)
+      display=createDriveDisplay(body.screen,body.instruments)
       mirror=createTeslaMirror(id,cabin.group)
       group.add(road.group,display.panel)
     }
@@ -294,7 +300,8 @@ export function createTeslaVision(id,model,invalidate){
       // ends in frame, without widening the close-up of the cabin lens.
       const back=id==='model3'?0:id==='modelx'?.42:1
       const portrait=back*u*(1-smoothstep(aspect,.82,1.43))
-      camera.position.set(ex+.043*portrait,ey+.023*(1-u),ez-.055*(1-u)+.036*lean-.072*portrait)
+      const clearance=id==='modelx'?u*.213*(1-smoothstep(aspect,.37,.57)):0
+      camera.position.set(ex+.043*portrait+clearance,ey+.023*(1-u),ez-.055*(1-u)+.036*lean-.072*portrait)
       // Maintain the wheel and screen across both portrait and wide frames.
       const span=lerp(72,tall?94:83,u)-2*lean
       camera.fov=clamp(2*Math.atan(Math.tan(span*.5*rad)/aspect)/rad,lerp(42,60,u),110+9*u)

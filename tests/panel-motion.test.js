@@ -89,14 +89,18 @@ test('One-piece glazing, hood and badge follow identical paths in both dissolve 
 test('Model X roof and door meet at the moving second hinge, with the windshield fixed',async t=>{
   const {get,sample}=await studio(t,'modelx')
   const wing=get('Driver falcon wing roof'),door=get('Driver falcon wing rear door')
-  for(const time of [1.9,3.5,86,87.9])sample(time,()=>{
-    const pivot=new Vector3(.049,1.63,.735)
+  for(const time of [5.8,7.8,81.6,86,87.9,7.2])sample(time,()=>{
+    const pivot=new Vector3(.81,1.592,.695)
     assert.ok(pivot.clone().applyMatrix4(wing.matrix).distanceTo(pivot.applyMatrix4(door.matrix))<1e-8)
     assert.ok(wing.rotation.x<door.rotation.x && door.rotation.x<0)
     assert.ok(door.matrix.equals(get('Driver falcon wing glass').matrix))
     assert.ok(get('Passenger falcon wing rear door').rotation.x>0)
     assert.ok(get('Driver front door').matrix.equals(get('Driver side mirror').matrix))
     assert.equal(get('Panoramic windshield and roof glass').position.length(),0)
+    assert.ok(door.matrix.equals(get('Driver falcon wing rear door card').matrix))
+    assert.equal(get('Driver front door').rotation.y<0,time>=85)
+    assert.equal(get('Rear liftgate and swept deck').rotation.z>0,time>=85)
+    assert.ok(get('Rear liftgate and swept deck').matrix.equals(get('Liftgate trim and license plate').matrix))
   })
   sample(75,()=>assert.ok(get('Left charge door').rotation.x<-1))
   assert.ok(get('Left charge door').rotation.x===0)

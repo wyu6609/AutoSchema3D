@@ -62,7 +62,7 @@
 | Subaru | 2024 | [Outback](https://wyu6609.github.io/AutoSchema3D/outback/exploded/) | Base AWD |
 | Subaru | 2024 | [WRX](https://wyu6609.github.io/AutoSchema3D/wrx/exploded/) | Base AWD |
 | Tesla | 2026 | [Cybertruck](https://wyu6609.github.io/AutoSchema3D/cybertruck/exploded/) | Premium AWD, dual motor |
-| Tesla | 2026 | [Model X](https://wyu6609.github.io/AutoSchema3D/modelx/exploded/) | Plaid AWD, tri motor |
+| Tesla | 2021 | [Model X](https://wyu6609.github.io/AutoSchema3D/modelx/exploded/) | Plaid AWD, tri motor |
 | Tesla | 2026 | [Model Y](https://wyu6609.github.io/AutoSchema3D/juniper/exploded/) | Juniper Premium AWD |
 | Toyota | 2024 | [4Runner](https://wyu6609.github.io/AutoSchema3D/4runner/exploded/) | TRD Pro 4WD |
 | Toyota | 2024 | [Camry](https://wyu6609.github.io/AutoSchema3D/camry/exploded/) | TRD V6 |

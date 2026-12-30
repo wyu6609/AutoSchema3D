@@ -6,6 +6,7 @@ import { home } from './catalog.js'
 import { deviceProfile, graphicsSettings } from './renderQuality.js'
 import { prepareRav4 } from './prepareRav4.js'
 import { automaticTransparency, defaultTransparency } from './animation/transparency.js'
+import { advanceDoors, toggleDoors } from './doorControls.js'
 import { nextExplodedAmount } from './explodedToggle.js'
 
 // The renderer owns the frame clock. Idle inspections submit no frames.
@@ -21,8 +22,8 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   const [loading,setLoading]=useState('startup'), [error,setError]=useState('')
   const [mode,setMode]=useState('all'), [spin,setSpin]=useState(false)
   const [selected,setSelected]=useState(null), [amount,setAmount]=useState(0)
+  const [doorTargets,setDoorTargets]=useState(null)
   const [xray,setXray]=useState(false)
-  const [highlight,setHighlight]=useState(false)
   const [follow,setFollow]=useState(true)
   // Undefined follows the storyboard. Zero and 75 are valid manual choices.
   const [glass,setGlass]=useState({})
@@ -37,19 +38,23 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   const s=ref.current
   function select(part){s.selected=part;setSelected(part);paint()}
   function rotate(enable){s.spin=enable;setSpin(enable);paint()}
+  function closeDoors(){
+    if(!s.doorTargets)return
+    s.doors=s.doorTargets=s.doorMoves=null
+    setDoorTargets(null)
+  }
+  function moveDoor(key){
+    if(s.carId!=='modelx'||s.film||s.mode!=='all'||s.xray||s.amount||s.transition)return
+    setDoorTargets(toggleDoors(s,key,performance.now(),s.reducedMotion.matches))
+    paint()
+  }
   function cutaway(enabled){
+    if(enabled)closeDoors()
     s.xray=enabled
     setXray(enabled)
     select(null)
   }
-  function highlightMode(enabled){
-    s.highlight=enabled
-    setHighlight(enabled)
-    if(enabled)s.restoreXray=s.xray
-    cutaway(!enabled && !!s.restoreXray)
-  }
   function toggleXray(){
-    if(s.highlight){highlightMode(false);if(s.xray)return}
     // Jump out of isolated trim or suspension views to reveal the whole system.
     const cutawayModes=['all','engine','hybrid','gearbox','blower','boost','drive','frame',
       'battery','transaxle','inverter','rear','front','pack','cut','charging']
@@ -57,9 +62,8 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     cutaway(!s.xray)
   }
   function system(name){
-    if(name==='all' && s.highlight)highlightMode(false)
-    s.restoreXray=!!models[car.id] && ['engine','blower','boost','hybrid'].includes(name)
-    cutaway(!s.highlight && s.restoreXray)
+    closeDoors()
+    cutaway(!!models[car.id] && ['engine','blower','boost','hybrid'].includes(name))
     s.mode=name
     s.orbit=home(name,s.film)
     setMode(name)
@@ -70,12 +74,14 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     paint()
   }
   function spread(next) {
+    if(next)closeDoors()
     s.transition=null
     s.amount=next
     setAmount(next)
     paint()
   }
   function toggle() {
+    closeDoors()
     // The primary action always uses the full endpoints. The RAV4 50% detent
     // remains a manual slider stop for grouped-assembly inspection.
     const to = nextExplodedAmount(s.amount, s.transition)
@@ -125,6 +131,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     const live=s.xray&&s.carId!=='rav4'&&!s.film&&!s.reducedMotion.matches
     if(live)s.engineTime=(s.engineTime||0)+dt
     if(s.spin) s.orbit.yaw+=dt*16
+    advanceDoors(s,now,s.reducedMotion.matches)
     if(s.transition) {
       const {start,from,to}=s.transition
       const k=Math.min(1,Math.max(0,(now-start)/970))
@@ -151,7 +158,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     let transitioning
     try {transitioning=s.viewer.draw(s,dt)} catch(e){fail(e);return}
     captureFrame.current?.()
-    if(transitioning||s.spin||s.transition||running||live)paint()
+    if(transitioning||s.spin||s.transition||s.doorMoves||running||live)paint()
     else if(dt) {
       // Recover full idle resolution after an orbit or drag.
       clearTimeout(s.timer)
@@ -228,8 +235,10 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
       setGlass({})
     }else if(film&&!s.film){
       // Keep inspection controls independent of the scripted camera and assembly.
-      const {mode,amount,spin,xray,restoreXray,highlight,selected,context,transparency,orbit}=s
-      s.inspection={mode,amount,spin,xray,restoreXray,highlight,selected,context,transparency,orbit:{...orbit}}
+      const {mode,amount,spin,xray,selected,context,transparency,orbit}=s
+      advanceDoors(s,performance.now(),true)
+      s.inspection={mode,amount,spin,xray,selected,context,transparency,
+        doors:s.doors,doorTargets:s.doorTargets,orbit:{...orbit}}
     }else if(s.film&&!film){
       s.time=Math.min(s.duration,a.currentTime)
     }
@@ -243,15 +252,14 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     setPlaying(!a.paused)
     if(!film && s.inspection && directEngine===!!(models[car.id]?.part && s.inspection.mode===(car.electric?'hybrid':'engine'))){
       Object.assign(s,s.inspection)
+      setDoorTargets(s.doorTargets)
       setMode(s.mode)
       setAmount(s.amount)
       setSpin(s.spin)
-      setHighlight(s.highlight)
       setXray(s.xray)
       setSelected(s.selected)
       paint()
     }else{
-      highlightMode(false)
       system(directEngine?(car.electric?'hybrid':'engine'):'all')
     }
     if(!film)s.inspection=null
@@ -293,5 +301,5 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   }
   return {canvas,audioProps,repaint,captureFrame,markers,glow,loading:!!loading,switching:loading==='switch',progress,status,error,mode,spin,selected,amount,time,playing,audioError,
     inspectionMode:s.inspection?.mode,follow,toggleFollow:()=>setFollow(on=>!on),inspecting,transparency,setTransparency,automatic:override===undefined,
-    xray,toggleXray,highlight,toggleHighlight:()=>highlightMode(!s.highlight),select,rotate,system,spread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),reset:()=>s.controls.reset()}
+    doorTargets,moveDoor,xray,toggleXray,select,rotate,system,spread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),reset:()=>{closeDoors();s.controls.reset()}}
 }

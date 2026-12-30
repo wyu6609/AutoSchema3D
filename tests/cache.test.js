@@ -15,7 +15,7 @@ const build = {
   version:'v2', shell:['index.html','assets/app.js'],
   files:['media/4runner-en.mp3','media/f150-hi.mp3','thumbs/f150-all.webp','juniper/juniper-v2.dat','juniper/juniper-v2.json','thumbs/rav4-all.webp',
     'model3/geometry.dat','cybertruck/geometry.dat','cybertruck/CREDITS.txt',
-    'media/rav4-en.mp3','media/juniper-en.mp3','media/rav4-hi.mp3','media/juniper-hi.mp3',
+    'media/rav4-en.mp3','media/juniper-en.mp3','media/rav4-hi.mp3','media/juniper-hi.mp3','media/modelx-bn-BD.mp3',
     'showroom/exterior/grcorolla.webp','showroom/strip/grcorolla.webp','showroom/hero/coupe.webp','showroom/hero/coupe.webm','showroom/hero/coupe.mp4',
     'assets/main.js','assets/viewer.js',...ids.map(id=>'assets/'+id+'.js')].map(playbackFile),
 }
@@ -206,6 +206,18 @@ test('only the current mix can supply offline audio after an upgrade', async () 
   const seek=await get(current,{Range:'bytes=3-5'})
   assert.equal(seek.status,206)
   assert.equal(await seek.text(),'345')
+})
+
+test('the Model X tour primes the door narration and ignores its previous soundtrack',async()=>{
+  const {dispatch,get,requests,self}=worker()
+  const path='media/modelx-bn-BD.mp3',current=path+'?v=pearl2-plaid'
+  assert.equal(await get(path+'?v=pearl2-120'),undefined)
+  await dispatch('message',{data:{type:'prime',id:'modelx',lang:'bn-BD'}})
+  assert.deepEqual(requests.filter(file=>file.startsWith('media/')),[current])
+  self.offline=true
+  const seek=await get(current,{Range:'bytes=7-9'})
+  assert.equal(seek.status,206)
+  assert.equal(await seek.text(),'789')
 })
 
 test('only the full 90-second English 4Runner mix is primed and served offline',async()=>{

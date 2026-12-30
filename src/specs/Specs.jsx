@@ -50,7 +50,7 @@ function localValue(t,value){
 
 export function Specs({car,image}) {
   const t=useText(detailText)
-  const {metrics,rows,sources}=specDetails(car.id)
+  const {metrics,rows,sources,hasRatings}=specDetails(car.id)
   return <div className="specs">
     <div className="specModel">
       <div><strong>{car.name}</strong><span>{car.spec?.split(/(\s*·\s*)/).map(field=>localValue(t,field)).join('')}</span></div>
@@ -66,7 +66,7 @@ export function Specs({car,image}) {
       {rows.map(([label,value])=><div key={label}><dt>{t(label)}</dt><dd>{localValue(t,value)}</dd></div>)}
     </dl>
     <div className="specSources">
-      <span>{t('U.S. model · EPA estimates')}</span>
+      <span>{hasRatings?t('U.S. model · EPA estimates'):t('U.S. model')}</span>
       <details>
         <summary>{t('Sources')}</summary>
         <ModelCredits id={car.id}/>

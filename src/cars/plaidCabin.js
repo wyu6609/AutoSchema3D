@@ -4,10 +4,9 @@ import {modelXCockpit} from './modelXCockpit.js'
 const sides=[-1,1],label=s=>s>0?'Driver':'Passenger'
 const round=(a,p=.65)=>Math.sign(a)*Math.pow(Math.abs(a),p)
 
-// The early Plaid study has a rear bench and a folded luggage floor, separate
-// from the three-row cabin in the current-model engineering tour.
+// Two front buckets, a rear bench and a folded luggage floor.
 export function plaidCabin({part,profile}){
-  const {begin,box,skin,bead,rod,panel,finish}=builder(part)
+  const {begin,box,skin,bead,rod,panel,finish,markRange}=builder(part)
   const cab=(name,offset)=>begin(name,offset,'cab')
   const leather=material('Soft black leather',0x191b20,.025,.61)
   const carpet=material('Charcoal carpet',0x121417,.01,.92)
@@ -93,10 +92,18 @@ export function plaidCabin({part,profile}){
     cab(name+' seat',[rear?.28:0,.35,s*.55])
     if(!rear)for(const k of sides)box(metal,x,.478,z+k*.164,.46,.039,.036,.006)
     box(trim,x,.558,z,.419,.144,2*w-.031,.033)
+    if(!rear)box(leather,x-.036,y-.063,z,.476,.022,2*w-.039,.01)
     box(upholstery,x-.036,y,z,.508,.124,2*w,.054)
     // Padded cushion with a lifted leading edge and two side rolls.
     const cushion=(u,v)=>[x-.039+.248*u,y+.049-.014*u+.042*curve(.51,.85,Math.abs(v))*(1-u**4)-.028*u**10,z+w*v*.969]
     skin(upholstery,seq(20,i=>seq(n,j=>cushion(2*i-1,2*j-1))))
+    for(const k of sides)bead(stitch,seq(9,t=>cushion(t*1.54-.79,k*.61)),.0014,4)
+    const latch=z-(s||1)*(w-.025)
+    box(web,x+.045,y+.081,latch,.053,.087,.033,.011)
+    box(red,x+.045,y+.126,latch,.031,.008,.026,.003)
+    // Keep the cushion in the cabin shot but leave the camera a clear
+    // path past the bolsters, piping and headrest on narrow screens.
+    if(!rear)markRange('cushion')
     const contour=spline([[0,.82],[.17,1],[.50,.97],[.76,.91],[.91,.785],[.984,.56],[1,.405]])
     const back=(t,v,depth=0)=>{
       const a=Math.abs(v),bolster=curve(.39,.79,a)*(1-curve(.79,1,a))
@@ -112,10 +119,7 @@ export function plaidCabin({part,profile}){
     skin(rear?trim:leather,shell)
     for(const k of [0,n])skin(upholstery,[face.map(line=>line[k]),shell.map(line=>line[k])])
     for(const k of [0,20])skin(upholstery,[face[k],shell[k]])
-    for(const k of sides){
-      bead(stitch,seq(12,t=>back(t*.93,k*.61,-.0009)),.0015,4)
-      bead(stitch,seq(9,t=>cushion(t*1.54-.79,k*.61)),.0014,4)
-    }
+    for(const k of sides)bead(stitch,seq(12,t=>back(t*.93,k*.61,-.0009)),.0015,4)
     bead(stitch,seq(12,t=>back(.49,t*1.22-.61,-.001)),.0016,5)
     const neck=x+.241,headY=y+h+(center?.068:.106)
     if(rear)for(const k of sides)rod(metal,[neck,headY-.13,z+k*.054],[neck,headY,z+k*.054],.008)
@@ -124,9 +128,6 @@ export function plaidCabin({part,profile}){
       return seq(n,u=>[neck+.017*dy+.084*round(Math.cos(u*2*Math.PI))*r,
         headY+(center?.09:.122)*dy,z+(center?.099:.123)*r*round(Math.sin(u*2*Math.PI))*(1-.082*dy)])
     }))
-    const latch=z-(s||1)*(w-.025)
-    box(web,x+.045,y+.081,latch,.053,.087,.033,.011)
-    box(red,x+.045,y+.126,latch,.031,.008,.026,.003)
     if(rear){
       const k=s||1,v=center?.61:.73
       skin(web,seq(18,t=>[-.022,.022].map(d=>{
@@ -143,7 +144,7 @@ export function plaidCabin({part,profile}){
         .map(([x,y,z])=>[-.022,.022].map(d=>[x+d,y,s*z])))
     }
   }
-  for(const s of sides)seat(-.11,s,false)
+  for(const s of sides)seat(-.079,s,false)
   for(const s of [-1,0,1])seat(.776,s,true)
 
   cab('Cowl and windshield kick panels',[-.47,.32,0])
@@ -156,9 +157,13 @@ export function plaidCabin({part,profile}){
     return [[x,.405,.815*s],[x,1.01,.815*s],[x,1.019+.01*t,.902*s]]
   }))
 
-  // The horizontal instruments share the tour's cockpit. Lower the cowl
-  // and displays for the earlier windshield while keeping the mirror high.
-  const transform=([x,y,z])=>[x,y-.128*curve(.72,1.04,y)*(1-curve(1.27,1.61,y))-.071*curve(1.28,1.59,y),z]
+  // Ramp the dashboard up to the foot of the windshield. Keep the
+  // cupholders and lower console on a common plane beneath the screen.
+  const transform=([x,y,z])=>{
+    const lower=(.091+.037*curve(.86,1,y))*(1-curve(1.27,1.61,y))+.071*curve(1.28,1.59,y)
+    const cowl=.168*(1-curve(-1.128,-.5,x))*curve(.79,.966,y)
+    return [x,y-lower+cowl,z]
+  }
   let steering=false
   modelXCockpit({
     cab:(name,offset)=>{
@@ -171,19 +176,37 @@ export function plaidCabin({part,profile}){
     panel:(m,path,at,...args)=>{if(!steering)panel(m,path,(...p)=>transform(at(...p)),...args)},
     leather,trim,metal,screen,accent,upholstery
   })
-  cab('Steering yoke and pedals',[-.26,.48,.39])
+  cab('Steering yoke and control column',[-.26,.48,.39])
   const wheel=(z,y,d=0)=>[-.218-.28*y+d,.98+y,.396+z]
   rod(trim,[-.472,.89,.396],wheel(0,0),.043)
   box(leather,...wheel(0,0),.075,.127,.154,.029)
+  // Sweep a continuous oval grip with capped thumb rests. Following the
+  // spline normal keeps the rim smooth even in the close dashboard shot.
+  const grip=[[0,0,-.122],[.1,.1,-.122],[.15,.15,-.111],[.185,.173,-.082],
+    [.22,.181,-.046],[.31,.181,.047],[.345,.169,.08],[.37,.147,.093],[.399,.118,.091]]
+  const lateral=spline(grip.map(([u,z])=>[u,z])),rise=spline(grip.map(([u,,y])=>[u,y]))
   for(const s of sides){
-    const grip=[[0,-.122],[.106,-.122],[.142,-.112],[.17,-.083],[.181,-.052],
-      [.181,.053],[.168,.085],[.145,.098],[.123,.093]]
-    bead(leather,grip.map(([z,y])=>wheel(z*s,y)),.022,12)
+    skin(leather,seq(n*2,t=>{
+      const u=.399*t,dz=lateral(u+.001)-lateral(u-.001),dy=rise(u+.001)-rise(u-.001)
+      const r=Math.sqrt(Math.max(0,1-(Math.max(0,u-.381)/.018)**2))
+      return seq(16,v=>{
+        const q=2*Math.PI*v,h=.021*r*Math.cos(q)/Math.hypot(dz,dy)
+        return wheel((lateral(u)+dy*h)*s,rise(u)-dz*h,.024*r*Math.sin(q))
+      })
+    }))
     const spoke=[[.026,-.119],[.049,-.034],[.167,-.024],[.171,.017],[.067,.036],[.024,-.03]]
     panel(trim,spoke,(z,y,d)=>wheel(z*s,y,d-.018),.044)
-    rod(metal,wheel(.103*s,.006,.026),wheel(.103*s,.006,.033),.013,16)
+    rod(leather,wheel(.103*s,.006,.025),wheel(.103*s,.006,.031),.015,18)
+    rod(metal,wheel(.103*s,.006,.03),wheel(.103*s,.006,.034),.01,16)
+    for(const v of [.011,0])rod(metal,wheel(.128*s,v,.027),wheel(.139*s,v,.027),.0013,6)
     bead(metal,[wheel(.022*s,-.118,.023),wheel(.05*s,-.032,.026),wheel(.143*s,-.024,.026)],.003)
   }
+  const letters=['0020 1012','0020 0002 0121 0222','200001212202','000222','02002022 0121']
+  letters.forEach((glyph,i)=>glyph.split(' ').forEach(stroke=>{
+    const path=stroke.match(/../g).map(([u,v])=>[-.179,.993-v*.0035,.396+(2-i)*.015+(1-u)*.004])
+    bead(metal,path,.001,6)
+  }))
+  cab('Pedals',[-.45,.25,.31])
   for(const z of [.242,.389]){
     rod(trim,[-.895,.731,z],[-.736,.575,z],.013)
     box(trim,-.731,.573,z,.038,.111,.061,.007)

@@ -3,10 +3,10 @@ import {teslaDrive} from './teslaRoad.js'
 
 // An illustrative driving visualization, mapped onto each car's existing
 // touchscreen. World and display use the same speed, path and vehicle gap.
-export function createDriveDisplay([x,y,z,w,h,tilt]){
+export function createDriveDisplay([x,y,z,w,h,tilt],instruments){
   const canvas=document.createElement('canvas')
   canvas.width=640
-  canvas.height=384
+  canvas.height=instruments?600:384
   const c=canvas.getContext('2d',{alpha:false})
   const texture=new T.CanvasTexture(canvas)
   texture.colorSpace=T.SRGBColorSpace
@@ -15,6 +15,19 @@ export function createDriveDisplay([x,y,z,w,h,tilt]){
   const panel=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:texture,toneMapped:false}))
   panel.rotation.set(0,Math.PI/2,tilt,'ZYX')
   panel.position.set(x,y,z)
+  // The Plaid's instrument cluster sits behind the yoke. Share the same
+  // texture and clock as the centre display, including on reverse seeks.
+  let cluster
+  if(instruments){
+    const [ix,iy,iz,iw,ih]=instruments
+    cluster=new T.Mesh(new T.PlaneGeometry(iw,ih),panel.material)
+    cluster.position.copy(panel.worldToLocal(new T.Vector3(ix,iy,iz)))
+    panel.add(cluster)
+    for(const [mesh,top,height] of [[panel,0,384],[cluster,386,214]]){
+      const uv=mesh.geometry.attributes.uv
+      for(let i=0;i<uv.count;i++)uv.setY(i,1-(top+(1-uv.getY(i))*height)/canvas.height)
+    }
+  }
   const blue='#0971ff',black='#111b28'
   function box(x,y,w,h,color,r=0){
     c.fillStyle=color
@@ -126,7 +139,23 @@ export function createDriveDisplay([x,y,z,w,h,tilt]){
     label('68°',27,370,22,'#fff')
     label('68°',566,370,22,'#fff')
     for(let i=0;i<7;i++)box(147+i*53,350,23,23,['#3c94ff','#818d9b','#20b386','#ed5757','#dac5ac','#74819b','#509ae8'][i],7)
+    if(cluster){
+      c.save()
+      c.translate(0,384)
+      box(0,0,640,216,'#101a27')
+      label(mph,45,122,86,'#f9fbfd')
+      label('MPH',49,156,22,'#afc0d4')
+      label('D',47,39,23,'#43b4ff')
+      for(const side of [-1,1])stroke('#8596a9',4,[340+side*125,216],[340+side*28,29])
+      stroke('#278dff',12,[340,183],[340,75])
+      vehicle(340,101-gap,1.1,'#729099',braking)
+      vehicle(340,194,1.7,'#e5ecf4')
+      box(509,38,84,28,'#7a8a9d',6)
+      box(512,41,61,22,'#32c788',4)
+      box(594,46,5,12,'#7a8a9d',2)
+      c.restore()
+    }
     texture.needsUpdate=true
   }
-  return {panel,update,dispose(){panel.material.dispose();panel.geometry.dispose();texture.dispose()}}
+  return {panel,update,dispose(){panel.material.dispose();panel.geometry.dispose();cluster?.geometry.dispose();texture.dispose()}}
 }

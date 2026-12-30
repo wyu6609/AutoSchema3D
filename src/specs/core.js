@@ -27,10 +27,15 @@ export const core = {
     mpge:[137,124,130],range:342,
     sources:['https://www.fueleconomy.gov/feg/noframes/47908.shtml','https://service.tesla.com/docs/Public/OwnersManual/model3/en_us/GUID-56562137-FC31-4110-A13C-9A9FC6657BF0.html']
   },
+  // The EPA's 2021 listings don't include the Plaid. Show the wheelbase
+  // of the illustrated five-seat configuration instead of a later rating.
   modelx:{
-    body:'suv',seats:6,drive:'AWD',fuel:'ev',engine:'Tri electric motors',transmission:'single',
-    mpge:[105,94,100],range:335,
-    sources:['https://www.tesla.com/modelx','https://www.tesla.com/ownersmanual/modelx/en_us/GUID-91E5877F-3CD2-4B3B-B2B8-B5DB4A6C0A05.html','https://www.fueleconomy.gov/feg/noframes/49746.shtml']
+    body:'suv',seats:5,drive:'AWD',fuel:'ev',engine:'Tri electric motors',transmission:'single',
+    hp:1020,wheelbaseMm:2965,
+    sources:[
+      'https://www.edmunds.com/tesla/model-x/2021/st-401850994/features-specs/',
+      'https://www.tesla.com/ownersmanual/modelx/en_us/GUID-91E5877F-3CD2-4B3B-B2B8-B5DB4A6C0A05.html',
+    ]
   },
   cybertruck:{
     body:'pickup',seats:5,drive:'AWD',fuel:'ev',engine:'Dual electric motors',transmission:'single',

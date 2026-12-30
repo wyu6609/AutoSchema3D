@@ -303,6 +303,9 @@ function canopy(b,m,shape,n){
 
 export function plaidBody({part,profile}){
   const b=builder(part),m=finishes(false),shape=plaidShape()
+  m.paint.color.setHex(0x103f95)
+  m.paint.metalness=.62
+  m.paint.roughness=.205
   m.glass.opacity=.615
   m.privacy.opacity=.825
   m.roof.opacity=.96

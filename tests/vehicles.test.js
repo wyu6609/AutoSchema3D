@@ -18,7 +18,11 @@ test('automatic transparency reports the visible shot when playing or seeking',(
   for(const id of ids){
     assert.equal(automaticTransparency(id,0),0)
     assert.equal(automaticTransparency(id,15),75)
-    if(id!=='rav4'&&id!=='juniper'){
+    if(id==='modelx'){
+      for(const time of [4.5,7.5,83,85,88])assert.equal(automaticTransparency(id,time),0)
+      assert.equal(automaticTransparency(id,9.1),38)
+      assert.equal(automaticTransparency(id,79.6),38)
+    }else if(id!=='rav4'&&id!=='juniper'){
       assert.equal(automaticTransparency(id,4.5),38)
       assert.equal(automaticTransparency(id,85),75)
       assert.equal(automaticTransparency(id,88),0)
@@ -66,6 +70,14 @@ test('every US trim has sourced specs with the appropriate efficiency units',()=
     for(const ratings of [mpg,mpge].filter(Boolean)){
       assert.equal(ratings.length,3)
       assert.ok(ratings.every(n=>Number.isFinite(n)&&n>0))
+    }
+    if(id==='modelx'){
+      assert.ok(models[id].spec.startsWith('2021'))
+      assert.deepEqual(metrics,[['System power',1020,'hp'],['Wheelbase',2965,'mm'],['Seating',5,'seats']])
+      assert.equal(fuel,'ev')
+      assert.equal(mpg??mpge??specs[id].range,undefined)
+      assert.ok(!rows.some(([label])=>label==='City / highway'))
+      continue
     }
     if(fuel==='ev'){
       assert.equal(mpg,undefined)
@@ -220,7 +232,7 @@ for(const [id,model] of Object.entries(models)) {
         assert.ok(markers.children.some(tag=>!tag.hidden&&tag.lastElementChild.textContent),id+' '+time+'s missing callout')
       }
       for(const g of installedParts)assert.ok(g.visible,id+' '+time+'s missing '+g.name)
-      if(time===0||time===90){
+      if(time===0||time===90||(id==='modelx'&&(time===5||time===85))){
         for(const [mesh,original] of materials)assert.equal(mesh.material,original)
         assert.ok(installedParts.every(g=>g.position.length()===0))
         continue

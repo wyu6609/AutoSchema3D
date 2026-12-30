@@ -47,7 +47,7 @@ for(const id of ['modelx','f150','sonatahybrid','wrx'])test(id+' holds camera co
   for(const [w,h] of [[1280,720],[390,844]]){
     canvas.clientWidth=w
     canvas.clientHeight=h
-    for(const seam of [4.5,10,20,30,40,50,60,70,80,86.15]){
+    for(const seam of (id==='modelx'?[9.1,10,20,30,40,50,60,70,79.6]:[4.5,10,20,30,40,50,60,70,80,86.15])){
       const before=pose(seam-.00001)
       const after=pose(seam+.00001)
       assert.equal(frames.length,2)

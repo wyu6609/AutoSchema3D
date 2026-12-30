@@ -59,6 +59,8 @@ export function createMechanicalAnnotations(parts,rearSuspensionView=false,id) {
     const rear=part('Rear motor',/^(?:driver )?rear (traction )?motor rotor/i)
     return layout({
       all:[battery,rear],
+      wings:[part('Falcon wing',/^Driver falcon wing rear door$/)],
+      frontDoors:[part('Front door',/^Driver front door$/),part('Liftgate',/^Rear liftgate/)],
       exterior:[part('Wheel',/^(front left|driver front) .*tire/i)],
       battery:[battery],
       hybrid:[front,rear],

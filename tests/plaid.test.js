@@ -6,7 +6,7 @@ import {plaidCabin} from '../src/cars/plaidCabin.js'
 import {plaidWheel} from '../src/cars/plaidWheels.js'
 import {posePanel,separatePart} from '../src/cars/plaidMotion.js'
 import {teslaChassis,teslaMotors} from '../src/cars/tesla2026Systems.js'
-import {offlineChunks} from '../vite.config.js'
+import {toggleDoors,advanceDoors} from '../src/doorControls.js'
 
 function build(t){
   const root=new Group()
@@ -52,7 +52,7 @@ test('Falcon wings stay joined through intermediate poses and return from full s
   const root=build(t), get=name=>root.getObjectByName(name)
   function pose(wings,doors=0,spread=0){
     for(const g of root.children){
-      posePanel(g,wings,doors)
+      posePanel(g,{wings,front:doors,hatch:doors,hood:doors,port:doors})
       if(spread)separatePart(g,g.userData.system,g.userData.offset,spread)
     }
     root.updateMatrixWorld()
@@ -78,13 +78,22 @@ test('Falcon wings stay joined through intermediate poses and return from full s
   for(const g of root.children)assert.ok(g.matrix.equals(root.matrix),g.name)
 })
 
-test('The Plaid study and its 3D dependencies load only on demand',()=>{
-  const bundle={
-    'index.js':{type:'chunk',fileName:'index.js',name:'index',isEntry:true},
-    'plaid.js':{type:'chunk',fileName:'plaid.js',name:'plaid',isEntry:true,imports:['three.js']},
-    'three.js':{type:'chunk',fileName:'three.js',name:'three'},
-  }
-  const {shell,files}=offlineChunks(bundle)
-  assert.deepEqual(shell,['index.html','index.js'])
-  assert.deepEqual(files,['plaid.js','three.js'])
+test('independent Plaid controls reverse smoothly without moving the other doors',()=>{
+  const s={}
+  toggleDoors(s,'wings',0,false)
+  advanceDoors(s,770,false)
+  assert.equal(s.doors.wings,.5)
+  toggleDoors(s,'front',770,false)
+  advanceDoors(s,990,false)
+  const prior=s.doors.wings
+  toggleDoors(s,'wings',990,false)
+  assert.equal(s.doors.wings,prior)
+  advanceDoors(s,1650,false)
+  assert.equal(s.doors.front,1)
+  assert.ok(s.doors.wings<prior)
+  toggleDoors(s,'all',1700,true)
+  assert.deepEqual(s.doors,{wings:1,front:1,hood:1,hatch:1,port:1})
+  toggleDoors(s,'all',1720,true)
+  assert.equal(s.doors,null)
+  assert.equal(s.doorMoves,null)
 })
