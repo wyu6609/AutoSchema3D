@@ -102,7 +102,7 @@ export function splitPanel(from,to,material,distance){
   for(const mesh of [...from.children]){
     if(mesh.material!==material)continue
     const geo=mesh.geometry,pos=geo.attributes.position,idx=geo.index.array
-    const d=Array.from({length:pos.count},(_,i)=>distance(pos.getX(i),pos.getY(i)))
+    const d=Array.from({length:pos.count},(_,i)=>distance(pos.getX(i),pos.getY(i),pos.getZ(i)))
     if(!d.some(v=>v>0))continue
     if(!d.some(v=>v<0)){to.add(mesh);continue}
     const cuts=new Map(),extra=[],moving=[],fixed=[]

@@ -113,10 +113,11 @@ export async function loadFleet(id,{signal,profile}={}){
     // Work on the indexed donor before cutting seams or subdividing
     // the IS 500 hood. Both variants then inherit the same clean skin.
     for(const [key,group] of groups){
-      if(keepNormals[id]?.includes(key))continue
-      const mirrored=(id==='gx550'&&(key==='frontR'||key==='rearR'))||
-        (id==='4runner'&&key==='roof')
-      const roundArches=['4runner','is350','grcorolla'].includes(source)&&
+      // The 4Runner already has a continuous fit across its atlas cuts.
+      // Re-fitting each chunk independently would break those highlights.
+      if(id==='4runner'||keepNormals[id]?.includes(key))continue
+      const mirrored=id==='gx550'&&(key==='frontR'||key==='rearR')
+      const roundArches=['is350','grcorolla'].includes(source)&&
         (key==='shell'||key==='fenderL'||key==='fenderR')
       for(const {geometry,material} of group.children){
         if(mirrored&&material.userData.bodyPaint)alignWinding(geometry)

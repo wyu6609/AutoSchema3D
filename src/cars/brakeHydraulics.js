@@ -131,6 +131,9 @@ export function brakeHydraulics(part,corners,id){
       // Run inside the Santa Fe's sill, above the underbody deflector.
       else if(id==='santafe')route.push([x+.14,.392,.58*s],[x+.32,.334,.641*s],
         [ax-.68,.334,.641*s],[ax-.48,.397,.6*s],[ax-.21,.429,.594*s])
+      // Keep the 4Runner's rear pipes alongside its boxed frame rails.
+      else if(id==='4runner')route.push([x+.13,ay+.07,.53*s],[x+.43,ay+.075,.52*s],
+        [ax-.49,ay+.075,.52*s],[ax-.21,ay+.075,.57*s])
       else route.push([x+.13,ay+.028,.58*s],[x+.43,ay-.104,.71*s],
         [ax-.49,ay-.102,.71*s],[ax-.21,ay+.031,.594*s])
     }

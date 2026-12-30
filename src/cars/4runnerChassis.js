@@ -126,12 +126,12 @@ export function auxiliaries(context){
   spare.box(iron,p,[.193,.019,.041])
   const skid=item('Quarter inch aluminium front skid plate','frame',[-.413,-.265,0])
   skid.box(silver,[-1.414,.247,.001],[.821,.00635,.738])
-  skid.box(silver,[-1.999,.332,0],[.393,.00635,.738],0,rot(Z,-.434))
+  skid.box(0x42484f,[-1.949,.333,0],[.307,.00635,.738],.003,rot(Z,-.596))
   for(const s of sides){
     for(const x of [-1.134,-1.757])skid.disk(iron,[x,.247,s*.308],Y,.015,.00635,6)
     skid.bar(iron,[-1.311,.257,.348*s],[-1.306,.503,.472*s],.027,.038)
   }
-  for(const z of [-.246,-.082,.082,.246])skid.box(iron,[-2.037,.342,z],[.089,.007,.083],0,rot(Z,-.434))
+  for(const z of [-.246,-.082,.082,.246])skid.box(black,[-1.969,.341,z],[.089,.007,.083],.003,rot(Z,-.596))
   hybridDrive(context)
   const intake=item('Driver airbox and mass airflow sensor','intake',[-.162,.314,-.351],{housing:true})
   const [u,v,w]=motor.airbox

@@ -334,7 +334,8 @@ const images=[]
 for(const [k,bytes] of maps)if(used.has(k)){images.push([k,bytes.length]);blobs.push(bytes)}
 const header=Buffer.from(JSON.stringify({id,sections,images,finishes:matDesc,lid:cfg.lid,first,division,width}))
 const size=Buffer.alloc(4);size.writeUInt32LE(header.length)
-const model=Buffer.concat([size,header,...blobs])
+const packed=Buffer.concat([size,header,...blobs])
+const model=is4?await (await import('./runner-contours.mjs')).refineRunner(packed,encoder):packed
 const {title,author,license,source,originalTitle}=d.asset.extras||{}
 const localCredit=id==='camry'?['2024 Toyota Camry TRD','Local Blender source','Toyota_Camry_TRD_full_model.blend',null,'Local']:null
 fs.writeFileSync(out+'body.bin',model)
@@ -343,13 +344,15 @@ fs.writeFileSync(out+'CREDITS.txt',localCredit?
   (originalTitle||title)+' by '+author,source,license,'',
   'AutoSchema3D adaptations include scaling, remapping surfaces, removing duplicate parts,',
   'separating and compressing panels, and integrating illustrative mechanical assemblies.',
+  ...(is4?['4Runner adaptations also include fitted flares, glazing, lower trim and liftgate lettering.']:[]),
   ...(id==='is350'?['The IS 500 variant shares this source and adds a sculpted hood, extended nose,',
     'revised badging, dark trim, rear valance and an illustrative V8 drivetrain.']:[]),
   ...(id==='u9'?['Ddiaz Design credits GM25 and identifies NFS Mobile as the model basis.']:[]),
   ...(id==='amggt3'?['Racing livery removed. Metallic silver body and unmarked wheels.']:[]),
   'Adapted surfaces and maps carry the same license as the source.',''
 ].join('\n'))
-console.log(id,model.length,sections.reduce((n,s)=>n+s[4]/3,0),[...groups].sort().join(' '),[sx,sy,sz].map(n=>n.toFixed(2)).join('/'))
+const outputSections=is4?JSON.parse(model.subarray(4,4+model.readUInt32LE(0))).sections:sections
+console.log(id,model.length,outputSections.reduce((n,s)=>n+s[4]/3,0),[...groups].sort().join(' '),[sx,sy,sz].map(n=>n.toFixed(2)).join('/'))
 const registry='src/cars/donors.json'
 const credits=fs.existsSync(registry)?JSON.parse(fs.readFileSync(registry,'utf8')):{}
 credits[id]=localCredit||[originalTitle||title,author.split(' (')[0],source.split('/').at(-1),null,
