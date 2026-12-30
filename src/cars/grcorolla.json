@@ -11,6 +11,7 @@
   "floor": 0.235,
   "base": -0.907,
   "style": "hatch",
+  "cargoInset": 0.141,
   "drive": "awd",
   "motor": {
     "layout": "I3",
@@ -59,7 +60,7 @@
     "rearSuspension": "wishbone",
     "tips": 2,
     "tip": [
-      2.082,
+      2.052,
       0.3,
       0.47
     ],

@@ -3,6 +3,7 @@ import {builder,material,seq} from './bodyKit.js'
 // Half wheelbase, front/rear tire radii, inboard wall, arch return,
 // lower cut and radial clearance. Dimensions in metres, per fitted shell.
 export const wells={
+  grcorolla:[1.31953,.3226,.3226,.63,.823,.19,.07],
   sienna:[1.53035,.3696,.3696,.693,.901,.239,.077],
 }
 

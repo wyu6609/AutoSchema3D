@@ -98,6 +98,16 @@ export async function loadFleet(id){
       // and the bumper reflectors stay fixed to the rear quarters.
       hatchLights(groups,(x,y,z)=>y>1.03&&x>2.19&&Math.abs(z)<.626,materials.get(17))
     }
+    if(id==='grcorolla'){
+      // The same white emitter is also used by the headlamps. Tint only the rear segments.
+      const red=materials.get(11).clone()
+      red.color.setHex(0x9c0b14)
+      red.emissive.setHex(0xc00813)
+      for(const side of ['L','R'])for(const m of groups.get('tail'+side).children){
+        if(m.material===materials.get(11))m.material=red
+      }
+      hatchLights(groups,(x,y,z)=>y>1.15||y>.76&&Math.abs(z)<.54)
+    }
     if(groups.has('hatchTrim')){
       names.lid[0]='Liftgate'
       names.bumper[0]='Rear bumper fascia'

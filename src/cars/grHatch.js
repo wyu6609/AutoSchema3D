@@ -2,8 +2,11 @@ import {seq,curve,mix} from './bodyKit.js'
 
 // Bring the boot floor to the weather seal along the curved back panel.
 // The floor and lower scuff plate stay in place when the hatch lifts.
-export function cargo({tail,skin,strip,box,gun,trim,black,rubber,rx,boot}){
-  const edge=t=>tail(1.32*t-.66,.678,-.027)
+export function cargo({tail,skin,strip,box,gun,trim,black,rubber,rx,boot,config}){
+  const edge=t=>{
+    const [x,y,z]=tail(1.32*t-.66,.678,-.027)
+    return [x-(config.cargoInset??0),y,z]
+  }
   const y=boot+.016
   skin(trim,seq(34,t=>{
     const [x,,z]=edge(t)
