@@ -58,6 +58,11 @@ canvas:focus-visible:not([data-orbit]){outline:2px solid #526a84;outline-offset:
 .error{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;text-align:center;overflow:auto;padding:8px 16px;z-index:4;background:var(--paper)}
 .error span{max-width:35ch;font-size:15px}
 .error .loadExit{margin:0}
+.recoveryLinks{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 18px}
+.recoveryLinks button{display:flex;align-items:center;gap:5px;min-height:44px;font-size:14px;font-weight:600}
+main.loadFailed .stage>:not(.viewport),main.loadFailed .tray{visibility:hidden}
+main.loadFailed .stage .viewport{inset:0}
+main.loadFailed .viewport canvas{display:none}
 .stage .loader .loadPoster{max-height:14dvh}
 .stage .loader .loadName{margin:0}
 .stage .loader .loadExit{margin-top:6px}

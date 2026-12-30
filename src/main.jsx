@@ -329,8 +329,9 @@ function useIntro(startup,progress,status,error,label,car) {
   },[startup,progress,status,error,label,car])
 }
 
-function LoadFailure({car,error}){
+function LoadFailure({car,error,choose}){
   const t=useText(viewerText)
+  const previous=cars[read('featuredVehicle')]
   const [online,setOnline]=useState(navigator.onLine)
   useEffect(()=>{
     const sync=()=>setOnline(navigator.onLine)
@@ -347,7 +348,10 @@ function LoadFailure({car,error}){
     <strong>{car.name}</strong>
     <span>{t(message)}</span>
     <button className="primary" onClick={()=>location.reload()}>{t('Try again')}</button>
-    <a className="loadExit" href="./#vehicles">{t('All vehicles')}</a>
+    <div className="recoveryLinks">
+      {previous?.id&&previous!==car&&<button onClick={()=>choose(previous)}><ArrowLeft size={16}/>{previous.name}</button>}
+      <a className="loadExit" href="./#vehicles">{t('All vehicles')}</a>
+    </div>
   </div>
 }
 
@@ -526,7 +530,7 @@ function App(){
       && v.audioProps.ref.current?.paused)v.play()
   },[startup])
   return <LanguageContext.Provider value={lang}>
-  <main inert={startup} aria-busy={startup} className={[inside?'seated':'',closing?'savings':'',mobile?'mobileViewer':'',film?'film':'studio360',drawer?'partsOpen':'',focus?'focus':'',v.switching?'switching':''].join(' ')}>
+  <main inert={startup} aria-busy={startup} className={[inside?'seated':'',closing?'savings':'',mobile?'mobileViewer':'',film?'film':'studio360',drawer?'partsOpen':'',focus?'focus':'',v.switching?'switching':'',v.error?'loadFailed':''].join(' ')}>
     <header>
       <Brand/>
       {!phoneLayout&&<div className="viewerModes" role="group" aria-label={t('View mode')}>
@@ -595,7 +599,7 @@ function App(){
         <div key={car.id} ref={v.markers} className="markers" data-language={lang} hidden={v.loading||!film||!labels} aria-hidden="true">
           {[0,1,2].map(i=><div key={i} hidden><i/><span/></div>)}
         </div>
-        {v.error&&<LoadFailure car={car} error={v.error}/>}
+        {v.error&&<LoadFailure car={car} error={v.error} choose={car=>navigate({car})}/>}
       </div>
       {inside&&<div className="seatControls">
         <button type="button" className="leaveSeat" onClick={()=>v.sit(false)}><ArrowLeft size={18}/>{t('Exit cockpit')}</button>
