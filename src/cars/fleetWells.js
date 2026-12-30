@@ -3,6 +3,7 @@ import {builder,material,seq} from './bodyKit.js'
 // Half wheelbase, front/rear tire radii, inboard wall, arch return,
 // lower cut and radial clearance. Dimensions in metres, per fitted shell.
 export const wells={
+  captiva:[1.375,.347,.347,.635,.844,.224,.078],
   zr1:[1.355,0,.33775,.607,.911,.18,.067],
   raptor:[1.8415,0,.4364,.755,1.012,.332,.108],
   ls500h:[1.5625,.36425,.36425,.65,.861,.191,.068],

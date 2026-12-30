@@ -209,6 +209,14 @@ export async function loadFleet(id){
         move('lid','bumper',k,b=>b.min.y<.915||b.min.x>1.85||k===4)
       }
     }
+    if(id==='captiva'){
+      move('backlight','sunroof',32,()=>true)
+      move('hood','nose',7,b=>b.min.y<.7)
+      move('lid','bumper',7,b=>b.min.y<.7)
+      for(const side of ['L','R'])move('front'+side,'shell',2,b=>b.max.y<.29)
+      materials.get(41).opacity=.82
+      hatchLights(groups,(x,y,z)=>y>1&&x>1.84&&Math.abs(z)<.785)
+    }
     if(groups.has('hatchTrim')){
       names.lid[0]='Liftgate'
       names.bumper[0]='Rear bumper fascia'

@@ -17,7 +17,7 @@ const config={
     rim:18, width:.215, pattern:'split', spokes:5, finish:0x93999f,
     frontSuspension:'strut', rearSuspension:'beam', seat:.672, groundClearance:.18,
     rotor:.153, rotorRear:.141, pistons:1, pistonsRear:1, caliper:0x6d7380,
-    ventedRear:false, tips:1, tip:[2.255,.246,-.578], tipRadius:.034,
+    ventedRear:false, tips:1, tip:[2.138,.371,-.489], tipRadius:.034,
   },
 }
 
