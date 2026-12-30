@@ -45,7 +45,9 @@ function visit(index,parent){
       v.fromArray(norm,j).applyNormalMatrix(normal).toArray(norm,j)
     }
     raw.push({pos,norm,uv:p.attributes.TEXCOORD_0==null?null:data(p.attributes.TEXCOORD_0),
-      ix:data(p.indices),mat:p.material,mesh:node.mesh,flip:m.determinant()<0})
+      ix:data(p.indices),mat:p.material,mesh:node.mesh,
+      // Some mirrored panels already have their winding reversed in the source.
+      flip:(m.determinant()<0)!==Boolean(cfg.reverseMeshes?.includes(node.mesh))})
   }
   for(const child of node.children||[])visit(child,m)
 }
@@ -65,7 +67,16 @@ for(const {pos} of raw)for(let i=0;i<pos.length;i+=3){
 const span=a=>{a.sort((x,y)=>x-y);return .5*(a[Math.floor(a.length*.02)]+a[Math.floor(a.length*.98)])}
 const fx=span(front),rx=span(back),cz=span(lateral)
 assert.ok((rx-fx)/L>.42&&(rx-fx)/L<.79,'Missing tire contacts for '+id+' '+[fx,rx,L])
-const sx=2*axis/(rx-fx),sy=height/H
+// A whip antenna can extend above the published roof height. Use the
+// painted cab for registration while retaining the complete antenna.
+let roof=H
+if(cfg.roofMesh!=null){
+  roof=0
+  for(const {mesh,pos} of raw)if(mesh===cfg.roofMesh)
+    for(let i=1;i<pos.length;i+=3)roof=Math.max(roof,pos[i]-lo.y)
+  assert.ok(roof>H*.75,'Check roof landmark for '+id)
+}
+const sx=2*axis/(rx-fx),sy=height/roof
 // Exclude protruding mirrors when measuring the main painted body.
 let zw=0
 for(const {pos,mat} of raw)if(cfg.paint.includes(mat))for(let i=0;i<pos.length;i+=3){
@@ -114,7 +125,8 @@ function panel(x,y,z,dx,dy,dz,mat,mesh){
   const wheel=Math.hypot(Math.abs(x)-axis,y-r)
   if(!is4&&wheel<r*.96&&edge>.51&&dx<2.09*r&&dy<2.14*r&&dz<.48)return
   if(id==='amggt3'&&mesh===43&&x>1.24)return 'lid'
-  if(id==='raptor'&&x>rear-.25&&y>.65&&w<.88)return 'lid'
+  // Keep the liner, badges and latch attached to the pickup tailgate.
+  if(id==='raptor'&&mesh>=20&&mesh<=23)return 'lid'
   if((glass||is4)&&h>.49&&dz>width*.46&&dx<1.83)return x<0?'windshield':'backlight'
   if(h>.878&&x>first-.22&&x<deck)return 'roof'
   const name=d.materials[mat].name||''

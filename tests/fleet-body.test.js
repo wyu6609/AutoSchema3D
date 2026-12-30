@@ -21,7 +21,11 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
     })
     const box=new Box3().setFromObject(root)
     assert.ok(Math.abs(box.min.x-config.size[0])<.23&&Math.abs(box.max.x-config.size[2])<.23)
-    assert.ok(Math.abs(box.max.y-config.size[4])<.16)
+    const roof=config.roofMesh==null?box:new Box3()
+    if(config.roofMesh!=null)root.traverse(mesh=>{
+      if(mesh.material?.userData.bodyPaint)roof.expandByObject(mesh)
+    })
+    assert.ok(Math.abs(roof.max.y-config.size[4])<.16)
     for(const name of ['Hood','Driver front door','Passenger front door','Windshield'])assert.ok(names.has(name),name)
     for(const type of ['headlight','rear lamp'])assert.equal([...names].filter(n=>n.endsWith(type)).length,2)
     assert.ok(bodyFinish(root,id).size>0)
