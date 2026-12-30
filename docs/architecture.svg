@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 866" width="1000" height="866" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 448" width="1000" height="448" role="img" aria-labelledby="title desc">
   <title id="title">AutoSchema3D architecture</title>
-  <desc id="desc">GitHub Actions tests and builds the app for GitHub Pages. In the browser, React routes the selected vehicle to a model loader and a tour controller. Three.js renders the scene with WebGL 2 and Web Audio plays vehicle effects. Local storage and caches support repeat visits. MP4 files come from releases or a browser recording.</desc>
+  <desc id="desc">GitHub Actions builds the site for GitHub Pages. The browser runs the React interface, Three.js renderer and narrated tours.</desc>
   <style>
     text { font-family: Arial, Helvetica, sans-serif; font-size: 18px; fill: #404958 }
     .title { font-size: 28px; font-weight: 700; fill: #141920 }
@@ -12,68 +12,36 @@
   <defs>
     <marker id="arrow" markerWidth="6" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0 0L6 3.5L0 7Z" fill="#7a8595"/></marker>
   </defs>
-  <rect width="1000" height="866" rx="20" fill="#f4f6f9"/>
-  <text x="28" y="45" class="title">AutoSchema3D architecture</text>
-  <text x="28" y="85" class="label">01   BUILD AND DEPLOY</text>
-  <rect x="28" y="100" width="280" height="112" rx="13" fill="#fff" stroke="#d6dde6"/>
-  <path class="icon" transform="translate(47 117)" d="M5 4v13m0 0a3 3 0 1 0 0 6 3 3 0 1 0 0-6M5 14Q19 14 19 8m0 0a3 3 0 1 1 0-6 3 3 0 1 1 0 6"/>
-  <text x="82" y="137" class="head">GitHub repository</text>
-  <text x="48" y="168">React and JavaScript</text>
-  <text x="48" y="192">Models, specs and media</text>
-  <rect x="350" y="100" width="300" height="112" rx="13" fill="#fff" stroke="#d6dde6"/>
-  <path class="icon" transform="translate(369 117)" d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0m5 0 4 4 6-8"/>
-  <text x="404" y="137" class="head">GitHub Actions</text>
-  <text x="370" y="168">Node.js 24 runs the tests.</text>
-  <text x="370" y="192">Vite builds the static site.</text>
-  <rect x="692" y="100" width="280" height="112" rx="13" fill="#fff" stroke="#d6dde6"/>
-  <path class="icon" transform="translate(711 117)" d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0h20M12 2Q3 12 12 22Q21 12 12 2"/>
-  <text x="746" y="137" class="head">GitHub Pages</text>
-  <text x="712" y="168">Serves the app, vehicle</text>
-  <text x="712" y="192">modules and static assets</text>
-  <path class="line" d="M308 156H346"/>
-  <path class="line" d="M650 156H688"/>
-  <path class="line" d="M832 212V265"/>
-  <text x="28" y="253" class="label">02   IN THE BROWSER</text>
-  <rect x="28" y="269" width="944" height="88" rx="13" fill="#fff3f5" stroke="#f1b9c2"/>
-  <path class="icon" transform="translate(47 286)" d="M2 4h20v16H2zM2 9h20M8 9v11"/>
-  <text x="82" y="306" class="head">React interface</text>
-  <text x="48" y="337">Showroom, vehicle search and shared links open a 3D view or narrated tour.</text>
-  <path class="line" d="M258 357v29"/>
-  <path class="line" d="M258 502v29"/>
-  <path class="line" d="M742 357v29"/>
-  <path class="line" d="M742 502v29"/>
-  <rect x="28" y="390" width="460" height="112" rx="13" fill="#fff" stroke="#d6dde6"/>
-  <path class="icon" transform="translate(47 407)" d="M2 7l10-5 10 5v11l-10 5-10-5zM2 7l10 5 10-5M12 12v11"/>
-  <text x="82" y="427" class="head">Vehicle loader</text>
-  <text x="48" y="458">Loads one of 90+ vehicles on demand using</text>
-  <text x="48" y="482">procedural geometry or packed meshes.</text>
-  <rect x="512" y="390" width="460" height="112" rx="13" fill="#fff" stroke="#d6dde6"/>
-  <path class="icon" transform="translate(531 407)" d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M10 7l7 5-7 5z"/>
-  <text x="566" y="427" class="head">Viewer and tour controls</text>
-  <text x="532" y="458">Gestures control the camera and parts.</text>
-  <text x="532" y="482">Narration drives the animation timeline.</text>
-  <rect x="28" y="535" width="460" height="112" rx="13" fill="#fff" stroke="#d6dde6"/>
-  <path class="icon" transform="translate(47 552)" d="M2 3h20v14H2zM12 17v5M7 22h10"/>
-  <text x="82" y="572" class="head">Three.js and WebGL 2</text>
-  <text x="48" y="603">The GPU renders moving parts, X-ray and</text>
-  <text x="48" y="627">exploded views with adaptive quality.</text>
-  <rect x="512" y="535" width="460" height="112" rx="13" fill="#fff" stroke="#d6dde6"/>
-  <path class="icon" transform="translate(531 552)" d="M2 10v4M7 5v14M12 2v20M17 7v10M22 10v4"/>
-  <text x="566" y="572" class="head">Playback and Web Audio</text>
-  <text x="532" y="603">Tours pair narration with captions in five languages.</text>
-  <text x="532" y="627">Vehicle sounds have a separate volume control.</text>
-<path d="M258 518H742" stroke="#7a8595" stroke-width="2"/>
-  <text x="28" y="690" class="label">03   STORAGE AND EXPORT</text>
-  <rect x="28" y="706" width="460" height="132" rx="13" fill="#fff" stroke="#d6dde6"/>
-  <path class="icon" transform="translate(47 723)" d="M3 6a9 4 0 1 1 18 0 9 4 0 1 1-18 0v12a9 4 0 0 0 18 0V6M3 12a9 4 0 0 0 18 0"/>
-  <text x="82" y="743" class="head">Browser storage</text>
-  <text x="48" y="774">A service worker caches assets. IndexedDB</text>
-  <text x="48" y="798">stores prepared RAV4 meshes. Local storage</text>
-  <text x="48" y="822">remembers preferences and the featured car.</text>
-  <rect x="512" y="706" width="460" height="132" rx="13" fill="#fff" stroke="#d6dde6"/>
-  <path class="icon" transform="translate(531 723)" d="M12 2v14m-6-6 6 6 6-6M3 16v5h18v-5"/>
-  <text x="566" y="743" class="head">MP4 downloads</text>
-  <text x="532" y="774">Published tours come from GitHub Releases.</text>
-  <text x="532" y="798">For other tours, supported browsers can</text>
-  <text x="532" y="822">record the scene and narration locally.</text>
+  <rect width="1000" height="448" rx="20" fill="#f4f6f9"/>
+  <text x="28" y="42" class="label">01   BUILD AND DEPLOY</text>
+  <rect x="28" y="60" width="280" height="94" rx="13" fill="#fff" stroke="#d6dde6"/>
+  <path class="icon" transform="translate(47 77)" d="M5 4v13m0 0a3 3 0 1 0 0 6 3 3 0 1 0 0-6M5 14Q19 14 19 8m0 0a3 3 0 1 1 0-6 3 3 0 1 1 0 6"/>
+  <text x="82" y="97" class="head">GitHub repository</text>
+  <text x="48" y="128">Code and vehicle assets</text>
+  <rect x="350" y="60" width="300" height="94" rx="13" fill="#fff" stroke="#d6dde6"/>
+  <path class="icon" transform="translate(369 77)" d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0m5 0 4 4 6-8"/>
+  <text x="404" y="97" class="head">GitHub Actions</text>
+  <text x="370" y="128">Runs tests and builds with Vite</text>
+  <rect x="692" y="60" width="280" height="94" rx="13" fill="#fff" stroke="#d6dde6"/>
+  <path class="icon" transform="translate(711 77)" d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0h20M12 2Q3 12 12 22Q21 12 12 2"/>
+  <text x="746" y="97" class="head">GitHub Pages</text>
+  <text x="712" y="128">Serves the static site</text>
+  <path class="line" d="M308 107H346"/>
+  <path class="line" d="M650 107H688"/>
+  <path class="line" d="M832 154V212"/>
+  <text x="28" y="199" class="label">02   IN THE BROWSER</text>
+  <rect x="28" y="216" width="944" height="86" rx="13" fill="#fff3f5" stroke="#f1b9c2"/>
+  <path class="icon" transform="translate(47 233)" d="M2 4h20v16H2zM2 9h20M8 9v11"/>
+  <text x="82" y="253" class="head">React interface</text>
+  <text x="48" y="284">Select a vehicle to load its 3D model and tour on demand.</text>
+  <path class="line" d="M258 302v26"/>
+  <path class="line" d="M742 302v26"/>
+  <rect x="28" y="332" width="460" height="92" rx="13" fill="#fff" stroke="#d6dde6"/>
+  <path class="icon" transform="translate(47 349)" d="M2 3h20v14H2zM12 17v5M7 22h10"/>
+  <text x="82" y="369" class="head">Three.js and WebGL 2</text>
+  <text x="48" y="400">Render interactive 3D views on the device.</text>
+  <rect x="512" y="332" width="460" height="92" rx="13" fill="#fff" stroke="#d6dde6"/>
+  <path class="icon" transform="translate(531 349)" d="M2 10v4M7 5v14M12 2v20M17 7v10M22 10v4"/>
+  <text x="566" y="369" class="head">Narrated tours</text>
+  <text x="532" y="400">Sync motion, sound and captions.</text>
 </svg>
