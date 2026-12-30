@@ -4,6 +4,8 @@ import {cargoTrim} from './rav4Cargo.js'
 import {insetPanorama} from './rav4Panorama.js'
 import {brightwork,finishXA50} from './rav4Trim.js'
 import {refinePaint} from './panelNormals.js'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {moveIslands,transfer} from '../cars/fleetFit.js'
 // 2023 XA50 exterior adaptation. See public/rav4/CREDITS.txt for attribution.
 // Keep the original engine, underbody, wheel wells, hitch, cabin and mechanisms.
 import * as T from 'three'
@@ -51,6 +53,64 @@ function finish(id, m, map, assembly) {
   return mat
 }
 
+// Pack contiguous vertex and index ranges for the inspection splitter.
+// Keep the original materials and draw count in the assembled car.
+function partitionBody(mesh, id) {
+  const source = new T.Group().add(mesh)
+  const geometries = [], pieces = []
+  let end = 0, until = 0
+  function collect(group, assembly) {
+    for (const {geometry} of group.children) {
+      end += geometry.attributes.position.count
+      until += geometry.index.count
+      pieces.push({assembly, end, until})
+      geometries.push(geometry)
+    }
+  }
+  function take(select) {
+    const group = new T.Group()
+    moveIslands(source, group, null, select)
+    return group
+  }
+  function split(group, name, bySide = true) {
+    const left = new T.Group()
+    transfer(group, left, (x, y, z) => z > 0)
+    collect(left, bySide ? name + 'Left' : name)
+    collect(group, bySide ? name + 'Right' : name)
+  }
+  if (mesh.userData.assembly === 'roof') {
+    // Keep complete welded sections across the cowl and hatch, including
+    // the hinge fittings. Only then split the door openings by side.
+    if (!mesh.material.transparent) {
+      collect(take(({min,max}) => (min.z <= 0 && max.z >= 0) ||
+        (min.x > 1.59 && Math.max(-min.z, max.z) < 0.7)), 'crossBody')
+      split(take(({min,max}) => min.x > 1.22 || (min.x > 0.9 && max.x > 1.72)), 'rearQuarter')
+    }
+    split(source, mesh.material.transparent ? 'quarterGlass' : 'sideCage')
+  } else if (id === 31) {
+    // The black plastic batch contains the entire lower lip and grille.
+    // Keep each molded island intact, including the small parking sensors.
+    collect(take(({min}) => min.y < 0.30), 'frontBumperValance')
+    split(take(({min,max}) => min.z > 0.73 || max.z < -0.73), 'frontBumperSideInsert', false)
+    collect(take(({min}) => min.y > 0.90), 'frontBumperGarnish')
+    collect(take(({min,max}) => min.z > 0.63 || max.z < -0.63), 'frontBumperCover')
+    collect(source, 'frontBumperGrille')
+  } else if (id === 32 || id === 36) {
+    // The tiny lens below the oval belongs to the grille.
+    if (id === 32) collect(take(({max}) => max.y < 0.80), 'frontBumperGrille')
+    collect(source, 'frontBumperEmblem')
+  } else {
+    // Separate the left and right insert lenses before measuring their centers.
+    split(source, 'frontBumperSideInsert', false)
+  }
+  mesh.removeFromParent()
+  if (geometries.length > 1) {
+    mesh.geometry = mergeGeometries(geometries)
+    for (const g of geometries) g.dispose()
+  }
+  mesh.geometry.userData.pieces = pieces
+}
+
 export async function loadHybridBody(report,signal) {
   const local = typeof document === 'undefined'
   const res = local
@@ -88,11 +148,13 @@ export async function loadHybridBody(report,signal) {
     if (uv != null) g.setAttribute('uv',new T.BufferAttribute(new Float32Array(buf,head+uv,n*2),2))
     g.setIndex(new T.BufferAttribute(new Uint16Array(buf,head+i,count),1))
     refinePaint(g,materials.get(key))
-    g.userData.indexedParts = true
-    g.computeBoundingBox()
     const mesh = new T.Mesh(g,materials.get(key))
     mesh.userData.assembly = awd ? 'awd' : kind[0]
     if (kind[1]) mesh.userData.panel = kind[1]
+    if (kind[0] === 'roof' || (kind[0] === 'frontBumperCover' && [31,32,33,35,36].includes(id)))
+      partitionBody(mesh,id)
+    mesh.geometry.userData.indexedParts = true
+    mesh.geometry.computeBoundingBox()
     return mesh
   })
   const frame = insetPanorama(meshes.find(m => m.userData.assembly === 'moonroof'))
@@ -129,7 +191,7 @@ function fitOffset(section, name) {
   if (section === 'forwardCamera') return [.086,-.051,0]
   if (section === 'frontRadar') return [.022,-.072,0]
   if (section === 'frontBumper') {
-    if (/^Upper/.test(name)) return [.061,-.079,0]
+    if (/^Upper (bumper|cover)/.test(name)) return [.061,-.079,0]
     if (/side retainer|Corner cover/.test(name)) return [.02,-.025,-.053]
   }
   if (section === 'rearBumper') {

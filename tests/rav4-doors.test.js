@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {PerspectiveCamera, Raycaster, Vector3} from 'three'
+import {Box3, PerspectiveCamera, Raycaster, Vector3} from 'three'
 import {bodyFinish} from '../src/paint.js'
 import {driverSeat} from '../src/driverSeats.js'
 import {makeExploded, prepareMechanics} from '../src/model/exploded.js'
@@ -38,6 +38,84 @@ test('RAV4 explorer hinges fit, pick and restore the imported panels independent
   const hood = find('Hood and insulation')
   const lamps = meshes.filter(m => m.userData.ranges?.some(p => p.onGate))
   assert.ok(lamps.length >= 2)
+  await t.test('the front bumper leaves as a unit and then clears the grille, radar and lower stays', () => {
+    const front = meshes.filter(m => m.name === 'frontBumper' || m.name === 'frontRadar')
+    function bounds(name) {
+      const box = new Box3()
+      for (const mesh of front) {
+        for (const p of mesh.userData.ranges) {
+          if (p.name !== name) continue
+          assert.ok(mesh.visible, name)
+          const shift = new Vector3(...p.offset).multiplyScalar(mesh.morphTargetInfluences?.[0] ?? 0)
+            .add(mesh.userData.travel)
+          box.union(p.bounds.clone().translate(shift))
+        }
+      }
+      assert.ok(!box.isEmpty(), name)
+      return box
+    }
+    for (const amount of [0.5, 0.75, 1, 0]) {
+      draw(null, {amount})
+      if (amount <= 0.5) {
+        for (const mesh of front) {
+          assert.equal(mesh.morphTargetInfluences?.[0] ?? 0, 0)
+          assert.ok(mesh.userData.travel.equals(front[0].userData.travel))
+        }
+        if (!amount) assert.equal(front[0].userData.travel.length(), 0)
+        continue
+      }
+      const cover = bounds('Front bumper cover')
+      const grille = bounds('SE radiator grille')
+      const lower = bounds('Lower bumper cover')
+      assert.ok(bounds('Toyota grille emblem').max.x < grille.min.x - 0.2)
+      assert.ok(grille.max.x < cover.min.x - 0.12)
+      assert.ok(bounds('Millimeter-wave radar').min.y > grille.max.y + 0.25)
+      assert.ok(bounds('Front energy absorber').max.x < bounds('Front bumper reinforcement').min.x - 0.2)
+      assert.ok(lower.max.y < cover.min.y - 0.4)
+      assert.ok(bounds('Left · Bumper side grille').min.z > cover.max.z + 0.15)
+      assert.ok(bounds('Right · Bumper side grille').max.z < cover.min.z - 0.15)
+      for (const side of ['Left', 'Right'])
+        assert.ok(lower.max.y < bounds(side + ' · Lower bumper stay').min.y - 0.2)
+    }
+  })
+  await t.test('both door stacks clear the frame and fan into independent layers', () => {
+    function travel(key, suffix = '') {
+      const mesh = meshes.find(m => m.userData.assemblyKey === key &&
+        m.userData.ranges.some(p => p.name.endsWith(suffix)))
+      assert.ok(mesh?.visible, key + ' ' + suffix)
+      const part = mesh.userData.ranges.find(p => p.name.endsWith(suffix))
+      return new Vector3(...part.offset).multiplyScalar(mesh.morphTargetInfluences?.[0] ?? 0)
+        .add(mesh.userData.travel)
+    }
+    for (const amount of [0.5, 0.75, 1, 0]) {
+      draw(null, {amount})
+      for (const [side, sign] of [['Left', 1], ['Right', -1]]) {
+        const frame = travel('sideCage' + side)
+        const inner = travel('innerFrame' + side)
+        if (amount > 0.5) {
+          assert.ok(inner.z * sign > 0.2 && (frame.z - inner.z) * sign > 0.5)
+          assert.ok(travel('fender' + side).x < frame.x - 0.8)
+          assert.ok(travel('rearQuarter' + side).x > frame.x + 0.7)
+          assert.ok(travel('quarterGlass' + side).y > frame.y + 0.3)
+        } else assert.equal(frame.length() + inner.length(), 0)
+        for (const key of ['front' + side, 'rear' + side]) {
+          const skin = travel(key, 'Outer door skin')
+          const beam = travel(key, 'Side impact beam')
+          const card = travel(key, 'Interior trim panel')
+          const glass = travel(key + 'Glass')
+          if (amount > 0.5) {
+            assert.ok((card.z - frame.z) * sign > 0.3, key)
+            assert.ok((beam.z - card.z) * sign > 0.1, key)
+            assert.ok((skin.z - beam.z) * sign > 0.1, key)
+            assert.ok(glass.y > skin.y + 0.5, key)
+          } else {
+            for (const part of [beam, card, glass]) assert.ok(part.equals(skin), key)
+            if (!amount) assert.equal(skin.length(), 0)
+          }
+        }
+      }
+    }
+  })
   draw(null, {mode:'taillights'})
   assert.ok(lamps.every(m => m.visible))
   draw(null, {mode:'liftgate'})
@@ -81,7 +159,7 @@ test('RAV4 explorer hinges fit, pick and restore the imported panels independent
     const trim = (side > 0 ? 'Left' : 'Right') + ' cargo side trim'
     for (const [x,y] of [[1.39,.883], [1.84,.77], [1.86,.94], [1.42,1.095], [1.72,1.31]])
       assert.equal(firstPart([x,y,0],[0,0,side]), trim)
-    assert.equal(firstPart([1.38,1.32,0],[0,0,side]), 'Pillars and quarter glass')
+    assert.equal(firstPart([1.38,1.32,0],[0,0,side]), side > 0 ? 'Left quarter window' : 'Right quarter window')
   }
   for (const y of [.8,1.05,1.125,1.17])
     assert.equal(firstPart([1.4,y,.115],[1,0,0]), 'Liftgate trim panel')

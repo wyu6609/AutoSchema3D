@@ -107,6 +107,14 @@ function bodyMotion(panel, assembly, center, extent, source) {
   const { x, y, z } = center,
     s = side(z)
   const name = source.name
+  // Imported roof batches span both sides of the car. Preserve the shell
+  // inspection category but send each side to its own full-vehicle path.
+  const sideShell = /^(quarterGlass|sideCage|rearQuarter)(Left|Right)$/.exec(assembly)
+  if (sideShell) {
+    const label = {quarterGlass:'quarter window',sideCage:'door opening frame',rearQuarter:'rear quarter panel'}
+    return { ...layer('shell', sideShell[2] + ' ' + label[sideShell[1]], 0.08 * x, 1.48, 0.14 * z), overview: assembly }
+  }
+  if (assembly === 'crossBody') return layer('shell', 'Cowl and hatch surround', 0.08 * x, 1.48, 0.14 * z)
   if (panel === 'hood') return layer('shell', 'Hood and insulation', -0.43, 2.02, 0)
   // Resolve the two complete service units before falling back to the
   // moving liftgate or fixed quarter. The side return belongs to the outer.
@@ -176,9 +184,13 @@ function bodyMotion(panel, assembly, center, extent, source) {
         0.32 * z,
       )
     case 'dash':
-      return layer('shell', name || 'Dashboard and console', -0.22, 1.07, 0.08 * z)
-    case 'trim':
-      return layer('shell', 'Interior trim', 0.07 * x, 0.67 + 0.29 * y, 0.18 * z)
+      return { ...layer('shell', name || 'Dashboard and console', -0.22, 1.07, 0.08 * z), overview: 'dashboard' }
+    case 'trim': {
+      // The vertical toe board spans the cabin and stays with the cowl.
+      const trim = layer('shell', 'Interior trim', 0.07 * x, 0.67 + 0.29 * y, 0.18 * z)
+      if (x < -0.8 && extent.z > 1.3 && extent.y > extent.x) return trim
+      return { ...trim, overview: 'cabinLiner' }
+    }
     case 'cargoQuarter':
       return layer('shell', name, 0.47, 0.89, 0.73 * s)
     case 'cargoSill':

@@ -14,13 +14,26 @@ export function fixedMount(section, name, offset) {
   )
 }
 
-export function assemblyKey(section, { name, offset, onGate }) {
+export function assemblyKey(section, { name, offset, onGate, overview }) {
+  if (overview) return overview
   if (fixedMount(section, name, offset)) return 'mount'
+  if (section === 'chassis' && /pillar|side roof inner rail/i.test(name))
+    return offset[2] > 0 ? 'innerFrameLeft' : 'innerFrameRight'
   if (onGate) return section + 'Gate'
   if (section === 'backupCamera') return 'liftgate'
+  if (section === 'frontBumper') {
+    if (name === 'Lower bumper cover' || name.startsWith('Lower spoiler ')) return 'frontValance'
+    if (name.endsWith('Bumper side grille') || name.endsWith('Bumper side retainer'))
+      return offset[2] > 0 ? 'frontInsertLeft' : 'frontInsertRight'
+    if (name === 'Front bumper reinforcement') return 'frontBeam'
+    if (name.endsWith('Reinforcement bolt')) return 'frontBeamBolt'
+  }
   if (section === 'liftgate' && name === 'Liftgate glass and defogger') return 'liftgateGlass'
   if (doors.has(section) && /(?:Sliding window glass|Fixed door glass)$/.test(name)) return section + 'Glass'
   if (section === 'shell') {
+    const side = offset[2] > 0 ? 'Left' : 'Right'
+    if (name === 'Front fender') return 'fender' + side
+    if (name === 'A-pillar trim') return 'sideCage' + side
     if (name === 'Hood and insulation') return 'hood'
     if (name === 'Rear seat') return 'rearSeat'
     if (name === 'Front seat') return 'frontSeat'
@@ -49,7 +62,10 @@ const fixed = path(0, zero, zero)
 const canopy = path(0, [0, 0.48, 0], [0, 1.76, 0])
 const glass = path(0.09, [-0.1, 0.28, 0], [-0.85, 1.92, 0])
 const gateGuide = [0.39, 0.24, 0]
-const nose = path(0.06, [-0.38, 0, 0], [-1.38, 0, 0], 0.24, [-1.05, 0.73, 0])
+// Keep the front clip intact through the first stop. Use the complete
+// service offsets after that so each layer clears the reinforcement.
+const frontStack = (x, y, z = 0) => path(0.06, [-0.38, 0, 0], [x, y, z], 1, [-1.05, 0.73, 0])
+const nose = frontStack(-2.24, 0)
 const tail = path(0.06, [0.38, 0, 0], [0.86, 0, 0], 0.24, [0.92, 0.62, 0])
 // Extract the power unit together, then move the electronics to either
 // side and lift the intake and harness above the castings.
@@ -60,6 +76,8 @@ const rail = path(0, [0, 0.48, 0], [0, 2.08, 0])
 const kit = path(0, [0, 0.48, 0], [0, 2.31, 0])
 const paths = {
   shell: fixed, mount: fixed, chassis: fixed, distribution: fixed,
+  dashboard: path(0.18, zero, [-0.66, 1.34, 0]),
+  cabinLiner: path(0.18, zero, [0.18, 0.65, 0]),
   hood: path(0, [-0.26, 0.59, 0], [-1.63, 2.06, 0]),
   roofSkin: canopy, moonroof: path(0, [0, 0.48, 0], [0, 2.02, 0]),
   windscreen: glass, forwardCamera: glass,
@@ -68,7 +86,9 @@ const paths = {
   liftgate: path(0, gateGuide, [0.89, 0.64, 0], 0.26, [1.2, 1.55, 0]),
   liftgateGlass: path(0, gateGuide, [0.96, 1.1, 0]),
   frontBumper: nose, sportFront: nose, trailGrille: nose, trailGuard: nose,
-  frontRadar: path(0.06, [-0.38, 0, 0], [-1.61, 0, 0]),
+  frontRadar: frontStack(-2.24, 0.45), frontValance: frontStack(-1.74, -1.35),
+  frontBeam: frontStack(-2.12, -0.18), frontBeamBolt: frontStack(-2.20, -0.18),
+  frontInsertLeft: frontStack(-2.24, 0, 0.28), frontInsertRight: frontStack(-2.24, 0, -0.28),
   rearBumper: tail, leftRadar: tail, rightRadar: tail, sportRear: tail,
   engine: engineBay(0.65, -0.1, 0.16, [-0.1, -0.64, -0.44]),
   engineWiring: engineBay(1.86, 0),
@@ -95,11 +115,18 @@ for (const [side, sign] of [['Left', 1], ['Right', -1]]) {
     const x = end === 'front' ? -1 : 1
     const guide = [0.09 * x, 0.09, 0.53 * sign]
     const mount = [x < 0 ? -0.26 : 0.31, 1.02, 1.1 * sign]
-    paths[end + side] = path(0.04, guide, [0.39 * x, 0.45, 1.17 * sign], 0.3, mount)
-    paths[end + side + 'Glass'] = path(0.04, guide, [0.41 * x, 1.14, 1.2 * sign])
+    // The center stop shows intact doors. At full travel use the original
+    // service spacing between the card, regulator, impact beam and skin.
+    paths[end + side] = path(0.04, guide, [0.55 * x, 0.68, 2.44 * sign], 1, mount)
+    paths[end + side + 'Glass'] = path(0.04, guide, [0.59 * x, 1.62, 2.58 * sign])
   }
+  paths['sideCage' + side] = path(0.16, zero, [0, 1.13, 1.05 * sign])
+  paths['innerFrame' + side] = path(0.16, zero, [0.1, 0.42, 0.27 * sign])
+  paths['quarterGlass' + side] = path(0.16, zero, [0.73, 1.56, 1.35 * sign])
+  paths['rearQuarter' + side] = path(0.16, zero, [0.98, 0.91, 1.18 * sign])
+  paths['fender' + side] = path(0.16, zero, [-1.18, 0.94, 1.38 * sign])
   paths['roofRail' + side] = path(0, [0, 0.48, 0], [0, 1.91, 0.16 * sign], 0.4, [0, 2.16, 0.3 * sign])
-  paths['lamp' + side] = path(0.06, [-0.33, 0.1, 0.15 * sign], [-2.95, 2.17, 0.5 * sign])
+  paths['lamp' + side] = path(0.06, [-0.33, 0.1, 0.15 * sign], [-2.35, 1.3, 0.5 * sign])
   paths['rearLamp' + side] = path(0.06, [0.33, 0.1, 0.15 * sign], [1.76, 0.66, 0.55 * sign])
   paths['rearLamp' + side + 'Gate'] = path(0, gateGuide, [1.60, 1.03, 0.22 * sign])
   paths[side.toLowerCase() + 'Trim'] = path(0.12, [0, 0, 0.07 * sign], [0, 0.19, 0.62 * sign])
@@ -132,8 +159,9 @@ export function separateAssembly(mesh, amount) {
   const { separation, rigid, ranges, travel, origin } = mesh.userData
   const { guide, full, start, detail, mount } = separation
   const open = MathUtils.smoothstep(amount, start, 0.5)
-  const spread = moduleSpread(amount)
-  const weight = detail * MathUtils.smoothstep(amount, 0.5 + start, 1)
+  // Clear the fixed cargo side trim before the final hardware separates.
+  const spread = separation === paths.cabinLiner ? MathUtils.smoothstep(amount, 0.5, 0.75) : moduleSpread(amount)
+  const weight = detail === 1 ? spread : detail * MathUtils.smoothstep(amount, 0.5 + start, 1)
   travel.copy(guide).multiplyScalar(open).lerp(full, spread).addScaledVector(mount, -weight)
   if (rigid) {
     const [x, y, z] = ranges[0].offset
