@@ -1,3 +1,4 @@
+import donors from './donors.json' with {type:'json'}
 import {driverSeat} from '../driverSeats.js'
 import {detailSurface,selectionFinishes} from '../model/surfaceDetail.js'
 import {createDissolve} from '../animation/rav4Dissolve.js'
@@ -66,10 +67,24 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     await new Promise(requestAnimationFrame)
     return create({part,profile,id})
   }
+  const body=Object.hasOwn(donors,id)?import('./fleetBody.js').then(m=>m.loadFleet(id)).catch(error=>{
+    if(typeof document==='undefined')throw error
+    console.warn('Using fallback body for '+id,error)
+  }):null
   const motor=await stage(.12,'Building the powertrain',createEngine)
   const runningGear=await stage(.33,'Assembling the chassis',chassis)
   if(cabin)await stage(.60,'Fitting the cab and cooling pack',cabin)
-  await stage(.71,'Fitting the body and glass',exterior)
+  const adapted=await body
+  await stage(.71,'Fitting the body and glass',async ctx=>{
+    if(!adapted)return exterior(ctx)
+    // Existing exterior builders also make seats, door cards and charge flaps.
+    // Keep those interactive parts while excluding the old shell from the scene.
+    await exterior({...ctx,part(name,system,offset){
+      if(system==='body'&&!/charge door$/i.test(name))return new T.Group()
+      return part(name,system,offset)
+    }})
+    adapted.install(part)
+  })
   progress(.9,'Preparing the X-ray view')
   for(const p of parts) {
     p.bounds=new T.Box3().setFromObject(p.group)
@@ -439,6 +454,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       return {key,name}
     },
     dispose(){
+      adapted?.dispose()
       dissolve?.dispose()
       current?.dispose()
       finishes.dispose()

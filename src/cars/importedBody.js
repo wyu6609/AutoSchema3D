@@ -3,13 +3,13 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 
 // See tools/import-body.mjs for the packed section layout. Keep the shared
 // decoder lazy so other vehicle pages pay no mesh decoder startup cost.
-async function decodeBody(bytes,material){
+export async function decodeBody(bytes,material,scale=12000){
   await MeshoptDecoder.ready
   const size=new DataView(bytes).getUint32(0,true)
   const {sections}=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,size)))
   const assemblies=new Map()
   let cursor=4+size
-  for(const [key,id,count,stride,length,v,f] of sections){
+  for(const [key,id,count,stride,length,v,f,uvScale=16000] of sections){
     const raw=new Uint8Array(count*stride)
     MeshoptDecoder.decodeGltfBuffer(raw,count,stride,new Uint8Array(bytes,cursor,v),'ATTRIBUTES')
     cursor+=v
@@ -21,10 +21,10 @@ async function decodeBody(bytes,material){
     for(let i=0;i<count;i++){
       const j=i*stride/2
       for(let a=0;a<3;a++){
-        pos[i*3+a]=data[j+a]/12000
+        pos[i*3+a]=data[j+a]/scale
         normal[i*3+a]=data[j+a+3]
       }
-      if(uv){uv[i*2]=data[j+6]/16000;uv[i*2+1]=data[j+7]/16000}
+      if(uv){uv[i*2]=data[j+6]/uvScale;uv[i*2+1]=data[j+7]/uvScale}
     }
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.BufferAttribute(pos,3))

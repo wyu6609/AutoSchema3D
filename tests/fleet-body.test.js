@@ -1,0 +1,38 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import {Group,Box3} from 'three'
+import {loadFleet} from '../src/cars/fleetBody.js'
+import registry from '../src/cars/donors.json' with {type:'json'}
+import {bodyFinish,showroomColors} from '../src/paint.js'
+
+for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
+  test(id+' fitted body has working panels, paint, glazing and attribution',async()=>{
+    const credits=fs.readFileSync('public/'+id+'/CREDITS.txt','utf8')
+    for(const field of [title,author,asset,license])assert.ok(field&&credits.includes(field),field)
+    const config=JSON.parse(fs.readFileSync('tools/bodies/'+id+'.json'))
+    const body=await loadFleet(id),root=new Group(),names=new Set()
+    body.install((name,system,offset)=>{
+      assert.ok(name&&!names.has(name)&&system==='body'&&offset.some(Boolean))
+      names.add(name)
+      const g=new Group()
+      root.add(g)
+      return g
+    })
+    const box=new Box3().setFromObject(root)
+    assert.ok(Math.abs(box.min.x-config.size[0])<.23&&Math.abs(box.max.x-config.size[2])<.23)
+    assert.ok(Math.abs(box.max.y-config.size[4])<.16)
+    for(const name of ['Hood','Driver front door','Passenger front door','Windshield'])assert.ok(names.has(name),name)
+    for(const type of ['headlight','rear lamp'])assert.equal([...names].filter(n=>n.endsWith(type)).length,2)
+    assert.ok(bodyFinish(root,id).size>0)
+    assert.ok(Number.isInteger(showroomColors[id]))
+    if(id==='amggt3'){
+      assert.equal(showroomColors[id],0xbfc8cf)
+      assert.match(config.name,/metallic_silver/)
+      root.traverse(mesh=>{
+        if(mesh.material?.userData.bodyPaint)assert.equal(mesh.material.color.getHex(),0xbfc8cf)
+      })
+    }
+    body.dispose()
+  })
+}

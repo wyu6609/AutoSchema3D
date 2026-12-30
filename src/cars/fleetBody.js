@@ -1,0 +1,99 @@
+import * as T from 'three'
+import {decodeBody} from './importedBody.js'
+import {showroomColors} from '../paint.js'
+
+function labels(lid){
+  const parts={
+    shell:['Body shell and wheel arches',[0,.47,0]], roof:['Roof panel and side frames',[0,1.45,0]],
+    windshield:['Windshield',[-.48,1,0]], backlight:[lid==='deck'?'Rear windshield':'Rear glass',[.55,1,0]],
+    hood:['Hood',[-.77,1.04,0]], nose:['Front bumper and grille',[-1.65,.15,0]],
+    lid:[{deck:'Trunk lid',lift:'Liftgate lower panel',pickup:'Tailgate and rear camera'}[lid],[1.25,.85,0]],
+    bumper:['Rear bumper',[1.62,.12,0]],
+  }
+  for(const [side,prefix,z] of [['L','Driver ',1],['R','Passenger ',-1]]){
+    const sidePart=(key,name,x,y,w)=>{parts[key+side]=[prefix+name,[x,y,w*z]]}
+    sidePart('fender','front fender',-.45,.36,1.22)
+    sidePart('head','LED headlight',-1.27,.52,.85)
+    sidePart('tail','rear lamp',1.31,.54,.84)
+    sidePart('mirror','mirror',-.55,.84,1.75)
+    sidePart('quarter','quarter glass',.63,1.02,1.25)
+    for(const key of ['front','rear']){
+      const x=key==='front'?-.35:.48
+      sidePart(key,key+' door',x,.32,1.58)
+      sidePart('pane'+key,key+' door glass',x,.95,1.55)
+    }
+  }
+  return parts
+}
+
+function finish(d,textures,id){
+  const m=new T.MeshStandardMaterial({side:T.DoubleSide,forceSinglePass:true})
+  if(d.window){
+    m.color.setHex(0x203347)
+    Object.assign(m,{metalness:.22,roughness:.14,transparent:true,opacity:.46,depthWrite:false})
+  }else if(d.paint){
+    m.name='Metallic pearl'
+    m.userData.bodyPaint=true
+    m.color.setHex(showroomColors[id])
+    m.metalness=.53
+    m.roughness=.24
+  }else{
+    m.color.fromArray(d.color)
+    m.metalness=d.metal
+    m.roughness=Math.max(.14,d.rough)
+    if(d.emission)m.emissive.fromArray(d.emission)
+    if(d.alpha==='MASK')m.alphaTest=d.cutoff??.5
+    if(d.alpha==='BLEND')Object.assign(m,{transparent:true,opacity:d.color[3]??1,depthWrite:false})
+  }
+  if(textures.has(d.map))m.map=textures.get(d.map)
+  return m
+}
+
+// The section directory is followed by meshopt streams and embedded WebP maps.
+// Load the complete set before attaching any objects to the live scene.
+export async function loadFleet(id){
+  const local=typeof document==='undefined',path=id+'/body.bin'
+  const response=local?new Response(process.getBuiltinModule('fs').readFileSync('public/'+path)):await fetch('./'+path)
+  if(!response.ok)throw Error('Missing body '+id)
+  const bytes=await response.arrayBuffer(),size=new DataView(bytes).getUint32(0,true)
+  const header=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,size)))
+  if(header.id!==id)throw Error('Unexpected body '+header.id)
+  const {sections,images,finishes,lid,first,division,width}=header
+  const names=labels(lid),textures=new Map(),materials=new Map()
+  const dispose=()=>textures.forEach(t=>t.dispose())
+  try{
+    let cursor=sections.reduce((n,s)=>n+s[5]+s[6],4+size)
+    const loader=new T.TextureLoader()
+    const results=await Promise.allSettled(images.map(async([key,length])=>{
+      const data=new Uint8Array(bytes,cursor,length)
+      cursor+=length
+      if(local)return
+      const url=URL.createObjectURL(new Blob([data],{type:'image/webp'}))
+      try{
+        const t=await loader.loadAsync(url)
+        t.colorSpace=T.SRGBColorSpace
+        t.flipY=false
+        t.wrapS=t.wrapT=T.RepeatWrapping
+        t.anisotropy=4
+        textures.set(key,t)
+      }finally{URL.revokeObjectURL(url)}
+    }))
+    for(const result of results)if(result.status==='rejected')throw result.reason
+    if(cursor!==bytes.byteLength)throw Error('Bad body length for '+id)
+    const groups=await decodeBody(bytes,k=>{
+      if(!materials.has(k))materials.set(k,finish(finishes[k],textures,id))
+      return materials.get(k)
+    },10000)
+    for(const key of groups.keys())if(!names[key])throw Error('Unknown assembly '+key)
+    return {dispose,install(part){
+      for(const [key,group] of groups){
+        const [name,offset]=names[key],target=part(name,'body',offset)
+        target.add(...group.children)
+        if(/^(front|rear)[LR]$/.test(key)){
+          const x=key.startsWith('rear')?division:first
+          target.userData.doorHinge=new T.Vector3(x,0,(key.endsWith('L')?1:-1)*(width/2-.08))
+        }
+      }
+    }}
+  }catch(error){dispose();throw error}
+}
