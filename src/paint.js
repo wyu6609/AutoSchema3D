@@ -4,6 +4,7 @@ import {read,persist} from './storage.js'
 
 // The card renderer and interactive studio share these exact sRGB finishes.
 export const showroomColors={
+  elantran:0xa5c6e4,
   fk8:0x1975ce,
   captiva:0xedeeef,
   gt3rs:0x77b835,

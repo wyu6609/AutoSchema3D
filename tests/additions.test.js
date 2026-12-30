@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Scene,Group,PerspectiveCamera,Vector3} from 'three'
+import {Scene,Group,PerspectiveCamera,Vector3,Box3} from 'three'
+import {specs} from '../src/specs/index.js'
 import {loaders} from '../src/vehicleLoaders.js'
 import {renderProfile} from '../src/renderQuality.js'
 import {createGlassFade} from '../src/animation/transparency.js'
@@ -57,4 +58,26 @@ test('FK8 has its own shorter wheelbase and transverse six-speed manual',async t
   assert.ok(find(/^6-speed manual input shaft/))
   assert.ok(find(/^Front left CV half/))
   assert.ok(!find(/^Rear left CV half/))
+})
+
+test('Elantra N keeps the SE separate and fits the manual, 19-inch wheels and two round outlets',async t=>{
+  assert.equal(specs.elantra.transmission,'CVT')
+  assert.equal(specs.elantran.hp,276)
+  const {scene,find}=await assemble(t,'elantran')
+  const front=find(/^Front left 19-inch wheel and tire/).children[0].position
+  const rear=find(/^Rear left 19-inch wheel and tire/).children[0].position
+  assert.ok(Math.abs(rear.x-front.x-2.72)<1e-6)
+  assert.ok(find(/^6-speed manual input shaft/))
+  assert.ok(find(/^Clutch pedal/))
+  assert.ok(find(/^Front left CV half/))
+  assert.ok(!find(/^Rear left CV half/))
+  assert.ok(find(/^Variable exhaust valve/))
+  const tips=scene.children.filter(g=>/Exhaust outlet trim/.test(g.name))
+  assert.equal(tips.length,2)
+  for(const tip of tips){
+    const bounds=new Box3().setFromObject(tip)
+    const {y,z}=bounds.getCenter(new Vector3())
+    assert.ok(Math.abs(y-.30)<.001&&Math.abs(Math.abs(z)-.62)<.001)
+    assert.ok(Math.abs(bounds.max.x-2.359)<.001)
+  }
 })

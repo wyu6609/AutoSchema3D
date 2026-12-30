@@ -1,6 +1,15 @@
 // US configurations. Hybrid hp is total system output. Individual engine
 // and motor torque ratings are not comparable to combined powertrain torque.
 export const core = {
+  elantran: {
+    body:'sedan',seats:5,drive:'FWD',fuel:'gas',engine:'2.0 L turbo inline-4',
+    transmission:'manual',speeds:6,hp:276,torque:289,mpg:[21,29,24],
+    sources:[
+      'https://www.fueleconomy.gov/feg/noframes/47572.shtml',
+      'https://www.cars.com/research/hyundai-elantra_n-2024/specs/',
+      'https://www.hyundaicanada.com/-/media/hyundai/feature/ownerssection/manuals/english/2024/elantra-n/002-vehicle-information-and-reporting-safety-defects.pdf#page=8',
+    ],
+  },
   fk8: {
     body:'hatchback', seats:4, drive:'FWD', fuel:'gas', engine:'2.0 L turbo inline-4',
     transmission:'manual', speeds:6, hp:306, torque:295, mpg:[22,28,25],

@@ -127,6 +127,30 @@ function panel(x,y,z,dx,dy,dz,mat,mesh){
   const w=Math.abs(z),side=z>=0?'L':'R',glass=windows.has(mat),paint=painted.has(mat)
   const h=y/height,edge=w/(width*.5),r=x<0?rf:rr
   const wheel=Math.hypot(Math.abs(x)-axis,y-r)
+  if(id==='elantran'){
+    // Discard the closed undertray and the baked silencers and pipes.
+    // The kit carries a separate exhaust from the turbo to both outlets.
+    if((mesh===9&&dx>4)||mesh===15)return
+    // Keep the original trunk, door cards and headliner around the manual cabin.
+    if(mesh===7){
+      if(x>1.16||y<.29)return 'shell'
+      if(y>1.22&&dz>1)return 'roof'
+      if(x>first-.04&&x<1.08&&w>.636&&dz<.25)
+        return (x>division?'rear':'front')+side
+      return
+    }
+    if(mesh===13&&x<-1.27&&x>-2.02&&y>.715&&w<.46)return 'hood'
+    if(mesh===13&&x>1.59&&y<.31&&w<.54&&dx<.64)return
+    if(mesh===13&&x>2.15&&Math.hypot(y-.30,w-.62)<.065&&dz<.15)return
+    // This donor already separates its doors from the rockers and pillars.
+    if((dx>1.53&&w>.6)||(mat===0&&y<.4)||(w>.83&&y<.25&&Math.abs(x)<1))return 'shell'
+    if(paint&&x<-.99&&x>-1.8&&y<.58&&w>.54)return 'shell'
+    if(paint&&x<-2&&y<.72&&dz>1.3)return 'nose'
+    if((x>2.18&&y>.78&&w<.592)||(x>1.76&&y>1.119&&w<.18))return 'lid'
+    if(x>1.88&&y>.74&&y<.94&&w>.62&&glass)return 'tail'+side
+    if(x<-1.56&&glass)return 'head'+side
+    if(mesh===9&&dx<.86&&wheel<r&&edge>.51)return 'shell'
+  }
   if(!is4&&wheel<r*.96&&edge>.51&&dx<2.09*r&&dy<2.14*r&&dz<.48)return
   if(id==='amggt3'&&mesh===43&&x>1.24)return 'lid'
   // Keep the liner, badges and latch attached to the pickup tailgate.
@@ -223,7 +247,7 @@ for(const p of raw){
     const key=panel(x,y,z,dx,dy,dz,mat,mesh)
     if(process.env.MEASURE&&painted.has(mat)&&faces.length>85)console.log(mesh,key,faces.length,...[x,y,z,dx,dy,dz].map(q=>q.toFixed(2)))
     const fused=dx>1.95||dz>width*.82&&dx>1.77||is4||windows.has(mat)&&dz>width*.76&&dx>1.12
-    const split=fused&&(painted.has(mat)||windows.has(mat)||dy>height*.32||id==='rs7r'||id==='amggt3')
+    const split=id!=='elantran'&&fused&&(painted.has(mat)||windows.has(mat)||dy>height*.32||id==='rs7r'||id==='amggt3')
     for(const i of faces){
       const a=ix[i],c=ix[i+1],e=ix[i+2]
       let tag=key

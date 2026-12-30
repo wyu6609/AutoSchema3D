@@ -545,7 +545,7 @@ function cabin(c){
   const dash=base+.185,y=belt(base)-.024
   const frontX=Math.max(first+.417,base+(open ? .642:.779))
   const rearX=axis-rearRadius-.331,track=w*.418*(design.rhd?-1:1)
-  const boot=Math.max(tireRear*2+.072,floor+.397)
+  const boot=design.bootFloor??Math.max(tireRear*2+.072,floor+.397)
   const last=axis-rearRadius-.017
   part('Cabin floor and insulation',[0,-.546,0])
   box(rubber,(first+last)/2,floor-.021,0,last-first+.023,.041,w*1.672,.013)
