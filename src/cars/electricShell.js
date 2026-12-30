@@ -212,7 +212,7 @@ export function electricShell({part},d,ends){
       }))
       panel(gasket,outline(.076),(x,y,t)=>surface(x,y,.009-t),.009)
       panel(paint,outline(.073),(x,y,t)=>surface(x,y,.014-t),.005)
-      door.userData.chargeHinge={point:surface(0,.076,.01),axis:[1,0,u]}
+      door.userData.chargeHinge={point:surface(.119,0,.01),axis:[0,1,v]}
     }else{
       box(gasket,cx,cy,cz,.172,.174,.014,.007)
       box(suv?finish:paint,cx,cy,cz+Math.sign(cz)*.017,.168,.168,.016,.008)
