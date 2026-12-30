@@ -138,7 +138,12 @@ try{
     await page.waitForFunction(id=>{
       const hero=document.querySelector('.hero')
       const active=hero.querySelector('.displayArt:not([aria-hidden=true])')
-      return hero.dataset.car===id&&active.dataset.car===id&&!hero.querySelector('[data-motion],[data-dragging]')
+      const centered=el=>{
+        const b=el.getBoundingClientRect(),r=el.parentElement.getBoundingClientRect()
+        return Math.abs(b.left+b.right-r.left-r.right)<3
+      }
+      return hero.dataset.car===id&&active.dataset.car===id&&!hero.querySelector('[data-dragging]')&&
+        centered(active.parentElement)&&centered(hero.querySelector('.vehicleStrip [aria-current]'))
     },id,{timeout:5000})
     assert.equal(await rail.locator('button').nth(index).getAttribute('aria-current'),'true')
     assert.equal(await selected.evaluate(b=>b.tabIndex),0)
