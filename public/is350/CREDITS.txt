@@ -1,0 +1,7 @@
+Lexus IS350 F Sport by DR1KING100K (https://sketchfab.com/DR1KING100K)
+https://sketchfab.com/3d-models/lexus-is350-f-sport-ce476637a41348edb6a8ee3f9a632338
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+AutoSchema3D adaptations include scaling, remapping surfaces, removing duplicate parts,
+separating and compressing panels, and integrating illustrative mechanical assemblies.
+Adapted surfaces and maps carry the same license as the source.
