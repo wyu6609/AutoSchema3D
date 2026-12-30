@@ -260,6 +260,7 @@ function Home(){
           <MakeFilter value={make} onChange={setMake} all="All makes"/>
         </div>
       </div>
+      {results.length>0&&<p className="catalogHint">{t('Tap a car to explore in 3D.')}</p>}
       <div className="vehicleGrid">
         {results.map((car,i)=><article className="carCard" key={car.id}>
           <div className="cardImage">

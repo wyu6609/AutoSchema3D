@@ -1,6 +1,7 @@
 // Each headline and description has a deliberate break for the car artwork.
 // Keep model, trim, engine designation and proprietary system names intact.
 export const homeText={
+  'Tap a car to explore in 3D.':['轻点车辆，探索 3D 模型。','3D में देखने के लिए कार पर टैप करें।','3D-তে দেখতে গাড়িতে ট্যাপ করুন।'],
   'All vehicles':['全部车型','सभी वाहन','সব গাড়ি'],
   'Showroom':['展厅','शोरूम','শোরুম'],
   'Vehicles':['车型','गाड़ियाँ','গাড়ি'],
