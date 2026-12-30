@@ -7,6 +7,8 @@ const signs=[-1,1],graphite=0x465264
 
 // Explicit fitments only. See docs/fleet-brakes.md for the diagram map.
 const assistByModel={
+  durango:'vacuum',gt63:'vacuum',velostern:'vacuum',sto:'vacuum',gt86:'vacuum',
+  divo:'vacuum',ioniq5n:'integrated',grgt:'schematic',
   model3:'electric',models:'electric',modelx:'electric',cybertruck:'electric',juniper:'electric',
   civic:'vacuum',fk8:'vacuum',civictyper:'vacuum',passport:'vacuum',
   accord:'electric',hrv:'electric',pilot:'electric',crv:'servo',
@@ -200,11 +202,15 @@ function conventionalSupply(build,id,type,x,y,z){
   master.box(0xf4f1e0,[x,y+.078,z],[.162,.007,.094])
   master.disk(black,[x-.037,y+.118,z],Y,.033,.024,22)
   master.disk(0xe8b523,[x-.037,y+.131,z],Y,.021,.003,18)
-  const labels={vacuum:'Vacuum brake booster',electric:'Electric brake booster',servo:'Tandem motor cylinder',
+  const labels={schematic:'Brake assist unit (schematic)',vacuum:'Vacuum brake booster',electric:'Electric brake booster',servo:'Tandem motor cylinder',
     accumulator:'Hydraulic brake booster',electronic:'Electronically controlled brake booster'}
   const assist=build(labels[type],[.29,.14,.26*driver],
     'Brake assist reduces the pedal force needed to pressurize the hydraulic circuit.')
-  if(type==='vacuum'){
+  if(type==='schematic'){
+    // No production assist-unit section has been published for the GR GT.
+    assist.box(graphite,[x+.148,y,z],[.113,.119,.111],.012)
+    assist.disk(casting,[x+.213,y,z],X,.038,.028,18)
+  }else if(type==='vacuum'){
     assist.lathe(black,[x+.15,y,z],X,[[.018,-.057],[.108,-.04],[.127,-.018],[.127,.025],[.1,.046],[.018,.053]],32)
     assist.disk(casting,[x+.15,y,z],X,.129,.006,32)
     assist.path(black,[[x+.107,y+.065,z-.054],[x+.055,y+.077,z-.109],[x-.115,y+.041,z-.134]],.008)

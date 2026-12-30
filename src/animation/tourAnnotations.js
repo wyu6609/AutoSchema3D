@@ -59,6 +59,20 @@ function layout(views,beforeRender=false) {
 
 export function createMechanicalAnnotations(parts,rearSuspensionView=false,id) {
   const part=(label,match)=>movingPart(parts,match,label)
+  if(id==='ioniq5n'){
+    const battery=part('Battery',/^Battery row 4 /)
+    const front=part('Front motor',/^Front permanent magnet motor rotor/)
+    const rear=part('Rear motor',/^Rear permanent magnet motor rotor/)
+    return layout({
+      all:[battery,rear],exterior:[part('Wheel',/^Front left .*tire/i)],
+      battery:[battery],hybrid:[front,rear],
+      gearbox:[part('Reduction gears',/^Front reduction gear/)],
+      drive:[part('Differential',/^Rear differential carrier/)],
+      suspension:[part('Damper',/^Rear left damper/)],
+      brakes:[part('Caliper',/^Front left .*caliper/i)],
+      charging:[part('Charge port',/^Right rear charge inlet/)],
+    })
+  }
   if(['model3','cybertruck','modelx','models','bz4x','u9','seal'].includes(id)){
     const battery=part('Battery',/^high[- ]voltage cell/i)
     const front=part('Front motor',/^front (traction )?motor rotor/i)
@@ -82,28 +96,30 @@ export function createMechanicalAnnotations(parts,rearSuspensionView=false,id) {
   const piston=part('Piston',/^Cylinder 1 .*piston/i)
   const engine=part('Engine',/crankshaft/i)
   const transmission=part('Transmission',/planetary gearset 1|primary CVT pulley|speed (?:manual|sequential) input shaft|constant mesh countershaft|countershaft and driven gears|torque converter impeller|dual-clutch input shaft/i)
+    ||part('Transmission',/odd concentric input shaft|transaxle input shaft and clutch packs/i)
     ||part('Transmission',/rear .*?(transaxle|gearbox)/i)
   const axle=part('Rear axle',/^Rear (differential carrier|4\.10 final drive|torque splitter input|ring gear)/i)
-  const shaft=part('Driveshaft',/driveshaft inside .*tube/i)
-    ||part('Driveshaft',/rear (AWD )?propeller shaft/i)||part('Driveshaft',/^Front left CV (drive axle|half shaft)/i)
-  const rotor=part('Rotor',/traction motor rotor|starter-generator rotor/i)
+  const shaft=part('Driveshaft',/(?:driveshaft|propeller shaft) inside .*tube/i)
+    ||part('Driveshaft',/rear (?:AWD )?\s*propeller shaft/i)||part('Driveshaft',/^Front left CV (drive axle|half shaft)/i)
+  const rotor=part('Rotor',/traction motor rotor|starter-generator rotor|transaxle motor-generator rotor/i)
+  const suspension=rearSuspensionView?/^Rear left damper/i:/^Front left (damper|MacPherson)|^Left front FOX/i
   const battery=part('Battery',/^(?:(?:high-voltage cell|48 V cell|hybrid battery) module|hybrid battery module group|cell stack) 1\b/i)
   return layout({
     all:[engine,axle||transmission],
     exterior:[part('Wheel',/^Front left .*tire/i)],
     engine:[piston,part('Crankshaft',/crankshaft/i)],
     valves:[part('Camshaft',/(?:intake|SOHC) camshaft/i),piston],
-    boost:[part('Turbocharger',/turbine, shaft and compressor/i)],
+    boost:[part('Turbocharger',/turbine, shaft and compressor|primary turbocharger shaft/i)],
     boostCircuit:[part('Turbocharger',/turbine, shaft and compressor/i),part('Intercooler',/^Front charge air cooler/i)],
-    blower:[part('Rotor',/^Drive four-lobe TVS rotor/i)],
-    air:[part('Intercooler',/liquid charge cooler|compressor inlet and charge cooler|charge air (inter)?cooler/i)],
-    intake:[part('Intake',/intake plenum|intake manifold/i)],
+    blower:[part('Rotor',/^(?:Drive four-lobe TVS rotor|Three-lobe supercharger rotor)/i)],
+    air:[part('Intercooler',/liquid charge cooler|water-to-air charge cooler|compressor inlet and charge cooler|charge air (inter)?cooler/i)],
+    intake:[part('Intake',/intake plenum|intake manifold|lower plenum and eight intake runners/i)],
     gearbox:[transmission],
     drive:[shaft,axle],
     differential:[part('Differential',/^Rear differential carrier/i)||part('Torque splitter',/^Rear torque splitter input/i)],
-    suspension:[part('Damper',rearSuspensionView?/^Rear left damper/i:/^Front left (damper|MacPherson)|^Left front FOX/i)],
+    suspension:[id==='gt63'?part('Air spring',/^Rear left air spring/i):part('Damper',suspension)],
     brakes:[part('Caliper',/^Front left .*caliper/i)],
-    exhaust:[part('Exhaust pipe',/centre pipe/i),part('Muffler',/TRD cat-back muffler|rear silencer and tailpipe/i)],
+    exhaust:[part('Exhaust pipe',/centre pipe|left catalysts and exhaust pipes/i),part('Muffler',/TRD cat-back muffler|rear silencer and tailpipe|left rear muffler and valve/i)],
     lift:[part('Frame rail',/^Left boxed frame rail/i)],
     hybrid:[rotor], battery:[battery], pack:[battery], ev:[rotor,battery], regen:[rotor,battery],
     series:[part('Generator',/^Generator rotor/i),part('HV cables',/high-voltage battery cables to inverter/i)],

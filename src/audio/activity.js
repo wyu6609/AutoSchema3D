@@ -8,13 +8,13 @@ import {shot as juniperShot} from '../flux.js'
 
 // Illustrative warm idle targets by engine layout.
 // The physical firing rate and the much slower teaching rigs have separate clocks.
-const idle={i3:820,i4:755,i5:780,i6:720,h4:750,h6:860,v6:710,v8:680,motor:0}
+const idle={i3:820,i4:755,i5:780,i6:720,h4:750,h6:860,v6:710,v8:680,v10:900,w16:750,motor:0}
 // Nominal engine speeds for a light charging load, separate from a gas car's idle.
-const charging={powerSplit:1020,twoMotor:1050,parallel:960,hybridV6:920,maxFour:910,plugIn:850}
+const charging={powerSplit:1020,twoMotor:1050,parallel:960,hybridV6:920,maxFour:910,plugIn:850,transaxleV8:900}
 const hybridSystems={crv:'twoMotor',sonatahybrid:'parallel',ls500h:'hybridV6',
-  '4runner':'maxFour',g90:'plugIn'}
+  '4runner':'maxFour',g90:'plugIn',grgt:'transaxleV8'}
 // Use the quieter stock tune for family cars sharing a performance layout.
-const performanceIdle={civictyper:805,fk8:795,elantran:800,grcorolla:850,gryaris:850,
+const performanceIdle={velostern:800,gt86:775,civictyper:805,fk8:795,elantran:800,grcorolla:850,gryaris:850,
   amggt3:1020,wrx:770,gr86:775,brz:775,mustang:705,miata:790}
 const profiles=new Map()
 
@@ -55,6 +55,8 @@ function subject(id,{film,time=0,mode,chapters}){
 function engineRunning(id,kind,view,film,time){
   if(kind==='ev')return false
   if(kind==='gas'||kind==='diesel')return true
+  // The GR GT's torque-fill demonstration keeps its V8 connected.
+  if(id==='grgt'&&film&&view==='hybrid')return true
   if(view==='regen'||view==='ev'||view==='generator')return false
   if(kind==='mild')return true
   if(view==='all'){
@@ -92,6 +94,16 @@ const mechanicalFocus={engine:1,valves:1,shaft:.72,split:.34,intake:.6,air:.55,
   boost:.45,blower:.46,series:.52,direct:.4,combined:.46,awd:.42}
 const coolingFocus={cooling:1,thermal:1,charging:.85,pack:.52,battery:.52,inverter:.65}
 
+// Short illustrative changes in load, timed to the spoken second half of
+// each shot. Use media time so a seek or a language change lands in phase.
+function tourLoad(id,view,time){
+  const pulse=(center,width)=>Math.cos(Math.min(1,Math.abs(time%10-center)/width)*Math.PI/2)**2
+  if(id==='divo'&&view==='boost')return .52*pulse(7.4,2.6) // Second turbo pair spools up.
+  if(id==='velostern'&&view==='gearbox')return .46*pulse(8.1,.76) // Rev-matching blip.
+  if(id==='ioniq5n'&&view==='gearbox')return -.52*pulse(7.5,.45) // Simulated torque cut.
+  return 0
+}
+
 // Compress a charging and engine-off interval into a repeatable demonstration.
 // Only the assembled overview cycles. Isolated components and narrated shots
 // retain their own power states. A 48 V assist is not an EV drive mode.
@@ -110,12 +122,13 @@ function idleCycle(t,mild){
 
 // Mute never changes the combustion gate for vibration and condensation.
 export function vehicleActivity(id,state){
-  const {kind,rpm}=vehicleProfile(id)
+  const {kind,rpm,induction}=vehicleProfile(id)
   const {film,time=0,engineTime=0}=state
   if(!film&&state.operation){
     const {key,combustion,time:t,stationary}=state.operation
     const firing=Number(combustion)
     const moving=!stationary,regen=key==='regen'
+    const boost=key==='launch'&&(induction==='turbo'||induction==='supercharged') ? .4 : 0
     const motor=Number((kind==='ev'||kind==='hybrid'||kind==='mild'||id==='rs7r')&&
       key!=='brake'&&key!=='cruise'&&key!=='idle'&&(key!=='charge'||id==='rav4'))
     const bench=teslaDrives[id]
@@ -123,12 +136,13 @@ export function vehicleActivity(id,state){
       time:mechanismTime(state.operation),shaftHz:bench.outputHz*bench.ratio*mechanismRate(state.operation)
     } : null
     return {combustion:firing,rpm:rpm*firing,crank:firing*t*2*Math.PI,machinery:.68*firing,
-      boost:key==='launch'?.4:0,cooling:.18,gears:moving?.54:0,motor,
+      boost,cooling:.18,gears:moving?.54:0,motor,
       drive,motorSpeed:drive?drive.shaftHz/40:motor?(stationary?.18:regen?mechanismRate(state.operation):.68):0,
       engineGain:firing,engineRate:key==='idle'?1:key==='launch'?1.45:1.2}
   }
   const t=film?time:engineTime
   const view=subject(id,state)
+  const load=film?tourLoad(id,view,time):0
   const inspection=!film && view==='all'
   const overview=inspection&&!state.amount&&!state.transition
   const cycle=overview&&(kind==='hybrid'||kind==='mild')?idleCycle(t,kind==='mild'):null
@@ -142,13 +156,16 @@ export function vehicleActivity(id,state){
     : combustion*t*2*Math.PI
   const boost=combustion*(view==='blower'||view==='boost' ? 1 : view==='air' ? .58 : 0)
   const machinery=combustion*(mechanicalFocus[view]??(inspection ? .68 : .12))
-  const cooling=coolingFocus[view]??(electric ? .32 : .09)
+  const liquidCoolers=view==='air'&&(id==='divo'||id==='durango')
+  const cooling=coolingFocus[view]??(liquidCoolers ? .52 : electric ? .32 : .09)
   const gears=gearFocus[view]??(inspection ? .46 : 0)
   const electricLaunch=kind==='hybrid'&&view==='all'&&!combustion
   const motor=electric&&!(kind==='mild'&&cycle&&!combustion)
     ? (motorFocus[view]??(inspection||electricLaunch ? .72 : 0)) : 0
   const drive=!film&&state.xray&&teslaDrives[id]&&motor ? teslaRun(id,t) : null
   const motorSpeed=drive ? drive.shaftHz/40 : motor?rotorSpeed(id,view,time,film):0
-  return {combustion,rpm:combustion*rpm,crank,machinery,boost,cooling,gears,motor,motorSpeed,drive,
-    engineGain:cycle?.level??combustion,engineRate:cycle?.rate??1}
+  // The IONIQ's virtual shift briefly changes torque, not its fixed gear ratio.
+  return {combustion,rpm:combustion*rpm,crank,machinery,boost,cooling,gears,
+    motor:motor*(1+Math.min(load,0)),motorSpeed,drive,
+    engineGain:cycle?.level??combustion,engineRate:cycle?.rate??(1+Math.max(load,0))}
 }

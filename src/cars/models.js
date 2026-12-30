@@ -1,3 +1,4 @@
+import {collectionModels} from './collectionModels.js'
 import {directoryModels} from '../directory/catalog.js'
 // Only metadata is resident at startup. Geometry is imported per vehicle.
 export const models={
@@ -41,6 +42,7 @@ export const models={
   modelx:{make:'Tesla',name:'Tesla Model X Plaid',title:'Tesla Model X Plaid',spec:'2021  ·  Tri-motor AWD',electric:true,part: 'motor',cockpit:true,hud:false,systems:[['hybrid','Electric motor'],['battery','Battery'],['gearbox','Reduction gears'],['drive','AWD drivetrain'],['charging','Charging']]},
   model3:{make:'Tesla',name:'Tesla Model 3',title:'Tesla Model 3 Highland Long Range AWD',spec:'2024  ·  Long Range AWD  ·  Highland',electric:true,part: 'motor',cockpit:true,hud:false,systems:[['hybrid','Electric motor'],['battery','Battery'],['gearbox','Reduction gears'],['drive','AWD drivetrain'],['charging','Charging']]},
   cybertruck:{make:'Tesla',name:'Tesla Cybertruck',title:'Tesla Cybertruck Premium AWD',spec:'2026  ·  Premium AWD  ·  Dual motor',electric:true,part: 'motor',cockpit:true,hud:false,systems:[['hybrid','Electric motor'],['battery','Battery'],['gearbox','Reduction gears'],['drive','AWD drivetrain'],['charging','Charging']]},
+  ...collectionModels,
   ...directoryModels,
 }
 export const ids=['rav4','juniper',...Object.keys(models)]

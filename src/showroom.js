@@ -17,7 +17,7 @@ export function resolveFeaturedIndex(id=defaultFeaturedId){
   return saved>=0?saved:slides.findIndex(car=>car.id===defaultFeaturedId)
 }
 
-const normalize=text=>text.toLowerCase().replace(/[^a-z0-9]/g,'')
+const normalize=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')
 export function filterCars(cars,query,make){
   const tokens=query.trim().toLowerCase().split(/\s+/).map(normalize).filter(Boolean)
   return alphabeticalIds.map(id=>cars[id]).filter(car=>{

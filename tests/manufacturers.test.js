@@ -12,7 +12,7 @@ test('manufacturer filter covers the full picker and preserves vehicle identity'
   const all=vehiclesForMake('')
   const expected=Object.values(cars).sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true,sensitivity:'base'}))
   assert.deepEqual(all,expected)
-  assert.deepEqual(manufacturers,['Audi','BMW','BYD','Chevrolet','Ford','Honda','Hyundai','Kia','Lexus','Mazda','Mercedes-Benz','Nissan','Porsche','Subaru','Tesla','Toyota'])
+  assert.deepEqual(manufacturers,['Audi','BMW','Bugatti','BYD','Chevrolet','Dodge','Ford','Honda','Hyundai','Kia','Lamborghini','Lexus','Mazda','Mercedes-Benz','Nissan','Porsche','Subaru','Tesla','Toyota'])
   const rav4=Object.fromEntries(cars.rav4.systems)
   assert.equal(rav4.frontBrake,'Brake')
   assert.equal(rav4.frontLeft,undefined)

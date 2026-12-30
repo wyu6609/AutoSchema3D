@@ -1,3 +1,4 @@
+import {collectionModels} from './cars/collectionModels.js'
 import {alphabeticalIds,models} from './cars/models.js'
 import { chapters, duration, parseCaptions } from './animation/timeline.js'
 import subtitles from './animation/en.srt?raw'
@@ -65,8 +66,12 @@ export function vehiclesForMake(make) {
   return make ? vehicles.filter(car=>car.make===make) : vehicles
 }
 
-export function home(mode, film = false) {
+export function home(mode, film = false, id) {
   if (film) return {yaw: 0, pitch: 0, zoom: 1}
+  if(id==='wrx'||Object.hasOwn(collectionModels,id)){
+    if(mode==='cab')return {yaw:id==='gt86'?-74:74,pitch:36,zoom:1}
+    if(mode==='seats')return {yaw:id==='gt86'?-40:40,pitch:22,zoom:1}
+  }
   const [yaw,pitch] = ({
     all: [50, 11.5], cockpit:[176,12], seats:[42,16], frontBrake:[58,17], frontWheel:[58,17], lampLeft:[42,14],
     headlights:[24,11], taillights:[156,11],

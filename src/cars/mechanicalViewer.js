@@ -51,7 +51,7 @@ function visibleIn(part,mode) {
 // A single hierarchy drives picking, component separation and the film camera.
 // Keep original finishes by reference so a cutaway never changes stored colors.
 export async function mechanicalViewer({renderer,profile,scene,camera,shadow,grid,progress,glassFade,frameCamera,handoff},
-    {id,motor:createEngine,chassis,cabin,exterior,chapters,flow,panels:buildPanels=createPanelMotion,tourSpans={},rearSuspensionView=false}) {
+    {id,motor:createEngine,chassis,cabin,exterior,chapters,flow,tourTime,panels:buildPanels=createPanelMotion,tourSpans={},rearSuspensionView=false}) {
   const parts=[], materials=new Set(), geometry=new Set(), hits=[]
   const skin=glassMaterial(.84,1,glassFade)
   const tires=glassMaterial(1.03,.58,glassFade)
@@ -134,6 +134,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   const fading=new Map()
   let painted=false, glassTour=false, tourGlass, rs3BoostContext=0, rs3HousingOpacity=1
   const boostFinishes=new Map(),ductFinishes=new Map(),inspectionFinishes=new Map()
+  const cabinFinishes=new Map()
   function boostFinish(base,opacity,cache=boostFinishes){
     if(opacity>=.999)return base
     if(Array.isArray(base))return base.map(m=>boostFinish(m,opacity,cache))
@@ -162,7 +163,15 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     if(system==='cab'||system==='frame'||group.userData.housing)return structure
     return hardware
   }
-  function layout(mode,amount,{xray=false,selected,highlight=false,inCar=false,context=false,frameBody=false,keepFrame=false,focusBrake=false,spread=false,operation}) {
+  // In Interior the roof trim and the near door would otherwise conceal
+  // the seats. Fade each cover independently. A full explosion, selection
+  // or a move to the opposite side restores the original surface.
+  function cabinOpacity(cover,yaw,amount){
+    const side=cover==='left'?1:-1
+    const facing=cover==='roof'?1:T.MathUtils.smoothstep(side*Math.sin(yaw*rad),-.09,.27)
+    return 1-.987*facing*(1-T.MathUtils.smoothstep(amount,.12,.67))
+  }
+  function layout(mode,amount,{yaw=0,xray=false,selected,highlight=false,inCar=false,context=false,frameBody=false,keepFrame=false,focusBrake=false,spread=false,operation}) {
     panels.restore()
     positionWindows(spread?amount:0)
     visible.length=hits.length=0
@@ -216,7 +225,10 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
         ((mode==='hybrid'||mode==='gearbox') && (system==='hybrid'||system==='gearbox')) ||
         ((mode==='battery'||mode==='pack') && system==='battery' &&
           (group.userData.inspection || /cover|lid|^High-voltage battery enclosure$/i.test(p.name))))
-      const pickable=(!inspect||amount>.18) && !inCar && match && (highlight || !override || override===focus)
+      const cover=group.userData.cabinCover
+      const trimAlpha=cover&&mode==='cab'&&!override?cabinOpacity(cover,yaw,amount):1
+      if(trimAlpha<1&&!cabinFinishes.has(cover))cabinFinishes.set(cover,new Map())
+      const pickable=trimAlpha>.35 && (!inspect||amount>.18) && !inCar && match && (highlight || !override || override===focus)
       if(surrounding)override=surroundingGlass(p)
       if(inCar && (override===cast || override===ghost))override=structure
       const fade=mix!==null && (shell.has(system)||landmarks.has(system)) && (!inCar || override?.isShaderMaterial)
@@ -239,6 +251,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
           const lid=system==='battery'
           mesh.material=boostFinish(base,.045+(lid?.28:.77)*T.MathUtils.smoothstep(amount,.04,.82),inspectionFinishes)
         }
+        if(trimAlpha<1)mesh.material=boostFinish(base,trimAlpha,cabinFinishes.get(cover))
         if(operation&&mesh.material===base)mesh.material=signals.accent(base,operation,p)
         if(pickable && mesh.visible)hits.push(mesh)
       }
@@ -313,14 +326,15 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     if(heave)for(const {group} of powerMounts)group.position.y+=heave
   }
   function animate(t,spread,phase,combustion,parked=false,operation) {
-    motor(t,spread,phase,combustion,operation)
-    runningGear?.(parked||operation?.stationary?0:t,spread,phase,operation)
+    const wheelTime=parked||operation?.stationary?0:t
+    motor(id==='ioniq5n'?wheelTime:t,spread,phase,combustion,operation)
+    runningGear?.(wheelTime,spread,phase,operation)
   }
   function draw(state,orbit) {
     const {mode,amount,selected,xray,highlight,context,engineTime=0,thumbnail,mobile}=state
     fadeCutaway(state)
     painted=mode==='all' && !xray && !highlight && !context && !selected
-    const parked=!xray&&!state.vision&&(painted||mode==='exhaust')
+    const parked=(!xray&&!state.vision&&(painted||mode==='exhaust'))||(id==='ioniq5n'&&mode==='charging')
     const operation=thumbnail?null:state.operation
     animate(state.activity?.drive?.time??engineTime,amount,operation?.phase,operation?.combustion??state.activity?.combustion,parked,operation)
     const trace=!amount&&!thumbnail&&!highlight&&!selected
@@ -332,7 +346,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     // everything in this model, including the battery, is context.
     const spread=mode==='all'&&amount>0&&!state.film&&!state.vision&&!state.compute
     layout(state.compute?'computer':mode,amount,
-      {xray,selected,highlight,context,frameBody,keepFrame,spread,inCar:state.vision&&xray,operation})
+      {yaw:orbit.yaw,xray,selected,highlight,context,frameBody,keepFrame,spread,inCar:state.vision&&xray,operation})
     signals.show(operation,mode,!trace)
     if(xray||highlight||context)shadow.visible=false
     const doors=panels.set && painted && !amount && !state.vision && state.doors
@@ -369,6 +383,8 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       if(mode==='engine'&&p.system!=='engine')continue
       if(mode==='hybrid'&&(p.system!=='hybrid'||/cables/i.test(p.name)))continue
       if(mode==='pack'&&p.system!=='battery')continue
+      // Keep the separate auxiliary battery out of the rear inlet's framing.
+      if(id==='ioniq5n'&&mode==='charging'&&/^Low-voltage battery/.test(p.name))continue
       if(mode==='suspension' && (p.bounds.getCenter(point).x>0)!==rearSuspensionView)continue
       if(mode==='brakes'&&!frontLeft.test(p.name))continue
       if(mode==='boost'&&/cooler|pipe|inlet/i.test(p.name))continue
@@ -458,7 +474,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       const spin=plaid?T.MathUtils.clamp(time,10,80)-80:electricDrive?(time<88?time-89:-((90-time)**2)/4):time
       // Exterior shots are stationary. The cutaway still demonstrates the
       // driven wheels, axle shafts and brakes at the authored lesson speed.
-      animate(spin,0,mode,combustion,mode==='all')
+      animate(tourTime?.(mode,age)??spin,0,mode,combustion,mode==='all')
       current?.show(mode,time)
       layout(mode,lift,glass ? {xray:true,inCar:true,focusBrake:follow&&plaid&&mode==='brakes'} : {})
       if(doors)posedBounds(doors)
@@ -524,6 +540,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       signals.dispose()
       for(const p of parts)for(const {mesh} of p.meshes)if(mesh.isInstancedMesh)mesh.dispose()
       finishes.dispose()
+      for(const cache of cabinFinishes.values())for(const mat of cache.values())mat.dispose()
       for(const g of geometry)g.dispose()
       for(const m of [...materials,...fading.values(),...boostFinishes.values(),...ductFinishes.values(),...inspectionFinishes.values(),veil,cast,ghost,lifting,skin,tires,hardware,structure])m.dispose()
       scene.clear()

@@ -105,6 +105,9 @@ test('first visit recovers only the selected imported shell and its own variant 
   assert.deepEqual(setup.is500,['bevel.js','fleetBody.js','is350/body.bin','is500.js','is500Badges.js','is500Front.js','is500Rear.js','meshopt.js'])
   assert.ok(setup.zr1.includes('zr1Hood.js')&&!setup.zr1.includes('is500Front.js'))
   assert.ok(!setup.viewer.includes('fleetBody.js'))
+  assert.deepEqual(setup.sto,['sto/body.bin'])
+  assert.deepEqual(setup.wrx,['wrx/body.bin'])
+  assert.ok(!setup.viewer.some(file=>file.endsWith('/body.bin')))
 })
 
 test('angle previews stay available offline for the RAV4 only',()=>{

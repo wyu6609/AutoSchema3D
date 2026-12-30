@@ -1,0 +1,144 @@
+import * as T from 'three'
+import {instrumentFinish} from './collectionDisplays.js'
+import {decodeBody} from './importedBody.js'
+import {showroomColors} from '../paint.js'
+
+// All offsets and hinges are in the same axle-centred frame as the powertrain.
+const liftbacks=new Set(['durango','ioniq5n','velostern','gt63','grgt'])
+const accents={divo:0x00b8ce,sto:0xff6709,velostern:0xc81b31,ioniq5n:0xee3724}
+// Bolsters, cushion inserts and seams from the distinct upholstery panels.
+// Keep upholstery independent of exterior repainting.
+const upholstery={
+  divo:     [0x292e35,0x454d58,0x00c5dc],
+  durango:  [0x272932,0x55545a,0xc42d37],
+  ioniq5n:  [0x212935,0x495263,0x92cdf9],
+  velostern:[0x262933,0x515968,0x7ac4fb],
+  sto:      [0x20232b,0x14486b,0xff7416],
+  gt63:     [0x28282b,0x47464c,0xcac4b9],
+  wrx:      [0x282930,0x51545d,0xf52f39],
+  grgt:     [0xa11223,0xc02737,0xe94b52],
+  gt86:     [0x26282e,0x484952,0xe12d31],
+}
+function materials(id){
+  const cache=new Map()
+  const [bolster,insert,thread]=upholstery[id]
+  const cloth=id==='wrx'||id==='velostern'
+  const finishes={
+    bolster:[bolster,.015,cloth?.83:.5,cloth?'Woven fabric bolster':'Leather bolster'],
+    insert:[insert,.01,.87,cloth?'Woven fabric insert':'Suede fabric insert'],
+    driver:[0x00899c,.02,.72,'Divo driver seat leather'],
+    driverInsert:[0x0eb1c3,.01,.88,'Divo driver seat fabric'],
+    thread:[thread,.06,.58,'Contrast stitching'],
+    webbing:[id==='velostern'?0x70b4e4:0x262930,.01,.9,'Seat belt webbing'],
+    release:[0xc71f23,.02,.52,'Buckle release'],
+    carpet:[0x24262c,.01,.97,'Carpet fabric'],
+    gunmetal:[0x535963,.68,.32,'Satin metal'],
+    carbon:[0x181c21,.33,.29,'Carbon shell'],
+    legend:[0xa4b1ba,.16,.43,'Switch markings'],
+    needle:[0xfc4026,.15,.28,'Instrument needle'],
+    screen:[0x11161d,.19,.34,'Center display'],
+    cluster:[0x161a20,.15,.37,'Instrument cluster'],
+    dial:[0x191c24,.08,.49,'Gauge dial'],
+    paint:[showroomColors[id],.47,.28,'Metallic pearl'],
+    accent:[accents[id]??0x444a50,.34,.32,'Contrast trim'],
+    window:[0x455c6c,.06,.13,'Tinted window',.21],
+    optic:[0xa5bace,.14,.13,'Clear lens',.14],
+    projector:[0xc3cbd3,.87,.2,'Projection optic'],
+    chrome:[0xc3cbd3,.87,.2,'Bright trim'],
+    alloy:[0x889199,.61,.33,'Aluminium'],
+    trim:[0x25282d,.12,.54,'Moulded trim'],
+    hide:[0x333337,.02,.79,'Leather'],
+    black:[0x11151a,.18,.26,'Gloss black'],
+    rubber:[0x101215,.04,.87,'Rubber'],
+    led:[0xdbe6f1,.5,.18,'LED light guide'],
+    red:[0xac0f18,.32,.22,'Red tail lamp'],
+  }
+  return (kind,key)=>{
+    if(kind==='chrome'&&/^head[LR]$/.test(key))kind='projector'
+    if(id==='divo'&&key==='seatL'){
+      if(kind==='bolster')kind='driver'
+      if(kind==='insert')kind='driverInsert'
+    }
+    if(!cache.has(kind)){
+      const [color,metalness,roughness,name,opacity=1]=finishes[kind]
+      const transparent=opacity<1
+      const m=new T.MeshStandardMaterial({color,metalness,roughness,name,side:T.DoubleSide,
+        opacity,transparent,depthWrite:!transparent,forceSinglePass:true})
+      if(kind==='paint')m.userData.bodyPaint=true
+      if(kind==='screen'||kind==='cluster'||kind==='dial')m.userData.instrument=kind
+      cache.set(kind,m)
+    }
+    return cache.get(kind)
+  }
+}
+
+function labels(id){
+  const map={
+    roof:['Roof panel and side frames',[0,1.29,0]],
+    fender:['Body shell and wheel arches',[-.1,.6,0]],
+    sill:['Rocker panels',[0,-.72,0]],
+    nose:['Front bumper and grille',[-1.75,.2,0]],
+    hood:['Hood',[-.88,1.08,0]],
+    bumper:['Rear bumper',[1.73,.19,0]],
+    lid:[liftbacks.has(id)?'Liftgate lower panel':'Trunk lid',[1.29,.98,0]],
+    windshield:['Windshield',[-.54,1.14,0]],
+    backlight:['Rear glass',[.62,1.21,0]],
+    sunroof:['Panoramic roof glass',[0,1.87,0]],
+    wipers:['Windshield wipers',[-.84,.86,0]],
+    stop:['High mount stop lamp',[1.51,1.27,0]],
+    port:['Charge door',[.7,.32,-1.07]],
+    dash:['Dashboard and instruments',[-.38,.8,0],'cab'],
+    console:['Center console',[0,.64,0],'cab'],
+    wheel:['Steering wheel and controls',[-.29,.95,.34],'cab'],
+    floor:['Cabin floor',[0,-.29,0],'cab'],
+    pedals:['Pedals',[-.53,.27,.42],'cab'],
+    headlining:['Headliner and pillar trim',[0,1.67,0],'cab'],
+    overhead:['Overhead lighting and sun visors',[-.36,1.15,0],'cab'],
+    rearview:['Interior mirror',[-.74,1.49,0],'cab'],
+    shelf:['Rear parcel shelf',[1.28,.88,0],'cab'],
+    rearBench:[id==='gt63'?'Rear seats and center armrest':
+      id==='gt86'||id==='velostern'?'Rear seat pair':'Three-place rear bench seat',[.86,.84,0],'cab'],
+    thirdRow:['Third-row bench seat',[1.22,1.05,0],'cab'],
+  }
+  for(const [suffix,label,s] of [['L','Left ',1],['R','Right ',-1]]){
+    const set=(key,name,x,y,z,system)=>{map[key+suffix]=[label+name,[x,y,z*s],system]}
+    set('head','LED headlight',-1.37,.51,1.14)
+    set('tail','rear lamp',1.45,.61,1.12)
+    set('mirror','side mirror',-.37,.96,1.94)
+    set('quarter','quarter glass',.84,1.45,1.26)
+    set('seat','front seat',-.23,.73,.61,'cab')
+    set('second','second-row captain’s seat',.5,.88,.65,'cab')
+    for(const [row,x] of [['front',-.44],['rear',.52]]){
+      set(row,row+' door',x,.34,1.74)
+      set(row+'Card',row+' door card',x,.27,1.21,'cab')
+      set(row+'Pane',row+' door glass',x,1.36,1.78)
+    }
+  }
+  return map
+}
+
+export async function stockExterior({part,id}){
+  const path=id+'/body.bin'
+  const response=typeof document==='undefined'?
+    new Response(process.getBuiltinModule('fs').readFileSync('public/'+path)):await fetch('./'+path)
+  if(!response.ok)throw Error('Missing panel set for '+id+' ('+response.status+')')
+  const groups=await decodeBody(await response.arrayBuffer(),materials(id))
+  const lookup=labels(id)
+  for(const [key,g] of groups){
+    const [name,offset,system='body']=lookup[key]
+    const root=part(name,system,offset)
+    // Reveal the upholstery on the viewing side during Interior inspection.
+    if(key==='headlining'||key==='overhead'||key==='shelf')root.userData.cabinCover='roof'
+    if(key.includes('Card'))root.userData.cabinCover=key.endsWith('L')?'left':'right'
+    for(const mesh of g.children){
+      if(mesh.geometry.hasAttribute('color'))mesh.material.vertexColors=true
+      const {instrument}=mesh.material.userData
+      if(instrument)instrumentFinish(mesh,id,instrument)
+    }
+    if(key==='stop'&&liftbacks.has(id))root.userData.door='hatch'
+    if(key.startsWith('head')||key.startsWith('tail')){
+      for(const mesh of g.children)mesh.userData.key=name
+    }
+    root.add(...g.children.slice())
+  }
+}

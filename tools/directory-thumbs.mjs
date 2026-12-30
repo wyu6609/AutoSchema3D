@@ -41,7 +41,7 @@ async function capture({id,directory}){
   dst.width=w;dst.height=h
   const ctx=dst.getContext('2d'),thumbs={}
   for(const [mode] of cars[id].systems){
-    car.draw({mode,amount:0,thumbnail:true},home(mode))
+    car.draw({mode,amount:0,thumbnail:true},home(mode,false,id))
     renderer.render(world,camera)
     ctx.clearRect(0,0,w,h)
     ctx.drawImage(renderer.domElement,0,0,w,h)

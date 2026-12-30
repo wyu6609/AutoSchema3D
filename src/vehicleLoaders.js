@@ -1,6 +1,14 @@
 // Explicit imports let Vite split each vehicle and preload its deep link.
 // Keep this table in sync with the catalog. tests/vehicles.test.js checks both.
 export const loaders={
+  'divo':()=>import('./divo.js'),
+  'durango':()=>import('./durango.js'),
+  'ioniq5n':()=>import('./ioniq5n.js'),
+  'velostern':()=>import('./velostern.js'),
+  'sto':()=>import('./sto.js'),
+  'gt63':()=>import('./gt63.js'),
+  'grgt':()=>import('./grgt.js'),
+  'gt86':()=>import('./gt86.js'),
   'elantran':()=>import('./elantran.js'),
   'fk8':()=>import('./fk8.js'),
   'captiva':()=>import('./captiva.js'),

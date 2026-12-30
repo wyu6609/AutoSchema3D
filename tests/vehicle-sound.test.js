@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {existsSync} from 'node:fs'
 import {ids} from '../src/cars/models.js'
+import {tourChapters} from '../src/cars/decemberTour.js'
+import {startOperation} from '../src/operatingModes.js'
 import {vehicleActivity,vehicleProfile} from '../src/audio/activity.js'
 import {engineSample,mixVehicle,stroke,tourGain} from '../src/audio/mix.js'
 
@@ -47,7 +49,7 @@ test('EV and electric-only hybrid shots cannot request combustion audio',()=>{
 })
 
 test('a four-stroke cycle has one accent per cylinder and no seek history',()=>{
-  for(const n of [3,4,5,6,8])assert.equal(stroke(4*Math.PI,n),n)
+  for(const n of [3,4,5,6,8,10,16])assert.equal(stroke(4*Math.PI,n),n)
   const view=engineTime=>mix('is500',{engineTime,mode:'engine'})
   assert.equal(view(.25).accent.beat,1)
   assert.equal(view(3.5).accent.beat,14)
@@ -79,6 +81,53 @@ test('engine family, charging system, displacement and induction choose distinct
   assert.equal(vehicleProfile('rs5').liters,2.9)
   assert.equal(vehicleProfile('rs5').induction,'turbo')
   assert.ok(mix('gt3rs',{orbit:{yaw:90}}).layers.accessory.pan>0)
+})
+
+function tour(id,time){
+  return mix(id,{film:true,time,chapters:tourChapters(id)}).layers
+}
+
+test('Divo and STO use separate rear-engine loops at idle and under load',()=>{
+  for(const [id,sample] of [['divo','w16'],['sto','v10']]){
+    const idle=tour(id,15)
+    const load=mix(id,{operation:startOperation(id,'launch')}).layers
+    assert.equal(idle[sample].rate,1)
+    assert.ok(load[sample].rate>idle[sample].rate)
+    assert.ok(mix(id,{mode:'engine',orbit:{yaw:90}}).layers.accessory.pan>0)
+    assert.equal(Boolean(load.air),id==='divo')
+  }
+  assert.ok(tour('gt86',25).boxer)
+  assert.ok(!mix('gt86',{operation:startOperation('gt86','launch')}).layers.air)
+})
+
+test('blower gear whine, turbo spool and liquid cooling follow their own chapters',()=>{
+  const blower=tour('durango',24)
+  assert.ok(blower.superEight&&blower.air&&blower.helical)
+  assert.ok(!tour('durango',44).helical)
+  assert.ok(tour('durango',34).pump&&tour('divo',34).pump)
+  for(const id of ['gt63','divo','velostern','grgt']){
+    const turbo=tour(id,24)
+    assert.ok(turbo.air&&!turbo.helical,id)
+    assert.ok(!tour(id,14).air,id)
+  }
+  const low=tour('divo',23),high=tour('divo',27.4)
+  assert.ok(high.w16.rate>low.w16.rate&&high.air.rate>low.air.rate)
+  assert.deepEqual(tour('divo',23),low)
+  assert.ok(tour('velostern',48.1).sportFour.rate>tour('velostern',43).sportFour.rate)
+})
+
+test('hybrid torque fill, simulated EV shifts and parked charging retain the right power sources',()=>{
+  const fill=tour('grgt',55)
+  assert.ok(fill.turboEight&&fill.rotor&&fill.mesh)
+  const before=tour('ioniq5n',34),shift=tour('ioniq5n',37.5)
+  assert.ok(shift.rotor.gain<before.rotor.gain)
+  assert.equal(shift.rotor.rate,before.rotor.rate)
+  assert.equal(shift.mesh.rate,before.mesh.rate)
+  assert.ok(tour('ioniq5n',61).rotor.rate>tour('ioniq5n',69).rotor.rate)
+  const charging=mix('ioniq5n',{operation:startOperation('ioniq5n','charge')}).layers
+  assert.deepEqual(Object.keys(charging),['pump'])
+  assert.deepEqual(Object.keys(tour('ioniq5n',75)),['pump'])
+  assert.ok(tour('ioniq5n',25).rotor)
 })
 
 test('petrol idle keeps valves, gear mesh and tappets well below the exhaust note',()=>{

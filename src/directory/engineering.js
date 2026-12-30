@@ -143,6 +143,8 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     tip:[rear-.022,clearance+.101,width*.284],tipRadius:.034,
     tower:Math.min(height*.51,tire+.39),seat:tire+.302,
   }
+  // Align only the four visible outlets to the VB bumper cutouts.
+  if(id==='wrx')Object.assign(running,{tip:[2.259,.286,.566],tipPitch:.09,outerTipInset:.011})
   // Nissan BR service data separates the four- and five-stud wheel ends.
   if(id==='sentra')Object.assign(running,{rotor:.14,rotorThickness:.024,lugs:5,lugRadius:.05715})
   if(id==='kicks'||id==='versa')Object.assign(running,{rotor:.129,rotorThickness:.022,lugs:4,lugRadius:.05})

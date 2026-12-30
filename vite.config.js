@@ -1,6 +1,7 @@
 import donors from './src/cars/donors.json' with {type:'json'}
 import {fleetSource} from './src/cars/fleetSource.js'
 import {playbackFile} from './src/playbackFile.js'
+import {collectionModels} from './src/cars/collectionModels.js'
 import {ids,modelName} from './src/cars/models.js'
 import {defineConfig} from 'vite'
 import react from '@vitejs/plugin-react'
@@ -85,6 +86,7 @@ export function offlineChunks(bundle) {
       }
       files.add(donor+'/body.bin')
     }
+    if (Object.hasOwn(collectionModels,name)||name==='wrx') files.add(name+'/body.bin')
     if (name === 'rav4') {
       for (const file of presets) files.add(file)
       for (const file of code) if (file.startsWith('assets/prepareRav4.worker-')) files.add(file)

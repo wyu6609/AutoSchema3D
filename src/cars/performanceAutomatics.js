@@ -99,6 +99,26 @@ function hydraulics({surface},part,family,z,length){
   })
 }
 
+// The AMG MCT starts through an oil-cooled plate stack instead of a
+// hydrodynamic converter. The outer drum follows the crank at standstill.
+function wetStart({surface,moving},part,face){
+  const basket=part('Wet start clutch drum and flywheel',[-.26,.19,.03])
+  surface(basket,({disk,circle,sleeve})=>{
+    disk(steel,0,0,face+6,109,9)
+    sleeve(iron,0,0,face+36,106,99,53)
+    circle(cast,0,0,face+36,98,5,6,55,20)
+  })
+  const stack=part('Wet start friction plates and apply piston',[.29,.12,.041])
+  surface(stack,tools=>pack(tools,face+38,92))
+  const piston=joint(stack,0,0,face+61)
+  surface(piston,({sleeve})=>sleeve(steel,0,0,0,94,54,8))
+  moving.push(({crank,theta,operation})=>{
+    basket.rotation.z=crank??theta
+    stack.rotation.z=theta
+    piston.position.z=face+(operation?.key==='idle'?67:56)
+  })
+}
+
 function automatic(rig,family){
   const {id,surface,make,moving,crankEnd,output,gears}=rig
   const part=make.bind(null,'gearbox')
@@ -107,13 +127,14 @@ function automatic(rig,family){
   const front=crankEnd+8,face=crankEnd+(integrated?148:83)
   const base=face+35,len=end-base-63
   const at=t=>base+t*len
-  const label=family.code
+  const label=rig.spec.wetStart?'MCT 9-speed':family.code
   const angle=phev?state=>state.shaft:turbineAngle
   const apply=(node,z,r,name)=>{
     if(family.code==='8HP')applyPiston(rig,node,z,r,'ABC'.includes(name),'CDE'.includes(name))
     if(family.ford)applyPiston(rig,node,z,r,'AE'.includes(name),'CDEF'.includes(name))
   }
-  if(!phev)converter(rig,part,id==='x6'?crankEnd+76:front,true)
+  if(rig.spec.wetStart)wetStart(rig,part,front)
+  else if(!phev)converter(rig,part,id==='x6'?crankEnd+76:front,true)
   const shell=part(label+' case, bellhousing and extension',[.43,.4,.40],true)
   surface(shell,({sleeve,circle,disk,box})=>{
     sleeve(cast,0,0,(front+face)/2,142,127,face-front)

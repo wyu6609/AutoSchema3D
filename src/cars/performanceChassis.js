@@ -27,7 +27,7 @@ function axleSpec(c,front) {
   const brake=front?r.rotor:r.rotorRear
   return {
     front, radius, width, rim, rimWidth:front?r.rimWidth:r.rimWidthRear??r.rimWidth, z:front?trackFront:trackRear,
-    brake:Math.min(brake,rim-.046), x:front?-a:a, sign:front?-1 : 1,
+    brake:Math.min(brake,rim-(r.radialClearance??.046)), x:front?-a:a, sign:front?-1 : 1,
     suspension:front?r.frontSuspension:r.rearSuspension,
     driven:front?drive!=='rwd':drive!=='fwd',
     pistons:front?r.pistons:r.pistonsRear,
@@ -240,7 +240,7 @@ function suspension({item,floor,style,running:r,low},{front,x,radius:y,z,width,s
     }
   }
 
-  const damper=item(label+(r.leaf?'damper with magnetic ride control':strut?'MacPherson strut and coil':'damper and coil spring'),'suspension',[d*.354,.165,s*.352])
+  const damper=item(label+(r.leaf?'damper with magnetic ride control':r.airSpring?'air spring and adaptive damper':strut?'MacPherson strut and coil':'damper and coil spring'),'suspension',[d*.354,.165,s*.352])
   const dir=axis(base,top)
   damperInternals(item,damper,label,base,top,d,s,low,r.damper)
   for(let i=0;i<6;i++)damper.disk(black,lerp(base,top,.634+.034*i),dir,.024,.01)
@@ -251,7 +251,15 @@ function suspension({item,floor,style,running:r,low},{front,x,radius:y,z,width,s
     damper.path(black,[add(add(top,Y,.028),X,.04),add(add(top,Y,.029),X,.07),add(top,X,.104)],.004)
   }
   circle(3,a=>damper.disk(silver,[top[0]+.047*Math.cos(a),top[1]+.016,top[2]+.047*Math.sin(a)],Y,.009,.022,6))
-  if(r.leaf){
+  if(r.airSpring){
+    const feet=lerp(base,top,.328),neck=lerp(base,top,.894)
+    const length=vec(feet).distanceTo(vec(neck))
+    damper.lathe(black,feet,dir,[[.038,0],[.063,.013],[.071,.033],
+      [.069,length*.67],[.059,length-.013],[.042,length],[.036,length],[.038,0]],low?16:28)
+    for(const f of [.09,.88])damper.disk(steel,lerp(feet,neck,f),dir,.070,.011,24)
+    damper.path(black,[add(neck,Z,-.06*s),add(top,Z,-.11*s),add(top,Z,-.189*s)],.004)
+    damper.disk(gold,add(neck,Z,-.06*s),Z,.009,.025,6)
+  }else if(r.leaf){
     if(s===1){
       const spring=item((front?'Front':'Rear')+' transverse composite leaf spring','suspension',[d*.24,-.273,0])
       for(let i=-8;i<8;i++){
@@ -421,7 +429,7 @@ function structure(c) {
     if(!first && r.rearSteer) {
       // Rear spindle actuator and toe links share the outer knuckle hard points.
       // Neutral position. The viewer has no road speed or steering input.
-      const unit=item('Integral Active Steering rear actuator','suspension',[.39,.166,0])
+      const unit=item(r.rearSteerName??'Integral Active Steering rear actuator','suspension',[.39,.166,0])
       unit.disk(slate,point(.159,-.022,0),Z,.041,.497,20)
       unit.disk(iron,point(.159,-.022,0),Z,.047,.182,20)
       unit.disk(steel,point(.213,.025,.024),Z,.036,.134,18)
@@ -904,7 +912,7 @@ function settings(id,config) {
     !validPoint(motor.origin))throw new Error('Invalid chassis settings for '+id)
   Object.assign(motor,motorMounts(motor))
   if(!validPoint(motor.output)||motor.coolant.length!==2||!motor.coolant.every(validPoint)||
-    ![1,2].includes(motor.exhaust.length)||!motor.exhaust.every(validPoint))throw new Error('Invalid chassis connection for '+id)
+    (![1,2].includes(motor.exhaust.length)&&!(motor.electric===true&&config.design?.exhaust))||!motor.exhaust.every(validPoint))throw new Error('Invalid chassis connection for '+id)
   return {...config,id,drive,motor,running,fit,tire:fit.front?.R??tire,tireRear:fit.rear?.R??config.tireRear??tire,activeM:['f90','g90','x6','m3','m2'].includes(id),sport:id==='x6'}
 }
 
@@ -934,7 +942,7 @@ export function performanceChassis({part,profile,id,config,collectExhaust}) {
       kit.finish()
     }
   }
-  for(const build of [structure,drivetrain,c.design?.cooling??cooling,c.design?.exhaust??exhaust]) {
+  for(const build of [structure,c.design?.drivetrain??drivetrain,c.design?.cooling??cooling,c.design?.exhaust??exhaust]) {
     build(c)
     kit.finish()
   }
@@ -944,7 +952,7 @@ export function performanceChassis({part,profile,id,config,collectExhaust}) {
   }
   const rate=c.motor.wheelRate?? .33
   return function animate(seconds,amount,phase,operation) {
-    kit.spin(iceDrive(id,seconds,operation?.key,c.motor)??c.design?.wheelAngle?.(seconds)??seconds*tau*rate)
+    kit.spin(iceDrive(id,seconds,operation?.key,c.motor)??c.design?.wheelAngle?.(seconds,phase,operation)??seconds*tau*rate)
     c.auxiliaryPose?.(seconds,amount,phase,operation)
   }
 }

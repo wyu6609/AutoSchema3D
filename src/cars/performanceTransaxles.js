@@ -7,6 +7,8 @@ const cast=0x919fa8,steel=0xc1cdd3,iron=0x465766,brass=0xe0aa56,copper=0xc17138,
 // Output assignments matter as much as overall ratio. In particular the
 // VW seven-speed reverses via the second-gear pinion, without an idler.
 const layouts={
+  velostern:{ratios:[3.083,1.931,1.696,1.276,1.027,.854],reverse:3.588,
+    finals:[4.333,3.250],rows:[[1,2,0],[3,4,5,6]],planes:[1,3,2,4,0,5,6]},
   rs3:{ratios:[3.56,2.53,1.68,1.02,.79,.76,.63],reverse:2.79,
     finals:[4.059,4.059],rows:[[4,0,5,1],[6,2,7,3]],planes:[6,4,2,0,7,5,3,1]},
   k5:{ratios:[3.643,2.304,2.217,1.321,.884,.703,.791,.660],reverse:3.697,
@@ -86,7 +88,7 @@ function mechatronics({make,surface,crankEnd,id},z){
 export function twinOutput(rig){
   const {id,surface,make,moving,output,crankEnd}=rig
   const {ratios,reverse,finals,rows,planes}=layouts[id]
-  const manual=id==='elantran',audi=id==='rs3'
+  const manual=id==='elantran'||id==='velostern',audi=id==='rs3'
   const part=make.bind(null,'gearbox')
   const [x,y,z]=output,d=hypot(x,y),ring=105,span=125
   const base=Math.max(z+24,crankEnd+95)

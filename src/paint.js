@@ -4,6 +4,14 @@ import {read,persist} from './storage.js'
 
 // The card renderer and interactive studio share these exact sRGB finishes.
 export const showroomColors={
+  divo:0x414851,
+  durango:0x861f30,
+  ioniq5n:0xafd2e5,
+  velostern:0xa7cadf,
+  sto:0x1277aa,
+  gt63:0xb8bdc2,
+  grgt:0xb9bdc0,
+  gt86:0xe36018,
   elantran:0xa5c6e4,
   camry2020:0x8a949f,
   fk8:0x1975ce,

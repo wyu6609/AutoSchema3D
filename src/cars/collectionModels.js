@@ -1,0 +1,18 @@
+export const collectionModels={
+  divo:{make:'Bugatti',name:'Bugatti Divo',title:'Bugatti Divo',spec:'2020  ·  W16  ·  AWD',
+    cockpit:true,hud:false,part:'w16',systems:[['engine','8.0 L quad-turbo W16'],['valves','Valvetrain'],['boost','Quad turbochargers'],['intake','Air intake'],['gearbox','7-speed dual-clutch'],['drive','AWD drivetrain']]},
+  durango:{make:'Dodge',name:'Dodge Durango SRT Hellcat',title:'Dodge Durango SRT Hellcat',spec:'2021  ·  SRT Hellcat  ·  AWD',
+    cockpit:true,hud:false,part:'v8',systems:[['engine','6.2 L supercharged V8'],['valves','Valvetrain'],['blower','Supercharger'],['intake','Air intake'],['gearbox','8-speed automatic'],['drive','AWD drivetrain']]},
+  ioniq5n:{make:'Hyundai',name:'Hyundai IONIQ 5 N',title:'Hyundai IONIQ 5 N',spec:'2025  ·  Dual motor  ·  AWD',
+    cockpit:true,hud:false,part:'motor',electric:true,systems:[['hybrid','Electric motors'],['battery','High-voltage battery'],['gearbox','Reduction gears'],['drive','AWD drivetrain'],['charging','Charging']]},
+  velostern:{make:'Hyundai',name:'Hyundai Veloster N',title:'Hyundai Veloster N',spec:'2019  ·  Performance Package  ·  FWD',
+    cockpit:true,hud:false,part:'i4',systems:[['engine','2.0 L turbo I4'],['valves','Valvetrain'],['boost','Turbocharger'],['intake','Air intake'],['gearbox','6-speed manual'],['drive','FWD drivetrain']]},
+  sto:{make:'Lamborghini',name:'Lamborghini Huracán STO',title:'Lamborghini Huracán STO',spec:'2021  ·  V10  ·  RWD',
+    cockpit:true,hud:false,part:'v10',systems:[['engine','5.2 L naturally aspirated V10'],['valves','Valvetrain'],['intake','Air intake'],['gearbox','7-speed dual-clutch'],['drive','RWD drivetrain']]},
+  gt63:{make:'Mercedes-Benz',name:'Mercedes-AMG GT 63 S 4-Door',title:'Mercedes-AMG GT 63 S 4-Door',spec:'2019  ·  4MATIC+  ·  AWD',
+    cockpit:true,hud:false,part:'v8',systems:[['engine','4.0 L twin-turbo V8'],['valves','Valvetrain'],['boost','Twin turbos'],['intake','Air intake'],['gearbox','9-speed automatic'],['drive','AWD drivetrain']]},
+  grgt:{make:'Toyota',name:'Toyota GR GT',title:'Toyota GR GT',spec:'2026  ·  Prototype  ·  RWD',
+    cockpit:true,hud:false,part:'v8',systems:[['engine','4.0 L twin-turbo V8 hybrid'],['valves','Valvetrain'],['boost','Twin turbos'],['intake','Air intake'],['hybrid','Electric motor'],['battery','Hybrid battery'],['gearbox','8-speed automatic'],['drive','RWD drivetrain']]},
+  gt86:{make:'Toyota',name:'Toyota GT86',title:'Toyota GT86',spec:'2013  ·  6-speed manual  ·  RWD',
+    cockpit:true,hud:false,part:'h4',systems:[['engine','2.0 L flat-four'],['valves','Valvetrain'],['intake','Air intake'],['gearbox','6-speed manual'],['drive','RWD drivetrain']]},
+}

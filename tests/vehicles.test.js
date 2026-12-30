@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync,statSync} from 'node:fs'
 import {Box3, Scene, Group, PerspectiveCamera, DoubleSide, Raycaster, Vector3} from 'three'
 import {loaders} from '../src/vehicleLoaders.js'
+import {collectionModels} from '../src/cars/collectionModels.js'
 import {ids,models} from '../src/cars/models.js'
 import {renderProfile} from '../src/renderQuality.js'
 import {specs,specDetails} from '../src/specs/index.js'
@@ -104,6 +105,13 @@ test('every trim has sourced specs with the appropriate efficiency units',()=>{
       assert.ok(!rows.some(([label])=>label==='City / highway'))
       continue
     }
+    if(['divo','durango','ioniq5n','velostern','sto','gt63','grgt','gt86'].includes(id)){
+      const model=specs[id]
+      assert.deepEqual(metrics[1],['Wheelbase',model.wheelbaseMm,'mm'])
+      assert.equal(metrics[0][1],model.hp??model.powerKW??model.targetPS)
+      assert.ok(model.market)
+      continue
+    }
     if(fuel==='ev'){
       assert.equal(mpg,undefined)
       assert.equal(metrics[0][2],'mi')
@@ -153,7 +161,7 @@ test('every car has five independent narrated soundtracks',()=>{
       assert.ok(bytes.length>300000,id+' '+lang)
       // The RAV4 retains its original soundtrack. Model S and Type R
       // use dry speech, including the Model S camera and cost chapters.
-      const tag=['elantran','camry2020','fk8','captiva','gt3rs','models','civictyper','bz4x','u9','seal','ls500h','nx350h','gx550','m2','rs7r','zr1','raptor','everest','sienna','4runner','g700','amggt3','gryaris'].includes(id)?'AutoSchema3D-Voice-1':'AutoSchema3D-Pearl-2'
+      const tag=['divo','durango','ioniq5n','velostern','sto','gt63','grgt','gt86','elantran','camry2020','fk8','captiva','gt3rs','models','civictyper','bz4x','u9','seal','ls500h','nx350h','gx550','m2','rs7r','zr1','raptor','everest','sienna','4runner','g700','amggt3','gryaris'].includes(id)?'AutoSchema3D-Voice-1':'AutoSchema3D-Pearl-2'
       if(id!=='rav4')assert.ok(bytes.subarray(0,4096).includes(tag),
         id+' '+lang+' missing '+tag+', see tools/audio/README.md')
       const duration=id==='rav4'?169:id==='juniper'?195:['model3','models','modelx','cybertruck'].includes(id)?135:90
@@ -177,7 +185,7 @@ test('every vehicle has thumbnails for both lighting groups',()=>{
 function checkDriverEye(id,scene,eye){
   assert.ok(eye?.length===3&&eye.every(Number.isFinite),id+' driver position')
   const origin=new Vector3(...eye)
-  assert.ok(Math.abs(origin.z)>.3&&Math.abs(origin.z)<.55&&(origin.z<0)===(['nx350h','everest','gryaris'].includes(id)),id+' driver side')
+  assert.ok(Math.abs(origin.z)>.3&&Math.abs(origin.z)<.55&&(origin.z<0)===(['gt86','nx350h','everest','gryaris'].includes(id)),id+' driver side')
   const sides=new Map(), meshes=[]
   scene.updateMatrixWorld(true)
   scene.traverseVisible(m=>{
@@ -240,6 +248,34 @@ for(const [id,model] of Object.entries(models)) {
     draw('all',false)
     checkDriverEye(id,scene,car.driverEye)
     const installedParts=scene.children.filter(g=>g.visible && g.name && g.children.length)
+    if(id==='wrx'||Object.hasOwn(collectionModels,id)){
+      const get=name=>installedParts.find(g=>g.name===name)
+      const roof=get('Headliner and pillar trim'),left=get('Left front door card'),right=get('Right front door card')
+      const covers=[left,right,roof],materials=covers.map(g=>g.children[0].material)
+      draw('seats',false)
+      const seats=installedParts.filter(g=>g.visible)
+      assert.ok(seats.includes(get('Left front seat'))&&seats.includes(get('Right front seat')))
+      assert.ok(seats.every(g=>/seat/i.test(g.name)),id+' only seats in Seats mode')
+      const see=(yaw,amount=0)=>car.draw({mode:'cab',amount,context:true},{yaw,pitch:36,zoom:1})
+      see(74)
+      assert.ok(roof.children[0].material.opacity<.05&&left.children[0].material.opacity<.05)
+      assert.equal(right.children[0].material,materials[1])
+      for(const seat of seats)assert.ok(seat.visible&&seat.children.every(m=>m.material?.opacity===1),seat.name)
+      see(-74)
+      assert.ok(right.children[0].material.opacity<.05)
+      assert.equal(left.children[0].material,materials[0])
+      see(-74,1)
+      for(const [i,g] of covers.entries())assert.equal(g.children[0].material,materials[i])
+      draw('cockpit',false)
+      assert.ok(get('Dashboard and instruments').visible)
+      assert.ok(!get('Overhead lighting and sun visors').visible)
+      assert.ok(seats.every(g=>!g.visible),id+' dashboard clear of seatbacks')
+      draw('seats',false,1)
+      assert.ok(seats.every(g=>g.visible))
+      assert.ok(get('Left front seat').position.z>0&&get('Right front seat').position.z<0)
+      draw('all',false)
+      for(const [i,g] of covers.entries())assert.equal(g.children[0].material,materials[i])
+    }
     {
       const pipes=installedParts.filter(g=>g.name.startsWith('Brake line and flex hose - '))
       assert.deepEqual(pipes.map(g=>g.name.split(' - ')[1]).sort(),['front left','front right','rear left','rear right'],id)
@@ -315,7 +351,7 @@ for(const [id,model] of Object.entries(models)) {
     const fronts=installedParts.filter(g=>/^(driver|passenger|left|right) (?:(front|frameless) )?door$/i.test(g.name))
     const rears=installedParts.filter(g=>/^(driver|passenger|left|right) (falcon wing )?rear door$/i.test(g.name))
     assert.equal(fronts.length,2,id)
-    assert.equal(rears.length,['gt3rs','u9','m2','zr1','gryaris','amggt3','rs5','supra','miata','brz','gr86','mustang'].includes(id)?0:2,id)
+    assert.equal(rears.length,id==='velostern'?1:['divo','sto','grgt','gt86','gt3rs','u9','m2','zr1','gryaris','amggt3','rs5','supra','miata','brz','gr86','mustang'].includes(id)?0:2,id)
     const rearKey=id==='modelx'?'wings':'rear'
     assert.equal(car.doorKeys.includes(rearKey),rears.length>0,id)
     for(const key of ['front','hood','hatch'])assert.ok(car.doorKeys.includes(key),id+' '+key)

@@ -9,6 +9,10 @@ const variable=new Set(['civic','accord','hrv','altima','murano','rogue','sentra
 // [launch ratio, cruise ratio, launch axle, cruise axle]. A dual-output
 // gearbox may feed different pinions even with one common crown wheel.
 const selections={
+  // The STO's odd-gear path uses Dana's combined axle reductions
+  // for first and fifth. See docs/collection-internals.md.
+  divo:[3.176,1.057],sto:[15.332/4.8937,4.789/4.8937],
+  gt86:[3.626,1],velostern:[3.083,1.276,4.333,3.250],
   amggt3:[36/12,26/24],
   grcorolla:[3.538,.902,4.058,3.45],gryaris:[3.538,.902,4.058,3.45],
   brz:[3.626,1],gr86:[3.626,1],wrx:[3.455,1.029],
@@ -20,6 +24,7 @@ const selections={
 // Gearbox input / output ratios. One selected demonstration gear per
 // mode, without inferring a controller shift map or converter slip.
 const first={
+  durango:4.71,gt63:5.36,
   f150:4.696,raptor:4.696,everest:4.696,explorer:4.714,edge:4.689,broncosport:4.689,
   gx550:4.923,camry:5.519,camry2020:5.519,highlander:5.519,grandhighlander:5.519,
   f90:5,m3:5,rs5:5,rs7r:4.714,supra:5.25,g700:5.36,

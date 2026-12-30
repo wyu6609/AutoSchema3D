@@ -1,6 +1,6 @@
 # ICE operating modes
 
-The ratio table covers 77 gasoline and diesel profiles. The RS 7-R also has a 48 V system and uses the mild hybrid menu. The other 76 cars have an idle, a first-gear or low-pulley demonstration, a selected road gear and a mechanical braking view. Wheel angle and transmission output use the same analytic crank clock. The input turns once per demonstration second. Launch is a **selected ratio**, after take-up, at reduced teaching speed. No shift map, fluid slip curve, tire slip or road speed is predicted. The main converter can turn separately from the stopped turbine in idle. A manual can idle with its input rotating in neutral. Brake mode preserves forward rotation.
+The ratio table covers 83 gasoline and diesel profiles. The RS 7-R also has a 48 V system and uses the mild hybrid menu. The other 82 cars have an idle, a first-gear or low-pulley demonstration, a selected road gear and a mechanical braking view. Wheel angle and transmission output use the same analytic crank clock. The input turns once per demonstration second. Launch is a **selected ratio**, after take-up, at reduced teaching speed. No shift map, fluid slip curve, tire slip or road speed is predicted. The main converter can turn separately from the stopped turbine in idle. A manual can idle with its input rotating in neutral. Brake mode preserves forward rotation.
 
 ## Pilot vehicles
 

@@ -18,18 +18,22 @@ export async function decodeBody(bytes,material,scale=12000){
     MeshoptDecoder.decodeGltfBuffer(new Uint8Array(indices.buffer),length,4,new Uint8Array(bytes,cursor,f),'TRIANGLES')
     cursor+=f
     const data=new Int16Array(raw.buffer),pos=new Float32Array(count*3),normal=new Int16Array(count*3)
-    const uv=stride===16?new Float32Array(count*2):null
+    // Optional trailing vertex data is either two scaled UVs or a padded RGB tint.
+    const color=uvScale==='rgb'?new Uint8Array(count*3):null
+    const uv=stride===16&&!color?new Float32Array(count*2):null
     for(let i=0;i<count;i++){
       const j=i*stride/2
       for(let a=0;a<3;a++){
         pos[i*3+a]=data[j+a]/scale
         normal[i*3+a]=data[j+a+3]
+        if(color)color[i*3+a]=raw[i*stride+12+a]
       }
       if(uv){uv[i*2]=data[j+6]/uvScale;uv[i*2+1]=data[j+7]/uvScale}
     }
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.BufferAttribute(pos,3))
     g.setAttribute('normal',new T.BufferAttribute(normal,3,true))
+    if(color)g.setAttribute('color',new T.BufferAttribute(color,3,true))
     if(uv)g.setAttribute('uv',new T.BufferAttribute(uv,2))
     g.setIndex(new T.BufferAttribute(count<=65535?Uint16Array.from(indices):indices,1))
     if(!assemblies.has(key))assemblies.set(key,new T.Group())

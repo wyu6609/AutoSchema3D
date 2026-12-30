@@ -15,6 +15,7 @@ const trims={
 const engines={
   i3:['triple',820],i4:['four',755],h4:['boxer',750],i5:['five',780],
   i6:['straightSix',720],v6:['six',710],h6:['flatSix',860],v8:['eight',680],
+  v10:['v10',900],w16:['w16',750],transaxleV8:['turboEight',680],
   race:['raceEight',1020],sport:['sportFour',805],large:['largeFour',725],
   diesel:['diesel',760],supercharged:['superEight',680],truck:['truckV6',700],
   powerSplit:['powerSplit',1020],twoMotor:['twoMotor',1050],parallel:['parallel',960],
@@ -78,7 +79,7 @@ export function mixVehicle(state,layer){
     layer('pump',gain*(.022+.096*a.cooling),.87+.19*a.cooling,-.23*side)
     return
   }
-  const rearEngine=id==='gt3rs'
+  const rearEngine=id==='gt3rs'||id==='sto'||id==='divo'
   const engineSide=rearEngine?side:-side
   const engineFront=rearEngine?-front:front
   const detail=a.machinery*close
@@ -101,7 +102,17 @@ export function mixVehicle(state,layer){
       const level=.016+(focus ? .14 : .055)*detail
       layer('accessory',engineGain*level*(1+.24*engineFront),.73+rate/3150,.31*engineSide)
     }
-    if(a.boost)layer('air',engineGain*a.boost*.21*close,1.35,.27*engineSide)
+    if(a.boost){
+      const pressure=engineGain*a.boost*close
+      if(id==='durango'){
+        // Follow the rig's crank pulley and three-lobe drive rotor. Place
+        // the eighth harmonic of the passes on our 600 Hz gear tone.
+        layer('helical',pressure*.045,rate/60*2.36*3*8/600,.27*engineSide)
+        layer('air',pressure*.16,a.engineRate,.27*engineSide)
+      }else{
+        layer('air',pressure*.21,1.35+.65*(a.engineRate-1),.27*engineSide)
+      }
+    }
   }
   if(quiet){
     // Keep a faint electrical bed with a little cooling under load. The

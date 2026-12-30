@@ -1,11 +1,12 @@
 import {vehicles} from '../directory/vehicles.js'
+import {collectionSpecs} from './collection.js'
 import {core} from './core.js'
 import {europe} from './europe.js'
 import {international} from './international.js'
 import {asia} from './asia.js'
 
 const directory=Object.fromEntries(Object.entries(vehicles).map(([id,v])=>[id,{...v,body:v.kind,fuel:v.hybrid?'hybrid':'gas'}]))
-export const specs = {...core, ...europe, ...asia, ...international, ...directory}
+export const specs = {...core, ...europe, ...asia, ...international, ...collectionSpecs, ...directory}
 
 const bodies = {
   minivan:'Minivan',coupe:'Coupe', wagon:'Wagon', suv:'SUV', coupeSuv:'Coupe SUV', sedan:'Sedan', fastback:'Sportback',
@@ -26,7 +27,9 @@ export function specDetails(id) {
   const {body,fuel,engine,transmission,speeds,drive,torque,hp,seats,mpg,mpge,range,sources} = car
   const efficiency = mpge || mpg
   const unit = mpge ? 'MPGe' : 'MPG'
-  const metrics = car.powerKW ? [
+  const metrics = car.targetPS ? [
+    ['Minimum target',car.targetPS,'PS'],['Wheelbase',car.wheelbaseMm,'mm'],['Seating',seats,'seats'],
+  ] : car.powerKW ? [
     [['gas','diesel'].includes(fuel)?'Power':'System power',car.powerKW,'kW'],
     car.combinedKmL ? ['Combined',car.combinedKmL,'km/L']
       : car.wheelbaseMm ? ['Wheelbase',car.wheelbaseMm,'mm']
@@ -49,6 +52,9 @@ export function specDetails(id) {
     ['Traction motor',car.motorKW+' kW'],['Hybrid battery',car.batteryVolts+' V'],
     ['Engine torque',car.engineTorque+' lb-ft'],['Motor torque',car.motorTorque+' lb-ft'],
   )
+  if(car.targetNm)rows.push(['Target torque','At least '+car.targetNm+' N·m'])
+  if(car.boostHp)rows.push(['N Grin Boost',car.boostHp+' hp'])
+  if(car.torqueNm&&car.wheelbaseMm)rows.push(['Torque',car.torqueNm+' N·m'])
   if(car.batteryKWh)rows.push(['Battery capacity',car.batteryKWh+' kWh'])
   if(car.cycle||(car.combinedL||car.combinedKmL)&&car.torqueNm)rows.push(['Torque',car.torqueNm+' N·m'])
   if(car.sprint)rows.push(['0-100 km/h',car.sprint+' s'])
