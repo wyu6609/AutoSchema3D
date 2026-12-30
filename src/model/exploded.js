@@ -179,6 +179,10 @@ function bodyMotion(panel, assembly, center, extent, source) {
       return layer('shell', name || 'Dashboard and console', -0.22, 1.07, 0.08 * z)
     case 'trim':
       return layer('shell', 'Interior trim', 0.07 * x, 0.67 + 0.29 * y, 0.18 * z)
+    case 'cargoQuarter':
+      return layer('shell', name, 0.47, 0.89, 0.73 * s)
+    case 'cargoSill':
+      return layer('shell', name, 0.76, 0.68, 0)
     case 'tail':
       if (Math.abs(z) > 0.48 && x > 1)
         return layer('shell', 'Cargo side trim', 0.47, 0.89, 0.73 * s)

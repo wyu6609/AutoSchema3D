@@ -9,6 +9,7 @@ export function fixedMount(section, name, offset) {
   if (doors.has(section)) return /(?:Body hinge bracket|Lock striker|Hinge bolt)$/.test(name)
   return section === 'liftgate' && (
     name === 'Roof hinge leaf' || name === 'Support socket' ||
+    name === 'Liftgate opening weatherstrip' || name === 'Weatherstrip retaining lip' ||
     (name.startsWith('Hinge bolt') && offset[0] === 0.91)
   )
 }

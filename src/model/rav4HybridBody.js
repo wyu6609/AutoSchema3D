@@ -1,4 +1,6 @@
 import {unpackPanels} from '../panelDownload.js'
+import {at} from './parts.js'
+import {cargoTrim} from './rav4Cargo.js'
 import {insetPanorama} from './rav4Panorama.js'
 import {brightwork,finishXA50} from './rav4Trim.js'
 import {refinePaint} from './panelNormals.js'
@@ -94,7 +96,7 @@ export async function loadHybridBody(report,signal) {
     return mesh
   })
   const frame = insetPanorama(meshes.find(m => m.userData.assembly === 'moonroof'))
-  return [...finishXA50(meshes,parts,chrome), frame]
+  return [...finishXA50(meshes,parts,chrome), frame, ...cargoTrim()]
 }
 
 // Seat the original retainers inside the replacement stampings. Offsets are
@@ -146,8 +148,8 @@ function fitOffset(section, name) {
     // The replacement glass is narrower and its lower edge sits below
     // the old beltline. Fit the retained aperture behind the black frit.
     if (name === 'Window reinforcement') return [-.131,-.044,0,.824]
-    if (name === 'Garnish mounting flange' || name === 'Stamped inner panel') return [-.072,-.094,0,.94]
-    if (name === 'Pressed aperture flange') return [-.072,-.094,-.028]
+    if (name === 'Garnish mounting flange') return [-.015,-.094,0,.8]
+    if (name === 'Stamped inner panel' || name === 'Pressed aperture flange') return [-.006,-.094,0,.79]
     if (name === 'Liftgate harness') return [-.097,-.035,-.048]
     if (name === 'Roof harness boot') return [-.06,-.032,0]
     if (/^Wiper /.test(name)) return [-.031,-.086,0]
@@ -159,6 +161,18 @@ function fitOffset(section, name) {
   if (name === 'Hinge pillar' || name === 'Side roof inner rail') return [0,-.027,-.049]
   if (name === 'Rear inner quarter pillar') return [0,-.027,-.099]
 }
+// Offsets along the gasket's original side profile. Blend towards the
+// sill near the bottom and bring the top corners under the roof flange.
+const sealDepth = [[.74,.122],[.82,.091],[1,.083],[1.11,.053],[1.18,.012],
+  [1.26,-.060],[1.37,-.124],[1.47,-.107],[1.515,-.095]]
+function seatSeal(p) {
+  p.x += at(p.y,sealDepth)
+  p.z *= 1-.1*T.MathUtils.smoothstep(p.y,.74,1.12)
+              -.046*(1-T.MathUtils.smoothstep(p.y,.82,1))
+  p.y -= .078*(1-T.MathUtils.smoothstep(Math.abs(p.z),.408,.563))
+              *(1-T.MathUtils.smoothstep(p.y,.75,.82))
+}
+
 export function seatHybridHardware(root) {
   const delta = new T.Vector3(), point = new T.Vector3()
   for (const mesh of root.children) {
@@ -182,6 +196,10 @@ export function seatHybridHardware(root) {
       // Only shorten the final return. The earlier stations also form
       // the A and B pillar joints and must keep their existing positions.
       const rail = part.name === 'Side roof inner rail'
+      const seal = part.name === 'Liftgate opening weatherstrip' || part.name === 'Weatherstrip retaining lip'
+      const windowFrame = part.name === 'Window reinforcement'
+      const pillar = part.name === 'Rear inner quarter pillar'
+      const pressing = part.name === 'Stamped inner panel' || part.name === 'Pressed aperture flange'
       part.bounds.makeEmpty()
       for (let i=part.first;i<part.end;i++) {
         point.fromBufferAttribute(pos,i)
@@ -191,6 +209,29 @@ export function seatHybridHardware(root) {
         if (rail && point.x > 1.58) {
           point.x = 1.58
           point.z -= .040 * side
+        }
+        if (seal) seatSeal(point)
+        if (windowFrame) {
+          const t=T.MathUtils.clamp((point.y-1.219)/.309,0,1)
+          // Fit the upper crossmember under the broad black window border.
+          point.x += .145-.089*t
+          point.y += -.085+.096*t+.048*Math.sin(Math.PI*t)
+          point.z *= .91
+        }
+        // The donor's C-pillar slopes forward beside the quarter light.
+        // Keep the foot in the wheel tub and the upper flange behind the reveal.
+        if (pillar) {
+          const t=T.MathUtils.clamp((point.y-.927)/.267,0,1)
+          const u=T.MathUtils.clamp((point.y-1.194)/.363,0,1)
+          point.x -= (.122 + (point.x-1.332)*.55)*t + .117*u
+          point.z += (.046+.007*u)*t*side
+        }
+        // Seat the steel and its opening flanges together between the donor's
+        // black liner and painted skin, above the scuff plate when closed.
+        if (pressing) {
+          const t=T.MathUtils.clamp((point.y-.643)/.529,0,1)
+          point.y=.74+.407*t
+          point.x+=.012-.016*t
         }
         pos.setXYZ(i,point.x,point.y,point.z)
         part.bounds.expandByPoint(point)

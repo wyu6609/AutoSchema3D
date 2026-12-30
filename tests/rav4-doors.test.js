@@ -70,8 +70,35 @@ test('RAV4 explorer hinges fit, pick and restore the imported panels independent
     assert.equal(badge.material.roughness, .18)
   }
   paint.apply(factory)
+  // Probe the installed car from inside the cargo area. The filler neck,
+  // auxiliary battery and stamped hatch must all sit behind their liners.
+  function firstPart(origin, direction) {
+    const [hit] = new Raycaster(new Vector3(...origin), new Vector3(...direction))
+      .intersectObjects(meshes.filter(mesh => mesh.visible), false)
+    return hit?.object.userData.ranges?.find(p => hit.face.a >= p.first && hit.face.a < p.end)?.name
+  }
+  for (const side of [-1,1]) {
+    const trim = (side > 0 ? 'Left' : 'Right') + ' cargo side trim'
+    for (const [x,y] of [[1.39,.883], [1.84,.77], [1.86,.94], [1.42,1.095], [1.72,1.31]])
+      assert.equal(firstPart([x,y,0],[0,0,side]), trim)
+    assert.equal(firstPart([1.38,1.32,0],[0,0,side]), 'Pillars and quarter glass')
+  }
+  for (const y of [.8,1.05,1.125,1.17])
+    assert.equal(firstPart([1.4,y,.115],[1,0,0]), 'Liftgate trim panel')
+  assert.equal(firstPart([1.4,1.28,.115],[1,0,0]), 'Liftgate glass and defogger')
   const origin = camera.position.clone()
   const rest = new Map(meshes.map(mesh => [mesh, mesh.matrix.clone()]))
+  const cargo = ['Left cargo side trim','Right cargo side trim','Cargo scuff plate and striker',
+    'Liftgate opening weatherstrip','Weatherstrip retaining lip'].map(find)
+  for (const hatch of [.5,1]) {
+    draw({hatch})
+    for (const mesh of cargo) assert.ok(mesh.visible && mesh.matrix.equals(rest.get(mesh)))
+    assert.ok(!gate.matrix.equals(rest.get(gate)))
+  }
+  for (const z of [-.47,0,.47])
+    assert.equal(firstPart([2.085,1,z],[0,-1,0]), 'Cargo scuff plate and striker')
+  assert.equal(firstPart([1.72,1,0],[0,-1,0]), 'Folding cargo deck')
+  draw(null)
   const roof = meshes.filter(mesh => mesh.userData.moviePanel === 'roof')
   assert.deepEqual(new Set(roof.map(mesh => mesh.name)),
     new Set(['roofSkin', 'moonroof', 'roofRailLeft', 'roofRailRight']))
