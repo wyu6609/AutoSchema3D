@@ -846,6 +846,18 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     showroomBounds,
     panelPose:juniperDoorPose,doorKeys:['front','rear','hatch','hood'],
     draw,visionCamera:camera,
+    inspectionTarget({selected,mode,amount}){
+      let part=selected&&parts.get(selected.key)
+      if(!selected){
+        for(const p of visible){
+          if(!includesPart(p,mode,amount))continue
+          if(!part||p.bounds.getSize(point).lengthSq()>part.bounds.getSize(point).lengthSq())part=p
+        }
+      }
+      if(!part)return
+      const span=T.MathUtils.clamp(part.bounds.getSize(point).length()*1.35,.5,3)
+      return {target:part.bounds.getCenter(point).add(part.node.position).sub(part.center),span}
+    },
     renderFilm(time,orbit,dt,markers,labels,follow,transparency){
       const canvas=renderer.domElement
       const w=canvas.clientWidth,h=canvas.clientHeight

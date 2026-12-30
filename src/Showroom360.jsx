@@ -1,5 +1,5 @@
 import React,{useRef,useEffect} from 'react'
-import {Play,Pause,Layers,ChevronRight,Combine,MoveHorizontal,Rotate3D} from 'lucide-react'
+import {Play,Pause,Layers,ChevronRight,Combine,MoveHorizontal} from 'lucide-react'
 import {ComponentDaisy} from './ComponentDaisy.jsx'
 import {useText} from './uiText.js'
 import {viewerText} from './viewerText.js'
@@ -9,6 +9,20 @@ import side from './turntable/90.webp'
 import rear from './turntable/180.webp'
 
 const presets=[[0,'Front',front],[50,'3/4 view',hero],[90,'Side',side],[180,'Rear',rear]]
+function AngleIcon({yaw}){
+  const front=yaw===0
+  return <svg viewBox="0 0 44 26" width="38" height="23" stroke="currentColor" strokeWidth="1.6"
+    strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden="true">
+    {yaw===90?<><path d="M5 19H2v-6l9-2 5-6h13l6 6 6 2v6h-5m-8 0H13M11 11h24M22 5v6"/>
+      <circle cx="9" cy="19" r="4"/><circle cx="32" cy="19" r="4"/></>:
+      yaw===50?<><path d="M3 14l6-5 7-5h13l9 4 3 4v5l-3 1m-5 2-6 2m-6 0-18-1zM3 14l18 1 17-7m-17 7v7M9 9l17 1 3-6M7 17h4m4 0h3"/>
+        <ellipse cx="24" cy="20" rx="2.6" ry="4"/><ellipse cx="36" cy="16" rx="2.3" ry="3.5"/></>:
+      <><path d="M6 20v-7l4-9h24l4 9v7zM7 11h30M9 20v3h4v-3m18 0v3h4v-3"/>
+        {front?<path d="m9 14 5 1m16 0 5-1m-18 1h10m-9 2h8"/>:
+          <><path d="M8 13h28M17 4h10"/><path stroke="#dd263d" strokeWidth="3" d="M9 15h5m16 0h5"/><path d="M19 17h6"/></>}</>}
+  </svg>
+}
+
 function DaisyIcon(){
   return <svg viewBox="0 0 32 32" width="25" height="25" fill="currentColor" aria-hidden="true">
     <circle cx="16" cy="16" r="4.7"/>
@@ -64,7 +78,7 @@ export function ShowroomDock({car,v,staged,percentage,transparent}){
   const disabled=v.loading||!!v.error
   const detail=v.inspecting||v.xray
   return <div className="scControls">
-    <div className="scHint">
+    <div className="scHint" hidden={v.inspecting}>
       {v.mode!=='all'?<b>{t(active?.[1]??'Components')}</b>:<><MoveHorizontal size={18} strokeWidth={1.6}/>{t('Drag to rotate')}</>}
     </div>
     <div className="scDock">
@@ -84,7 +98,7 @@ export function ShowroomDock({car,v,staged,percentage,transparent}){
         </div>
         <div ref={v.views} className="scPresets" role="group" aria-label={t('Camera angles')}>
           {presets.map(([yaw,label,url])=><button type="button" key={yaw} title={t(label)} disabled={disabled} data-angle={yaw} onClick={()=>v.steer(yaw)}>
-            {car.id==='rav4'?<img src={url} alt="" draggable="false"/>:<Rotate3D size={20}/>}<span>{t(label)}</span>
+            {car.id==='rav4'?<img src={url} alt="" draggable="false"/>:<AngleIcon yaw={yaw}/>}<span>{t(label)}</span>
           </button>)}
         </div>
       </div>

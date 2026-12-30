@@ -1,4 +1,4 @@
-import React,{useRef,useState} from 'react'
+import React,{useRef,useState,useLayoutEffect} from 'react'
 import {Check,ChevronLeft,ChevronRight,List,Search,X} from 'lucide-react'
 import {useText} from './uiText.js'
 import {viewerText} from './viewerText.js'
@@ -34,7 +34,23 @@ export function ComponentDaisy({car,v,choosePart,close,layout,setLayout}){
   const [page,setPage]=useState(()=>pageOf(v.mode))
   const [text,setText]=useState('')
   const search=useRef(null)
-  const list=layout==='list'
+  const container=useRef(null)
+  const [compact,setCompact]=useState(false)
+  // Measure the drawer, not the screen. Its allowance changes with headers,
+  // safe areas and the desktop side-by-side layout.
+  useLayoutEffect(()=>{
+    const drawer=container.current.parentElement
+    const measure=()=>{
+      const available=drawer.clientHeight
+      const needed=drawer.clientWidth-20+container.current.querySelector('.daisyHeading').offsetHeight+2+(pages>1?59:0)
+      setCompact(available<needed)
+    }
+    const observer=new ResizeObserver(measure)
+    observer.observe(drawer)
+    measure()
+    return ()=>observer.disconnect()
+  },[pages])
+  const list=compact||layout==='list'
   const current=Math.max(0,Math.min(page,pages-1))
   const shown=items.slice(current*perPage,(current+1)*perPage)
   const query=text.toLowerCase().trim()
@@ -59,19 +75,19 @@ export function ComponentDaisy({car,v,choosePart,close,layout,setLayout}){
   function choice([id,title],style){
     const active=id===v.mode
     const name=t(title)
-    return <button type="button" className="daisyChoice" key={id} style={style} title={name}
+    return <button type="button" aria-label={name} className="daisyChoice" key={id} style={style} title={name}
         aria-pressed={active} disabled={v.loading||!!v.error} data-hub={id==='all'||undefined}
         onClick={()=>{if(id!=='all')setPage(pageOf(id));choosePart(id)}}>
       <img src={'./thumbs/'+car.id+'-'+id+'.webp'} alt="" draggable="false" decoding="async"/>
-      <span>{name}</span>
+      <span>{!list&&name==='Turbocharger'?'Turbo':name}</span>
       {list&&active&&<Check size={18} aria-hidden="true"/>}
     </button>
   }
-  return <section className="componentDaisy" aria-label={t('Components')}>
+  return <section ref={container} className="componentDaisy" aria-label={t('Components')}>
     <div className="daisyHeading">
       <h2>{t('Components')}</h2>
       <div className="daisyLayouts" role="group" aria-label={t('View mode')}>
-        <button type="button" aria-label={ui('Wheel view')} title={ui('Wheel view')} aria-pressed={!list}
+        <button type="button" disabled={compact} aria-label={ui('Wheel view')} title={ui('Wheel view')} aria-pressed={!list}
           onClick={()=>setLayout('wheel')}><WheelIcon/></button>
         <button type="button" aria-label={ui('List view')} title={ui('List view')} aria-pressed={list}
           onClick={()=>setLayout('list')}><List size={19} aria-hidden="true"/></button>

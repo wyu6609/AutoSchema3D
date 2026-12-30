@@ -1048,5 +1048,32 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     selected?.geometry.dispose()
     inspection.dispose()
   }
-  return { root, frame, accessories, pick, guide, trail, tentMounted: tentRoots.length > 0, dispose }
+  // The current filter retains only the chosen system in 'visible'. Bind
+  // the pin to a real range, including its morph travel during separation.
+  let pin
+  function inspectionTarget({selected:pick,mode,operation}) {
+    if (pick && selection) return {target:focus, span:.7}
+    const step = operation?.step
+    if (pin?.mode === mode && pin.step === step) {
+      const {batch,range,span} = pin
+      return {target:range.bounds.getCenter(point).add(shift(batch,range)),span}
+    }
+    const prefer = step === 'Pedal' ? /pedal/i : step === 'Hydraulics' ? /cylinder|hydraulic/i : null
+    let range, batch, largest = -1
+    for (const mesh of visible) {
+      for (const p of mesh.userData.ranges) {
+        const priority = prefer?.test(p.name) || mesh.name === mode ? 100 : 0
+        const size = priority + p.bounds.getSize(point).length()
+        if (size <= largest) continue
+        largest = size
+        range = p
+        batch = mesh
+      }
+    }
+    if (!range) return
+    const span = T.MathUtils.clamp(range.bounds.getSize(point).length()*1.45,.62,3)
+    pin = {mode,step,batch,range,span}
+    return {target:range.bounds.getCenter(point).add(shift(batch,range)),span}
+  }
+  return { root, frame, accessories, pick, guide, inspectionTarget, trail, tentMounted: tentRoots.length > 0, dispose }
 }

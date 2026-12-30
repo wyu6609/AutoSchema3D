@@ -11,7 +11,7 @@ function Route({path,t,car,choose,active}){
   return <span className="opRoute">{path.map((step,i)=><React.Fragment key={step}>
     {i>0&&<ArrowRight size={12} aria-hidden="true"/>}
     {choose&&operationTarget(car,step)?
-      <button aria-pressed={active===operationTarget(car,step)} onClick={()=>choose(operationTarget(car,step))}>{t(step)}</button>:
+      <button aria-pressed={active===step} onClick={()=>choose(operationTarget(car,step),step)}>{t(step)}</button>:
       <span>{t(step)}</span>}
   </React.Fragment>)}</span>
 }
@@ -57,7 +57,8 @@ export function OperatingModes({car,v,onStart,choose}){
       </>}
     </div>
     {op&&!open&&<div className="opStatus">
-      <Route path={op.path} t={t} car={car} active={v.mode} choose={target=>choose(target===v.mode?'all':target,true)}/>
+      <Route path={op.path} t={t} car={car} active={op.step}
+        choose={(target,step)=>choose(step===op.step?'all':target,step===op.step?null:step)}/>
     </div>}
     {open&&<div id="operationChoices" role="group" aria-label={t('Operating modes')} className="opChoices">
       <div className="opCaption">{t('Slow motion · Illustrative speeds')}</div>

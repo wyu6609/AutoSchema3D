@@ -421,6 +421,31 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     mounts.set(mode,shot)
     return shot
   }
+  // Reuse the narrated camera mount for installed systems. For a direct
+  // pick or an exploded system, follow a real member as it moves apart.
+  const anchors=new Map(),cursor=new T.Vector3()
+  function inspectionTarget({mode,amount,selected,operation}){
+    const step=operation?.step
+    const match={Inverter:/inverter/i,Motor:/motor rotor|rotor shaft/i,Pedal:/pedal/i,
+      Hydraulics:/cylinder|hydraulic/i,'ABS valves':/modulator|valve/i}[step]
+    if(!selected&&!amount&&!match){
+      const shot=mount(mode)
+      if(shot)return mode==='boost'?{target:shot.target,span:Math.min(.5,shot.span)}:shot
+    }
+    const key=match?mode+step:mode
+    if(!selected&&!anchors.has(key)){
+      const members=parts.filter(p=>!p.bounds.isEmpty()&&visibleIn(p,mode))
+      const preferred=match?members.filter(p=>match.test(p.name)):mode==='boost'?members.filter(p=>/turbo|turbine|compressor/i.test(p.name)):[]
+      const choices=preferred.length?preferred:members
+      const size=p=>p.bounds.getSize(cursor).lengthSq()
+      anchors.set(key,choices.reduce((best,p)=>!best||size(p)>size(best)?p:best,null))
+    }
+    const p=selected?parts[selected.key]:anchors.get(key)
+    if(!p)return
+    const span=T.MathUtils.clamp(p.bounds.getSize(cursor).length()*1.35,.44,3)
+    const target=p.bounds.getCenter(cursor).add(p.group.position)
+    return {target,span}
+  }
   const rail=createTourCamera(chapters,rearSuspensionView,(mode,elapsed)=>{
     const shot=mount(mode)
     if(shot&&plaid&&mode==='brakes'){
@@ -524,13 +549,13 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   return {
     showroomBounds,
     panelPose:panels.at??panels.timeline,
-    draw,renderFilm,chapters,driverEye:driverSeat(id,parts),visionCamera:camera,doorKeys:panels.keys,hatchLabel:panels.hatchLabel,
+    draw,renderFilm,chapters,inspectionTarget,driverEye:driverSeat(id,parts),visionCamera:camera,doorKeys:panels.keys,hatchLabel:panels.hatchLabel,
     pick(x,y) {
       ray.setFromCamera({x,y},camera)
       const hit=ray.intersectObjects(hits,false)[0]
       if(!hit)return null
       const {key,name,description}=parts[hit.object.userData.part]
-      return description ? {key,name,description} : {key,name}
+      return {key,name,description,system:parts[key].system}
     },
     dispose(){
       idle.dispose()
