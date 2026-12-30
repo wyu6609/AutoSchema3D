@@ -4,7 +4,7 @@ import {Box3,Group,Raycaster,Vector3} from 'three'
 import {plaidBody} from '../src/cars/plaidBody.js'
 import {plaidCabin} from '../src/cars/plaidCabin.js'
 import {plaidWheel} from '../src/cars/plaidWheels.js'
-import {posePanel,separatePart} from '../src/cars/plaidMotion.js'
+import {posePanel,separatePart,plaidKeys} from '../src/cars/plaidMotion.js'
 import {teslaChassis,teslaMotors} from '../src/cars/tesla2026Systems.js'
 import {toggleDoors,advanceDoors} from '../src/doorControls.js'
 
@@ -46,6 +46,109 @@ test('Plaid body and wheels stay within the measured envelope on the existing tr
   }
   assert.equal(root.children.filter(g=>g.name.endsWith(' seat')).length,5)
   assert.equal(root.children.filter(g=>g.name.endsWith('motor rotor')).length,3)
+})
+
+// Project triangle edges into the wheel plane. A chord can cut into the
+// swept disc even if both its endpoints sit outside the nominal radius.
+function edgeRadius(a,b){
+  const x=b.x-a.x,y=b.y-a.y
+  const t=Math.max(0,Math.min(1,-(a.x*x+a.y*y)/(x*x+y*y||1)))
+  return Math.hypot(a.x+t*x,a.y+t*y)
+}
+
+function radialSections(mesh,hub,visit){
+  const {index,attributes:{position}}=mesh.geometry
+  const points=Array.from({length:position.count},(_,i)=>
+    new Vector3().fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld).sub(hub))
+  const radii=points.map(p=>Math.hypot(p.x,p.y))
+  for(let i=0;i<index.count;i+=3){
+    const j=index.getX(i),k=index.getX(i+1),l=index.getX(i+2)
+    const a=points[j],b=points[k],c=points[l]
+    visit(Math.min(edgeRadius(a,b),edgeRadius(b,c),edgeRadius(c,a)),
+      Math.max(radii[j],radii[k],radii[l]),Math.min(a.z,b.z,c.z),Math.max(a.z,b.z,c.z))
+  }
+}
+
+for(const tier of ['Low','High'])test(tier+' Plaid fixed calipers clear both faces of the spinning discs and wheel barrels',t=>{
+  const root=new Group()
+  const drive=teslaChassis({id:'modelx',profile:{tier},wheelBuilder:plaidWheel,part(name){
+    const group=new Group()
+    group.name=name
+    root.add(group)
+    return group
+  }})
+  t.after(()=>root.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}}))
+  root.updateMatrixWorld()
+  const corners=[]
+  for(const front of [true,false]){
+    let driver
+    for(const side of ['Driver','Passenger']){
+      const name=side+(front?' front ':' rear ')
+      const get=key=>root.getObjectByName(name+key).children[0]
+      const disc=get('ventilated brake rotor'),caliper=get('brake caliper'),wheel=get('20-inch wheel and tire')
+      const hub=wheel.position
+      const bounds=new Box3().setFromObject(caliper,true)
+      assert.ok(front?bounds.min.x>hub.x+.08:bounds.max.x<hub.x-.08,name+'caliper orientation')
+      if(driver){
+        const mirror=new Box3().setFromPoints([bounds.min,bounds.max].map(p=>new Vector3(p.x,p.y,-p.z)))
+        assert.ok(mirror.min.distanceTo(driver.min)<1e-5&&mirror.max.distanceTo(driver.max)<1e-5,name+'symmetry')
+      }else driver=bounds
+
+      let radius=0,half=0,reach=0,bore=Infinity,bridge=Infinity
+      let left=Infinity,right=Infinity
+      radialSections(disc,hub,(_,outer,lo,hi)=>{
+        radius=Math.max(radius,outer)
+        if(outer>.106)half=Math.max(half,-lo,hi) // exclude the raised hub and studs
+      })
+      assert.ok(Math.abs(radius-(front?.190:.1825))<1e-5,name+'rotor radius')
+      assert.ok(Math.abs(half-(front?.016:.014))<.0002,name+'rotor cheek')
+      radialSections(caliper,hub,(inner,outer,lo,hi)=>{
+        reach=Math.max(reach,outer)
+        assert.ok(inner>.106,name+'hub clearance')
+        if(lo<=half&&hi>=-half)bridge=Math.min(bridge,inner)
+        if(inner<radius){
+          if(lo>0)left=Math.min(left,lo-half)
+          else right=Math.min(right,-hi-half)
+        }
+      })
+      assert.ok(bridge>radius+.0005&&bridge<radius+.012,name+'retainers clear the disc edge')
+      for(const gap of [left,right])assert.ok(gap>.0003&&gap<.001,name+'pad gap '+gap)
+      radialSections(wheel,hub,(inner,outer,lo,hi)=>{
+        if(outer>.10&&lo+hub.z<bounds.max.z+.005&&hi+hub.z>bounds.min.z-.005)bore=Math.min(bore,inner)
+      })
+      assert.ok(bore<.24&&bore-reach>.008,name+'wheel clearance '+(bore-reach))
+      corners.push({name,disc,caliper,wheel,fixed:caliper.matrixWorld.clone()})
+    }
+  }
+  for(const [phase,angle] of [['drive',.8],['regen',-.8],['suspension',0]]){
+    drive(.5,0,phase)
+    root.updateMatrixWorld()
+    for(const {name,disc,caliper,wheel,fixed} of corners){
+      assert.ok(caliper.matrixWorld.equals(fixed),name+'caliper remains fixed')
+      assert.ok(disc.matrixWorld.equals(wheel.matrixWorld),name+'disc follows its wheel')
+      assert.ok(Math.abs(disc.rotation.z-angle)<1e-6,name+phase+' rotation')
+    }
+  }
+})
+
+test('Plaid bumpers return around the cooling throat and tuck under the rear reflector pair',t=>{
+  const root=build(t)
+  root.updateMatrixWorld()
+  const ray=new Raycaster()
+  const sample=(end,height,z)=>{
+    ray.ray.origin.set(3*end,height,z)
+    ray.ray.direction.set(-end,0,0)
+    return ray.intersectObject(root)[0]
+  }
+  const grille=sample(-1,.35,0)
+  assert.equal(grille.object.parent.name,'Lower cooling aperture and brake duct contours')
+  for(const y of [.28,.46])assert.ok(grille.distance-sample(-1,y,0).distance>.08)
+  for(const side of [-1,1]){
+    const shoulder=sample(-1,.59,.71*side)
+    assert.ok(shoulder.distance>.72&&shoulder.distance<.78)
+    assert.equal(sample(1,.48,.5*side).object.material.name,'Smoked rear reflector')
+    assert.ok(sample(1,.27,.38*side).distance-sample(1,.36,.38*side).distance>.15)
+  }
 })
 
 test('Plaid backlight reaches under the spoiler, leaving a clear gap to the stop lamp',t=>{
@@ -140,9 +243,9 @@ test('independent Plaid controls reverse smoothly without moving the other doors
   advanceDoors(s,1650,false)
   assert.equal(s.doors.front,1)
   assert.ok(s.doors.wings<prior)
-  toggleDoors(s,'all',1700,true)
+  toggleDoors(s,'all',1700,true,plaidKeys)
   assert.deepEqual(s.doors,{wings:1,front:1,hood:1,hatch:1,port:1})
-  toggleDoors(s,'all',1720,true)
+  toggleDoors(s,'all',1720,true,plaidKeys)
   assert.equal(s.doors,null)
   assert.equal(s.doorMoves,null)
 })

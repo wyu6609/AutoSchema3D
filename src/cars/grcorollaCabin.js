@@ -1,14 +1,16 @@
 import {seq} from './bodyKit.js'
+import {cargo} from './grHatch.js'
 
 const sides=[-1,1]
 function seats(c){
   const {part,box,rod,skin,strip,top,track,frontX,rearX,config:{floor},leather,insert,
     trim,black,accent,rubber,gun,satin,red,alloy}=c
-  for(const rear of [false,true])for(const s of rear?[-1,0,1]:sides){
+  const coupe=c.design.coupe
+  for(const rear of [false,true])for(const s of rear&&!coupe?[-1,0,1]:sides){
     const label=rear?(s===1?'Left rear':s===-1?'Right rear':'Middle rear'):(s>0?'Driver':'Passenger')
-    part(label+(rear?' bench seat':' GR sport seat'),[rear?.335:-.159,rear?.28:.39,(rear?.764:.984)*s])
-    const x=rear?rearX:frontX,z=s*(rear?.454:track),y=floor+(rear?.235:.187)
-    const half=rear?.223:.261,head=top(x+.297)-(rear?.137:.099)
+    part(label+(rear?' bench seat':' GR sport seat'),[rear?.335:-.159,rear?.28:.39,(rear?.764:Math.sign(track)*.984)*s])
+    const x=rear?rearX:frontX,z=s*(rear?(coupe?.26:.454):track),y=floor+(rear?.235:.187)
+    const half=rear?(coupe?.247:.223):.261,head=top(x+.297)-(rear?.137:.099)
     const height=head-y-(rear?.168:.213)
     const back=(u,v,d=0)=>{
       const q=Math.abs(v),wing=Math.sin(u*Math.PI)**2
@@ -53,6 +55,7 @@ function seats(c){
 export function interior(c){
   const {part,box,rod,strip,skin,oval,base,dash,y,track,leather,black,rubber,
     accent,trim,satin,alloy,red,led,screen,lens,gun,daylight,config:{floor}}=c
+  cargo(c)
   seats(c)
   part('Sculpted dashboard and climate controls',[-.288,.522,0])
   const row=(x,h)=>seq(32,t=>[dash+x+.077*(2*t-1)**2,y+h-.028*(2*t-1)**2,.762*(2*t-1)])
@@ -103,10 +106,10 @@ export function interior(c){
   strip(accent,[[cx+.007,cy-.044,-.034],[cx+.007,cy-.005,-.046],[cx+.007,cy+.018,-.03],[cx+.007,cy+.04,-.058]],.003)
   for(const s of sides)rod(satin,[cx-.006,cy-.047,s*.105],[cx+.013,cy-.047,s*.105],.012,14)
 
-  part('GR steering wheel and column',[-.151,.496,.517])
+  part('GR steering wheel and column',[-.151,.496,.517*Math.sign(track)])
   const rim=(u,v,d=0)=>[dash+.437-.303*v+d,y-.021+v,track+u]
   const joint=[base+.058,floor+.396,track]
-  rod(gun,[base-.106,floor+.173,.271],joint,.019)
+  rod(gun,[base-.106,floor+.173,.271*Math.sign(track)],joint,.019)
   rod(trim,joint,rim(0,0),.047)
   oval(leather,rim,0,0,.173,.168,.0215)
   oval(accent,(u,v)=>rim(u,v,.011),0,0,.155,.151,.002)
@@ -151,8 +154,9 @@ export function interior(c){
   }
   rod(leather,[-.078,h+.023,.069],[-.318,h+.103,.069],.019)
   rod(satin,[-.316,h+.103,.069],[-.339,h+.111,.069],.008)
-  for(const [title,z,width,height] of [['Clutch',.504,.077,.083],['Brake',.367,.085,.085],['Accelerator',.244,.052,.119]]){
-    part(title+' pedal',[-.188,-.166,z+.237])
+  for(const [title,left,width,height] of [['Clutch',.504,.077,.083],['Brake',.367,.085,.085],['Accelerator',.244,.052,.119]]){
+    const z=track<0?left+track-.367:left
+    part(title+' pedal',[-.188,-.166,z+Math.sign(track)*.237])
     const x=base+.231,py=floor+.127
     strip(gun,[[base+.074,floor+.363,z],[x-.055,py+.121,z],[x,py,z]],.012,8)
     box(satin,x,py,z,.031,height,width,.009)

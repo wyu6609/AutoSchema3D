@@ -43,12 +43,11 @@ h1 button{font-weight:650;letter-spacing:-.048em;gap:12px}
 h1 button:hover,.language:hover{color:var(--red)}
 h1 svg{stroke-width:2.4}
 .vehicleName{min-width:0}
-.byline{display:flex;align-items:center;gap:12px;margin-top:5px}
-.spec{color:var(--muted);font-size:15px;white-space:pre;letter-spacing:.05px}
-.specButton{color:var(--red);gap:5px;font-size:13px;position:relative;min-height:24px}
-.specButton::before{content:"";height:13px;border-left:1px solid #d6d8dd;margin-right:6px}
-.specButton::after{content:"";position:absolute;inset:-6px -6px -6px 0}
-.specButton:hover{text-decoration:underline;text-underline-offset:3px}
+.byline{display:flex;align-items:center;margin-top:2px}
+.spec{color:var(--muted);font-size:15px;white-space:pre;letter-spacing:.05px;margin-right:10px;min-width:0}
+.specButton{color:var(--red);position:relative;flex:none;width:38px;height:34px}
+.specButton::before{content:"";position:absolute;left:0;height:14px;border-left:1px solid #d6d8dd}
+.specButton:hover svg{background:var(--tint);border-radius:50%}
 .identity .icon,.orbit,.dock,.part{background:var(--floating);backdrop-filter:blur(16px);box-shadow:var(--lift)}
 .identity .icon,.orbit{border:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
 canvas,.markers,.error{position:absolute;inset:0;width:100%;height:100%}
@@ -283,9 +282,7 @@ input.timeline::-moz-range-progress{background:transparent}
   .viewTools .icon{height:36px;width:36px}
   .identity h1 svg{width:17px}
   .spec{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .byline{gap:7px;margin-top:2px}
-  .specButton{font-size:12px;flex:none}
-  .specButton::before{margin-right:2px}
+  .spec{margin-right:6px}
   .identity h1 button{gap:6px;text-align:left;line-height:1.1}
   .identity h1{font-size:clamp(17px,4.9vw,25px)}
   .viewport{inset:100px 0 145px}

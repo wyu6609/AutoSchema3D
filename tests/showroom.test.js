@@ -60,8 +60,10 @@ test('showroom covers each vehicle and keeps destinations relative to the deploy
   }
   for(const make of manufacturers)
     assert.deepEqual(filterCars(cars,'',make),vehiclesForMake(make))
-  assert.deepEqual(filterCars(cars,' F150 raptor ','Ford'),[cars.f150])
+  assert.deepEqual(filterCars(cars,' F150 raptor ','Ford'),[cars.f150,cars.raptor])
   assert.deepEqual(filterCars(cars,'model Y 2026',''),[cars.juniper])
   assert.deepEqual(filterCars(cars,'model Y','Honda'),[])
-  assert.deepEqual(filterCars(cars,'GR-FOUR','Toyota'),[cars.grcorolla])
+  assert.deepEqual(filterCars(cars,'Mercedes-Benz G700',''),[cars.g700])
+  assert.deepEqual(filterCars(cars,'GT3','Mercedes-Benz'),[cars.amggt3])
+  assert.deepEqual(filterCars(cars,'GR-FOUR','Toyota'),[cars.grcorolla,cars.gryaris])
 })

@@ -42,18 +42,26 @@ function profile({r,rx,width}){
 
 function bumper({begin,skin,bead},{paint,black,cladding,gasket,red},{face,crest},shape){
   begin('Rear bumper',[1.05,-.08,0])
-  const across=both(seq(56,t=>t))
+  const across=both(seq(40,t=>t))
   skin(paint,across.map(u=>{
     const h=relief(Math.abs(u))
     return [h,h+.007,.557,.603,.64,.649,.657,.678,.698].map(y=>face(u,y))
   }))
   // Two-level diffuser. The outer painted shoulder returns into the
   // side cladding, and the centre has a raised step for the tow cover.
+  const diffuser=(u,y,d,edge)=>{
+    const a=Math.abs(u),side=curve(.757,1,a)
+    const p=face(u,y,mix(d,edge,side))
+    // Roll the apron towards the floor while preserving the last rocker
+    // station. Its outer corners turn under sooner than the central step.
+    p[0]-=(.163*curve(.35,.244,y)*(1-.44*a)+.094*curve(.44,.298,y)*curve(.68,.94,a))*(1-side)
+    p[2]*=1-.048*curve(.45,.24,y)*curve(.7,.91,a)*(1-side)
+    return p
+  }
   skin(cladding,across.map(u=>{
     const a=Math.abs(u),h=relief(a)
     const inner=curve(.807,.682,a),step=.049*curve(.307,.124,a)
-    const side=curve(.757,1,a)
-    const rim=(y,d,edge)=>face(u,y,mix(d,edge,side))
+    const rim=(y,d,edge)=>diffuser(u,y,d,edge)
     return [face(u,h),rim(h,0,.012),rim(h-.008,.006,.016),rim(h-.016,.006,.019),rim(h-.026,-.004,.019),
       rim(.357+step,-.015*inner,.018),rim(.349+step,-.013*inner,.018),
       rim(.343+step,.005*inner,.018),rim(.329+step,.008*inner,.017),
@@ -64,19 +72,25 @@ function bumper({begin,skin,bead},{paint,black,cladding,gasket,red},{face,crest}
     const y=mix(.244,.437,t)
     return [face(s,y,.019),face(s*.995,y,.014),face(s*.99,y,.012)]
   }))
-  skin(gasket,across.map(u=>[face(u,.244,-.12),[shape.rx-.18,.189,.68*u]]))
+  skin(gasket,across.map(u=>[diffuser(u,.244,-.12,-.136),[shape.rx-.18,.189,.68*u]]))
+  skin(black,across.map(t=>{
+    const u=t*.704,y=.343+.049*curve(.307,.124,Math.abs(u))
+    return [diffuser(u,y+.006,0,0),diffuser(u,y,.011,0),diffuser(u,y-.007,.01,0)]
+  }))
   skin(black,across.map(t=>{
     const u=t*.692
     const top=relief(Math.abs(u))-.023,step=.049*curve(.307,.124,Math.abs(u))
     return [face(u,top,-.001),face(u,top-.012,-.002),face(u,.36+step,-.008),face(u,.353+step,-.005)]
   }))
   for(const s of sides){
-    const reflector=seq(22,t=>{
-      const u=.355+.303*t,y=.497-.024*t-.006*curve(.67,1,t)
-      const h=.012*curve(0,.29,t)*curve(1,.95,t)+.002
-      return [face(s*u,y+h,.006),face(s*u,y,.01),face(s*u,y-h,.005)]
-    })
-    skin(red,reflector)
+    // Tapered ruby inserts sit inside a thin, glossy bezel on the valance.
+    const reflector=(t,v,d)=>{
+      const u=.355+.303*t,y=.497-.018*t-.011*curve(.67,1,t)
+      const h=.016*curve(0,.27,t)*curve(1,.94,t)+.002
+      return face(s*u,y+v*h,d)
+    }
+    skin(black,seq(28,t=>[reflector(t,1,.007),reflector(t,-1,.007)]))
+    skin(red,seq(28,t=>[reflector(t,.76,.008),reflector(t,.13,.011),reflector(t,-.76,.008)]))
     const join=seq(20,t=>face(s*mix(gateEdge(.748),1,t),.748,.001))
     const wheel=shape.a+Math.sqrt((shape.arch[1]+.035)**2-(.72-shape.d.tire[1])**2)
     const flank=seq(19,t=>{
@@ -324,7 +338,7 @@ export function plaidTail(b,m,shape){
   const lenses={...m,red:material('Ruby lens',0x780610,.29,.18,0x100001),
     brake:material('Rear LED guide',0x99121a,.18,.21,0x410106),
     amber:material('Amber signal lens',0x77380a,.32,.23,0x110401)}
-  bumper(b,{...m,red:material('Smoked rear reflector',0x401419,.36,.22)},contours,shape)
+  bumper(b,{...m,red:material('Smoked rear reflector',0x851124,.34,.22,0x230205)},contours,shape)
   const surface=hatch(b,m,shape,contours)
   trim(b,m,contours)
   spoiler(b,m,surface)

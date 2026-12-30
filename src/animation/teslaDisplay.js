@@ -3,7 +3,7 @@ import {teslaDrive} from './teslaRoad.js'
 
 // An illustrative driving visualization, mapped onto each car's existing
 // touchscreen. World and display use the same speed, path and vehicle gap.
-export function createDriveDisplay([x,y,z,w,h,tilt],instruments){
+export function createDriveDisplay([x,y,z,w,h,tilt],instruments,{parked=false}={}){
   const canvas=document.createElement('canvas')
   canvas.width=640
   canvas.height=instruments?600:384
@@ -66,15 +66,7 @@ export function createDriveDisplay([x,y,z,w,h,tilt],instruments){
     }
     c.restore()
   }
-  let last
-  function update(seconds){
-    const frame=Math.floor(seconds*24)
-    if(frame===last)return
-    last=frame
-    const {speed,gap,braking,distance,adjacent}=teslaDrive(frame/24)
-    const mph=Math.round(speed*2.23694)
-    c.fillStyle='#eff2f6'
-    c.fillRect(0,0,640,384)
+  function drivingView({speed,gap,braking,distance,adjacent},mph){
     // Lane projection and nearby traffic.
     const pix=d=>[193+720/(d+8),82+2000/(d+8)]
     for(const s of [-1,1]){
@@ -107,6 +99,25 @@ export function createDriveDisplay([x,y,z,w,h,tilt],instruments){
     label('D',21,90,20)
     label('FSD',145,38,22,blue)
     label('SUPERVISED',145,58,14,'#415369')
+  }
+  let last
+  function update(seconds){
+    const frame=parked?0:Math.floor(seconds*24)
+    if(frame===last)return
+    last=frame
+    const drive=parked?null:teslaDrive(frame/24)
+    const mph=parked?0:Math.round(drive.speed*2.23694)
+    const distance=drive?.distance??0
+    c.fillStyle='#eff2f6'
+    c.fillRect(0,0,640,384)
+    if(parked){
+      label(0,18,61,54)
+      label('MPH',61,58,16)
+      box(19,76,33,30,black,6)
+      label('P',28,99,21,'#fff')
+      box(91,250,203,16,'#d6dde5',8)
+      vehicle(192,236,3.3,'#e0e7ef')
+    }else drivingView(drive,mph)
     box(316,24,45,19,'#c5d0db',4)
     box(319,27,33,13,'#24a979',2)
     // Vector street map scrolls with the same odometer as the road.
@@ -126,12 +137,14 @@ export function createDriveDisplay([x,y,z,w,h,tilt],instruments){
       stroke('#fff',5,[i*60,-350],[i*60,350])
     }
     stroke('#f9fcfa',19,[0,255],[0,-104],[-120,-104],[-120,-325])
-    stroke(blue,10,[0,-distance*.42],[0,-104],[-120,-104],[-120,-325])
+    if(!parked)stroke(blue,10,[0,-distance*.42],[0,-104],[-120,-104],[-120,-325])
     c.restore()
-    box(402,17,213,45,'#192936',12)
-    stroke('#fff',4,[440,51],[440,33],[418,33])
-    stroke('#fff',4,[428,24],[418,33],[428,42])
-    label(Math.round((800-distance*3.28)/10)*10+' ft',463,48,24,'#fff')
+    if(!parked){
+      box(402,17,213,45,'#192936',12)
+      stroke('#fff',4,[440,51],[440,33],[418,33])
+      stroke('#fff',4,[428,24],[418,33],[428,42])
+      label(Math.round((800-distance*3.28)/10)*10+' ft',463,48,24,'#fff')
+    }
     c.fillStyle=blue
     c.beginPath()
     c.moveTo(510,192);c.lineTo(526,228);c.lineTo(510,221);c.lineTo(494,228);c.fill()
@@ -145,11 +158,14 @@ export function createDriveDisplay([x,y,z,w,h,tilt],instruments){
       box(0,0,640,216,'#101a27')
       label(mph,45,122,86,'#f9fbfd')
       label('MPH',49,156,22,'#afc0d4')
-      label('D',47,39,23,'#43b4ff')
-      for(const side of [-1,1])stroke('#8596a9',4,[340+side*125,216],[340+side*28,29])
-      stroke('#278dff',12,[340,183],[340,75])
-      vehicle(340,101-gap,1.1,'#729099',braking)
-      vehicle(340,194,1.7,'#e5ecf4')
+      label(parked?'P':'D',47,39,23,'#43b4ff')
+      if(parked)vehicle(320,154,2.4,'#e5ecf4')
+      else{
+        for(const side of [-1,1])stroke('#8596a9',4,[340+side*125,216],[340+side*28,29])
+        stroke('#278dff',12,[340,183],[340,75])
+        vehicle(340,101-drive.gap,1.1,'#729099',drive.braking)
+        vehicle(340,194,1.7,'#e5ecf4')
+      }
       box(509,38,84,28,'#7a8a9d',6)
       box(512,41,61,22,'#32c788',4)
       box(594,46,5,12,'#7a8a9d',2)
@@ -157,5 +173,6 @@ export function createDriveDisplay([x,y,z,w,h,tilt],instruments){
     }
     texture.needsUpdate=true
   }
+  if(parked)update(0)
   return {panel,update,dispose(){panel.material.dispose();panel.geometry.dispose();cluster?.geometry.dispose();texture.dispose()}}
 }

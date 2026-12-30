@@ -5,7 +5,7 @@ const sides=[-1,1],label=s=>s>0?'Driver':'Passenger'
 const round=(a,p=.65)=>Math.sign(a)*Math.pow(Math.abs(a),p)
 
 // Two front buckets, a rear bench and a folded luggage floor.
-export function plaidCabin({part,profile}){
+export function plaidCabin({part,profile,id}){
   const {begin,box,skin,bead,rod,panel,finish,markRange}=builder(part)
   const cab=(name,offset)=>begin(name,offset,'cab')
   const leather=material('Soft black leather',0x191b20,.025,.61)
@@ -64,10 +64,10 @@ export function plaidCabin({part,profile}){
       }
     }
     card(-.979,.255,1.008,.068)
-    cab(label(s)+' falcon wing rear door card',[.34,.32,s*1.21])
+    cab(label(s)+(id==='models'?' rear door card':' falcon wing rear door card'),[.34,.32,s*1.21])
     card(.3,1.029,1.081,.042)
-    cab(label(s)+' falcon wing hinge',[.09,1.08,s*.56])
-    for(const x of [.445,1.216]){
+    if(id!=='models')cab(label(s)+' falcon wing hinge',[.09,1.08,s*.56])
+    if(id!=='models')for(const x of [.445,1.216]){
       for(const [y,z] of [[1.58,.146],[1.51,.649]]){
         box(leather,x,y-.008,s*(z+.012),.135,.046,.079,.012)
         rod(trim,at(x-.074,y,z),at(x+.074,y,z),.022)

@@ -73,6 +73,9 @@ def classify(node, i, center):
     if node == 55:
         if i < 2:
             return ('trunk' if i == 0 else 'hood'), 'paint'
+        # The bonnet badge recess shares the paint mesh with the doors.
+        if i == 19:
+            return 'hood', 'paint'
         if i != 10:
             return door, 'paint'
     if node in (56, 59):
@@ -163,6 +166,8 @@ for node in (3, 8, 13, 15, 16, 17, 19, 36, 37, 38, 39, 52, 54, 55, 56, 58, 59, 6
             continue
         tag = classify(node, i, (faces.min((0, 1))+faces.max((0, 1)))/2)
         if tag:
+            if tag[0].startswith('tail') and np.max(np.abs(register(faces.reshape(-1, 3))[:, 2])) < .59:
+                tag += ('hatch',)
             groups[tag].append(s)
     for tag, pieces in groups.items():
         vertices, idx = np.unique(triangles[np.concatenate(pieces)], return_inverse=True)

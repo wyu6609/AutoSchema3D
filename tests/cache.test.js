@@ -128,7 +128,7 @@ test('small devices skip speculative audio and geometry while capable devices wa
   await warm()
   assert.deepEqual(requests,[...modules,'thumbs/rav4-all.webp','media/rav4-hi.mp3'])
   await warm({id:'juniper'})
-  assert.deepEqual(requests,[...modules,'thumbs/rav4-all.webp','media/rav4-hi.mp3','assets/juniper.js','media/juniper-hi.mp3?v=pearl2','juniper/juniper-v2.dat','juniper/juniper-v2.json'])
+  assert.deepEqual(requests,[...modules,'thumbs/rav4-all.webp','media/rav4-hi.mp3','assets/juniper.js','media/juniper-hi.mp3?v=pearl2-savings','juniper/juniper-v2.dat','juniper/juniper-v2.json'])
   for(const id of ['model3','cybertruck']){
     const before=requests.length
     await warm({id,small:true})
@@ -194,9 +194,9 @@ test('a video metadata request never triggers a full speculative download', asyn
 
 test('only the current mix can supply offline audio after an upgrade', async () => {
   const {dispatch,files,get,requests,self}=worker()
-  const old='media/juniper-en.mp3', current=old+'?v=pearl2'
+  const old='media/juniper-en.mp3', current=old+'?v=pearl2-savings'
   files.set(scope+old,new Response('old mix'))
-  for (const file of [old,old+'?v=pearl1',current+'&other=1','media/rav4-en.mp3?v=pearl2']) {
+  for (const file of [old,old+'?v=pearl1',old+'?v=pearl2',current+'&other=1','media/rav4-en.mp3?v=pearl2']) {
     assert.equal(await get(file),undefined)
   }
   await dispatch('message',{data:{type:'prime',id:'juniper',lang:'en'}})
@@ -208,10 +208,11 @@ test('only the current mix can supply offline audio after an upgrade', async () 
   assert.equal(await seek.text(),'345')
 })
 
-test('the Model X tour primes the door narration and ignores its previous soundtrack',async()=>{
+test('the Model X tour primes the savings narration and ignores both previous soundtracks',async()=>{
   const {dispatch,get,requests,self}=worker()
-  const path='media/modelx-bn-BD.mp3',current=path+'?v=pearl2-plaid'
+  const path='media/modelx-bn-BD.mp3',current=path+'?v=pearl2-savings'
   assert.equal(await get(path+'?v=pearl2-120'),undefined)
+  assert.equal(await get(path+'?v=pearl2-plaid'),undefined)
   await dispatch('message',{data:{type:'prime',id:'modelx',lang:'bn-BD'}})
   assert.deepEqual(requests.filter(file=>file.startsWith('media/')),[current])
   self.offline=true
@@ -220,11 +221,11 @@ test('the Model X tour primes the door narration and ignores its previous soundt
   assert.equal(await seek.text(),'789')
 })
 
-test('only the full 90-second English 4Runner mix is primed and served offline',async()=>{
+test('only the new hybrid 4Runner narration is primed and served offline',async()=>{
   const {dispatch,get,requests,self}=worker()
-  const path='media/4runner-en.mp3',full=path+'?v=pearl2-90'
+  const path='media/4runner-en.mp3',full=path+'?v=iforce-max'
   assert.equal(playbackFile('./'+path),'./'+full)
-  assert.equal(playbackFile('media/4runner-cmn.mp3'),'media/4runner-cmn.mp3?v=pearl2')
+  assert.equal(playbackFile('media/4runner-cmn.mp3'),'media/4runner-cmn.mp3?v=iforce-max')
   assert.equal(await get(path+'?v=pearl2'),undefined)
   await dispatch('message',{data:{type:'prime',id:'4runner',lang:'en'}})
   assert.deepEqual(requests.filter(file=>file.startsWith('media/')),[full])
@@ -236,7 +237,7 @@ test('only the full 90-second English 4Runner mix is primed and served offline',
 
 test('one complete cached MP3 supports initial metadata, arbitrary seeks and suffix ranges offline', async () => {
   const {get,requests,self} = worker()
-  const file='media/juniper-hi.mp3?v=pearl2'
+  const file='media/juniper-hi.mp3?v=pearl2-savings'
   const seek = range => get(file,{Range:'bytes='+range})
   const first = await seek('0-1')
   assert.equal(await first.text(),'01')

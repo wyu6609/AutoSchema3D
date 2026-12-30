@@ -55,6 +55,7 @@ function buckets(c){
       strip(m,[plaque(b,-.009,.006),plaque(b+.01,.009,.006)],.003)
     }
     for(const line of [[[-.011,-.009],[-.003,.009],[.001,-.003],[.011,.009],[.008,-.009]],
+      c.id==='m2'?[[.015,.009],[.036,.009],[.032,0],[.016,0],[.012,-.009],[.032,-.009]]:
       [[.015,.009],[.036,.009],[.032,0],[.019,0],[.032,0],[.03,-.009],[.012,-.009]]]){
       strip(daylight,line.map(([a,b])=>plaque(a,b,.008)),.0019)
     }
@@ -76,6 +77,7 @@ export function interior(c){
     strip(satin,path.map(([x,h,z])=>[x+.003,h-.015,z]),.0035)
   }})
   controls({...c,roundRim:true,selector(x,h,z){
+    if(c.design.selector)return c.design.selector(c,x,h,z)
     box(gun,x,h+.041,z,.121,.078,.072,.025)
     box(leather,x+.013,h+.109,z,.095,.115,.065,.028)
     box(black,x+.048,h+.115,z,.034,.093,.052,.014)

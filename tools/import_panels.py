@@ -47,11 +47,11 @@ def islands(pos, triangles, weld=True):
 
 
 def split_panels(pos, normals, faces, distance, register, rotate, batches,
-                 upper_key=('roof', 'paint'), lower_key=('shell', 'paint')):
+                 upper_key=('roof', 'paint'), lower_key=('shell', 'paint'), uv=None):
     """Separate a welded panel along a seam, sharing exact cut vertices."""
     upper = distance[faces] > 0
     both = upper.any(axis=1) & ~upper.all(axis=1)
-    attributes = np.column_stack((pos, normals))
+    attributes = np.column_stack((pos, normals) if uv is None else (pos, normals, uv))
     for key, sign in [(upper_key, 1), (lower_key, -1)]:
         # Clip only triangles straddling the seam. Preserve all other indices.
         kept = faces[(distance[faces]*sign >= 0).all(axis=1)]
@@ -72,9 +72,12 @@ def split_panels(pos, normals, faces, distance, register, rotate, batches,
             batch.append(polygon)
             count += len(polygon)
         data = np.vstack(batch)
-        normal = rotate(data[:, 3:])
+        normal = rotate(data[:, 3:6])
         normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), .001)
-        batches[key].append((register(data[:, :3]), normal, np.concatenate(indices)))
+        item = register(data[:, :3]), normal, np.concatenate(indices)
+        if uv is not None:
+            item += (data[:, 6:8],)
+        batches[key].append(item)
 
 
 def pack(output, batches, textures=None):
@@ -83,7 +86,7 @@ def pack(output, batches, textures=None):
     # bytes for the normals and reserve an even boundary before each index array.
     table = []
     data = bytearray()
-    for (part, material), batch in batches.items():
+    for (part, material, *mount), batch in batches.items():
         points, normal, indices = zip(*(item[:3] for item in batch))
         count = sum(map(len, points))
         assert count < 65536
@@ -101,6 +104,12 @@ def pack(output, batches, textures=None):
             assert scale > 0
             table[-1].append(scale)
             data += np.rint(uv*scale).astype('<i2').tobytes()
+        # A rear lamp is one selectable part, but only the inside section
+        # rises with the trunk. Keep the optional mount after the UV scale.
+        if mount:
+            if len(table[-1]) == 4:
+                table[-1].append(None)
+            table[-1].extend(mount)
     images = []
     for name, image in textures.items():
         width, height = image.size

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {builder,material,seq,mix,curve,clamp,spline} from './bodyKit.js'
+import {builder,material,seq,mix,curve,clamp,spline,perimeter} from './bodyKit.js'
 
 const sides=[-1,1]
 const sideName=s=>s>0?'Driver':'Passenger'
@@ -8,14 +8,16 @@ const range=(a,b,n)=>seq(n,t=>mix(a,b,t))
 
 function envelope(config,design){
   if(design.sections)return design.sections(config,spline)
-  const {style,axis,base,width,height,floor,front,rear,tire,tireRear=tire}=config
+  const {style,axis,base,width,height,floor,front,tire,tireRear=tire}=config
+  // An external spare extends the total length beyond the tail panel.
+  const rear=config.rearBumper??config.rear
   const suv=style==='suv', hatch=style==='hatch', open=style==='roadster'
   const tall=suv||hatch, w=width/2
   const sill=design.sill??(suv?floor-.069:Math.max(.144,floor-.067))
   const gap=design.gap??(suv ? .078 : .042)
   const frontRadius=tire+gap, rearRadius=tireRear+gap
-  const fx=front+Math.min(.29,(-axis-front-frontRadius)*.64)
-  const rx=rear-Math.min(.257,(rear-axis-rearRadius)*.65)
+  const fx=design.frontCorner??front+Math.min(.29,(-axis-front-frontRadius)*.64)
+  const rx=design.rearCorner??rear-Math.min(.257,(rear-axis-rearRadius)*.65)
   const first=design.firstDoor??(-axis+frontRadius+.03)
   const last=axis-rearRadius+.052
   const division=design.division??(base+(open?1.305:1.064))
@@ -191,8 +193,9 @@ function flanks(c){
   const {begin,skin,box,rod,strip,oval,paint,black,rubber,trim,satin,lens,daylight,leather,
     flank,sideGlass,axis,first,last,division,fx,rx,belt,widthAt,open,w,sill,base,
     tire,tireRear,frontRadius,rearRadius,suv,design}=c
-  const rearJoin=x=>open?0:.16*bell((x-last)/.317)
-  const split=open?[fx,first,division,rx]:[fx,first,division,last,rx]
+  const singleRow=open||design.coupe
+  const rearJoin=x=>singleRow?0:.16*bell((x-last)/.317)
+  const split=singleRow?[fx,first,division,rx]:[fx,first,division,last,rx]
   const arches=[[-axis,tire,frontRadius],[axis,tireRear,rearRadius]]
   // The arch opening and its lip meet on the same superellipse.
   // Exponent 2 gives a circular opening. A higher exponent squares the
@@ -217,7 +220,7 @@ function flanks(c){
   }
   const fractions=[0,.041,.104,.146,.18,.219,.265,.316,.385,.463,.533,.6,.658,.7,.752,.79,.821,.854,.892,.927,.967,1]
   for(const s of sides){
-    const side=sideName(s)
+    const side=design.rhd?(s>0?'Left':'Right'):sideName(s)
     // The opening cuts diagonally through the section grid. Normals from
     // those thin triangles otherwise leave ripples above each tire.
     const flankNormal=([x,y])=>{
@@ -229,6 +232,7 @@ function flanks(c){
     }
     // Curve the door seam above the tire shoulder on tight wheel openings.
     const seam=c.seam??((x,v)=>x+rearJoin(x)*v*v*(rearRadius-tireRear<.04?v:1))
+    const mounts=[]
     const profile=x=>fractions.map(t=>{
       const u=seam(x,t)
       return flank(s,u,mix(low(x),belt(u),t))
@@ -237,17 +241,35 @@ function flanks(c){
       const a=split[i-1],b=split[i],nose=i===1,tail=i===split.length-1
       const door=!nose&&!tail
       const title=nose?'front fender':tail?'rear quarter panel':open?'door':i===2?'front door':'rear door'
-      begin(side+' '+title,[nose?-.477:tail ? .514:i===2?-.234:.284,door ? .097:.384,s*(door?1.389:.971)])
+      const node=begin(side+' '+title,[nose?-.477:tail ? .514:i===2?-.234:.284,door ? .097:.384,s*(door?1.389:.971)])
       const regular=range(a,b,Math.ceil((b-a)*(design.sections?37:19)))
       const xs=[...new Set([...regular,...stations.filter(x=>x>a&&x<b)])].sort((x,y)=>x-y)
       if(tail&&c.rearQuarter)c.rearQuarter(c,s,flankNormal)
-      else skin(paint,xs.map(profile),flankNormal)
+      else{
+        const rows=xs.map(profile)
+        skin(paint,rows,flankNormal)
+        if(door){
+          // Return the outer skin to the door card around the whole opening,
+          // including the stepped edge over the rear wheel arch.
+          const rim=perimeter(rows)
+          const lining=([x,y,z])=>[x,y,s*Math.min(s*z-.056,w-.122)]
+          const fold=rim.map(([x,y,z])=>[x,y,z-.056*s])
+          skin(paint,[rim,fold])
+          skin(trim,[fold,rim.map(lining)])
+          skin(trim,rows.map(row=>row.map(lining)))
+        }
+      }
       if(!nose){
         const edge=profile(a)
         strip(rubber,edge,.0037)
-        skin(paint,[edge,edge.map(([x,y,z])=>[x,y,z-.056*s])])
+        if(!door)skin(paint,[edge,edge.map(([x,y,z])=>[x,y,z-.056*s])])
       }
       if(door){
+        // The outer bounds include the handle and rear wheel flare. Locate
+        // the common pin inside the folded leading edge at mid-door instead.
+        const x0=seam(a,.46),z0=widthAt(x0,mix(sill,belt(x0),.46))-.032
+        const pin=node.userData.doorHinge=new T.Vector3(x0+.008,0,s*z0)
+        mounts.push({a,pin})
         const {height=.098,inset=0,offset=.151}=design.handles??{}
         const y=belt(b)-height,x=seam(b,.875)-offset,z=widthAt(x,y)-inset
         box(rubber,x,y,s*(z+.002),.172,.047,.015,.007)
@@ -258,6 +280,14 @@ function flanks(c){
         }
         const right=Math.min(b,axis-rearRadius-.014),mid=(a+right)/2
         const h=belt(a)-sill
+        // A GT3 racing door uses the contoured inner skin above. A road
+        // armrest would protrude through the recessed carbon outer panel.
+        if(design.raceDoors){
+          const z=widthAt(mid,sill+.52*h)-.089
+          box(trim,mid,sill+.52*h,s*z,.26,.046,.026,.006)
+          box(c.accent,mid-.06,sill+.49*h,s*(z-.028),.034,.089,.018,.006)
+          continue
+        }
         box(leather,mid,sill+h*.494,s*(w-.143),right-a-.031,h*.911,.055,.024)
         box(trim,mid,sill+h*.733,s*(w-.178),right-a-.044,.133,.054,.025)
         box(leather,mid,sill+h*.537,s*(w-.197),right-a-.194,.083,.116,.033)
@@ -266,6 +296,25 @@ function flanks(c){
       if(tail&&s===(design.fuelSide??-1)){
         const x=axis+.106
         oval(rubber,(u,v)=>flank(s,u,v,.002),x,belt(x)-.099,.085,.059,.0034,.533)
+      }
+    }
+    // A fixed jamb joins the rocker to the base of each window post.
+    // Without the lower B-pillar an open rear door has no visible support.
+    begin(side+' door jambs',[0,.23,1.125*s])
+    for(const {a,pin} of mounts){
+      skin(trim,seq(18,t=>{
+        const x=seam(a,t),y=mix(sill,belt(x)+.037,t)
+        const u=a===first?x-.034:mix(x,division,curve(.73,1,t))
+        const z=widthAt(x,y)-.025
+        // On short front fenders the arch liner limits the jamb depth.
+        const start=Math.max(u-.043,-axis+frontRadius),end=u+.043
+        return [[start,0],[end,0],[end,-.063],[start,-.063],[start,0]]
+          .map(([x,dz])=>[x,y,s*(z+dz)])
+      }))
+      for(const t of [.30,.65]){
+        const y=mix(sill,belt(a),t)
+        box(trim,pin.x-.016,y,pin.z-s*.014,.057,.041,.049)
+        rod(c.gun,[pin.x,y-.035,pin.z],[pin.x,y+.035,pin.z],.012)
       }
     }
     for(const [cx,y,r] of arches){
@@ -325,7 +374,7 @@ function flanks(c){
 }
 
 function greenhouse(c){
-  const {begin,box,skin,strip,black,paint,glass,trim,rubber,roofStart,roofFinish,cabinEnd,
+  const {begin,onDoor,skin,strip,black,paint,glass,trim,rubber,roofStart,roofFinish,cabinEnd,
     roofAt,sideGlass,division,belt,top,base,design,open,tall}=c
   const cap=design.darkRoof&&!design.lightPillars?black:paint
   const windshield=(x0,x1,t,v)=>{
@@ -339,7 +388,8 @@ function greenhouse(c){
     const front=sign<0
     begin(front?'Windscreen and wipers':'Rear windshield',[sign*.58,1.119,0])
     const edge=front?base:cabinEnd,limit=front?roofStart:roofFinish
-    const at=(u,v)=>windshield(edge,limit,u,v)
+    const span=front?1:(design.rearGlassSpan??1)
+    const at=(u,v)=>windshield(edge,limit,u,v*span)
     const pane=front&&design.smoke?material('Windscreen',0x283746,.13,.094,0,.42):glass
     skin(pane,seq(18,t=>range(-1,1,28).map(v=>at(t,v))))
     for(const s of sides){
@@ -373,6 +423,11 @@ function greenhouse(c){
     return
   }
   begin('Roof panel and side frames',[0,1.345,0])
+  // On side-opening gates, both D-pillars remain attached to the roof.
+  if(design.rearGlassSpan)for(const s of sides){
+    skin(paint,seq(18,t=>range(design.rearGlassSpan,1,7).map(
+      u=>windshield(cabinEnd,roofFinish,t,s*u))))
+  }
   skin(design.darkRoof?black:paint,range(roofStart,roofFinish,28).map(x=>range(-1,1,26).map(v=>roofAt(x,v))))
   for(const s of sides){
     const end=design.sideEnd??mix(roofFinish,cabinEnd,tall ? .573:.496)
@@ -393,22 +448,40 @@ function greenhouse(c){
     const sill=x=>frame(x,Math.min(top(x),lower(x)))
     const edge=x=>frame(x,belt(x))
     skin(cap,[stations.map(at),stations.map(topEdge)])
-    skin(black,[stations.map(sill),stations.map(x=>frame(x,belt(x)+.009))])
-    // Paint wraps up under the rear glass, leaving a slim window seal.
-    const returnAt=x=>frame(x,Math.max(belt(x),lower(x)-.014),.004)
-    skin(paint,[stations.map(returnAt),stations.map(x=>frame(x,belt(x),.004))])
     skin(paint,range(end,cabinEnd,18).map(x=>[edge(x),at(x)]))
     skin(cap,range(base,beginGlass,10).map(x=>[edge(x),at(x)]))
-    skin(glass,seq(5,t=>stations.map(x=>frame(x,mix(sill(x)[1],topEdge(x)[1],t),
-      .009*Math.sin(Math.PI*t)*(1-turn(x))))))
     strip(black,stations.map(topEdge),.012)
-    strip(design.chromeWindow?c.satin:black,stations.map(sill),.011)
-    const pillars=[[beginGlass,.026,.006],[division,.082,design.pillarRake??.046]]
-    if(design.quarterDivider!==false)pillars.push(design.quarterPillar??[end-.271,.023,-.075])
+    // Split the panes at the raked posts. The roof rails, rear quarter
+    // glass and the fixed window returns stay on the shell when doors open.
+    const middle=[division,.082,design.pillarRake??.046]
+    const quarter=design.quarterPillar??({
+      '4runner':[1.055,0,-.279],g90:[1.296,0,.141],m3:[1.254,0,.179]
+    })[c.id]??[end-.271,.023,-.075]
+    const pillars=[[beginGlass,.026,.006],middle]
+    if(design.quarterDivider!==false)pillars.push(quarter)
+    function pane(row,[a,,lean],[b,,rake]){
+      const xs=[a,...stations.filter(x=>x>a&&x<b),b]
+      onDoor(row,()=>{
+        skin(glass,seq(5,t=>xs.map(u=>{
+          const x=u+mix(lean,rake,(u-a)/(b-a))*t
+          return frame(x,mix(sill(x)[1],topEdge(x)[1],t),.009*Math.sin(Math.PI*t)*(1-turn(x)))
+        })))
+        skin(black,[xs.map(sill),xs.map(x=>frame(x,belt(x)+.009))])
+        const returnAt=x=>frame(x,Math.max(belt(x),lower(x)-.014),.004)
+        skin(paint,[xs.map(returnAt),xs.map(x=>frame(x,belt(x),.004))])
+        strip(design.chromeWindow?c.satin:black,xs.map(sill),.011)
+      },s)
+    }
+    pane('front',pillars[0],middle)
+    if(design.coupe)pane(null,middle,[end,0,0])
+    else{
+      pane('rear',middle,quarter)
+      pane(null,quarter,[end,0,0])
+    }
     for(const [center,width,rake] of pillars){
-      skin(black,seq(8,t=>[-1,1].map(j=>{
+      skin(black,seq(8,t=>[[-1,-.048],[-1,.014],[1,.014],[1,-.048],[-1,-.048]].map(([j,d])=>{
         const x=center+rake*t+j*width*(.5-.071*t)
-        return frame(x,mix(lower(x),upper(x),t),.014)
+        return frame(x,mix(lower(x),upper(x),t),d)
       })))
     }
   }
@@ -424,7 +497,8 @@ function endPanels(c){
     begin(front?'Front bumper fascia':'Rear bumper fascia',[sign*1.078,-.114,0])
     const section=v=>range(-1,1,64).map(u=>at(u,v))
     const rows=c.design.sections||c.design.endStamp?range(.083,1,48):[.083,.12,.18,.272,.339,.411,.52,.66,.78,.87,.931,.976,1]
-    skin(paint,rows.map(section))
+    if(!front&&c.design.rearFascia)c.design.rearFascia(c)
+    else skin(paint,rows.map(section))
     skin(black,[-.016,.019,.083].map(section))
     for(const s of sides){
       const inner=sign*(axis+(front?frontRadius:rearRadius)+.012)
@@ -445,7 +519,14 @@ function endPanels(c){
     if(front)c.hoodAt=sheet
     else c.deckAt=sheet
     if(front&&c.design.bonnet?.skin)c.design.bonnet.skin(c)
-    else skin(paint,seq(27,t=>range(-1,1,64).map(v=>sheet(t,v))))
+    else if(!front&&c.design.rearGlassSpan){
+      const span=c.design.rearGlassSpan
+      skin(paint,seq(10,t=>range(-span,span,48).map(v=>sheet(t,v))))
+      strip(trim,range(-span,span,48).map(u=>at(u,1)),.0039)
+      begin('Rear corner caps',[.794,.461,0])
+      for(const s of sides)skin(paint,seq(10,t=>range(span,1,10).map(v=>sheet(t,v*s))))
+      continue
+    }else skin(paint,seq(27,t=>range(-1,1,64).map(v=>sheet(t,v))))
     strip(trim,section(1),.0039)
     for(const s of sides){
       const seam=seq(24,t=>sheet(t,s*(front ? c.hoodSplit?.(t)??.782:.776)))
@@ -463,7 +544,7 @@ function cabin(c){
   const part=(name,offset)=>begin(name,offset,'cab')
   const dash=base+.185,y=belt(base)-.024
   const frontX=Math.max(first+.417,base+(open ? .642:.779))
-  const rearX=axis-rearRadius-.331,track=w*.418
+  const rearX=axis-rearRadius-.331,track=w*.418*(design.rhd?-1:1)
   const boot=Math.max(tireRear*2+.072,floor+.397)
   const last=axis-rearRadius-.017
   part('Cabin floor and insulation',[0,-.546,0])
@@ -477,7 +558,7 @@ function cabin(c){
   if(design.interior)return design.interior({...c,part,dash,y,frontX,rearX,track,boot,last})
 
   // Sectioned leather seats, with a curved back and continuous side bolsters.
-  for(const rear of open?[false]:[false,true]){
+  for(const rear of open||design.coupe?[false]:[false,true]){
     for(const s of rear?[-1,0,1]:sides){
       const x=rear?rearX:frontX,z=s*(rear?w*.494:track)
       const seatY=floor+(rear ? .251:open ? .135:.202)
@@ -489,7 +570,7 @@ function cabin(c){
         seatY+u*height,z+v*width*(.48-.051*u**3)]
       const basePoint=(u,v)=>[x+.147-u*.459,seatY+.034*u+.036*v**4,z+width*.467*v]
       const name=rear?(s===1?'Left rear':s===-1?'Right rear':'Rear middle'):sideName(s)
-      part(name+' seat',[rear ? .388:-.091,.369,s*(rear ? .687:.848)])
+      part(name+' seat',[rear ? .388:-.091,.369,s*(rear ? .687:Math.sign(track)*.848)])
       box(trim,x-.042,seatY-.084,z,.443,.128,width-.026,.051)
       box(leather,x-.04,seatY-.037,z,.487,.117,width,.051)
       const transverse=[-1,-.979,-.87,-.733,-.681,-.522,0,.522,.681,.733,.87,.979,1]
@@ -530,7 +611,7 @@ function cabin(c){
     box(trim,x,y-.117,z,.035,.067,.164,.017)
     for(let i=0;i<4;i++)box(rubber,x+.021,y-.142+i*.016,z,.014,.007,.144)
   }
-  part('Digital instrument cluster',[-.119,.571,.327])
+  part('Digital instrument cluster',[-.119,.571,Math.sign(track)*.327])
   box(black,dash+.143,y+.013,track,.089,.162,.374,.027)
   box(screen,dash+.191,y+.013,track,.016,.135,.343,.007)
   for(const s of sides){
@@ -538,11 +619,14 @@ function cabin(c){
     oval(satin,at,0,0,.051,.051,.003)
     rod(accent,at(0,0),at(.029,.024),.003)
   }
-  part('Central screen and climate panel',[-.076,.706,0])
-  box(black,dash+.168,y+.006,0,.073,.183,.317,.024)
-  box(screen,dash+.207,y+.006,0,.011,.159,.287,.005)
-  for(let i=0;i<5;i++)box(i===2?accent:lens,dash+.216,y+.056-.023*i,-.069,.005,.008,.088)
-  for(const z of [-.091,0,.091])rod(satin,[dash+.164,y-.219,z],[dash+.208,y-.219,z],.027)
+  if(design.centerScreen)design.centerScreen({...c,part,dash,y})
+  else{
+    part('Central screen and climate panel',[-.076,.706,0])
+    box(black,dash+.168,y+.006,0,.073,.183,.317,.024)
+    box(screen,dash+.207,y+.006,0,.011,.159,.287,.005)
+    for(let i=0;i<5;i++)box(i===2?accent:lens,dash+.216,y+.056-.023*i,-.069,.005,.008,.088)
+    for(const z of [-.091,0,.091])rod(satin,[dash+.164,y-.219,z],[dash+.208,y-.219,z],.027)
+  }
   part('Centre console and shifter',[0,.41,0])
   const h=floor+(open ? .226:.297)
   box(trim,frontX-.124,(floor+h)/2,0,.821,h-floor,.245,.032)
@@ -555,11 +639,11 @@ function cabin(c){
     rod(rubber,[x,h+.023,0],[x,h+.029,0],.046,22)
   }
 
-  part('Steering wheel and intermediate shaft',[-.193,.634,.53])
+  part('Steering wheel and intermediate shaft',[-.193,.634,Math.sign(track)*.53])
   const wheel=(z,v,h=0)=>[dash+.392-.292*v+h,y-.076+v,track+z]
   const joint=[dash+.047,floor+.365,track]
   rod(trim,joint,wheel(0,0),.042)
-  rod(gun,[base-.106,floor+.173,.271],joint,.018,12)
+  rod(gun,[base-.106,floor+.173,Math.sign(track)*.271],joint,.018,12)
   oval(leather,wheel,0,0,.176,.167,.021)
   for(const s of sides){
     strip(gun,[wheel(0,0),wheel(.146*s,.012)],.026)

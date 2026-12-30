@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {ConstantAlphaFactor, Group, PerspectiveCamera, Scene} from 'three'
+import {ConstantAlphaFactor, Group, PerspectiveCamera, Scene, Vector3} from 'three'
 import {loaders} from '../src/vehicleLoaders.js'
 import {renderProfile} from '../src/renderQuality.js'
 
@@ -65,6 +65,44 @@ for(const id of ['modelx','f150','sonatahybrid','wrx'])test(id+' holds camera co
     assert.equal(frames.length,1)
     pose(4.5,65)
     assert.equal(frames.length,1)
+  }
+})
+
+test('Plaid braking close-up keeps one complete disc and caliper in focus',async t=>{
+  const {pose,car,scene,canvas}=await studio(t,'modelx')
+  const disc=scene.getObjectByName('Driver front ventilated brake rotor')
+  const caliper=scene.getObjectByName('Driver front brake caliper')
+  const brakes=scene.children.filter(g=>/brake (rotor|caliper)$/i.test(g.name))
+  assert.equal(brakes.length,8)
+  const glass=group=>group.children[0].material.isShaderMaterial===true
+  const point=new Vector3()
+  for(const [w,h] of [[820,520],[390,844]]){
+    canvas.clientWidth=w
+    canvas.clientHeight=h
+    for(const time of [64,67,62,65.5,64]){
+      const camera=pose(time)
+      for(const group of brakes)assert.equal(glass(group),group!==caliper&&group!==disc,group.name)
+      assert.ok(glass(scene.getObjectByName('Driver front 20-inch wheel and tire')))
+      let top=-1,bottom=1
+      for(const part of [disc,caliper])part.traverseVisible(mesh=>{
+        if(!mesh.isMesh)return
+        const vertices=mesh.geometry.attributes.position
+        for(let i=0;i<vertices.count;i++){
+          point.fromBufferAttribute(vertices,i).applyMatrix4(mesh.matrixWorld).project(camera)
+          assert.ok(Math.abs(point.x)<.85&&Math.abs(point.y)<.85)
+          if(part===disc){
+            top=Math.max(top,point.y)
+            bottom=Math.min(bottom,point.y)
+          }
+        }
+      })
+      assert.ok((top-bottom)*h/2>Math.min(w,h)*.44)
+    }
+    car.renderFilm(64,orbit,0,null,null,false)
+    assert.ok(brakes.every(group=>!glass(group)))
+    pose(64)
+    car.draw({mode:'brakes',amount:0},orbit)
+    assert.ok(brakes.every(group=>group.visible&&!glass(group)))
   }
 })
 

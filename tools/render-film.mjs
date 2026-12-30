@@ -29,6 +29,7 @@ try {
     const {createViewer}=await import('/src/viewer.js')
     const {cars,home}=await import('/src/catalog.js')
     const {filmTracks}=await import('/src/languages.js')
+    const {savingsStart}=await import('/src/animation/teslaSequence.js')
     const {duration,name}=cars[id]
     const tracks=await filmTracks(id)
     const canvas=document.querySelector('canvas')
@@ -44,52 +45,70 @@ try {
     const config={codec:'avc1.640028',width,height,framerate:fps,bitrate:3200000,
       latencyMode:'realtime',avc:{format:'annexb'}}
     if(!(await VideoEncoder.isConfigSupported(config)).supported)throw Error('H.264 encoding unavailable')
-    const chunks=[]
-    let failure
-    const encoder=new VideoEncoder({
-      output(chunk){
-        const bytes=new Uint8Array(chunk.byteLength)
-        chunk.copyTo(bytes)
-        chunks.push(bytes)
-      },error(e){failure=e}
-    })
-    encoder.configure(config)
     const count=duration*fps
-    for(let i=0;i<count;i++){
-      if(failure)throw failure
-      if(i%(fps*5)===0){
-        if(gl.isContextLost() || gl.getError())throw Error('WebGL error during capture')
-        console.log(id+' '+i+'/'+count+' frames in '+Math.round(performance.now()/1000)+'s')
+    async function render(start,stop,lang){
+      state.lang=lang
+      const chunks=[]
+      let failure
+      const encoder=new VideoEncoder({
+        output(chunk){
+          const bytes=new Uint8Array(chunk.byteLength)
+          chunk.copyTo(bytes)
+          chunks.push(bytes)
+        },error(e){failure=e}
+      })
+      encoder.configure(config)
+      for(let i=start;i<stop;i++){
+        if(failure)throw failure
+        if(i%(fps*5)===0){
+          if(gl.isContextLost() || gl.getError())throw Error('WebGL error during capture')
+          console.log(id+' '+lang+' '+i+'/'+count+' frames in '+Math.round(performance.now()/1000)+'s')
+        }
+        state.time=i/fps
+        studio.draw(state,0)
+        ctx.fillStyle='#fff'
+        ctx.fillRect(0,0,width,height)
+        ctx.drawImage(canvas,0,0)
+        const frame=new VideoFrame(out,{timestamp:Math.round(i*1e6/fps)})
+        encoder.encode(frame,{keyFrame:i===start || i%(fps*2)===0})
+        frame.close()
+        if(encoder.encodeQueueSize>4)await new Promise(resolve=>encoder.addEventListener('dequeue',resolve,{once:true}))
       }
-      state.time=i/fps
-      studio.draw(state,0)
-      ctx.fillStyle='#fff'
-      ctx.fillRect(0,0,width,height)
-      ctx.drawImage(canvas,0,0)
-      const frame=new VideoFrame(out,{timestamp:Math.round(i*1e6/fps)})
-      encoder.encode(frame,{keyFrame:i%(fps*2)===0})
-      frame.close()
-      if(encoder.encodeQueueSize>4)await new Promise(resolve=>encoder.addEventListener('dequeue',resolve,{once:true}))
+      await encoder.flush()
+      encoder.close()
+      if(failure || chunks.length!==stop-start || gl.isContextLost())throw failure || Error('Incomplete film')
+      return new Blob(chunks,{type:'application/octet-stream'})
     }
-    await encoder.flush()
-    encoder.close()
-    if(failure || chunks.length!==count || gl.isContextLost())throw failure || Error('Incomplete film')
-    window.film=new Blob(chunks,{type:'application/octet-stream'})
-    return {duration,name,tracks}
+    // Only the Tesla closing graphics contain localized text. Reuse the
+    // common footage and start each alternate ending on a fresh keyframe.
+    const cut=Math.min(count,savingsStart(id)*fps)
+    const prefix=await render(0,cut,'en')
+    const localized=cut<count
+    window.films={}
+    if(localized){
+      for(const lang of Object.keys(tracks)){
+        const ending=await render(cut,count,lang)
+        window.films[lang]=new Blob([prefix,ending],{type:'application/octet-stream'})
+      }
+    }else window.films.en=prefix
+    return {duration,name,tracks,localized}
   },{id,width,height,fps})
-  const saved=page.waitForEvent('download')
-  await page.evaluate(()=>{
-    const a=document.createElement('a')
-    a.href=URL.createObjectURL(window.film)
-    a.download='master.h264'
-    a.click()
-  })
-  await (await saved).saveAs(file+'.h264')
+  for(const lang of metadata.localized?Object.keys(metadata.tracks):['en']){
+    const master=lang==='en'?file:file+'-'+lang
+    const saved=page.waitForEvent('download')
+    await page.evaluate(lang=>{
+      const a=document.createElement('a')
+      a.href=URL.createObjectURL(window.films[lang])
+      a.download='master.h264'
+      a.click()
+    },lang)
+    await (await saved).saveAs(master+'.h264')
+    execFileSync(process.env.FFMPEG||'ffmpeg',['-loglevel','error','-y','-r',String(fps),'-i',master+'.h264','-c:v','copy',master+'.mp4'],{stdio:'inherit'})
+    await unlink(master+'.h264')
+    console.log('Master ready',master+'.mp4')
+  }
   await writeFile(file+'.json',JSON.stringify(metadata))
 } finally {
   await browser?.close()
   await server.close()
 }
-execFileSync(process.env.FFMPEG||'ffmpeg',['-loglevel','error','-y','-r',String(fps),'-i',file+'.h264','-c:v','copy',file+'.mp4'],{stdio:'inherit'})
-await unlink(file+'.h264')
-console.log('Master ready',file+'.mp4')

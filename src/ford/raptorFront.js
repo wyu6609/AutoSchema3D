@@ -34,44 +34,46 @@ export function raptorFront(c) {
     bead(rubber,edge.map(([x,y,z])=>[x,y-.006,z+.002*s]),.0035)
   }
 
-  // The V8 vent is a raised extractor on the center of the stamped hood.
-  // Three trapezoidal discharge channels share a single sloping sidewall.
-  const height=[[0,.003],[.055,.034],[.13,.059],[.28,.076],[.54,.084],
-    [.73,.071],[.91,.033],[.968,.012],[1,.002]]
-  const width=[[0,.365],[.045,.41],[.12,.432],[.6,.448],[.92,.436],[1,.407]]
-  const vent=(t,z,d=0)=>{
-    const w=curve(t,width),a=Math.abs(z/w),u=.315+.604*t
-    const roll=1-.96*smooth((a-.835)/.163)
-    const h=curve(t,height)*roll+.002
-    return hoodAt(u,z/(.857+.036*u),h+d)
-  }
-  const steps=Array.from(new Set([...height,...width].map(p=>p[0]))).sort((a,b)=>a-b)
-  const section=[-1,-.977,-.951,-.88,-.84,-.77,-.6,-.3,0,.3,.6,.77,.84,.88,.951,.977,1]
-  skin(trim,steps.map(t=>section.map(b=>vent(t,b*curve(t,width)))))
-  for(const s of sides){
-    skin(black,steps.map(t=>[.98,1].map(k=>vent(t,s*k*curve(t,width),.0018))))
-    const label=(u,v,d=0)=>{
-      const t=.337+s*u/.855
-      const [x,y,z]=vent(t,s*curve(t,width)*.933)
-      return [x,y+v+.005,z+s*(d+.005-.74*v)]
+  if(c.gen2)c.gen2.extractor(c,hoodAt)
+  else{
+    // The V8 vent is a raised extractor on the center of the stamped hood.
+    // Three trapezoidal discharge channels share a single sloping sidewall.
+    const height=[[0,.003],[.055,.034],[.13,.059],[.28,.076],[.54,.084],
+      [.73,.071],[.91,.033],[.968,.012],[1,.002]]
+    const width=[[0,.365],[.045,.41],[.12,.432],[.6,.448],[.92,.436],[1,.407]]
+    const vent=(t,z,d=0)=>{
+      const w=curve(t,width),a=Math.abs(z/w),u=.315+.604*t
+      const roll=1-.96*smooth((a-.835)/.163)
+      const h=curve(t,height)*roll+.002
+      return hoodAt(u,z/(.857+.036*u),h+d)
     }
-    panel(black,[[-.1,-.015],[.108,-.015],[.098,.014],[-.093,.014]],label,-.019)
-    badge('RAPTOR',.186,.0185,(u,v,d)=>label(u,v,d+.003),lettering,.003,-.14)
-    badge('R',.031,.0185,(u,v,d)=>label(.0775+u,v,d+.007),red,.002,-.14)
-  }
-  for(const i of [-1,0,1]){
-    const channel=(t,v,h)=>vent(t,i*.225+v*(.079+.027*t),h)
-    skin(gun,[[.056,.001],[.113,.012],[.20,.018],[.44,.024],[.581,.02],[.615,.002]].map(([t,h])=>
-      [-1,-.78,-.58,.58,.78,1].map(v=>channel(t,v,h*(1-.95*Math.abs(v)**8)))))
-    skin(rubber,[[.575,.021],[.609,.016],[.633,.003],[.73,.002]].map(([t,h])=>
-      [-.81,-.64,.64,.81].map(v=>channel(t,v,h*(1-.95*Math.abs(v)**8)))))
-    for(let k=0;k<4;k++){
-      const t=.626+.027*k
-      skin(trim,[[t,.004],[t+.006,.012],[t+.013,.008]].map(([a,h])=>
-        [-.716,.716].map(v=>channel(a,v,h))))
+    const steps=Array.from(new Set([...height,...width].map(p=>p[0]))).sort((a,b)=>a-b)
+    const section=[-1,-.977,-.951,-.88,-.84,-.77,-.6,-.3,0,.3,.6,.77,.84,.88,.951,.977,1]
+    skin(trim,steps.map(t=>section.map(b=>vent(t,b*curve(t,width)))))
+    for(const s of sides){
+      skin(black,steps.map(t=>[.98,1].map(k=>vent(t,s*k*curve(t,width),.0018))))
+      const label=(u,v,d=0)=>{
+        const t=.337+s*u/.855
+        const [x,y,z]=vent(t,s*curve(t,width)*.933)
+        return [x,y+v+.005,z+s*(d+.005-.74*v)]
+      }
+      panel(black,[[-.1,-.015],[.108,-.015],[.098,.014],[-.093,.014]],label,-.019)
+      badge('RAPTOR',.186,.0185,(u,v,d)=>label(u,v,d+.003),lettering,.003,-.14)
+      badge('R',.031,.0185,(u,v,d)=>label(.0775+u,v,d+.007),red,.002,-.14)
+    }
+    for(const i of [-1,0,1]){
+      const channel=(t,v,h)=>vent(t,i*.225+v*(.079+.027*t),h)
+      skin(gun,[[.056,.001],[.113,.012],[.20,.018],[.44,.024],[.581,.02],[.615,.002]].map(([t,h])=>
+        [-1,-.78,-.58,.58,.78,1].map(v=>channel(t,v,h*(1-.95*Math.abs(v)**8)))))
+      skin(rubber,[[.575,.021],[.609,.016],[.633,.003],[.73,.002]].map(([t,h])=>
+        [-.81,-.64,.64,.81].map(v=>channel(t,v,h*(1-.95*Math.abs(v)**8)))))
+      for(let k=0;k<4;k++){
+        const t=.626+.027*k
+        skin(trim,[[t,.004],[t+.006,.012],[t+.013,.008]].map(([a,h])=>
+          [-.716,.716].map(v=>channel(a,v,h))))
+      }
     }
   }
-
   // Stamped chin below the grille rises under each headlight and rolls
   // past the amber side marker to the leading edge of the front fender.
   const face=(z,y,d=0)=>[-2.698+.078*z*z-d,y,z]
@@ -153,7 +155,7 @@ export function raptorFront(c) {
   for(const [w,h,d,m,thickness] of [[1.184,.12,.029,trim,.018],[1.155,.109,.047,gun,.01],[1.14,.099,.057,lettering,.002]]){
     badge('FORD',w,h,(z,y,t)=>face(z,1.069+y,d+t),m,thickness)
   }
-  for(const [w,h,d,m] of [[.077,.045,.013,trim],[.063,.036,.021,red]]){
+  if(!c.gen2)for(const [w,h,d,m] of [[.077,.045,.013,trim],[.063,.036,.021,red]]){
     badge('R',w,h,(z,y,t)=>face(.505+z,.959+y,d+t),m,.009,-.2)
   }
   for(const z of [-.266,0,.266]){
@@ -190,25 +192,28 @@ export function raptorFront(c) {
       skin(mirror,[lens(.03,.012),lens(.026,.021),lens(.019,.026),lens(.001,.028)])
       skin(white,[-.005,.005].map(q=>[-.014,.032].map(a=>block(a,.008+q,.03))))
     }
-    const bridge=[[.582,1.049],[.812,1.049],[.845,1.083],[.789,1.093],[.584,1.09]]
-    panel(trim,bridge,(z,y,d)=>head(z,y,.042+d),-.038)
-    panel(satin,[[.588,1.057],[.798,1.057],[.824,1.078],[.59,1.078]],
-      (z,y,d)=>head(z,y,.043+d),.003)
-    for(let k=0;k<7;k++){
-      const z=.604+k*.03
-      bead(alloy,[head(z,1.06,.047),head(z+.003,1.076,.047)],.0015)
+    if(c.gen2)c.gen2.signature(c,head)
+    else{
+      const bridge=[[.582,1.049],[.812,1.049],[.845,1.083],[.789,1.093],[.584,1.09]]
+      panel(trim,bridge,(z,y,d)=>head(z,y,.042+d),-.038)
+      panel(satin,[[.588,1.057],[.798,1.057],[.824,1.078],[.59,1.078]],
+        (z,y,d)=>head(z,y,.043+d),.003)
+      for(let k=0;k<7;k++){
+        const z=.604+k*.03
+        bead(alloy,[head(z,1.06,.047),head(z+.003,1.076,.047)],.0015)
+      }
+      // Separate horizontal and upright amber guides, then the tapered
+      // reflector continuing onto the outboard face of the headlight.
+      for(const guide of [
+        [[.588,1.257],[.918,1.259],[.938,1.246],[.934,1.228],[.626,1.222]],
+        [[.889,1.21],[.937,1.213],[.922,.919],[.881,.917],[.887,1.166]]]){
+        panel(amber,guide,(z,y,d)=>head(z,y,.032+d),.004)
+      }
+      bead(prism,[.614,.721,.835,.926].map(z=>head(z,1.242+.008*(z-.6),.037)),.006)
+      bead(prism,[head(.599,1.255,.036),head(.92,1.256,.036)],.0035)
+      bead(prism,[head(.913,1.199,.038),head(.908,1.071,.038),head(.899,.914,.038)],.008)
+      bead(prism,[head(.888,.913,.038),head(.916,.913,.038)],.0055)
     }
-    // Separate horizontal and upright amber guides, then the tapered
-    // reflector continuing onto the outboard face of the headlight.
-    for(const guide of [
-      [[.588,1.257],[.918,1.259],[.938,1.246],[.934,1.228],[.626,1.222]],
-      [[.889,1.21],[.937,1.213],[.922,.919],[.881,.917],[.887,1.166]]]){
-      panel(amber,guide,(z,y,d)=>head(z,y,.032+d),.004)
-    }
-    bead(prism,[.614,.721,.835,.926].map(z=>head(z,1.242+.008*(z-.6),.037)),.006)
-    bead(prism,[head(.599,1.255,.036),head(.92,1.256,.036)],.0035)
-    bead(prism,[head(.913,1.199,.038),head(.908,1.071,.038),head(.899,.914,.038)],.008)
-    bead(prism,[head(.888,.913,.038),head(.916,.913,.038)],.0055)
     skin(lamp,[[.591,1.23,1.263],[.627,1.217,1.264],[.689,.929,1.264],[.812,.927,1.265],
       [.879,.91,1.265],[.918,.91,1.265],[.944,.946,1.252]].map(([z,low,high])=>
       seq(5,t=>head(z,mix(low,high,t),.043+.003*Math.sin(t*Math.PI)))))
@@ -229,6 +234,10 @@ export function raptorFront(c) {
     skin(lamp,seq(9,u=>seq(5,v=>wrap(u,v,.014))))
   }
 
+  if(c.gen2){
+    c.gen2.bumper(c)
+    return hoodAt
+  }
   begin('Modular front bumper',[-1.26,-.32,0])
   const nose=raptor.front
   const bumper=(z,y,d=0)=>[nose+.042*z*z-d,y,z]

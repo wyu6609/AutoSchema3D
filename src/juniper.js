@@ -1,10 +1,10 @@
-export {createTeslaVision} from './animation/teslaVision.js'
+export {createTeslaVision,createParkedCabin} from './animation/teslaVision.js'
 import {detailSurface,selectionFinishes} from './model/surfaceDetail.js'
 import {fitJuniperSection,fitJuniperSkin} from './juniperExterior.js'
 import {resolution} from './renderQuality.js'
 import {juniperReveal} from './animation/teslaSequence.js'
 import {createDissolve} from './animation/rav4Dissolve.js'
-import {juniperCamera,openJuniper,doorSection} from './animation/juniperDocumentary.js'
+import {juniperCamera,juniperPanels,openJuniper,doorSection} from './animation/juniperDocumentary.js'
 import {focusMount} from './animation/focusMount.js'
 import {paintedShot} from './animation/transparency.js'
 import {createJuniperAnnotations} from './animation/tourAnnotations.js'
@@ -255,7 +255,13 @@ function planBatches(sections, materials) {
 
 function addSection(root, batch, part, geometry, mat, finish) {
   const hinge=doorSection(part.key,geometry,finish)
-  if(hinge)part.splitDoor=true
+  if(hinge){
+    // A single pickable part can span both doors and the fixed quarter
+    // window. Fit each pane or card to its own hinge, not the full flank.
+    part.splitDoor??=new Map()
+    if(!part.splitDoor.has(hinge))part.splitDoor.set(hinge,new T.Box3())
+    part.splitDoor.get(hinge).union(geometry.boundingBox)
+  }
   if(!batch) {
     // Keep transparent surfaces separate for back-to-front sorting.
     const mesh=new T.Mesh(geometry,mat)
@@ -456,7 +462,7 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
   let lastXray, lastHighlight
   const visible=[]
   const out=new T.Vector3(), right=new T.Vector3(), up=new T.Vector3(), point=new T.Vector3()
-  const box=new T.Box3(), center=new T.Vector3(), delta=new T.Vector3()
+  const box=new T.Box3(), sectionBox=new T.Box3(), center=new T.Vector3(), delta=new T.Vector3()
   const rad=Math.PI/180
   const annotate=createJuniperAnnotations(parts)
   const focus=new T.Vector3(),sectionPose=new T.Matrix4()
@@ -470,12 +476,14 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     const pose=film?shot(time):state
     const {angle=0,reversing}=pose
     const [azimuth,elevation,fx,fy,fz,span,weight]=film ? juniperCamera(time) : []
-    const panels=film && state.transparency!==0 && (time<144 || time>=174) ? openJuniper(time) : null
     const painted=film && (state.painted??paintedShot(state.transparency,pose.exterior && juniperReveal(time)===0))
     const mode=painted?'all':(cue===time?pose.mode:shot(cue).mode)
     const installed=film && !painted
     const inspecting=!film && state.context && (mode!=='all' || !!selected)
     const amount=film ? 0 : pose.amount
+    const doors=!film && mode==='all' && !amount && !xray && !state.vision && !state.selected && state.doors
+    const panels=doors ? juniperPanels(doors)
+      : film && state.transparency!==0 && time<144 ? openJuniper(time) : null
     const highlight=(!film && state.highlight) ? mode : undefined
     let regroup=lastXray!==xray || lastHighlight!==highlight
     const yaw=(orbit.yaw+(azimuth??pose.yaw??0))*rad
@@ -556,6 +564,19 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
       }
       if(inspecting&&!framed)continue
       visible.push(p)
+      p.framing=p.bounds
+      if(doors && (hinge || activeDoor)){
+        const posed=p.posedBounds??=new T.Box3()
+        posed.copy(p.bounds)
+        if(hinge)posed.applyMatrix4(hinge)
+        if(activeDoor)for(const [name,bounds] of p.splitDoor){
+          const turn=panels.panel(name)
+          if(turn)posed.union(sectionBox.copy(bounds).applyMatrix4(turn))
+        }
+        p.framing=posed
+        box.union(posed)
+        continue
+      }
       if(film)delta.set(0,0,0)
       box.expandByPoint(point.copy(p.bounds.min).add(delta))
       box.expandByPoint(point.copy(p.bounds.max).add(delta))
@@ -577,8 +598,8 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     up.crossVectors(out,right)
     let radius=.12
     for(const p of visible) {
-      const {min,max}=trace ? box : p.bounds
-      if(trace||film) delta.copy(center).negate()
+      const {min,max}=trace ? box : p.framing
+      if(trace||film||doors) delta.copy(center).negate()
       else delta.copy(p.node.position).sub(p.center).sub(center)
       for(let i=0;i<8;i++) {
         point.set(i&1?min.x:max.x,i&2?min.y:max.y,i&4?min.z:max.z).add(delta)
@@ -589,7 +610,7 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     }
     camera.position.copy(center).addScaledVector(out,radius)
     camera.lookAt(center)
-    camera.zoom=orbit.zoom/(1+.24*(panels?.extension||0))
+    camera.zoom=film ? orbit.zoom/(1+.24*(panels?.extension||0)) : orbit.zoom
     if(installed && state.follow!==false)focusMount(camera,focus.set(fx,fy,fz),span,weight,1)
     camera.near=.005*radius
     camera.far=4*radius
@@ -602,6 +623,7 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     }
   }
   return {
+    doorKeys:['front','rear','hatch','hood'],
     draw,visionCamera:camera,
     renderFilm(time,orbit,dt,markers,labels,follow,transparency){
       const canvas=renderer.domElement

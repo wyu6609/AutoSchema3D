@@ -1,0 +1,83 @@
+{
+  "axis": 1.45,
+  "front": -2.321,
+  "rear": 2.619,
+  "width": 1.923,
+  "height": 1.841,
+  "tire": 0.39425,
+  "tireRear": 0.39425,
+  "trackFront": 0.81,
+  "trackRear": 0.81,
+  "floor": 0.537,
+  "base": -0.952,
+  "style": "suv",
+  "drive": "4wd",
+  "motor": {
+    "layout": "V6",
+    "engine": "3.0 V6 turbo diesel",
+    "origin": [
+      -1.461,
+      0.618,
+      0
+    ],
+    "bore": 84,
+    "stroke": 90,
+    "spacing": 97,
+    "angle": 60,
+    "turbos": 1,
+    "airbox": [
+      -429,
+      255,
+      -158
+    ],
+    "firing": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "gears": 10,
+    "transmission": "automatic",
+    "output": [
+      -0.511,
+      0.618,
+      0
+    ],
+    "finalDrive": 3.73,
+    "wheelRate": 0.2681,
+    "diesel": true
+  },
+  "running": {
+    "rim": 20,
+    "rimWidth": 8,
+    "width": 0.255,
+    "spokes": 6,
+    "lugs": 6,
+    "pattern": "split",
+    "terrain": false,
+    "cap": 2106154,
+    "finish": 1316631,
+    "edge": 2698550,
+    "caliper": 7829623,
+    "rotor": 0.17,
+    "rotorRear": 0.166,
+    "rail": 0.47,
+    "frontSuspension": "wishbone",
+    "rearSuspension": "solid",
+    "tower": 0.95,
+    "seat": 0.855,
+    "damper": 6401649,
+    "spring": 2435120,
+    "tips": 1,
+    "tip": [
+      2.471,
+      0.321,
+      -0.594
+    ],
+    "tipRadius": 0.043,
+    "pistons": 4,
+    "pistonsRear": 1
+  }
+}

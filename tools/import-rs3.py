@@ -45,7 +45,9 @@ def classify(node, i, center):
             return 'bumper', 'paint'
         if i in (2, 3, 26):
             return 'nose', 'paint'
-        if i in (4, 14, 25, 29, 30):
+        # The two deck corners and front window frames all have 168
+        # faces. Separate by station to avoid relying on equal-size order.
+        if i in (4, 14, 25) or (28 <= i <= 31 and z < -1.6):
             return 'trunk', 'paint'
         if i == 11:
             return 'hood', 'paint'
@@ -74,6 +76,8 @@ def classify(node, i, center):
             return 'aerial', 'paint'
         if i == 43:
             return 'backlight', 'trim'
+        if i == 20:  # The carpeted trunk well stays attached to the floor.
+            return 'shell', 'liner'
         if i in (8, 55, 56) or (1 < z < 1.24 and y > .82):
             return 'screen', 'trim'
         if i in (2, 3, 50, 51, 82, 83) or (abs(x) > .9 and y > .85):
@@ -163,6 +167,8 @@ for node in (17, 20, 21, 24, 26, 27, 30, 31, 32, 33, 34, 36, 37):
             batches['grille', 'plate'].append((plate, np.tile([-1, 0, 0], (len(x), 1)), idx.ravel(), uv))
         tag = classify(node, i, (faces.min((0, 1))+faces.max((0, 1)))/2)
         if tag:
+            if tag[0].startswith('tail') and np.max(np.abs(faces[:, :, 0])) < .59:
+                tag += ('hatch',)
             groups[tag].append(s)
     for tag, pieces in groups.items():
         vertices, idx = np.unique(triangles[np.concatenate(pieces)], return_inverse=True)

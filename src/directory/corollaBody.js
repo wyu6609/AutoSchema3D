@@ -11,7 +11,7 @@ export function corollaBody({id,part,config,vehicle,profile}){
   const hatch=id==='corollahatch',kit=builder(part)
   const reduced=['Low','Medium'].includes(profile?.tier)
   if(reduced)kit.bead=continuousTrim(kit)
-  const {begin,skin,box,bead,rod}=kit
+  const {begin,skin,box,bead,rod,onDoor}=kit
   const {axis,tire,height:H,front,rear,clearance:ground}=config
   const W=config.width/2,low=ground+.053,r=tire+.043
   const F=front+.382,R=rear-(hatch?.267:.335)
@@ -150,7 +150,7 @@ export function corollaBody({id,part,config,vehicle,profile}){
     const A=u=>base+.087+.076*u,B=u=>pillar+.067*u
     const C=u=>cut-.105*u,D=u=>(hatch?1.441:1.342)-.282*u**1.85
     const shift=(f,d)=>u=>f(u)+d
-    const panel=(a,b,mat,last=false)=>{
+    const panel=(a,b,mat,row,last=false)=>{
       const shape=(t,u,d=0)=>{
         const h=last?mix(.37*curve(.02,1,t),1,u):u
         return cabinSide(s,mix(a(h),b(h),t),h,d)
@@ -159,9 +159,12 @@ export function corollaBody({id,part,config,vehicle,profile}){
         skin(mat,seq(12,u=>seq(18,t=>shape(t,u))))
         return
       }
-      for(const [m,l,h] of [[black,0,.036],[mat,.036,.893],[seal,.893,.927],[paint,.927,1]]){
-        skin(m,seq(m===mat?9:2,u=>seq(24,t=>shape(t,mix(l,h,u)))))
-      }
+      onDoor(row,()=>{
+        for(const [m,l,h] of [[black,0,.036],[mat,.036,.893],[seal,.893,.927]]){
+          skin(m,seq(m===mat?9:2,u=>seq(24,t=>shape(t,mix(l,h,u)))))
+        }
+      })
+      skin(paint,seq(2,u=>seq(24,t=>shape(t,mix(.927,1,u)))))
       if(last){
         skin(paint,seq(6,u=>seq(24,t=>{
           const h=.37*curve(.02,1,t)*u
@@ -172,13 +175,14 @@ export function corollaBody({id,part,config,vehicle,profile}){
       }
     }
     panel(()=>base,A,paint)
-    panel(A,shift(B,-.056),glass)
+    panel(A,shift(B,-.056),glass,'front')
     panel(shift(B,-.056),shift(B,.056),black)
-    panel(shift(B,.056),shift(C,-.014),glass)
+    panel(shift(B,.056),shift(C,-.014),glass,'rear')
     panel(shift(C,-.014),shift(C,.014),seal)
-    panel(shift(C,.014),D,glass,true)
+    panel(shift(C,.014),D,glass,null,true)
     panel(D,()=>deck,paint)
-    bead(black,seq(40,t=>sill(s,mix(A(0),C(0),t))),.01)
+    onDoor('front',()=>bead(black,seq(20,t=>sill(s,mix(A(0),B(0),t))),.01))
+    onDoor('rear',()=>bead(black,seq(20,t=>sill(s,mix(B(0),C(0),t))),.01))
     bead(paint,seq(54,t=>cabinSide(s,mix(base,deck,t),1)),.009)
     begin(label(s)+' power mirror',[-.08,.56,1.67*s])
     const loc=base+.321,Y=belt(loc)

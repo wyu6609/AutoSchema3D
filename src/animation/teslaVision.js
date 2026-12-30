@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {createDissolve} from './rav4Dissolve.js'
 import {createTeslaCompute} from './teslaCompute.js'
 import {chaseLens,computerReveal,juniperReveal} from './teslaSequence.js'
@@ -23,6 +24,12 @@ const fit={
     screen:[-.500,.878,0,.326,.212,.2736],eye:[.192,1.125,.075],wheel:[-.367,.876,.375],radius:.337,
     windshield:[-.24,1.325],pillar:[.263,1.125,.773],side:[-.972,.708,.912],
     rear:[2.306,.842],cabin:[-.098,1.307]
+  },
+  models:{
+    screen:[-.394,.896,0,.383,.233,0],eye:[.108,1.126,.084],wheel:[-.348,.873,.396],radius:.359,
+    instruments:[-.511,.926,.386,.342,.114],
+    windshield:[-.36,1.325],pillar:[.355,1.152,.738],side:[-.987,.775,.938],
+    narrow:true,rear:[2.5,.857],cabin:[-.228,1.284]
   },
   modelx:{
     screen:[-.264,1.003,0,.383,.233,0],eye:[.249,1.274,.082],wheel:[-.218,.98,.396],radius:.376,
@@ -110,18 +117,17 @@ const localized={
   hi:['सामने का कैमरा','साइड कैमरा','पीछे का कैमरा','केबिन कैमरा','नियोजित मार्ग'],
   'bn-BD':['সামনের ক্যামেরা','পাশের ক্যামেরা','পেছনের ক্যামেরা','কেবিন ক্যামেরা','পরিকল্পিত পথ']
 }
-function callouts(body,group,center){
+function callouts(body,group,center,lens){
   const names=['Front cameras','Side camera','Rear camera','Cabin camera','Planned path']
   const text=Object.fromEntries(Object.entries(localized).map(([lang,terms])=>[lang,Object.fromEntries(names.map((n,i)=>[n,terms[i]]))]))
-  const tag=(label,[x,y,z=0])=>({node:group,label,point:new T.Vector3(x,y,z),screen:new T.Vector3()})
+  const tag=(label,[x,y,z=0],node=group)=>({node,label,point:new T.Vector3(x,y,z),screen:new T.Vector3()})
   const place=createLabelLayout(new Map([
     ['front',[tag(names[0],body.windshield)]],
     ['side',[tag(names[1],body.side),tag(names[0],body.windshield)]],
     ['rear',[tag(names[2],body.rear),tag(names[1],body.pillar)]],
     ['computer',[tag('Computer',center.toArray())]],
-    ['attention',[tag(names[3],body.cabin)]],
-    ['path',[tag(names[4],[-7,.03,.1])]],
-    ['display',[tag('Touchscreen',body.screen)]]
+    ['attention',[tag(names[3],[0,0,0],lens)]],
+    ['path',[tag(names[4],[-7,.03,.1])]]
   ]),true)
   return (markers,shot,camera,w,h)=>place(markers,shot,camera,w,h,text[markers.dataset.language])
 }
@@ -130,8 +136,9 @@ function callouts(body,group,center){
 function cabinDetails(id,body){
   const group=new T.Group()
   const inset=new T.MeshStandardMaterial({color:0x222830,roughness:.74})
-  const trim=(x,y,z,w,h,d)=>{
-    const panel=new T.Mesh(new T.BoxGeometry(w,h,d),inset)
+  const trim=(x,y,z,w,h,d,radius=0)=>{
+    const geometry=radius?new RoundedBoxGeometry(w,h,d,3,radius):new T.BoxGeometry(w,h,d)
+    const panel=new T.Mesh(geometry,inset)
     panel.position.set(x,y,z)
     group.add(panel)
     return panel
@@ -146,7 +153,7 @@ function cabinDetails(id,body){
   if(id==='model3')trim(-.469,.342,0,1.164,.116,1.266)
   if(id==='modelx'){
     // Tuck the camera into the mount above the mirror, under the glass.
-    trim(-.215,1.511,0,.171,.082,.125).rotation.z=.29
+    trim(-.215,1.511,0,.171,.082,.125,.021).rotation.z=.29
   }
   if(id==='cybertruck'){
     trim(-.402,1.74,0,.172,.047,1.426)
@@ -162,14 +169,52 @@ function cabinDetails(id,body){
   const housing=new T.Mesh(new T.SphereGeometry(.023,20,12),inset)
   housing.scale.set(1.4,1,.85)
   camera.add(housing)
-  const glass=new T.Mesh(new T.CircleGeometry(.012,24),new T.MeshBasicMaterial({color:0x061126}))
+  const bezel=new T.Mesh(new T.TorusGeometry(.013,.0022,8,40),
+    new T.MeshStandardMaterial({color:0x364052,roughness:.32,metalness:.48}))
+  bezel.position.z=.018
+  const glass=new T.Mesh(new T.CircleGeometry(.012,40),new T.MeshBasicMaterial({color:0x061126}))
+  glass.name='Cabin camera lens'
   glass.position.z=.019
-  const highlight=new T.Mesh(new T.RingGeometry(.014,.016,36),new T.MeshBasicMaterial({color:0x51caff,toneMapped:false}))
+  const highlight=new T.Mesh(new T.RingGeometry(.015,.016,48),new T.MeshBasicMaterial({color:0x51caff,toneMapped:false}))
   highlight.position.z=.019
   const glint=new T.Mesh(new T.CircleGeometry(.003,12),new T.MeshBasicMaterial({color:0x80b6d7}))
   glint.position.set(-.004,.004,.0195)
-  camera.add(glass,highlight,glint)
-  return {group,highlight}
+  camera.add(bezel,glass,highlight,glint)
+  return {group,highlight,lens:glass}
+}
+
+// The closing shot shares the cabin trim and display positions without
+// allocating a driving scene, traffic, mirror target or computer overlay.
+export function createParkedCabin(id){
+  const body=fit[id]
+  const {group,highlight}=cabinDetails(id,body)
+  group.name='Parked cabin'
+  highlight.visible=false
+  const display=createDriveDisplay(body.screen,body.instruments,{parked:true})
+  display.panel.name='Parked touchscreen'
+  group.add(display.panel)
+  return {group,dispose(){
+    group.removeFromParent()
+    disposeTree(group)
+  }}
+}
+
+// Keep the actual lens in frame until the cut to the road. The camera
+// backs away toward the driver's seat, revealing the mirror below it.
+// An orbit left over from the outside shot must not turn this close-up
+// toward the passenger window. Aim in car space to keep the horizon level.
+function frameCabinLens(camera,body,t,{yaw,pitch,zoom}){
+  const [x,y]=body.cabin
+  const [ex,ey]=body.eye
+  const pull=smoothstep(t,12.15,17.55)
+  const portrait=1-smoothstep(camera.aspect,.65,1.4)
+  const depth=Math.max(.31,ex-x+.065)
+  camera.position.set(x+lerp(.275,depth,pull)+.06*portrait,
+    lerp(y-.10,ey+.03,pull),lerp(.035,.16,pull))
+  const span=lerp(58,76,pull)
+  camera.fov=clamp(2*Math.atan(Math.tan(span*.5*rad)/camera.aspect)/rad,36+12*pull,96)
+  camera.zoom=clamp(zoom,.88,1.16)
+  camera.lookAt(x,y-.034-.052*pull+.0006*clamp(pitch,-20,20),.02*pull+.0009*clamp(yaw,-22,22))
 }
 
 export function createTeslaVision(id,model,invalidate){
@@ -186,7 +231,7 @@ export function createTeslaVision(id,model,invalidate){
     : new T.Vector3(body.screen[0]-.2,body.screen[1]-.19,-.33)
   const compute=createTeslaCompute(survey.group.children,center,id==='juniper')
   group.add(compute.group)
-  const label=callouts(body,group,center)
+  const label=callouts(body,group,center,cabin.lens)
   const target=new T.Vector3()
   const [sx,sy]=body.screen
   const [ex,ey,ez]=body.eye
@@ -226,7 +271,9 @@ export function createTeslaVision(id,model,invalidate){
     if(t<10.65)return auto ? blend('survey','computer',computerReveal(t)) : frame(args,'survey',true)
     if(t<11.7)return blend(auto?'computer':'survey',face,1-computerReveal(t))
     if(!follow && t<=29.2)return frame(args,face,true)
-    if(t<18.45)return blend(face,'road',smoothstep(t,17.55,18.45))
+    // A chapter jump to steering and braking should land on a clear road
+    // shot, even when the player is paused at exactly 18 seconds.
+    if(t<18)return blend(face,'road',smoothstep(t,17.55,18))
     if(t<22.55)return blend('road',face,smoothstep(t,21.65,22.55))
     if(id==='juniper'&&t>29.2)return blend(face,'closing',juniperReveal(144+t))
     return frame(args,face,true)
@@ -265,7 +312,8 @@ export function createTeslaVision(id,model,invalidate){
     compute.group.visible=computing
     if(computing)compute.update(t)
     cabin.group.visible=inside
-    cabin.highlight.visible=inside && t<15.65
+    const attention=inside && !driving
+    cabin.highlight.visible=attention
     if(!tour && !display){
       display=createDriveDisplay(body.screen,body.instruments)
       mirror=createTeslaMirror(id,cabin.group)
@@ -281,35 +329,34 @@ export function createTeslaVision(id,model,invalidate){
       }
     }
     camera.aspect=aspect
-    camera.zoom=zoom
+    // Guided driving has much less room to orbit than the exterior.
+    // Preserve the full orbit when the viewer switches off Focus.
+    const guided=!tour && state.follow!==false && state.transparency===undefined
+    camera.zoom=guided?clamp(zoom,.9,1.12):zoom
     camera.far=180
     const tall=id==='modelx'||id==='cybertruck'
     camera.near=.07
     let shot
     if(inside){
-      const rise=smoothstep(t,13.2,17.4)
-      const lean=smoothstep(seconds,4,11.8)
-      const u=driving?1:rise
-      // Keep the lens and mirror inside the near plane. Tilted front
-      // backrests otherwise cut through the cabin camera on narrow screens.
+      // Keep the front seat backs clear of the guided cabin shots.
       camera.near=.10
       for(const seat of seats)seat.setDrawRange(0,seat.userData.ranges.cushion)
       if(!glass.size)readGlass()
-      // The closest mirrors sit above the lens. Ease back toward the
-      // centre console during the portrait dashboard shot to keep both
-      // ends in frame, without widening the close-up of the cabin lens.
-      const back=id==='model3'?0:id==='modelx'?.42:1
-      const portrait=back*u*(1-smoothstep(aspect,.82,1.43))
-      const clearance=id==='modelx'?u*.213*(1-smoothstep(aspect,.37,.57)):0
-      camera.position.set(ex+.043*portrait+clearance,ey+.023*(1-u),ez-.055*(1-u)+.036*lean-.072*portrait)
-      // Maintain the wheel and screen across both portrait and wide frames.
-      const span=lerp(72,tall?94:83,u)-2*lean
-      camera.fov=clamp(2*Math.atan(Math.tan(span*.5*rad)/aspect)/rad,lerp(42,60,u),110+9*u)
-      camera.lookAt(lerp(body.cabin[0],sx,u),lerp(body.cabin[1]-.045,sy+.086,u),lerp(0,.16,u)-.024*lean-.03*portrait)
-      camera.rotateY(-clamp(yaw,-65,65)*rad)
-      camera.rotateX(clamp(pitch,-34,34)*rad)
-      if(!driving && t<15.65)shot='attention'
-      if(!driving && t>=16.1)shot='display'
+      if(attention){
+        frameCabinLens(camera,body,t,orbit)
+        shot='attention'
+      }else{
+        // Return from the road to a wider shot of the wheel and screen.
+        const lean=smoothstep(seconds,4,11.8)
+        const back=id==='model3'?0:id==='modelx'||id==='models'?.42:1
+        const portrait=back*(1-smoothstep(aspect,.82,1.43))
+        const clearance=id==='modelx'?.213*(1-smoothstep(aspect,.37,.57)):0
+        camera.position.set(ex+.043*portrait+clearance,ey,ez+.036*lean-.072*portrait)
+        const span=(tall?94:83)-2*lean
+        camera.fov=clamp(2*Math.atan(Math.tan(span*.5*rad)/aspect)/rad,60,119)
+        camera.lookAt(sx,sy+.086+.002*clamp(pitch,-18,18),
+          .16-.024*lean-.03*portrait+.002*clamp(yaw,-24,24))
+      }
       for(const m of glass.keys())m.opacity=.085
       if(steering){
         steering.rotation.x=steer
@@ -319,7 +366,8 @@ export function createTeslaVision(id,model,invalidate){
       const push=tour&&state.follow!==false&&state.transparency===undefined ? smoothstep(t,7.3,9.78) : 0
       const azimuth=tour ? 32+50*smoothstep(t,0,5)+100*smoothstep(t,4.85,10.45) : 149+21*smoothstep(seconds,0,5)
       const elevation=tour ? 26+38*smoothstep(t,1,6)+6*smoothstep(t,7.5,11.7) : 25-9*smoothstep(seconds,0,6)
-      const a=(azimuth+yaw)*rad,b=clamp(elevation+pitch,driving?3:8,85)*rad
+      const a=(azimuth+(guided?clamp(yaw,-14,14):yaw))*rad
+      const b=clamp(elevation+(guided?clamp(pitch,-8,8):pitch),driving?3:8,85)*rad
       target.set(tour ? -1.25*(1-smoothstep(t,2.4,5.8)) : -1.65,.71,0)
       target.lerp(center,1-(1-push)**3)
       const lens=tour?null:chaseLens(aspect)

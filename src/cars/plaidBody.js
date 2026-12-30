@@ -1,3 +1,4 @@
+import {Vector3} from 'three'
 import {builder,seq,mix,spline,curve,clamp} from './bodyKit.js'
 import {finishes,teslaDimensions} from './tesla2026Body.js'
 import {plaidNose} from './plaidEnds.js'
@@ -158,7 +159,8 @@ function canopy(b,m,shape,n){
   const {base,deck,belt,width,rail,surf}=shape
   const roofAt=(x,v,h=0)=>{const p=surf(x,v);p[1]+=h;return p}
   const patch=(finish,x0,x1,v0=-1,v1=1,k=n)=>{
-    skin(finish,seq(k,t=>seq(28,u=>surf(mix(x0,x1,t),mix(v0,v1,u)))))
+    const columns=Math.max(8,Math.round(12*Math.abs(v1-v0)))
+    skin(finish,seq(k,t=>seq(columns,u=>surf(mix(x0,x1,t),mix(v0,v1,u)))))
   }
   const spine=.207
   const cross=(x,from=-1,to=1)=>bead(black,seq(24,t=>roofAt(x,mix(from,to,t),-.002)),.004)
@@ -287,7 +289,7 @@ function canopy(b,m,shape,n){
         const x=mix(lo(.89*v),hi(.89*v),u)
         return windowAt(x,mix(edge(x),.89,v))
       }
-      skin(i?privacy:glass,seq(n,u=>seq(12,v=>sheet(u,v))))
+      skin(i?privacy:glass,seq(n,u=>seq(9,v=>sheet(u,v))))
       for(const u of [0,1])bead(black,seq(12,v=>sheet(u,v)),.008)
       bead(black,seq(n,u=>sheet(u,0)),.012)
       if(i===2){
@@ -317,8 +319,25 @@ function canopy(b,m,shape,n){
   }
 }
 
+// Continue the same ring around each seal instead of closing a new cylinder
+// at every station. This both removes hidden end caps and rounds the joins.
+function sweepSeal(skin,material,path,r,count=6){
+  const points=path.map(p=>new Vector3(...p)).filter((p,i,a)=>!i||p.distanceToSquared(a[i-1])>1e-12)
+  if(points.length<2)return
+  const u=new Vector3(),v=new Vector3(),dir=new Vector3()
+  const rows=points.map((p,i)=>{
+    dir.subVectors(points[Math.min(points.length-1,i+1)],points[Math.max(0,i-1)]).normalize()
+    if(!i||Math.abs(dir.dot(u))>.998)u.set(0,Math.abs(dir.y)>.9?0:1,Math.abs(dir.y)>.9?1:0)
+    v.crossVectors(dir,u).normalize()
+    u.crossVectors(v,dir).normalize()
+    return seq(count,t=>p.clone().addScaledVector(u,r*Math.cos(2*pi*t)).addScaledVector(v,r*Math.sin(2*pi*t)).toArray())
+  })
+  skin(material,rows)
+}
+
 export function plaidBody({part,profile}){
   const b=builder(part),m=finishes(false),shape=plaidShape()
+  b.bead=(...args)=>sweepSeal(b.skin,...args)
   m.paint.color.setHex(0x103f95)
   m.paint.metalness=.62
   m.paint.roughness=.205
@@ -329,7 +348,7 @@ export function plaidBody({part,profile}){
   m.privacy.color.setHex(0x0b1721)
   m.cladding.color.setHex(0x1d1e21)
   sidesAndDoors(b,m,shape)
-  canopy(b,m,shape,profile?.tier==='Low'?26:44)
+  canopy(b,m,shape,profile?.tier==='Low'?24:32)
   plaidNose(b,m,shape)
   plaidTail(b,m,shape)
   b.finish()

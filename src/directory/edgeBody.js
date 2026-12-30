@@ -190,7 +190,7 @@ function flank(c,s){
 }
 
 function glasshouse(c,s){
-  const {begin,skin,bead,rod,paint,black,seal,glass,tint,trim,backlight,screen}=c
+  const {begin,skin,bead,rod,paint,black,seal,glass,tint,trim,backlight,screen,onDoor}=c
   const name=tag(s)
   begin(name+' side glass and pillars',[.09,.659,s*1.11])
   const roofJoin=t=>mix(cowl,header,t)
@@ -201,8 +201,8 @@ function glasshouse(c,s){
   // in the back door and a separate, pointed quarter window behind it.
   const lower=x=>belt(x)+.013+.023*curve(1.196,1.52,x)
   const wedges=[
-    [-1.125,-.896,glass],[-.876,.112,glass],[.301,.946,tint],
-    [.966,1.191,tint],[1.26,1.515,tint],
+    [-1.125,-.896,glass],[-.876,.112,glass,'front'],[.301,.946,tint,'rear'],
+    [.966,1.191,tint,'rear'],[1.26,1.515,tint],
   ]
   function slide(x,t){
     const r=curve(-.963,-.87,x)*curve(-.769,-.875,x)*.009
@@ -214,21 +214,23 @@ function glasshouse(c,s){
     const a=slide(x,t)
     return pane(s,a,mix(lower(a),Math.min(rail(a),eave(a)-.01),t),d)
   }
-  const cross=(a,b,mat)=>{
+  const cross=(a,b,mat,row)=>{
     const span=range(a,b,Math.ceil((b-a)*68))
     const grid=span.map(x=>seq(25,t=>point(x,t)))
-    skin(mat,grid)
-    for(const p of [grid[0],grid.at(-1)])bead(black,p,.009,8)
-    const base=span.map(x=>point(x,0,.002))
-    skin(black,[base,span.map(x=>side(s,x,belt(x)))])
-    bead(black,base,.009)
     const edge=span.map(x=>point(x,1,.002))
-    bead(black,edge,.011,8)
+    onDoor(row,()=>{
+      skin(mat,grid)
+      for(const p of [grid[0],grid.at(-1)])bead(black,p,.009,8)
+      const base=span.map(x=>point(x,0,.002))
+      skin(black,[base,span.map(x=>side(s,x,belt(x)))])
+      bead(black,base,.009)
+      bead(black,edge,.011,8)
+    })
     skin(paint,edge.map(([x,h])=>seq(10,k=>pane(s,x,mix(h,eave(x),k),.002))))
   }
-  for(const [i,[a,b,mat]] of wedges.entries()){
-    cross(a,b,mat)
-    if(i)cross(wedges[i-1][1],a,black)
+  for(const [i,[a,b,mat,row]] of wedges.entries()){
+    cross(a,b,mat,row)
+    if(i)cross(wedges[i-1][1],a,black,wedges[i-1][3]===row?row:null)
   }
   const a=wedges[0][0],b=wedges.at(-1)[1]
   const frontTip=point(a,0),rearTip=point(b,1)

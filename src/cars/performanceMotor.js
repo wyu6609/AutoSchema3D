@@ -41,7 +41,7 @@ export function performanceMotor({part,profile,id,config}){
     firing.length===orders[layout].length && orders[layout].every(n=>firing.includes(n))
   if(!validOrder || !validPoint(origin) || ![bore,stroke].every(n=>Number.isFinite(n)&&n>0) ||
     ![0,1,2].includes(turbos) || !(['manual','dct','automatic'].includes(transmission) ||
-      (transmission==='cvt' && config.design?.transmission)) ||
+      (['cvt','sequential'].includes(transmission) && config.design?.transmission)) ||
     !Number.isInteger(gears) || gears<1 || gears>12 ||
     (electric && !['48v','phev'].includes(electric)) ||
     (spec.output && !validPoint(spec.output)) || (spec.battery && !validPoint(spec.battery)))
@@ -84,7 +84,7 @@ export function performanceMotor({part,profile,id,config}){
   const journals=combustionCore({
     surface,unit,intake,moving,block,crank,bore,throwR,rodLength,deck,crankEnd,
     centers,firing,stride,inline,halfAngle,banksNamed,accent,hotV,linkage,valvetrain:config.design?.timing,
-    frontExhaust:spec.frontExhaust,byBank:spec.numbering==='bank',dualInjection:spec.dualInjection,portOnly:spec.portOnly,atkinson:spec.atkinson
+    frontExhaust:spec.frontExhaust,byBank:spec.numbering==='bank',diesel:spec.diesel,dualInjection:spec.dualInjection,portOnly:spec.portOnly,atkinson:spec.atkinson
   })
   const coolant=mounts.coolant.map(local)
   surface(unit('Water pump and thermostat necks',[-.22,.06,-.18]),({disk,tube})=>{
@@ -367,7 +367,7 @@ function crossBankInduction(rig,ports){
 function transmissionRig({spec,s63,crossBank,surface,make,moving,crankEnd,transverse,output,transmission,gears,electric}){
   const [x,y,z]=output
   const start=crankEnd+17, stop=transverse?crankEnd+321:z
-  const face=start+(electric?88:0)
+  const face=start+(electric||spec.bellhousingMotor?88:0)
   const first=face+76,last=stop-41
   const auto=transmission==='automatic',dual=transmission==='dct'
   const label=gears+'-speed '+(dual?'dual-clutch':transmission)

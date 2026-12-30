@@ -5,7 +5,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 // The cab, engine bay and cooling pack share vehicle coordinates in metres.
 // Each selectable assembly is one vertex-coloured draw, including its trim.
-export function cabin({part}) {
+export function cabin({part,gen2}) {
   const black=0x14171c, trim=0x262a31, leather=0x24262e, cloth=0x393e49
   const satin=0x858c95, alloy=0xbec5cb, iron=0x535a64, red=0xe94622
   const ice=0xaadaf3, blue=0x247eaa, screen=0x0b233b, yellow=0xf3bf32
@@ -159,32 +159,35 @@ export function cabin({part}) {
     pin(red,[-.726,1.35,z],[-.726,1.371,z+.043],.002)
     disk(satin,[-.724,1.35,z],X,.008,.004)
   }
-  box(black,[-.784,1.297,0],[.074,.256,.354],.023)
-  box(screen,[-.746,1.298,0],[.007,.214,.321],.003)
-  // Fixed SYNC-style split view. Draw the route, vehicle plan and soft keys at
-  // separate depths so they remain legible without font or texture downloads.
-  box(iron,[-.741,1.307,.053],[.004,.142,.19])
-  const road=(c,r,...coords)=>hose(c,r,coords.map(([y,z])=>[-.737,y,z]),10)
-  for(let i=0;i<4;i++){
-    const z=-.017+i*.04
-    road(satin,.0017,[1.241,z],[1.301,z+.013],[1.373,z-.012])
-    road(satin,.0017,[1.245+.035*i,-.036],[1.252+.035*i,.057],[1.241+.035*i,.145])
+  if(gen2)gen2.sync3({box,ring,disk,hose})
+  else{
+    box(black,[-.784,1.297,0],[.074,.256,.354],.023)
+    box(screen,[-.746,1.298,0],[.007,.214,.321],.003)
+    // Fixed SYNC-style split view. Draw the route, vehicle plan and soft keys at
+    // separate depths so they remain legible without font or texture downloads.
+    box(iron,[-.741,1.307,.053],[.004,.142,.19])
+    const road=(c,r,...coords)=>hose(c,r,coords.map(([y,z])=>[-.737,y,z]),10)
+    for(let i=0;i<4;i++){
+      const z=-.017+i*.04
+      road(satin,.0017,[1.241,z],[1.301,z+.013],[1.373,z-.012])
+      road(satin,.0017,[1.245+.035*i,-.036],[1.252+.035*i,.057],[1.241+.035*i,.145])
+    }
+    road(ice,.003,[1.252,.046],[1.282,.071],[1.31,.065],[1.327,-.003],[1.366,-.017])
+    disk(blue,[-.732,1.26,.055],X,.01,.004)
+    disk(ice,[-.729,1.26,.055],X,.004,.002)
+    box(0xbcc7cb,[-.741,1.307,-.098],[.004,.142,.104])
+    box(trim,[-.736,1.31,-.098],[.008,.108,.05],.004)
+    box(satin,[-.729,1.306,-.098],[.007,.061,.044],.003)
+    box(screen,[-.724,1.329,-.098],[.004,.017,.038])
+    for(const s of sides)for(const y of [1.275,1.341]){
+      box(black,[-.733,y,-.098+s*.027],[.006,.023,.007])
+    }
+    for(let i=0;i<6;i++){
+      box(i===4?ice:iron,[-.74,1.213,-.128+.051*i],[.004,.008,.033])
+      ring(i===4?blue:alloy,[-.739,1.225,-.128+.051*i],X,.005,.0012,10)
+    }
+    for(const s of sides)for(let j=0;j<3;j++)box(ice,[-.74,1.39,s*(.104+.018*j)],[.003,.005,.011])
   }
-  road(ice,.003,[1.252,.046],[1.282,.071],[1.31,.065],[1.327,-.003],[1.366,-.017])
-  disk(blue,[-.732,1.26,.055],X,.01,.004)
-  disk(ice,[-.729,1.26,.055],X,.004,.002)
-  box(0xbcc7cb,[-.741,1.307,-.098],[.004,.142,.104])
-  box(trim,[-.736,1.31,-.098],[.008,.108,.05],.004)
-  box(satin,[-.729,1.306,-.098],[.007,.061,.044],.003)
-  box(screen,[-.724,1.329,-.098],[.004,.017,.038])
-  for(const s of sides)for(const y of [1.275,1.341]){
-    box(black,[-.733,y,-.098+s*.027],[.006,.023,.007])
-  }
-  for(let i=0;i<6;i++){
-    box(i===4?ice:iron,[-.74,1.213,-.128+.051*i],[.004,.008,.033])
-    ring(i===4?blue:alloy,[-.739,1.225,-.128+.051*i],X,.005,.0012,10)
-  }
-  for(const s of sides)for(let j=0;j<3;j++)box(ice,[-.74,1.39,s*(.104+.018*j)],[.003,.005,.011])
   for(const s of sides) {
     disk(satin,[-.755,1.12,.129*s],X,.034,.043)
     disk(black,[-.731,1.12,.129*s],X,.026,.009)
@@ -344,12 +347,13 @@ export function cabin({part}) {
   for(let i=-1;i<=1;i++)box(iron,[-.966,.815,.29+i*.014],[.006,.114,.005],0,roll(-.39))
 
   start('Rear-view mirror and overhead console',[0,.83,-.42])
-  box(trim,[-.526,1.965,0],[.218,.067,.301],.029)
+  const headliner=gen2?.116:0
+  box(trim,[-.526+headliner,1.965,0],[.218,.067,.301],.029)
   for(const s of sides){
-    box(iron,[-.511,1.929,.09*s],[.117,.012,.061],.005)
-    box(leather,[-.529,1.934,.481*s],[.193,.031,.426],.015)
+    box(iron,[-.511+headliner,1.929,.09*s],[.117,.012,.061],.005)
+    box(leather,[-.529+headliner,1.934,.481*s],[.193,.031,.426],.015)
   }
-  pin(black,[-.707,1.889,0],[-.605,1.79,0],.016)
+  pin(black,[-.707+headliner*.326,1.889,0],[-.605,1.79,0],.016)
   box(black,[-.609,1.79,0],[.047,.094,.263],.021)
   box(0x91a4af,[-.583,1.79,0],[.008,.073,.241],.004)
 
@@ -379,19 +383,22 @@ export function cabin({part}) {
     for(let j=0;j<4;j++)pin(black,[-2.373,y,z],[-2.406,y+.215*cos(j*tau/4),z+.215*sin(j*tau/4)],.009)
     hose(black,.009,[[-2.36,y,z],[-2.38,y-.034,z+.133*s],[-2.427,.894,.484*s],[-2.441,.806,.589*s]])
   }
-  start('Low-temperature supercharger heat exchanger',[-.91,-.19,0],true)
-  box(black,[-2.681,.929,0],[.059,.252,.837],.021)
-  for(const s of sides)box(iron,[-2.68,.93,s*.399],[.075,.251,.052],.02)
-  for(let j=-8;j<=8;j++)box(satin,[-2.714,.929+.013*j,0],[.006,.005,.742])
-  for(let j=-5;j<=5;j++)box(iron,[-2.719,.929,.068*j],[.005,.235,.009])
-  start('Charge cooler supply and return hoses',[-.21,.48,-.31],true)
-  // The paired metal couplings align with the cooler in v8.js.
-  for(const s of sides){
-    hose(black,.013,[[-2.046,1.239,.096*s],[-2.1,1.239,.096*s],[-2.18,1.301,.063*s],
-      [-2.249,1.304,.239*s],[-2.251,1.302,.498*s],[-2.493,1.275,.628*s],
-      [-2.624,1.176,.584*s],[-2.63,1.017,.415*s],[-2.668,1.013,.4*s]],27)
-    disk(satin,[-2.079,1.239,.096*s],X,.017,.016)
-    disk(iron,[-2.646,1.015,.413*s],X,.02,.018)
+  if(gen2)gen2.cooler({start,box,hose})
+  else{
+    start('Low-temperature supercharger heat exchanger',[-.91,-.19,0],true)
+    box(black,[-2.681,.929,0],[.059,.252,.837],.021)
+    for(const s of sides)box(iron,[-2.68,.93,s*.399],[.075,.251,.052],.02)
+    for(let j=-8;j<=8;j++)box(satin,[-2.714,.929+.013*j,0],[.006,.005,.742])
+    for(let j=-5;j<=5;j++)box(iron,[-2.719,.929,.068*j],[.005,.235,.009])
+    start('Charge cooler supply and return hoses',[-.21,.48,-.31],true)
+    // The paired metal couplings align with the cooler in v8.js.
+    for(const s of sides){
+      hose(black,.013,[[-2.046,1.239,.096*s],[-2.1,1.239,.096*s],[-2.18,1.301,.063*s],
+        [-2.249,1.304,.239*s],[-2.251,1.302,.498*s],[-2.493,1.275,.628*s],
+        [-2.624,1.176,.584*s],[-2.63,1.017,.415*s],[-2.668,1.013,.4*s]],27)
+      disk(satin,[-2.079,1.239,.096*s],X,.017,.016)
+      disk(iron,[-2.646,1.015,.413*s],X,.02,.018)
+    }
   }
   start('Coolant reservoirs, water pump and radiator hoses',[-.32,.59,-.47],true)
   // Pair the two reservoirs below the sloping forward edge of the 803A hood.
@@ -428,26 +435,27 @@ export function cabin({part}) {
   box(iron,[-2.609,1.286,0],[.111,.022,.141],.009)
   box(black,[-2.608,1.297,0],[.069,.009,.039],.004)
   pin(yellow,[-2.598,1.300,-.034],[-2.645,1.307,.017],.007)
-  start('Intake airbox and fresh air duct',[-.11,.61,.73],true)
-  box(black,[-1.917,1.143,.606],[.435,.234,.314],.038)
-  box(iron,[-1.917,1.192,.606],[.451,.018,.328],.008)
-  box(trim,[-1.917,1.257,.606],[.43,.123,.309],.032)
-  for(let i=-4;i<=4;i++)box(black,[-1.923+i*.035,1.318,.606],[.017,.012,.239],.005)
-  for(const s of sides)for(const x of [-2.033,-1.796])box(satin,[x,1.203,.606+s*.159],[.031,.043,.012],.005)
-  hose(black,.061,[[-1.995,1.132,.682],[-2.191,1.127,.694],[-2.424,1.131,.692],[-2.65,1.166,.704]])
-  box(trim,[-2.646,1.165,.704],[.074,.131,.167],.024)
-  box(black,[-2.687,1.165,.704],[.012,.098,.141],.006)
+  if(!gen2){
+    start('Intake airbox and fresh air duct',[-.11,.61,.73],true)
+    box(black,[-1.917,1.143,.606],[.435,.234,.314],.038)
+    box(iron,[-1.917,1.192,.606],[.451,.018,.328],.008)
+    box(trim,[-1.917,1.257,.606],[.43,.123,.309],.032)
+    for(let i=-4;i<=4;i++)box(black,[-1.923+i*.035,1.318,.606],[.017,.012,.239],.005)
+    for(const s of sides)for(const x of [-2.033,-1.796])box(satin,[x,1.203,.606+s*.159],[.031,.043,.012],.005)
+    hose(black,.061,[[-1.995,1.132,.682],[-2.191,1.127,.694],[-2.424,1.131,.692],[-2.65,1.166,.704]])
+    box(trim,[-2.646,1.165,.704],[.074,.131,.167],.024)
+    box(black,[-2.687,1.165,.704],[.012,.098,.141],.006)
 
-  start('Intake elbow and mass airflow sensor',[-.32,.75,.31],true)
-  hose(black,.052,[[-2.14,1.22,.19],[-2.199,1.22,.19],[-2.218,1.215,.272],
-    [-2.2,1.219,.424],[-2.19,1.233,.565],[-2.122,1.232,.598]],24)
-  disk(satin,[-2.15,1.22,.19],X,.055,.017)
-  for(let j=0;j<8;j++)ring(trim,[-2.219+j*.002,1.217,.279+j*.018],Z,.053,.005)
-  disk(satin,[-2.199,1.221,.448],Z,.055,.017)
-  box(iron,[-2.199,1.275,.481],[.057,.037,.081],.009)
-  box(black,[-2.157,1.276,.476],[.038,.024,.043],.005)
-  hose(black,.007,[[-2.157,1.276,.476],[-2.135,1.261,.429],[-2.12,1.148,.412],[-1.977,1.096,.45]])
-
+    start('Intake elbow and mass airflow sensor',[-.32,.75,.31],true)
+    hose(black,.052,[[-2.14,1.22,.19],[-2.199,1.22,.19],[-2.218,1.215,.272],
+      [-2.2,1.219,.424],[-2.19,1.233,.565],[-2.122,1.232,.598]],24)
+    disk(satin,[-2.15,1.22,.19],X,.055,.017)
+    for(let j=0;j<8;j++)ring(trim,[-2.219+j*.002,1.217,.279+j*.018],Z,.053,.005)
+    disk(satin,[-2.199,1.221,.448],Z,.055,.017)
+    box(iron,[-2.199,1.275,.481],[.057,.037,.081],.009)
+    box(black,[-2.157,1.276,.476],[.038,.024,.043],.005)
+    hose(black,.007,[[-2.157,1.276,.476],[-2.135,1.261,.429],[-2.12,1.148,.412],[-1.977,1.096,.45]])
+  }
   start('12 V battery, hold-down and fused supply',[-.19,.7,-.76],true)
   box(iron,[-1.94,1.045,-.606],[.403,.044,.297],.014)
   box(black,[-1.94,1.168,-.606],[.36,.214,.25],.021)

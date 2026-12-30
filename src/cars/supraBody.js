@@ -126,7 +126,11 @@ export async function supraBody({part}){
       const key=name.replace(/^(Left|Right) /,'')
       const [x,y,z]=offsets[key]
       const system=/seat|dashboard|console|steering|cabin/i.test(name)?'cab':'body'
-      groups[name]=part(name,system,[x,y,name.startsWith('Right ')?-z:z])
+      const sign=name.startsWith('Right ')?-1:1
+      groups[name]=part(name,system,[x,y,sign*z])
+      // The mirror base is part of the skin mesh. Place the hinge inside
+      // the front seam rather than deriving its width from the mirror.
+      if(key==='door')groups[name].userData.doorHinge=new T.Vector3(-.49,0,sign*.886)
     }
     const geo=new T.BufferGeometry()
     const positions=Float32Array.from(read(Int16Array,pos),v=>v/10000)

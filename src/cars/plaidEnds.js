@@ -15,20 +15,26 @@ export function plaidNose(b,m,{f,fx,belt,width,base,surf}){
   const nickel=material('Satin light guide',0x919496,.46,.31)
   const lip=.397
   const brow=spline([[0,.783],[.11,.78],[.324,.756],[lip,.739],[.49,.782],[.682,.833],[.896,.869],[1,belt(fx)]])
-  const returnX=spline([[0,.074],[.093,.013],[.121,.001],[.148,.009],[.176,.116],[.292,.089],
-    [.319,.048],[.341,.01],[.372,.005],[.461,.032],[.681,.015],[.852,.022],[1,.047]])
+  // The splitter and the upper painted roll have separate high points.
+  // Recess the cooling throat only between the two brake ducts.
+  const returnX=spline([[0,.072],[.045,.019],[.104,.001],[.14,.022],[.175,.024],
+    [.319,.033],[.365,.022],[.39,.009],[.446,.002],[.56,.026],[.63,.033],
+    [.769,.019],[.852,.020],[1,.047]])
+  const throat=spline([[.136,0],[.16,.077],[.177,.101],[.29,.083],[.322,.071],[.36,0]])
   const face=(v,q,d=0)=>{
     const u=Math.abs(v),a=returnX(q)
     const y=.221+.56*q+(brow(u)-.781)*q**2
     const w=mix(.889-.02*(1-q)**4,width(fx,y),u**4)
-    return [mix(f+mix(a,.04,curve(.565,.94,u)),fx,u**3.6)-d*(1-u**4),y,Math.sign(v)*(w*round(u)+d*u**2)]
+    const inset=throat(q)*curve(.566,.37,u)
+    const x=mix(f+a+inset,fx,u**mix(2.62,2.1,curve(.15,.68,q)))
+    return [x-d*(1-u**4),y,Math.sign(v)*(w*round(u)+d*u**2)]
   }
   begin('Front bumper',[-1.05,-.08,0])
-  skin(paint,seq(76,t=>seq(50,q=>face(2*t-1,q))))
+  skin(paint,seq(64,t=>seq(40,q=>face(2*t-1,q))))
   const chin=(u,h,dx)=>shift(face(u,0),dx*(1-u**4),h)
-  skin(black,seq(76,t=>{
+  skin(black,seq(64,t=>{
     const u=t*2-1
-    return [chin(u,0,0),chin(u,-.009,-.005),chin(u,-.025,.003),chin(u,-.055,.158)]
+    return [chin(u,0,0),chin(u,-.009,.026),chin(u,-.025,.09),chin(u,-.055,.235)]
   }))
   skin(gasket,seq(76,t=>[chin(2*t-1,-.055,.158),[fx,.166,0]]))
   for(const s of sides)skin(black,seq(16,t=>{
@@ -45,13 +51,13 @@ export function plaidNose(b,m,{f,fx,belt,width,base,surf}){
   begin('Sculpted hood and leading edge',[-.65,.68,0])
   const underside=(t,v)=>shift(hood(t,v),.008*(1-t),-.018)
   skin(paint,seq(36,t=>seq(52,v=>hood(t,2*v-1))))
-  skin(cladding,seq(22,t=>seq(28,v=>underside(t,2*v-1))))
+  skin(cladding,seq(13,t=>seq(20,v=>underside(t,2*v-1))))
   for(const s of sides){
     skin(paint,seq(30,t=>[hood(t,s),underside(t,s)]))
     skin(paint,seq(40,t=>[hood((1+s)/2,t*2-1),underside((1+s)/2,t*2-1)]))
     bead(gasket,seq(30,t=>hood(t,s)),.0028)
   }
-  skin(gasket,seq(22,t=>seq(20,v=>shift(underside(.106+.754*t,(v*2-1)*.743),0,-.009))))
+  skin(gasket,seq(12,t=>seq(14,v=>shift(underside(.106+.754*t,(v*2-1)*.743),0,-.009))))
   begin('Frunk surround and upper fenders',[-.43,.41,0])
   for(const s of sides){
     // Match the curvature of the leading edge while joining the side seam.
@@ -69,15 +75,22 @@ export function plaidNose(b,m,{f,fx,belt,width,base,surf}){
     bead(black,seq(36,t=>edge(t,1)),.011)
   }
   begin('Lower cooling aperture and brake duct contours',[-.89,-.1,0])
-  const inlet=(t,q,d=.011)=>face((2*t-1)*(.548-.088*q),.16+.176*q+.003*(2*t-1)**2,d)
-  skin(gasket,seq(52,t=>seq(12,q=>inlet(t,q))))
-  for(const q of [.13,.31,.49,.67,.85])bead(cladding,seq(26,t=>inlet(t,q,.014)),.003)
+  const inlet=(t,q,d=.011)=>face((2*t-1)*(.54-.072*q-.014*(2*q-1)**8),.164+.161*q+.003*(2*t-1)**2,d)
+  skin(gasket,seq(38,t=>seq(10,q=>inlet(t,q))))
+  for(const t of [.11,.24,.37,.5,.63,.76,.89])
+    skin(black,seq(16,q=>[inlet(t-.002,q,.014),inlet(t+.002,q,.014)]))
+  for(const q of [.12,.31,.5,.69,.88])skin(cladding,seq(44,t=>[
+    inlet(t,q-.033,.015),inlet(t,q,.024),inlet(t,q+.029,.016)]))
+  for(const q of [0,1])bead(black,seq(44,t=>inlet(t,q,.014)),.0027,5)
   for(const s of sides){
-    const indicator=(t,v,d=.006)=>face(s*(.565+.291*t),.46+.05*t+(.002+.044*Math.sqrt(t))*v,d)
+    const indicator=(t,v,d=.006)=>face(s*(.554+.279*t),.503+.046*t+(.002+.048*Math.sqrt(t))*v,d)
     endStrip(b,black,indicator,-1,1)
-    endStrip(b,marker,(t,v)=>indicator(.051+.829*t,v,.011),-.49,.37)
+    endStrip(b,marker,(t,v)=>indicator(.051+.829*t,v,.011),-.53,-.13)
+    endStrip(b,nickel,(t,v)=>indicator(.095+.758*t,v,.011),.11,.34)
     endStrip(b,projector,(t,v)=>indicator(.877+.106*t,v,.012),-.33,.52)
-    bead(cladding,seq(20,t=>face(s*(.858-.054*t*t),.555-.412*t,.005)),.0027)
+    const duct=(t,v,d)=>face(s*(.833-.053*t*t+v*.016*Math.sin(pi*t)),.599-.457*t,d)
+    skin(black,seq(25,t=>[duct(t,-1,.004),duct(t,0,.009),duct(t,.22,.005)]))
+    bead(cladding,seq(25,t=>duct(t,.22,.007)),.0025)
   }
   begin('Front Tesla badge and upper nose trim',[-.74,.1,0])
   const mouth=(v,q)=>face(v*lip,1-(.087*(1-v*v)+.105*Math.exp(-Math.abs(13*v)))*q,.006)

@@ -4,5 +4,5 @@ import config from './cars/4runner.json' with {type:'json'}
 
 export function loadCar(studio){
   return touringCar(studio,'4runner',config,design,
-    ['all','engine','valves','intake','gearbox','drive','differential','suspension','all'])
+    ['all','engine','boost','hybrid','battery','gearbox','drive','suspension','brakes'])
 }

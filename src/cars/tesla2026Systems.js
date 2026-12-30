@@ -2,14 +2,15 @@ import * as T from 'three'
 import {castingKit,rot,Y,circle} from './castings.js'
 import {builder,material,seq,mix,curve} from './bodyKit.js'
 import {cybertruckCockpit} from './cybertruckCockpit.js'
+import {plaidBrakes} from './plaidBrakes.js'
 import {teslaDimensions} from './tesla2026Body.js'
 
 const S=[-1,1],side=s=>s>0?'Driver':'Passenger'
 const cast=0x89929a, steel=0xb2babd, charcoal=0x32383e, black=0x181a20,
   copper=0xc16b35,orange=0xff791e,blue=0x397ca0,red=0xb52028
 const isTruck=id=>id==='cybertruck'
-export function teslaMotors({part,id,profile}){
-  const d=teslaDimensions[id],truck=isTruck(id),a=d.wheelbase/2
+export function teslaMotors({part,id,dimensions:d=teslaDimensions[id]}){
+  const truck=isTruck(id),a=d.wheelbase/2
   const {item,finish,spin}=castingKit(part)
   const packLength=d.wheelbase-.48,packW=truck?1.49:1.53,base=d.clearance+.03,packH=truck?.18:.146
   const pack=item('Structural high voltage battery enclosure','battery',[0,-.58,0],{housing:true})
@@ -32,10 +33,11 @@ export function teslaMotors({part,id,profile}){
   for(const s of S)bus.box(copper,[0,base+packH*.94,s*packW*.37],[packLength-.20,.009,.021],.002)
   bus.box(charcoal,[packLength*.43,base+packH*.85,0],[.18,.073,.27],.012)
   bus.box(orange,[packLength*.43,base+packH*1.03,0],[.09,.028,.12],.008)
-  const units=[[-a,0,true],...(truck?[[a,0,false]]:[[a,-.38,false],[a,.38,false]])]
+  const dual=truck||d.dual
+  const units=[[-a,0,true],...(dual?[[a,0,false]]:[[a,-.38,false],[a,.38,false]])]
   for(const [ax,z,front] of units){
     const y=d.tire[front?0:1]+.015,x=ax+(front?.046:-.064)
-    const name=front?'Front':truck?'Rear':side(z)+' rear'
+    const name=front?'Front':dual?'Rear':side(z)+' rear'
     const housing=item(name+' electric motor casing','hybrid',[front?-.49:.44,.31,z===0?.39:z*.87],{housing:true})
     housing.disk(cast,[x,y,z],[0,0,1],.151,.29,32)
     for(const s of S)housing.disk(steel,[x,y,z+s*.146],[0,0,1],.156,.021,32)
@@ -70,8 +72,8 @@ export function teslaMotors({part,id,profile}){
   return (time,spread,phase)=>spin(time*(phase==='regen'?-3:3))
 }
 
-export function teslaChassis({part,id,profile,wheelBuilder}){
-  const d=teslaDimensions[id],truck=isTruck(id),a=d.wheelbase/2
+export function teslaChassis({part,id,profile,wheelBuilder,brakeBuilder,chargeBuilder,dimensions:d=teslaDimensions[id]}){
+  const truck=isTruck(id),a=d.wheelbase/2
   const {item,finish,spin}=castingKit(part)
   const f=-a-d.front,r=a+d.rear
   const cradle=item(truck?'Structural underbody and front/rear castings':'Aluminium underbody and crash rails','frame',[0,-.45,0])
@@ -105,7 +107,7 @@ export function teslaChassis({part,id,profile,wheelBuilder}){
        radius=y,hub=[ax,y,z],rim=.254,name=side(s)+(i?' rear':' front')
     const axle=item(name+' CV half shaft','drive',[i?.32:-.32,-.1,s*.65],
       {pivot:[ax,y,0],dir:[0,0,1],speed:1})
-    const inner=(truck||!i)?s*.28:s*.58
+    const inner=(truck||d.dual||!i)?s*.28:s*.58
     axle.rod(steel,[ax,y,inner],[ax,y,z-s*.058],.029,.029,12)
     for(const zz of [inner,z-s*.112]){
       axle.disk(charcoal,[ax,y,zz],[0,0,1],.054,.081,16)
@@ -114,25 +116,37 @@ export function teslaChassis({part,id,profile,wheelBuilder}){
     const lower=item(name+' lower control arm','suspension',[i?.24:-.25,-.24,s*.53])
     for(const x of [ax-.22,ax+.21])lower.bar(cast,[x,low+.045,s*.49],[ax,y-.095,z-s*.085],.075,.052)
     lower.disk(charcoal,[ax,y-.093,z-s*.083],[0,1,0],.043,.036,12)
-    const upper=item(name+(i?' rear link and upright':' upper wishbone and upright'),'suspension',[i?.20:-.24,.26,s*.5])
-    for(const x of [ax-.17,ax+.16])upper.bar(cast,[x,y+.20,s*.55],[ax,y+.115,z-s*.081],.043,.042)
+    const strut=id==='bz4x'&&!i
+    const upper=item(name+(i?' rear link and upright':strut?' strut upright':' upper wishbone and upright'),'suspension',[i?.20:-.24,.26,s*.5])
+    if(!strut)for(const x of [ax-.17,ax+.16])upper.bar(cast,[x,y+.20,s*.55],[ax,y+.115,z-s*.081],.043,.042)
     upper.bar(cast,[ax,y-.11,z-s*.091],[ax,y+.125,z-s*.091],.065,.052)
     upper.bar(steel,[ax+.09,y,s*.49],[ax+.065,y,z-s*.09],.024,.026)
-    const spring=item(name+' air spring and adaptive damper','suspension',[i?.15:-.15,.47,s*.43])
+    const spring=item(name+(d.coils?' damper and coil spring':' air spring and adaptive damper'),'suspension',[i?.15:-.15,.47,s*.43])
     const bot=[ax+.04,y-.08,z-s*.107],top=[ax-.067,y+.374,z-s*.215]
     spring.rod(steel,bot,top,.025,.025,14)
     const p=t=>bot.map((v,j)=>mix(v,top[j],t))
     spring.rod(cast,p(.08),p(.55),.046,.046,16)
-    spring.rod(charcoal,p(.51),p(.94),.080,.064,22)
-    for(let k=0;k<4;k++)spring.rod(black,p(.55+k*.094),p(.592+k*.094),.084,.084,22)
+    if(d.coils){
+      spring.path(charcoal,seq(56,t=>{
+        const [x,y,z]=p(.34+.57*t)
+        return [x+.064*Math.cos(t*34),y,z+.064*Math.sin(t*34)]
+      }),.008,64,6)
+    }else{
+      spring.rod(charcoal,p(.51),p(.94),.080,.064,22)
+      for(let k=0;k<4;k++)spring.rod(black,p(.55+k*.094),p(.592+k*.094),.084,.084,22)
+    }
     spring.disk(steel,top,[0,1,0],.089,.021,20)
     const brake=item(name+' ventilated brake rotor','brakes',[0,-.15,s*.88],{pivot:hub,dir:[0,0,1],speed:1})
-    brake.disk(steel,hub,[0,0,1],truck?.193:.185,.035,n)
-    brake.disk(cast,[ax,y,z+s*.023],[0,0,1],.096,.034,24)
-    circle(24,t=>brake.disk(0x6b747a,[ax+.153*Math.cos(t),y+.153*Math.sin(t),z+s*.020],[0,0,1],.004,.005,7))
     const caliper=item(name+' brake caliper','brakes',[i?.12:-.16,.14,s*.65])
-    caliper.box(truck?charcoal:red,[ax-.136,y+.069,z+s*.018],[.112,.162,.078],.028)
-    const wheel=item(name+' 20-inch wheel and tire','wheels',[0,0,s*1.11],{pivot:hub,dir:[0,0,1],speed:1})
+    const buildBrakes=brakeBuilder??(id==='modelx'||id==='models'?plaidBrakes:null)
+    if(buildBrakes)buildBrakes(brake,caliper,{hub,s,front:!i,profile})
+    else {
+      brake.disk(steel,hub,[0,0,1],truck?.193:.185,.035,n)
+      brake.disk(cast,[ax,y,z+s*.023],[0,0,1],.096,.034,24)
+      circle(24,t=>brake.disk(0x6b747a,[ax+.153*Math.cos(t),y+.153*Math.sin(t),z+s*.020],[0,0,1],.004,.005,7))
+      caliper.box(truck?charcoal:red,[ax-.136,y+.069,z+s*.018],[.112,.162,.078],.028)
+    }
+    const wheel=item(name+(id==='models'?' 21':id==='seal'?' 19':' 20')+'-inch wheel and tire','wheels',[0,0,s*1.11],{pivot:hub,dir:[0,0,1],speed:1})
     if(wheelBuilder){
       wheelBuilder(wheel,{hub,radius,tireW,s,profile})
       continue
@@ -182,12 +196,15 @@ export function teslaChassis({part,id,profile,wheelBuilder}){
     const circuit=item(side(s)+' glycol cooling pipes','cooling',[0,-.33,s*.43])
     circuit.path(blue,[[f+.44,.52,s*.34],[-a+.28,low+.14,s*.64],[a-.35,low+.14,s*.64],[a,.45,s*.29]],.015,24,8)
   }
-  const charge=item('Rear left charging socket and onboard charger','charging',[.51,.35,.64])
-  const x=truck?a+.399:a+.63,z=truck?.987:.858,y=truck?.991:.958
-  charge.box(black,[x,y,z-.04],[.139,.112,.09],.016)
-  for(const k of [-1,1])charge.disk(steel,[x+k*.029,y+.006,z+.009],[0,0,1],.014,.009,12)
-  charge.box(cast,[a-.38,low+.23,.46],[.31,.128,.27],.014)
-  charge.path(orange,[[x,y,z-.07],[truck?a+.48:a+.09,truck?.84:.58,truck?.64:.58],[a-.38,low+.24,.46],[a-.55,low+.12,.29]],.014,18,8)
+  if(chargeBuilder)chargeBuilder(item)
+  else{
+    const charge=item('Rear left charging socket and onboard charger','charging',[.51,.35,.64])
+    const x=truck?a+.399:id==='models'?2.20:a+.63,z=truck?.987:id==='models'?.872:.858,y=truck?.991:id==='models'?.846:.958
+    charge.box(black,[x,y,z-.04],[.139,.112,.09],.016)
+    for(const k of [-1,1])charge.disk(steel,[x+k*.029,y+.006,z+.009],[0,0,1],.014,.009,12)
+    charge.box(cast,[a-.38,low+.23,.46],[.31,.128,.27],.014)
+    charge.path(orange,[[x,y,z-.07],[truck?a+.48:a+.09,truck?.84:.58,truck?.64:.58],[a-.38,low+.24,.46],[a-.55,low+.12,.29]],.014,18,8)
+  }
   finish()
   return (time,spread,phase)=>spin(phase==='suspension'?0:time*(phase==='regen'?-1.6:1.6))
 }

@@ -4,12 +4,17 @@ import {read,persist} from './storage.js'
 
 // The card renderer and interactive studio share these exact sRGB finishes.
 export const showroomColors={
+  models:0xb41427,civictyper:0xeeeae0,bz4x:0xf1f1ee,
+  raptor:0x194fa4,everest:0xededec,
+  u9:0xff660b,seal:0x89b8ce,ls500h:0x454950,gx550:0xb49f82,nx350h:0x384738,
+  m2:0x94b9d7,rs7r:0x555965,zr1:0xfa5719,
   model3:0x275697,modelx:0x103f95,cybertruck:0xb2b3b5,
   rav4:0xebebea,juniper:0xb0b6bf,f150:0xca0c1b,crv:0x405a72,camry:0xf3f1ea,
   camryhybrid:0x536d78,
   supra:0xc81522,
   f90:0x233f6c,g90:0x496459,x6:0x474d56,m3:0x0754bf,rs5:0xb71a23,
-  rs3:0x9ba6ae,'4runner':0x52635c,k5:0x8594a2,miata:0xb50e24,grcorolla:0xeeeff0,
+  rs3:0x9ba6ae,'4runner':0x8faec6,sienna:0x8e1822,k5:0x8594a2,miata:0xb50e24,grcorolla:0x82878b,gryaris:0xeeeff0,
+  g700:0x1f2226,amggt3:0xbfc8cf,
   ...Object.fromEntries(Object.keys(vehicles).map(id=>[id,styleFor(id,vehicles[id]).color])),
 }
 export const colorHex=n=>'#'+n.toString(16).padStart(6,'0')

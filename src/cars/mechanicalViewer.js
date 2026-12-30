@@ -1,3 +1,4 @@
+import {driverSeat} from '../driverSeats.js'
 import {detailSurface,selectionFinishes} from '../model/surfaceDetail.js'
 import {createDissolve} from '../animation/rav4Dissolve.js'
 import {createTourCamera,createCutaways} from './cinematicTour.js'
@@ -14,6 +15,7 @@ const electric=['hybrid','gearbox','drive','battery']
 const isFlow=mode=>['ev','regen','series','direct','combined','pack'].includes(mode)
 const shell=new Set(['body','cab'])
 const landmarks=new Set(['body','wheels','frame'])
+const frontLeft=/^(front left|driver front) /i
 function visibleIn(part,mode) {
   if(mode==='all')return true
   if(mode==='headlights')return /head(?:light|lamp)$/i.test(part.name)
@@ -126,7 +128,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     if(system==='cab'||system==='frame'||group.userData.housing)return structure
     return hardware
   }
-  function layout(mode,amount,{xray=false,selected,highlight=false,inCar=false,context=false,frameBody=false}) {
+  function layout(mode,amount,{xray=false,selected,highlight=false,inCar=false,context=false,frameBody=false,focusBrake=false}) {
     panels.restore()
     visible.length=hits.length=0
     box.makeEmpty()
@@ -137,7 +139,9 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     if(mix!==null && !inCar)glassFade.set(tourGlass)
     for(const p of parts) {
       const {group,system,meshes,bounds}=p
-      const match=visibleIn(p,mode)
+      // Keep the far caliper and rotor in X-ray during the guided detail
+      // shot. The free camera and exploded view still show all four brakes.
+      const match=visibleIn(p,mode)&&(!focusBrake||frontLeft.test(p.name))
       const surrounding=context && (!match || (mode==='all' && selected && p.key!==selected.key))
       group.visible=inCar||context||match||(highlight&&landmarks.has(system))
       if(!group.visible||bounds.isEmpty())continue
@@ -216,6 +220,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       p.posed??=new T.Box3()
       p.posed.copy(p.bounds)
       if(p.group.quaternion.w!==1)p.posed.applyMatrix4(p.group.matrix)
+      panels.expandBounds?.(p,p.posed)
       box.union(p.posed)
     }
     box.getCenter(center)
@@ -264,7 +269,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     layout(state.compute?'computer':mode,amount,
       {xray,selected,highlight,context,frameBody,inCar:state.vision&&xray})
     if(xray||highlight||context)shadow.visible=false
-    const doors=panels.set && mode==='all' && !amount && !xray && !state.vision && state.doors
+    const doors=panels.set && painted && !amount && !state.vision && state.doors
     if(doors)posedBounds(doors)
     const fill=thumbnail ? .965 : frameBody || (mobile && mode==='all'&&!state.vision) ? .98 : .90
     // A steeper three-quarter view gives the shaft and rear axle room on phones.
@@ -277,6 +282,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   const panels=buildPanels(parts,id,chapters)
   const cutaway=createCutaways(parts)
   const electricDrive=chapters.includes('battery')
+  const plaid=id==='modelx'||id==='models'
   let dissolve
   // Frame only the narrated assembly. The rest of the car remains at its
   // installed coordinates. Bounds are static, even while the hardware turns.
@@ -295,13 +301,19 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       if(mode==='hybrid'&&(p.system!=='hybrid'||/cables/i.test(p.name)))continue
       if(mode==='pack'&&p.system!=='battery')continue
       if(mode==='suspension' && (p.bounds.getCenter(point).x>0)!==rearSuspensionView)continue
-      if(mode==='brakes'&&!/^(front left|driver front) /i.test(p.name))continue
+      if(mode==='brakes'&&!frontLeft.test(p.name))continue
       if(mode==='boost'&&/cooler|pipe|inlet/i.test(p.name))continue
       bounds.union(p.bounds)
     }
     if(bounds.isEmpty())return
     const shot={target:bounds.getCenter(new T.Vector3()),span}
     if(mode==='brakes')shot.span=1.04
+    // Rear transaxles share the gearbox category with a clutch at the
+    // engine. Framing their combined bounds aims into the empty tunnel.
+    if(mode==='gearbox'&&!electricDrive){
+      const rear=parts.find(p=>p.system==='gearbox'&&/rear .*?(transaxle|gearbox)/i.test(p.name))
+      if(rear)rear.bounds.getCenter(shot.target)
+    }
     if(mode==='gearbox'&&electricDrive){
       const gear=parts.find(p=>/^front reduction gear/i.test(p.name))
       if(gear){
@@ -326,6 +338,11 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   }
   const rail=createTourCamera(chapters,rearSuspensionView,(mode,elapsed)=>{
     const shot=mount(mode)
+    if(shot&&plaid&&mode==='brakes'){
+      // Start at wheel scale, then push in as the narration switches to
+      // friction braking. Leave room for the whole disc on portrait phones.
+      return {target:shot.target,span:T.MathUtils.lerp(.76,.60,T.MathUtils.smootherstep(elapsed,2,5.5))}
+    }
     if(!shot?.circuit)return shot
     // Start at the component, then trace the connected assembly.
     const amount=mode==='pack'?T.MathUtils.smootherstep(elapsed,4.1,6.6):
@@ -365,10 +382,10 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       // Coast to that exact pose over the final two seconds.
       // Park the Plaid while the doors move, with continuous wheel phase
       // at the entrance, exit and handoff to the camera demonstration.
-      const spin=id==='modelx'?T.MathUtils.clamp(time,10,80)-80:electricDrive?(time<88?time-89:-((90-time)**2)/4):time
+      const spin=plaid?T.MathUtils.clamp(time,10,80)-80:electricDrive?(time<88?time-89:-((90-time)**2)/4):time
       animate(spin,0,mode)
       current?.show(mode,time)
-      layout(mode,lift,glass ? {xray:true,inCar:true} : {})
+      layout(mode,lift,glass ? {xray:true,inCar:true,focusBrake:follow&&plaid&&mode==='brakes'} : {})
       if(doors)posedBounds(doors)
       if(!framed){
         const fill=.9*(open&&!doors?panels.framing(time):1)
@@ -401,15 +418,19 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       dissolve?.clear()
     }
     if(markers&&!markers.hidden){
-      const doorLabel=doors && (doors.front?'frontDoors':doors.wings?'wings':null)
+      // Follow the two narration lines, then clear the callouts as the
+      // panels close for the camera survey.
+      const doorLabel=id==='modelx'&&time>=80 ? (time<85?'wings':doors.hatch?'doorLayout':'frontDoors')
+        : id==='models'&&time>=80?'liftback'
+        : doors && (doors.wings?'wings':doors.front?'frontDoors':null)
       const view=doorLabel||(!open?'exterior':!glassTour?null:rs3BoostContext>.8?'boostCircuit':chapter)
-      const opacity=chapters[neighbor]?T.MathUtils.smoothstep(edge,0,.7):1
+      const opacity=chapters[neighbor]||doorLabel?T.MathUtils.smoothstep(edge,0,.7):1
       if(markers.style)markers.style.opacity=String(doorLabel?opacity:open?reveal*opacity:1)
       annotate(markers,view,camera,w,h)
     }
   }
   return {
-    draw,renderFilm,visionCamera:camera,
+    draw,renderFilm,driverEye:driverSeat(id,parts),visionCamera:camera,doorKeys:panels.keys,hatchLabel:panels.hatchLabel,
     pick(x,y) {
       ray.setFromCamera({x,y},camera)
       const hit=ray.intersectObjects(hits,false)[0]

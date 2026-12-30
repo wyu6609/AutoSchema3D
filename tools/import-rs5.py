@@ -132,6 +132,14 @@ for node in (0, 1, 2, 31):
             batches[key, 'liner'].append((points, -rotate(normals[vertices]), idx.ravel()[::-1]))
         tag = classify(node, i, center)
         if tag:
+            # One textured lens crosses the deck seam on each side. Follow
+            # its tapered edge and interpolate UVs at the new vertices.
+            if tag[0].startswith('tail') and np.min(np.abs(faces[:, :, 0])) < 100:
+                height = .33405+(pos[:, 1]+82.5023)*.004389
+                seam = np.abs(pos[:, 0])*.00433-(.56+.30*(height-.78))
+                split_panels(pos, normals, triangles[s], seam, register, rotate, batches,
+                             tag, tag+('hatch',), read(mesh['attributes']['TEXCOORD_0']))
+                continue
             groups[tag].append(s)
     for tag, pieces in groups.items():
         vertices, idx = np.unique(triangles[np.concatenate(pieces)], return_inverse=True)

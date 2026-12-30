@@ -28,19 +28,21 @@ try {
   await page.evaluate(async()=>{
     const {createViewer}=await import('/src/viewer.js')
     const {cars,home}=await import('/src/catalog.js')
-    const {visionStart}=await import('/src/animation/teslaSequence.js')
+    const {visionStart,savingsStart}=await import('/src/animation/teslaSequence.js')
     const canvas=document.querySelector('canvas'),markers=document.querySelector('#tags')
     markers.innerHTML='<div hidden><i></i><span></span></div>'.repeat(3)
     const viewer=createViewer(canvas,'High')
     const gl=canvas.getContext('webgl2')
     window.review=async id=>{
       await viewer.load(id)
-      const state={film:true,follow:true,mode:'all',amount:0,orbit:home('all',true),markers}
+      const state={film:true,lang:'en',follow:true,mode:'all',amount:0,orbit:home('all',true),markers}
       const duration=cars[id].duration,start=visionStart(id)
       const main=id==='rav4'?[0,4,5,10,23,42,65,84,98,122,142,150,159,165]:
         id==='juniper'?[0,8,10,15,27,45,65,84,100,120,137,143,175,178]:
         [0,3.3,4.5,7,10,15,25,35,45,55,65,75,86,89]
-      const times=[...main,...(Number.isFinite(start)?[0,3,5,6,7,9.8,12,16,20,24,28,29.9].map(t=>start+t):[]),duration,0]
+      const vision=Number.isFinite(start)?[0,3,5,6,7,9.8,12,16,20,24,28,29.9].map(t=>start+t):[]
+      const ending=Number.isFinite(savingsStart(id))?[0,4,7.5,12].map(t=>savingsStart(id)+t):[]
+      const times=[...main,...vision,...ending,duration,0]
       const sheet=document.createElement('canvas')
       sheet.width=8*180
       sheet.height=Math.ceil(times.length/8)*(105+176)

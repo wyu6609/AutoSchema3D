@@ -1,4 +1,8 @@
-import {visionTime} from './animation/teslaSequence.js'
+import {createParkedRoad} from './animation/teslaRoad.js'
+import {frameDriver} from './driverView.js'
+import {driverSeat} from './driverSeats.js'
+import {createSavingsScene} from './animation/teslaSavings.js'
+import {visionTime,savingsStart} from './animation/teslaSequence.js'
 import {bodyFinish,savedPaint} from './paint.js'
 import * as T from 'three'
 import {deviceProfile, resolution} from './renderQuality.js'
@@ -55,7 +59,9 @@ export function createViewer(canvas,quality,invalidate) {
   // A tour and an exploded view share a slot. Keep only the most recently
   // viewed vehicles resident, releasing GPU buffers before building another.
   const capacity=constrained?1:profile.mobile?2:3
-  let active
+  let active,parked,savings
+  const inside=new T.PerspectiveCamera()
+  inside.layers.enable(1)
 
   function acquire(id,report,prepared) {
     // A vehicle is assembled only when selected. Reuse it on later visits.
@@ -72,6 +78,7 @@ export function createViewer(canvas,quality,invalidate) {
       slots.delete(oldest.id)
       oldest.group.removeFromParent()
       oldest.vision?.dispose()
+      oldest.parkedCabin?.dispose()
       oldest.car.dispose()
       renderer.renderLists.dispose()
       if(active===oldest)active=null
@@ -94,6 +101,7 @@ export function createViewer(canvas,quality,invalidate) {
         job.car=await mod.loadCar({renderer,profile,shadow,grid,glassFade,environment:map.texture,scene:group,camera,build,progress,prepared,
           frameCamera:handoff.frameCamera,handoff})
         job.createVision=mod.createTeslaVision
+        job.createParkedCabin=mod.createParkedCabin
         job.finish=bodyFinish(group,id)
         job.finish.apply(savedPaint(id))
         progress(.97,'Rendering vehicle')
@@ -117,6 +125,8 @@ export function createViewer(canvas,quality,invalidate) {
       active=await acquire(vehicle,report,prepared)
       active.group.visible=true
       if(!active.presented)await tick()
+      active.eye=active.car.driverEye??driverSeat(vehicle)
+      return {hasDriver:!!active.eye,keys:active.car.doorKeys??[],hatchLabel:active.car.hatchLabel??'Liftgate'}
     },
     draw(state,dt=0) {
       const w=canvas.clientWidth,h=canvas.clientHeight
@@ -137,6 +147,15 @@ export function createViewer(canvas,quality,invalidate) {
       shadow.scale.set(active.id==='f150'?1.27:1,active.id==='f150'?1.17:1,1)
       shadow.visible=ground>0 && inspection?.mode==='all' && !inspection.context && !inspection.xray && !inspection.highlight && amount<.18
       shadow.material.opacity=ground*Math.max(0,1-amount/.18)
+      if(film&&time>=savingsStart(active.id)){
+        savings??=createSavingsScene()
+        const ratio=size(w,h,dt,true)
+        if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setDrawingBufferSize(w,h,ratio)
+        grid.visible=false
+        savings({id:active.id,renderer,scene,car,camera,shadow,state,time:time-savingsStart(active.id),w,h})
+        active.presented=true
+        return handoff.active
+      }
       const vision=film ? visionTime(active.id,time) : null
       if(vision!==null){
         active.vision??=active.createVision(active.id,active.group,invalidate)
@@ -160,6 +179,38 @@ export function createViewer(canvas,quality,invalidate) {
         renderer.setDrawingBufferSize(w,h,ratio)
       }
       camera.aspect=w/h
+      if(state.look && active.eye){
+        // Fit the same assembled, painted geometry without feeding a first
+        // person camera back into exterior framing or film transitions.
+        car.draw({mode:'all',amount:0,doors:state.doors},orbit)
+        grid.visible=shadow.visible=false
+        parked??=createParkedRoad()
+        scene.add(parked.group)
+        if(active.createParkedCabin){
+          active.parkedCabin??=active.createParkedCabin(active.id)
+          scene.add(active.parkedCabin.group)
+        }
+        frameDriver(inside,active.eye,state.look,w/h)
+        // Exterior tint is too dark when viewed from behind the glass.
+        if(!active.glazing){
+          active.glazing=new Map()
+          active.group.traverse(node=>{
+            if(!node.isMesh)return
+            for(const m of [node.material].flat()){
+              if(m?.transparent&&m.opacity>.2&&m.opacity<.9&&/glass|windscreen|windshield|window/i.test(m.name+' '+node.parent.name))
+                active.glazing.set(m,m.opacity)
+            }
+          })
+        }
+        for(const m of active.glazing.keys())m.opacity=.16
+        try{renderer.render(scene,inside)}
+        finally{
+          for(const [m,alpha] of active.glazing)m.opacity=alpha
+          active.parkedCabin?.group.removeFromParent()
+          parked.group.removeFromParent()
+        }
+        return handoff.active
+      }
       car.draw(state,orbit)
       grid.material.uniforms.pixelRatio.value=ratio
       renderer.render(scene,camera)

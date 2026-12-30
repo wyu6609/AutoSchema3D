@@ -1,3 +1,4 @@
+import {forwardLook} from './driverView.js'
 import {playbackFile} from './playbackFile.js'
 import {models} from './cars/models.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -23,6 +24,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   const [mode,setMode]=useState('all'), [spin,setSpin]=useState(false)
   const [selected,setSelected]=useState(null), [amount,setAmount]=useState(0)
   const [doorTargets,setDoorTargets]=useState(null)
+  const [panels,setPanels]=useState({keys:[]})
   const [xray,setXray]=useState(false)
   const [follow,setFollow]=useState(true)
   // Undefined follows the storyboard. Zero and 75 are valid manual choices.
@@ -36,6 +38,13 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   const [audioError,setAudioError]=useState(false)
   const ref=useRef({ready:false,mode:'all',amount:0,orbit:home('all'),time:0,queue:Promise.resolve()})
   const s=ref.current
+  const [seated,setSeated]=useState(false)
+  function sit(enter){
+    if(enter&&(!s.ready||s.film||!panels.hasDriver||s.transition))return
+    s.look=enter?forwardLook():null
+    setSeated(enter)
+    paint()
+  }
   function select(part){s.selected=part;setSelected(part);paint()}
   function rotate(enable){s.spin=enable;setSpin(enable);paint()}
   function closeDoors(){
@@ -44,8 +53,8 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     setDoorTargets(null)
   }
   function moveDoor(key){
-    if(s.carId!=='modelx'||s.film||s.mode!=='all'||s.xray||s.amount||s.transition)return
-    setDoorTargets(toggleDoors(s,key,performance.now(),s.reducedMotion.matches))
+    if(!s.ready||s.film||s.mode!=='all'||s.selected||s.xray||s.amount||s.transition||!panels.keys.length)return
+    setDoorTargets(toggleDoors(s,key,performance.now(),s.reducedMotion.matches,panels.keys))
     paint()
   }
   function cutaway(enabled){
@@ -130,7 +139,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     s.last=now
     const live=s.xray&&s.carId!=='rav4'&&!s.film&&!s.reducedMotion.matches
     if(live)s.engineTime=(s.engineTime||0)+dt
-    if(s.spin) s.orbit.yaw+=dt*16
+    if(s.spin&&!s.look) s.orbit.yaw+=dt*16
     advanceDoors(s,now,s.reducedMotion.matches)
     if(s.transition) {
       const {start,from,to}=s.transition
@@ -158,7 +167,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     let transitioning
     try {transitioning=s.viewer.draw(s,dt)} catch(e){fail(e);return}
     captureFrame.current?.()
-    if(transitioning||s.spin||s.transition||s.doorMoves||running||live)paint()
+    if(transitioning||s.spin&&!s.look||s.transition||s.doorMoves||running||live&&!s.look)paint()
     else if(dt) {
       // Recover full idle resolution after an orbit or drag.
       clearTimeout(s.timer)
@@ -211,8 +220,9 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
         setStatus('Setting up 3D graphics')
         s.viewer=createViewer(canvas.current,preset,paint)
       }
-      await s.viewer.load(car.id,report,prepared)
+      const available=await s.viewer.load(car.id,report,prepared)
       if(cancelled)return
+      setPanels(available)
       s.ready=true
       s.markers=markers.current
       s.viewer.draw(s)
@@ -225,6 +235,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   // It never re-enters the vehicle loader or remounts the audio element.
   useLayoutEffect(()=>{
     const a=audio.current
+    if(s.look)sit(false)
     const sameCar=s.carId===car.id
     if(!sameCar){
       s.inspection=null
@@ -301,5 +312,5 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   }
   return {canvas,audioProps,repaint,captureFrame,markers,glow,loading:!!loading,switching:loading==='switch',progress,status,error,mode,spin,selected,amount,time,playing,audioError,
     inspectionMode:s.inspection?.mode,follow,toggleFollow:()=>setFollow(on=>!on),inspecting,transparency,setTransparency,automatic:override===undefined,
-    doorTargets,moveDoor,xray,toggleXray,select,rotate,system,spread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),reset:()=>{closeDoors();s.controls.reset()}}
+    seated,sit,panels,doorTargets,moveDoor,xray,toggleXray,select,rotate,system,spread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),reset:()=>{if(!s.look)closeDoors();s.controls.reset()}}
 }

@@ -29,6 +29,65 @@ export const core = {
   },
   // The EPA's 2021 listings don't include the Plaid. Show the wheelbase
   // of the illustrated five-seat configuration instead of a later rating.
+  models:{
+    body:'fastback',seats:5,drive:'AWD',fuel:'ev',engine:'Tri electric motors',transmission:'single',
+    mpge:[102,99,101],range:348,
+    sources:[
+      'https://www.fueleconomy.gov/feg/noframes/44069.shtml',
+      'https://www.tesla.com/ownersmanual/models/en_us/GUID-91E5877F-3CD2-4B3B-B2B8-B5DB4A6C0A05.html',
+    ]
+  },
+  civictyper:{
+    body:'hatchback',seats:4,drive:'FWD',fuel:'gas',engine:'2.0 L turbo I4',transmission:'manual',speeds:6,
+    hp:315,torque:310,mpg:[22,28,24],
+    sources:[
+      'https://hondanews.com/en-US/honda-automobiles/releases/release-1503019bd8a757ea08267d79440f3aae-2023-honda-civic-type-r-specifications-features',
+      'https://hondanews.com/en-US/releases/release-907c81858bdfe231c1cc3d0f70179fdc-2023-honda-civic-type-r-press-kit',
+    ]
+  },
+  bz4x:{
+    body:'suv',seats:5,drive:'AWD',fuel:'ev',engine:'Dual electric motors',transmission:'single',
+    mpge:[112,92,102],range:222,
+    sources:[
+      'https://www.fueleconomy.gov/feg/noframes/45759.shtml',
+      'https://pressroom.toyota.com/vehicle/2023-toyota-bz4x/',
+    ]
+  },
+  ls500h:{
+    body:'sedan',seats:5,drive:'AWD',fuel:'hybrid',engine:'3.5 L V6',transmission:'multistage',
+    hp:354,mpg:[22,29,25],sources:[
+      'https://www.lexus.com/content/dam/lexus/documents/brochures/models/2023/MY23-Lexus-LS-Brochure.pdf#page=24',
+      'https://pressroom.lexus.com/vehicle/2023-lexus-ls/',
+    ]
+  },
+  raptor:{
+    body:'pickup',seats:5,drive:'4WD',fuel:'gas',engine:'3.5 L twin-turbo V6',transmission:'automatic',speeds:10,
+    hp:450,torque:510,mpg:[15,18,16],sources:[
+      'https://media.ford.com/content/dam/fordmedia/North%20America/US/product/2020/f150/2020-Ford-F-150-Raptor-tech-specs.pdf',
+      'https://fueleconomy.gov/feg/noframes/42178.shtml',
+    ]
+  },
+  gx550:{
+    body:'suv',seats:5,drive:'4WD',fuel:'gas',engine:'3.4 L twin-turbo V6',transmission:'automatic',speeds:10,
+    hp:349,torque:479,mpg:[15,21,17],sources:[
+      'https://pressroom.lexus.com/a-new-legend-is-born-the-all-new-2024-lexus-gx/',
+      'https://www.lexus.com/content/dam/lexus/documents/brochures/models/2024/MY24-Lexus-GX-Brochure.pdf#page=22',
+    ]
+  },
+  m2:{
+    body:'coupe',seats:4,drive:'RWD',fuel:'gas',engine:'3.0 L twin-turbo I6',transmission:'manual',speeds:6,
+    hp:453,torque:406,mpg:[16,24,19],sources:[
+      'https://www.press.bmwgroup.com/usa/article/attachment/T0404581EN_US/568106',
+      'https://www.fueleconomy.gov/feg/Find.do?action=sbs&id=46120',
+    ]
+  },
+  zr1:{
+    body:'coupe',seats:2,drive:'RWD',fuel:'gas',engine:'6.2 L supercharged V8',transmission:'manual',speeds:7,
+    hp:755,torque:715,mpg:[13,19,15],sources:[
+      'https://www.auto-brochures.com/makes/Chevrolet/Corvette/Chevrolet_US%20Corvette_2019-pb.pdf#page=6',
+      'https://www.fueleconomy.gov/feg/noframes/39961.shtml',
+    ]
+  },
   modelx:{
     body:'suv',seats:5,drive:'AWD',fuel:'ev',engine:'Tri electric motors',transmission:'single',
     hp:1020,wheelbaseMm:2965,

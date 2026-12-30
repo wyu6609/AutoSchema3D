@@ -39,7 +39,7 @@ export function createLiftgateSupports() {
     return false
   }
 
-  function apply(gate) {
+  function apply(gate, transforms) {
     if (!gate) return
     for (const side of sides.values()) {
       const { base, tip, midpoint, barrel, rod } = side
@@ -60,6 +60,7 @@ export function createLiftgateSupports() {
       frame(barrel, base, 1).multiply(side.baseInverse)
       frame(rod, start, end.distanceTo(start)).multiply(side.rodInverse)
       for (const { mesh, rest, delta } of side.parts) {
+        transforms?.set(mesh, delta)
         rest.copy(mesh.matrix)
         mesh.matrix.multiplyMatrices(delta, rest)
         mesh.matrixWorldNeedsUpdate = true

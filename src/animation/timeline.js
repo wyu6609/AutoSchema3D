@@ -10,7 +10,7 @@ function shot(start, view, title, why) {
   return { start, view, title, why }
 }
 export const shots = [
-  shot(0, 'car', 'Inside the RAV4 Hybrid', 'The body lifts away to reveal the engine, electric motors and battery beneath the cabin.'),
+  shot(0, 'car', 'Inside the RAV4 Hybrid', 'The doors open and the body turns transparent to reveal the engine, electric motors and battery.'),
   shot(11.3, 'engine', '2.5 L engine', 'Connecting rods turn the pistons’ up-and-down motion into rotation at the crankshaft.'),
   shot(18, 'shaft', 'Transmission input shaft', 'The splined shaft carries torque from the crankshaft to the planetary carrier.'),
   shot(20.8, 'split', 'Power split device', 'The crankshaft turns the carrier. Four planet gears orbit the central sun gear.'),

@@ -31,7 +31,7 @@ export function transfer({motor,item},center,ratio){
   }
 }
 
-export function auxiliaries({item,axis,motor,running,front,tireRear,trackFront,trackRear,low}){
+export function auxiliaries({id,item,axis,motor,running,front,tireRear,trackFront,trackRear,low}){
   for(const rear of [false,true])for(const s of [-1,1]){
     const label=(rear?'Rear ':'Front ')+(s===1?'left ':'right ')
     const x=rear?axis:-axis,y=tireRear,z=s*(rear?trackRear:trackFront)
@@ -86,6 +86,7 @@ export function auxiliaries({item,axis,motor,running,front,tireRear,trackFront,t
     core.disk(bright,[x,y,s*.354],Z,.033,.018)
   }
 
+  if(id==='gryaris')return
   const [ex,ey,ez]=running.tip
   const end=item('Center exhaust bypass valve and oval tailpipe','exhaust',[.628,-.082,0])
   for(const s of [-1,1])

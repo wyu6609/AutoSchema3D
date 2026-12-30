@@ -55,7 +55,7 @@ function metadata(chapters, duration) {
 }
 
 for (const id of vehicle ? [vehicle] : cars) {
-  const {duration, name, tracks} = JSON.parse(readFileSync(join(root, id + '.json'), 'utf8'))
+  const {duration, name, tracks, localized} = JSON.parse(readFileSync(join(root, id + '.json'), 'utf8'))
   const length = ms(duration)
   if (!length || !tracks || Object.keys(tracks).length !== Object.keys(languages).length) {
     throw Error('Expected a duration and all five narration tracks for ' + id)
@@ -68,6 +68,7 @@ for (const id of vehicle ? [vehicle] : cars) {
     for (const [key, [code, label]] of Object.entries(languages)) {
       const track = tracks[key]
       const narration = id + '-' + key + '.mp3'
+      const master = localized && key !== 'en' ? id + '-' + key : id
       if (track?.source !== './media/' + narration) throw Error('Expected track ' + narration)
       writeFileSync(srt, subtitles(track.captions, length))
       writeFileSync(chapters, metadata(track.chapters, length))
@@ -75,7 +76,7 @@ for (const id of vehicle ? [vehicle] : cars) {
       // Use separate arguments for Windows paths. Only publish a finished file.
       execFileSync(process.env.FFMPEG || 'ffmpeg', [
         '-nostdin', '-hide_banner', '-loglevel', 'error', '-xerror',
-        '-i', join(root, id + '.mp4'), '-i', join(media, narration),
+        '-i', join(root, master + '.mp4'), '-i', join(media, narration),
         '-f', 'srt', '-i', srt, '-f', 'ffmetadata', '-i', chapters,
         '-map', '0:v:0', '-map', '1:a:0', '-map', '2:s:0', '-map_metadata', '3', '-map_chapters', '3',
         '-t', String(duration), '-c:v', 'copy', '-c:a', 'aac', '-ar', '48000', '-b:a', '128k',

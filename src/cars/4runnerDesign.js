@@ -1,209 +1,148 @@
 import {seq,mix,material} from './bodyKit.js'
+import {registerTrim} from './panelTools.js'
 import {lettering} from './4runnerType.js'
 import {interior} from './4runnerInterior.js'
 import {wheel,auxiliaries,transfer,exhaust,fuelTank,cooling} from './4runnerChassis.js'
 
-// Fifth-generation body. Rack height is additional to the nominal roof datum.
-// See docs/vehicles/4runner.html for the reference elevations and tolerance notes.
+// Sixth generation, US i-FORCE MAX, 265/70R18 fitment. The reference
+// combines an oval grille, painted arches and bronze wheels. It does not
+// represent a specific factory option package.
+// https://engage.toyota.com/static/sourcebooks/2025/4runner_sourcebook.pdf
 export const design={
-  roofProfile:{frontDrop:.022,peak:.46,rearDrop:.009,glassDrop:.3},
-  haunch:{front:.61,rear:.635,power:4,flute:[.178,.178]},
-  archPower:3.2,bonnet:{dome:.025,wing:.012},
-  interior,details,wheel,auxiliaries,transfer,exhaust,fuelTank,cooling,
-  smoke:true,lightPillars:true,noRearWiper:true,fuelSide:1,quarterDivider:false,mirrorHalfSpan:1.097,
-  sill:.423,gap:.092,lip:.057,crease:.01,flare:.019,
-  firstDoor:-.87,division:.266,roofStart:-.267,roofFinish:2.045,deck:2.292,
-  sideEnd:2.018,rake:.19,noseRake:.023,noseHeight:.615,hoodHeight:.646,cowlHeight:.674,
-  waistHeight:.686,quarterHeight:.694,tailHeight:.692,
-  leather:0x202327,insert:0x303237,accent:0xbb0f24
+  roofProfile:{frontDrop:.032,peak:.439,rearDrop:.011,glassDrop:.33},
+  haunch:{front:.62,rear:.676,power:4.5,flute:[.184,.221]},
+  archPower:3.41,bonnet:{dome:.017,wing:.033},
+  register:registerTrim,interior,details,wheel,auxiliaries,transfer,exhaust,fuelTank,cooling,rearFascia,
+  smoke:true,lightPillars:true,noRearWiper:true,fuelSide:1,quarterDivider:false,mirrorHalfSpan:1.103,
+  sill:.434,gap:.085,lip:.059,crease:.013,flare:.041,paintedMirrors:true,
+  firstDoor:-.895,division:.23,roofStart:-.291,roofFinish:2.086,deck:2.299,
+  sideEnd:2.022,quarterPillar:[1.162,0,.161],quarterSweep:.124,quarterTip:.342,
+  rake:.213,noseRake:.034,noseHeight:.625,hoodHeight:.653,cowlHeight:.664,
+  waistHeight:.676,quarterHeight:.713,tailHeight:.701,
+  leather:0x282c33,insert:0x393f47,accent:0x996d42
 }
-const sides=[-1,1]
-const name=s=>s===1?'Driver':'Passenger'
-const mirror=(at,s)=>(u,v,d)=>at(s*u,v,d)
+const sides=[-1,1],label=s=>s===1?'Driver':'Passenger'
 const closed=p=>[...p,p[0]]
+const both=p=>[...p.slice(1).reverse().map(([u,v])=>[-u,v]),...p]
+const gate=.649,ledge=.332
 
 function grille(c){
-  const {begin,patch,line,mesh,black,trim,gun,paint,alloy,strip,detail}=c
-  const nose=(u,v,d=0)=>c.nose(u,v,d-.002-.0113*Math.min(1,Math.max(0,(v-.19)/.18)))
-  const aperture=[[-.441,.227],[-.44,.64],[-.367,.867],[-.331,.89],[.331,.89],[.367,.867],[.44,.64],[.441,.227]]
-  begin('Heritage upper grille and radiator intake',[-1.273,.31,0])
+  const {begin,nose,patch,line,mesh,oval,black,trim,gun,paint,alloy,satin,detail}=c
+  const aperture=both([[0,.931],[.397,.925],[.513,.788],[.527,.646],[0,.637]])
+  begin('Upper grille and Toyota oval',[-1.15,.328,0])
   patch(black,nose,aperture,.019)
-  mesh(trim,nose,[[-.389,.289],[-.389,.615],[-.321,.818],[.321,.818],[.389,.615],[.389,.289]],detail===1?.065:.045,.024)
-  line(gun,nose,closed(aperture),.024,.007)
-  patch(trim,nose,[[-.439,.622],[-.405,.756],[.405,.756],[.439,.622]],.032)
+  mesh(gun,nose,both([[0,.898],[.382,.899],[.478,.752],[.478,.674],[0,.67]]),detail===1?.065:.043,.027)
+  line(trim,nose,closed(aperture),.029,.008)
+  const face=(x,y,h=0)=>nose(x,y+.783,.036+h)
+  patch(black,face,seq(32,t=>[.117*Math.cos(2*Math.PI*t),.109*Math.sin(2*Math.PI*t)]).slice(0,-1),.005)
+  oval(alloy,(u,v)=>face(u,v,.008),0,0,.108,.094,.006)
+  oval(alloy,(u,v)=>face(u,v,.011),0,.002,.029,.089,.005)
+  oval(alloy,(u,v)=>face(u,v,.011),0,.04,.086,.038,.005)
+  begin('Lower cooling intake and skid garnish',[-1.218,-.213,0])
+  const lower=both([[0,.53],[.448,.524],[.548,.371],[.523,.226],[0,.207]])
+  patch(trim,nose,lower,.022)
+  line(black,nose,closed(lower),.028,.008)
+  for(let j=0;j<4;j++)line(black,nose,[[-.493,.271+.061*j],[.493,.271+.061*j]],.036,.016)
   for(const s of sides){
-    const face=mirror(nose,s)
-    line(black,face,[[.457,.236],[.454,.643],[.374,.88],[.325,.904],[0,.905]],.031,.012)
-    line(trim,face,[[.416,.267],[.417,.577],[.397,.622]],.033,.007)
+    const at=(u,v,d)=>nose(s*u,v,d)
+    patch(paint,at,[[.422,.566],[.558,.624],[.716,.397],[.638,.089],[.534,.081],[.567,.331]],.024)
+    patch(trim,at,[[.691,.535],[.786,.583],[.824,.511],[.813,.352],[.708,.239]],.019)
+    for(let j=0;j<3;j++)line(black,at,[[.722+.023*j,.344],[.734+.023*j,.497]],.026,.006)
   }
-  lettering('TOYOTA',(u,v)=>nose(u,v+.688,.039),.083,.059,p=>strip(alloy,p,.006))
-  for(const h of [.358,.519])line(black,nose,[[-.437,h],[.437,h]],.038,.008)
-  patch(black,nose,[[-.102,.289],[-.102,.554],[.102,.554],[.102,.289]],.034)
-  begin('Lower valance and bumper lip',[-1.218,-.264,0])
-  patch(paint,nose,[[-.455,.19],[-.449,.249],[.449,.249],[.455,.19]],.046)
-  patch(trim,nose,[[-.5,.085],[-.484,.19],[.484,.19],[.5,.085],[.42,-.016],[-.42,-.016]],.05)
-  for(const h of [.054,.096,.133])line(black,nose,[[-.395,h],[.395,h]],.057,.008)
-  line(trim,nose,[[-.46,.048],[-.395,.01],[.395,.01],[.46,.048]],.062,.007)
+  patch(trim,nose,both([[0,.235],[.53,.244],[.646,.102],[.852,.156],[.978,.027],[.686,-.078],[0,-.108]]),.033)
+  patch(satin,nose,both([[0,.212],[.466,.222],[.532,.123],[.478,-.089],[0,-.108]]),.045)
+  for(const u of [-.314,-.104,.104,.314])patch(black,nose,
+    [[u-.052,.053],[u+.059,.053],[u+.051,-.028],[u-.044,-.028]],.052)
 }
 
 function lamps(c,s,cover){
-  const {begin,nose,tail,patch,line,strip,oval,black,trim,gun,amber,red,led,daylight,lens,satin,alloy}=c
-  const at=(u,v,d=0)=>nose(u*s,v,d-.0063),aft=mirror(tail,s)
-  begin(name(s)+' projector headlamp',[-.895,.431,s*.674])
-  const outline=[[.409,.908],[.55,.936],[.774,.99],[.904,.973],[.942,.881],
-    [.902,.787],[.766,.692],[.651,.694],[.625,.738],[.486,.746]]
-  patch(black,at,outline,.017)
-  line(gun,at,closed(outline),.021,.007)
-  line(satin,at,[[.435,.902],[.603,.907],[.764,.952],[.878,.936]],.026,.011)
-  line(alloy,at,[[.484,.816],[.603,.802],[.694,.754],[.765,.751],[.84,.805]],.023,.006)
-  for(const [x,y,w,h] of [[.548,.852,.064,.068],[.709,.839,.069,.086]]){
-    oval(satin,(u,v)=>at(u,v,.03),x,y,w,h,.011)
-    oval(black,(u,v)=>at(u,v,.033),x,y,w*.72,h*.72,.012)
-    oval(lens,(u,v)=>at(u,v,.035),x,y,w*.52,h*.52,.011)
-    line(daylight,at,[[x-w*.39,y],[x+w*.39,y]],.044,.011)
+  const {begin,nose,tail,patch,line,oval,trim,gun,black,satin,daylight,amber,lens,red,led,flank}=c
+  const at=(u,v,d)=>nose(u*s,v,d),aft=(u,v,d)=>tail(u*s,v,d)
+  begin(label(s)+' projector headlamp',[-.894,.437,s*.662])
+  const path=[[.441,.926],[.612,.948],[.837,.988],[.963,.947],[.966,.814],[.862,.789],[.794,.665],[.527,.678],[.542,.777]]
+  patch(black,at,path,.021)
+  line(trim,at,closed(path),.027,.008)
+  line(satin,at,[[.471,.915],[.651,.912],[.827,.958],[.911,.956]],.031,.008)
+  for(const u of [.618,.752]){
+    oval(gun,(u,v)=>at(u,v,.033),u,.835,.051,.061,.014,.77)
+    oval(lens,(u,v)=>at(u,v,.039),u,.835,.039,.045,.012)
+    line(daylight,at,[[u-.026,.837],[u+.024,.837]],.05,.008)
   }
-  // Turn-signal reflector flutes and the vertical ribs in the lower fog surround.
-  for(let i=0;i<5;i++){
-    const u=.828+.014*i
-    line(amber,at,[[u,.801+.008*i],[u+.002,.875+.006*i]],.032,.0038)
-  }
-  patch(amber,at,[[.824,.877],[.89,.909],[.897,.829],[.828,.791]],.024)
-  patch(cover,at,outline,.046,.013)
-  const stem=[[.641,.735],[.687,.733],[.704,.55],[.747,.488],[.753,.399],[.695,.278],[.645,.347],
-    [.602,.403],[.61,.514],[.646,.576]]
-  patch(black,at,stem,.019)
-  for(const k of [-1,0,1])line(gun,at,[[.657+.011*k,.684],[.663+.011*k,.574]],.025,.0035)
-  oval(trim,(u,v)=>at(u,v,.029),.674,.461,.064,.089,.013)
-  oval(satin,(u,v)=>at(u,v,.032),.674,.461,.043,.059,.005)
-  for(const u of [-1,0,1])strip(daylight,[at(.658,.461+.014*u,.037),at(.691,.461+.014*u,.037)],.005)
-  line(trim,at,[[.682,.329],[.694,.263]],.026,.012)
+  line(daylight,at,[[.546,.722],[.724,.716],[.793,.75],[.835,.859]],.046,.013)
+  line(amber,at,[[.812,.752],[.893,.839],[.942,.857]],.041,.012)
+  patch(cover,at,path,.053,.011)
 
-  begin(name(s)+' rear lamp',[.94,.416,s*.763])
-  const lamp=[[.589,.952],[.63,.993],[.824,.995],[.94,.912],[.922,.8],
-    [.825,.693],[.72,.57],[.59,.569]]
-  patch(trim,aft,lamp,.02)
-  line(black,aft,closed(lamp),.021,.007)
-  patch(satin,aft,[[.61,.818],[.613,.947],[.661,.977],[.815,.975],[.907,.92],[.91,.826]],.026)
-  for(let j=0;j<7;j++)line(alloy,aft,[[.642+j*.035,.839],[.642+j*.035,.939]],.032,.006)
-  line(amber,aft,[[.773,.882],[.859,.882]],.036,.007)
-  patch(red,aft,[[.606,.786],[.889,.79],[.783,.657],[.725,.591],[.604,.591]],.027)
-  for(let i=0;i<3;i++)line(led,aft,[[.622,.627+.054*i],[.721+i*.044,.627+.054*i]],.035,.009)
-  line(red,aft,[[.609,.799],[.919,.804]],.032,.01)
-  patch(cover,aft,lamp,.042,.01)
+  begin(label(s)+' rear lamp',[.949,.395,.75*s])
+  const outline=[[.657,.931],[.825,.944],[.95,.874],[.971,.598],[.924,.511],[.732,.486],[.662,.545]]
+  patch(black,aft,outline,.019)
+  line(trim,aft,closed(outline),.024,.007)
+  for(const h of [.821,.563]){
+    const bar=[[.682,h],[.861,h],[.918,h+.044],[.938,h+.071]]
+    line(red,aft,bar,.031,.035)
+    line(led,aft,bar,.064,.012)
+  }
+  patch(lens,aft,[[.691,.751],[.929,.763],[.926,.676],[.692,.667]],.031)
+  line(satin,aft,[[.712,.701],[.883,.716]],.038,.006)
+  const wall=(x,y,d)=>flank(s,x,y,d)
+  patch(red,wall,[[c.rx-.093,1.177],[c.rx,1.208],[c.rx,.946],[c.rx-.086,.957]],.011)
+}
+
+function rearFascia({skin,tail,paint,rubber,strip}){
+  skin(paint,seq(13,t=>seq(62,u=>tail(2*u-1,mix(.083,ledge,t)))))
+  for(const s of sides){
+    skin(paint,seq(22,t=>seq(19,u=>tail(s*mix(gate,1,u),mix(ledge,1,t)))))
+    const seal=seq(19,t=>tail(s*gate,mix(ledge,1,t)))
+    strip(rubber,seal,.004)
+    skin(rubber,[seal,seal.map(([x,y,z])=>[x-.311,y,z-s*.019])])
+  }
 }
 
 function liftgate(c){
-  const {begin,patch,line,strip,oval,black,trim,alloy,gun,paint,rod,box}=c
-  const tail=(u,v,d=0)=>c.tail(u,v,d-.01045*Math.max(0,1-(u/.4)**2))
-  begin('Liftgate handle, emblems and plate recess',[.899,.716,0])
-  patch(gun,tail,[[-.21,.452],[-.21,.707],[.21,.707],[.21,.452]],.018)
-  patch(black,tail,[[-.186,.478],[-.186,.682],[.186,.682],[.186,.478]],.024)
-  patch(black,tail,[[-.365,.707],[-.279,.836],[.279,.836],[.365,.707]],.029)
-  lettering('4RUNNER',(u,v)=>tail(-u,v+.768,.041),.068,.05,p=>strip(alloy,p,.0057))
-  const badge=(x,y)=>tail(x,y+.91,.032)
-  patch(black,tail,seq(26,t=>[.071*Math.cos(2*Math.PI*t),.91+.046*Math.sin(2*Math.PI*t)]).slice(0,-1),.026)
-  oval(alloy,badge,0,0,.067,.042,.0045)
-  oval(alloy,badge,0,0,.019,.041,.0037)
-  oval(alloy,badge,0,.019,.051,.017,.0037)
-  line(trim,tail,[[-.588,.997],[-.579,.557],[-.552,.394],[-.49,.372],[.49,.372],[.552,.394],[.579,.557],[.588,.997]],.007,.004)
-  lettering('TRD PRO',(u,v)=>tail(-.526-u,.263+v,.019),.037,.027,p=>strip(black,p,.003))
+  const {begin,patch,line,skin,strip,tail,black,trim,alloy,gun,paint,satin,rod,box,led}=c
+  begin('Liftgate handle, emblems and plate recess',[.422,1.092,0])
+  skin(paint,seq(25,t=>seq(44,u=>tail((gate-.005)*(2*u-1),mix(ledge+.004,1,t)))))
+  patch(trim,tail,both([[0,.733],[.19,.732],[.18,.508],[0,.501]]),.017)
+  patch(black,tail,both([[0,.711],[.172,.711],[.168,.531],[0,.528]]),.023)
+  patch(gun,tail,both([[0,.909],[.331,.906],[.282,.783],[0,.778]]),.026)
+  lettering('TOYOTA',(u,v)=>tail(-u,v+.844,.038),.078,.053,p=>strip(alloy,p,.005))
+  lettering('4RUNNER',(u,v)=>tail(-u,v+.418,.019),.139,.064,p=>strip(trim,p,.007))
+  line(black,tail,[[-.614,.356],[.614,.356]],.013,.005)
   begin('Rear step and receiver hitch',[1.058,-.247,0])
-  patch(trim,tail,[[-.655,.341],[-.538,.371],[.538,.371],[.655,.341],[.61,.309],[-.61,.309]],.027)
-  patch(trim,tail,[[-.602,.144],[.602,.144],[.541,.019],[-.541,.019]],.043)
-  line(gun,tail,[[-.614,.142],[-.556,.159],[.556,.159],[.614,.142]],.048,.007)
-  box(trim,2.456,.392,0,.204,.086,.086,.006)
-  box(black,2.561,.392,0,.011,.063,.063,.002)
-  for(const s of sides){
-    rod(gun,[2.335,.508,s*.405],[2.398,.394,s*.115],.033)
-    box(paint,2.419,.455,s*.625,.072,.02,.11,.007)
-  }
-}
-
-function hood(c){
-  const {begin,hoodAt,strip,skin,paint,black,trim}=c
-  begin('Raised hood scoop',[-.561,1.202,0])
-  const scoop=(u,v,h=0)=>{
-    const pt=hoodAt(.264+u*.454,v*(.302-.07*u))
-    pt[1]+=h+.002
-    return pt
-  }
-  const surface=(u,v)=>scoop(u,v,.059*(1-v**6)*(1-u**1.24))
-  skin(paint,seq(16,u=>seq(30,t=>surface(u,2*t-1))))
-  skin(black,[.05,.916].map(q=>seq(24,t=>{
-    const v=1.84*t-.92
-    return scoop(0,v,.059*(1-v**6)*q)
-  })))
-  strip(paint,seq(26,t=>surface(0,t*2-1)),.005)
-  for(const s of sides)strip(trim,seq(17,t=>scoop(t,s)),.002)
-  for(let i=-8;i<=8;i++)strip(trim,[scoop(0,i/10,.004),scoop(0,i/10,.041)],.0023)
-}
-
-function profile(c){
-  const {begin,skin,sideGlass,flank,strip,paint,trim,black,belt,top,box,rod,axis,tire,frontRadius}=c
-  for(const s of sides){
-    begin(name(s)+' raked pillar and rear quarter window',[.41,.766,.831*s])
-    const pane=(v,t,d=0)=>{
-      const x=1.055+v*.333-t*.279
-      return sideGlass(s,x,mix(belt(x),top(x),t),d)
-    }
-    skin(paint,seq(8,v=>seq(13,t=>pane(v,t,.021))))
-    for(const v of [0,1])strip(black,seq(19,t=>pane(v,t,.02)),.012)
-    lettering('TRD PRO',(u,v)=>pane(.547+s*u,.221+v,.03),.105,.056,p=>strip(black,p,.003))
-    begin(name(s)+' rock rail and mud flaps',[0,-.371,1.017*s])
-    box(black,0,.355,s*.882,1.725,.059,.152,.022)
-    for(let j=0;j<14;j++)box(trim,-.783+j*.12,.382,s*.901,.095,.009,.096)
-    for(const x of [-.676,.104,.627])rod(black,[x,.438,s*.488],[x,.346,s*.855],.025)
-    for(const cx of [-axis,axis]){
-      const x=cx+frontRadius+.015
-      box(trim,x,tire-.02,s*.827,.026,.194,.214,.009)
-      strip(trim,[flank(s,x,tire+.101,-.01),[x,tire-.116,s*.924]],.009)
-    }
-  }
-}
-
-function rack(c){
-  const {begin,skin,roofAt,strip,box,black,trim,paint,gun,led}=c
-  begin('Moonroof and rain channels',[.061,1.42,0])
-  const glass=(u,v)=>{
-    const p=roofAt(-.135+.556*u,.718*v)
-    p[1]+=.009
-    return p
-  }
-  skin(black,seq(10,x=>seq(18,v=>glass(x,2*v-1))))
-  for(const v of [-.625,-.375,-.125,.125,.375,.625]){
-    strip(paint,seq(16,t=>roofAt(.565+1.409*t,v)),.0086)
-  }
-  for(const s of sides)strip(trim,seq(31,t=>roofAt(mix(-.251,2.015,t),s*.886)),.009)
-  begin('Tubular TRD roof basket',[.253,1.898,0])
-  // The front crossbar has a sloping wind deflector ahead of the basket.
-  skin(trim,[[.536,1.864],[.558,1.918],[.578,1.959],[.584,1.955],[.543,1.864]].map(
-    ([x,y])=>seq(30,t=>[x+.038*(2*t-1)**6,y,.499*(2*t-1)])))
-  for(const z of [-.39,-.14,.14,.39])c.rod(gun,[.555,1.916,z],[.549,1.919,z],.008,8)
-  const ring=[[.57,-.439],[.602,-.533],[.696,-.596],[1.878,-.596],[1.971,-.539],
-    [2.002,-.441],[2.002,.441],[1.971,.539],[1.878,.596],[.696,.596],[.602,.533],[.57,.439]]
-  for(const h of [1.876,1.968])strip(black,closed(ring).map(([x,z])=>[x,h,z]),.021,9)
-  for(const s of sides){
-    for(const x of [.706,1.532,1.853]){
-      const y=roofAt(x,.78)[1]
-      box(trim,x,(1.881+y)/2,s*.592,.147,1.881-y,.089,.012)
-    }
-    for(const x of [.661,1.001,1.612,1.909])strip(black,[[x,1.876,s*.589],[x+.036,1.968,s*.589]],.016)
-  }
-  for(const x of [.688,.942,1.255,1.586,1.875])strip(gun,[[x,1.88,-.599],[x,1.88,.599]],.017)
-  for(const x of [.57,2.002])for(const z of [-.352,0,.352])box(trim,x,1.921,z,.029,.096,.056,.008)
-  begin('Tailgate spoiler and concealed rear wiper',[.697,1.491,0])
-  skin(paint,[[1.993,1.786],[2.029,1.814],[2.289,1.792],[2.345,1.762],[2.334,1.734],[2.009,1.743],[1.993,1.786]]
-    .map(([x,y])=>seq(24,t=>[x-.045*(2*t-1)**6,y-.038*(2*t-1)**2,.758*(2*t-1)])))
-  box(led,2.34,1.754,0,.011,.023,.391,.005)
-  box(black,2.225,1.724,0,.032,.024,.665,.007)
+  patch(trim,tail,both([[0,.326],[.649,.33],[.948,.215],[.986,.011],[.78,-.049],[0,-.107]]),.032)
+  line(led,tail,[[-.627,.279],[0,.261],[.627,.279]],.038,.011)
+  patch(satin,tail,both([[0,.228],[.592,.232],[.639,.021],[.461,-.096],[0,-.106]]),.047)
+  box(trim,2.532,.404,0,.185,.081,.093,.009)
+  box(black,2.628,.404,0,.009,.064,.071,.002)
+  for(const s of sides)rod(gun,[2.317,.528,.412*s],[2.493,.394,.113*s],.033)
 }
 
 function details(c){
+  const {begin,sideGlass,top,belt,skin,strip,paint,black,trim,box,led,roofAt}=c
+  paint.color.setHex(0x8faec6)
+  paint.userData.bodyPaint=true
   grille(c)
   const cover=material('Clear polycarbonate',0xb1c7d4,.18,.06,0,.174)
-  for(const s of sides)lamps(c,s,cover)
+  for(const s of sides){
+    lamps(c,s,cover)
+    begin(label(s)+' rear quarter pillar',[.434,.756,s*.891])
+    const pane=(t,u)=>{
+      const x=1.113+t*.177+u*(.161-.046*t)
+      return sideGlass(s,x,mix(belt(x),top(x),t),.013)
+    }
+    skin(paint,seq(16,t=>seq(8,u=>pane(t,u))))
+    for(const u of [0,1])strip(black,seq(16,t=>pane(t,u)),.009)
+    begin(label(s)+' lower rocker guard',[0,-.365,s*1.11])
+    box(trim,0,.396,s*.892,1.784,.066,.143,.021)
+    for(const x of [-.667,.013,.693])c.rod(black,[x,.469,.47*s],[x,.386,.865*s],.024)
+  }
   liftgate(c)
-  hood(c)
-  profile(c)
-  rack(c)
+  begin('Roof channels and flush trim',[.075,1.47,0])
+  for(const v of [-.795,-.478,-.239,0,.239,.478,.795]){
+    strip(Math.abs(v)>.7?trim:paint,seq(26,t=>roofAt(mix(v===0?.162:.321,2.019,t),v)),.008)
+  }
+  begin('Tailgate spoiler and concealed rear wiper',[.643,1.429,0])
+  skin(paint,[[2.012,1.811],[2.063,1.849],[2.321,1.824],[2.372,1.787],[2.344,1.754],[2.041,1.762],[2.012,1.811]]
+    .map(([x,y])=>seq(24,t=>[x-.041*(2*t-1)**6,y-.038*(2*t-1)**2,.78*(2*t-1)])))
+  box(led,2.361,1.779,0,.018,.018,.296,.005)
+  box(black,2.246,1.751,0,.041,.024,.638,.009)
 }

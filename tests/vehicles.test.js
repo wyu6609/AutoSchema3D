@@ -2,23 +2,30 @@ import test from 'node:test'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {readFileSync,statSync} from 'node:fs'
-import {Scene, Group, PerspectiveCamera} from 'three'
+import {Scene, Group, PerspectiveCamera, DoubleSide, Raycaster, Vector3} from 'three'
 import {loaders} from '../src/vehicleLoaders.js'
 import {ids,models} from '../src/cars/models.js'
 import {renderProfile} from '../src/renderQuality.js'
 import {specs,specDetails} from '../src/specs/index.js'
 import {automaticTransparency,createGlassFade,defaultTransparency} from '../src/animation/transparency.js'
+import {driverSeat} from '../src/driverSeats.js'
 
 test('the production viewer has exactly one lazy loader per vehicle',()=>{
   assert.deepEqual(Object.keys(loaders).sort(),[...ids].sort())
   for(const id of ids)assert.equal(typeof loaders[id],'function',id)
 })
 
+test('a missing steering assembly keeps cockpit mode unavailable',()=>{
+  assert.equal(driverSeat('unknown'),null)
+  assert.equal(driverSeat('f90',[{system:'suspension',name:'Steering wheel'}]),null)
+  assert.equal(driverSeat('camry',[{system:'cab',name:'Dashboard'}]),null)
+})
+
 test('automatic transparency reports the visible shot when playing or seeking',()=>{
   for(const id of ids){
     assert.equal(automaticTransparency(id,0),0)
     assert.equal(automaticTransparency(id,15),75)
-    if(id==='modelx'){
+    if(id==='modelx'||id==='models'){
       for(const time of [4.5,7.5,83,85,88])assert.equal(automaticTransparency(id,time),0)
       assert.equal(automaticTransparency(id,9.1),38)
       assert.equal(automaticTransparency(id,79.6),38)
@@ -55,7 +62,7 @@ test('X-ray transparency fades both faces and edges and resets to the original g
   assert.deepEqual(fade.value,[1,0])
 })
 
-test('every US trim has sourced specs with the appropriate efficiency units',()=>{
+test('every trim has sourced specs with the appropriate efficiency units',()=>{
   assert.deepEqual(Object.keys(specs).sort(),[...ids].sort())
   for(const id of ids){
     const {metrics,rows,sources}=specDetails(id)
@@ -63,6 +70,7 @@ test('every US trim has sourced specs with the appropriate efficiency units',()=
     assert.equal(metrics.length,3)
     assert.equal(metrics[2][1],seats)
     if(['highlander','pilot','telluride','palisade','ascent','pathfinder'].includes(id))assert.equal(seats,8)
+    else if(id==='amggt3')assert.equal(seats,1)
     else assert.ok(seats>=2 && seats<=7)
     assert.ok(metrics.every(([,value])=>value>0))
     assert.ok(rows.every(([,value])=>value&&!value.includes('undefined')),id)
@@ -70,6 +78,17 @@ test('every US trim has sourced specs with the appropriate efficiency units',()=
     for(const ratings of [mpg,mpge].filter(Boolean)){
       assert.equal(ratings.length,3)
       assert.ok(ratings.every(n=>Number.isFinite(n)&&n>0))
+    }
+    if(['u9','seal','nx350h','rs7r','everest','amggt3','gryaris','g700'].includes(id)){
+      assert.equal(metrics[0][2],'kW')
+      assert.equal(mpg??mpge,undefined)
+      assert.ok(specDetails(id).market)
+      assert.deepEqual(metrics[1],{
+        amggt3:['Wheelbase',2625,'mm'],gryaris:['Combined',13.6,'km/L'],g700:['Torque',950,'N·m'],
+        u9:['Range (CLTC)',450,'km'],seal:['Range (WLTP)',520,'km'],
+        everest:['Combined',8.5,'L/100 km'],nx350h:['Combined',5,'L/100 km'],rs7r:['Torque',920,'N·m'],
+      }[id])
+      continue
     }
     if(id==='modelx'){
       assert.ok(models[id].spec.startsWith('2021'))
@@ -86,7 +105,7 @@ test('every US trim has sourced specs with the appropriate efficiency units',()=
     assert.equal(metrics[1][2],['ev','phev'].includes(fuel)?'MPGe':'MPG')
     if(fuel==='phev')assert.ok(rows.some(([,v])=>v===mpg[2]+' MPG combined'))
   }
-  assert.deepEqual(specs['4runner'].mpg,[16,19,17])
+  assert.deepEqual(specs['4runner'].mpg,[23,24,23])
   assert.equal(specs.miata.seats,2)
   assert.equal(specs.g90.hp,717)
   assert.equal(specs.f90.hp,617)
@@ -126,11 +145,12 @@ test('every car has five independent narrated soundtracks',()=>{
     for(const lang of ['en','cmn','zh','hi','bn-BD']){
       const bytes=readFileSync('public/media/'+id+'-'+lang+'.mp3')
       assert.ok(bytes.length>300000,id+' '+lang)
-      // Only the RAV4 retains its original soundtrack. Require the current
-      // music edit on every other voice, including English Juniper.
-      if(id!=='rav4')assert.ok(bytes.subarray(0,4096).includes('AutoSchema3D-Pearl-2'),
-        id+' '+lang+' missing the Pearl music mix, see tools/audio/README.md')
-      const duration=id==='rav4'?169:id==='juniper'?180:['model3','modelx','cybertruck'].includes(id)?120:90
+      // The RAV4 retains its original soundtrack. Model S and Type R
+      // use dry speech, including the Model S camera and cost chapters.
+      const tag=['models','civictyper','bz4x','u9','seal','ls500h','nx350h','gx550','m2','rs7r','zr1','raptor','everest','sienna','4runner','g700','amggt3','gryaris'].includes(id)?'AutoSchema3D-Voice-1':'AutoSchema3D-Pearl-2'
+      if(id!=='rav4')assert.ok(bytes.subarray(0,4096).includes(tag),
+        id+' '+lang+' missing '+tag+', see tools/audio/README.md')
+      const duration=id==='rav4'?169:id==='juniper'?195:['model3','models','modelx','cybertruck'].includes(id)?135:90
       assert.equal(narrationSeconds(bytes),duration,id+' '+lang+' tour duration')
       tracks.add(createHash('sha256').update(bytes).digest('hex'))
     }
@@ -145,6 +165,37 @@ test('every vehicle has thumbnails for both lighting groups',()=>{
     assert.ok(file.length>200)
   }
 })
+
+// Trace through the actual assembled trim. The wheel and dashboard may
+// have deep bounds because the column continues through the firewall.
+function checkDriverEye(id,scene,eye){
+  assert.ok(eye?.length===3&&eye.every(Number.isFinite),id+' driver position')
+  const origin=new Vector3(...eye)
+  assert.ok(Math.abs(origin.z)>.3&&Math.abs(origin.z)<.55&&(origin.z<0)===(['nx350h','everest','gryaris'].includes(id)),id+' driver side')
+  const sides=new Map(), meshes=[]
+  scene.updateMatrixWorld(true)
+  scene.traverseVisible(m=>{
+    if(!m.isMesh)return
+    meshes.push(m)
+    for(const mat of [m.material].flat())sides.set(mat,mat.side)
+  })
+  // Include inside faces even when a finish only draws its outside.
+  try{
+    for(const mat of sides.keys())mat.side=DoubleSide
+    for(const dir of [[1,0,0],[0,1,0],[-1,0,0],[-1,-.07,0]]){
+      const ray=new Raycaster(origin,new Vector3(...dir).normalize())
+      const [hit]=ray.intersectObjects(meshes,false)
+      assert.ok(!hit||hit.distance>.035,id+' seat or trim too close')
+      if(dir[0]===-1){
+        let part=hit?.object
+        while(part?.parent&&part.parent!==scene)part=part.parent
+        assert.match(part?.name??'',/windshield|windscreen/i,id+' road sightline blocked by '+part?.name)
+      }
+    }
+  }finally{
+    for(const [mat,side] of sides)mat.side=side
+  }
+}
 
 for(const [id,model] of Object.entries(models)) {
   if(!model.systems)continue
@@ -181,7 +232,42 @@ for(const [id,model] of Object.entries(models)) {
     const orbit={yaw:48,pitch:18,zoom:1}
     const draw=(mode,xray,amount=0)=>car.draw({mode,xray,amount,engineTime:.4},orbit)
     draw('all',false)
+    checkDriverEye(id,scene,car.driverEye)
     const installedParts=scene.children.filter(g=>g.visible && g.name && g.children.length)
+    const fronts=installedParts.filter(g=>/^(driver|passenger|left|right) (?:(front|frameless) )?door$/i.test(g.name))
+    const rears=installedParts.filter(g=>/^(driver|passenger|left|right) (falcon wing )?rear door$/i.test(g.name))
+    assert.equal(fronts.length,2,id)
+    assert.equal(rears.length,['u9','m2','zr1','gryaris','amggt3','rs5','supra','miata','brz','gr86','mustang'].includes(id)?0:2,id)
+    const rearKey=id==='modelx'?'wings':'rear'
+    assert.equal(car.doorKeys.includes(rearKey),rears.length>0,id)
+    for(const key of ['front','hood','hatch'])assert.ok(car.doorKeys.includes(key),id+' '+key)
+    const doors=Object.fromEntries(car.doorKeys.map(key=>[key,1]))
+    car.draw({mode:'all',amount:0,doors},orbit)
+    const slides=g=>id==='sienna'&&rears.includes(g)
+    assert.ok([...fronts,...rears].every(g=>slides(g)?g.position.x>.45:Math.abs(g.quaternion.w)<.98),id+' should open each side door')
+    car.draw({mode:'all',amount:0,doors,xray:true},orbit)
+    assert.ok([...fronts,...rears].every(g=>g.quaternion.w===1),id+' X-ray resets doors')
+    draw('all',false)
+    const fixed=installedParts.filter(g=>/^(roof panel|windshield$|rear windshield|rear glass$|roof aerial|bonnet$|hood$|trunk lid|liftgate lower panel|panoramic windshield)/i.test(g.name))
+    const render=renderer.render
+    for(const time of [86,4.2,10,88,0]){
+      let passes=0
+      renderer.render=()=>{
+        render()
+        passes++
+        for(const panel of fixed){
+          assert.equal(panel.position.length(),0,id+' '+time+' '+panel.name)
+          assert.equal(panel.quaternion.w,1,id+' '+time+' '+panel.name)
+        }
+        for(const door of [...fronts,...rears]){
+          const narrated=id==='modelx'&&(time===86||time===88)
+          assert.equal(slides(door)?door.position.x>0:door.quaternion.w!==1,time===4.2||narrated,id+' '+time+' '+door.name)
+        }
+      }
+      car.renderFilm(time,{yaw:0,pitch:0,zoom:1},0,null,null,true)
+      assert.ok(passes>0,id)
+    }
+    renderer.render=render
     const materials=new Map()
     scene.traverse(n=>{if(n.isMesh)materials.set(n,n.material)})
     const filmOrbit={yaw:0,pitch:0,zoom:1}
@@ -232,7 +318,7 @@ for(const [id,model] of Object.entries(models)) {
         assert.ok(markers.children.some(tag=>!tag.hidden&&tag.lastElementChild.textContent),id+' '+time+'s missing callout')
       }
       for(const g of installedParts)assert.ok(g.visible,id+' '+time+'s missing '+g.name)
-      if(time===0||time===90||(id==='modelx'&&(time===5||time===85))){
+      if(time===0||time===90||((id==='modelx'||id==='models')&&(time===5||time===85))){
         for(const [mesh,original] of materials)assert.equal(mesh.material,original)
         assert.ok(installedParts.every(g=>g.position.length()===0))
         continue
@@ -241,7 +327,7 @@ for(const [id,model] of Object.entries(models)) {
       const context=new Set([...materials.keys()].map(n=>n.material).filter(m=>m.uniforms?.fade))
       assert.ok(context.size>0,id+' at '+time)
       for(const material of context)assert.equal(material.uniforms.fade,glassFade)
-      if((id==='camry'&&time===25)||(id==='4runner'&&time===35)){
+      if(id==='camry'&&time===25){
         const intake=scene.children.find(g=>/intake manifold|intake plenum/i.test(g.name))
         assert.ok(intake?.visible)
         intake.traverseVisible(m=>{if(m.isMesh)assert.ok(!m.material.transparent)})

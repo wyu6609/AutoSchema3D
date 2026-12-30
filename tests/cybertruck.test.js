@@ -132,3 +132,32 @@ test('Cybertruck dashboard closes the windshield opening from the hood to the ca
   car.draw({mode:'all',amount:0},orbit)
   assert.ok(glass.visible && dash.visible)
 })
+
+test('Cybertruck nose, angled glass, tonneau and wheels fit the assembled axle frame',async t=>{
+  const {scene}=await assembledTruck(t)
+  const bounds=name=>new Box3().setFromObject(scene.getObjectByName(name))
+  const glass=bounds('Laminated windshield')
+  assert.ok(Math.abs(glass.min.x+2.05)<.01)
+  const roof=scene.getObjectByName('Panoramic glass roof')
+  let apex=new Vector3(0,0,0)
+  roof.traverse(mesh=>{
+    if(!mesh.isMesh)return
+    const p=mesh.geometry.attributes.position
+    for(let i=0;i<p.count;i++)if(p.getY(i)>apex.y)apex.fromBufferAttribute(p,i)
+  })
+  assert.ok(Math.abs(apex.x+.35)<.012&&Math.abs(apex.y-1.794)<.001)
+  const top=bounds('Cargo bed power tonneau cover')
+  assert.ok(top.min.y>1.34&&top.max.y<1.605)
+  assert.ok(Math.abs(bounds('Stainless tailgate').max.y-1.36)<.012)
+  for(const side of ['Driver','Passenger']){
+    const optics=scene.getObjectByName(side+' low beam headlight')
+    assert.ok(optics.children.some(mesh=>mesh.material.name==='Projector optics'))
+    for(const row of ['front','rear']){
+      const wheel=scene.getObjectByName(side+' '+row+' 20-inch wheel and tire')
+      assert.equal(wheel.children.length,1)
+      const rim=new Box3().setFromObject(wheel)
+      assert.ok(Math.abs(rim.getCenter(new Vector3()).x-(row==='front'?-1:1)*1.8175)<.003)
+      assert.ok(Math.abs(Math.max(Math.abs(rim.min.z),Math.abs(rim.max.z))-1.052)<.003)
+    }
+  }
+})

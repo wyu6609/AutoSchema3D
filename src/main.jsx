@@ -1,7 +1,7 @@
 import {commonText} from './commonText.js'
-import {detailText} from './detailText.js'
 import {vehiclePreview} from './vehiclePreview.js'
 import {localizedPart} from './partText.js'
+import {DoorControls} from './DoorControls.jsx'
 import {PaintPicker} from './PaintPicker.jsx'
 import {DirectoryDownload} from './directory/Download.jsx'
 import {filmDownload} from './filmDownloads.js'
@@ -11,9 +11,9 @@ import { createRoot } from 'react-dom/client'
 import {MessageSquare, ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Layers, Play, Pause, Settings2,
   Check, RotateCcw, Plus, Minus, Maximize, Minimize, X, Volume2, VolumeX,
   Captions, Tags, SkipBack, SkipForward, Languages, ListVideo, Rotate3D,
-  Combine, Download, Cpu, Share2, ScanLine, ScanSearch, Search, Gauge, Ellipsis, Info} from 'lucide-react'
+  Combine, Download, Cpu, Share2, ScanLine, ScanSearch, Search, Ellipsis, Info} from 'lucide-react'
 import {Specs} from './specs/Specs.jsx'
-import {visionStart} from './animation/teslaSequence.js'
+import {visionStart,savingsStart} from './animation/teslaSequence.js'
 import {defaultTransparency} from './animation/transparency.js'
 import {engineLink, parseRoute, routePath} from './routes.js'
 import {cars} from './catalog.js'
@@ -239,6 +239,14 @@ function Transparency({v}){
   </div>
 }
 
+function SteeringWheel({size=20,strokeWidth=1.8}){
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2.6"/>
+    <path d="M2.3 10.1Q12 7.6 21.7 10.1M2.3 12.8Q9 13 10.1 21.6M21.7 12.8Q15 13 13.9 21.6"/>
+  </svg>
+}
+
 function DownloadFilm({car,lang,v}){
   const t=useText(viewerText)
   const href=filmDownload(car.id,lang)
@@ -359,7 +367,7 @@ function usePhone(){
 }
 
 function ViewerMenu({car,v,open,close}){
-  const t=useText(viewerText),common=useText(commonText),detail=useText(detailText)
+  const t=useText(viewerText),common=useText(commonText)
   return <Sheet title={t('3D vehicle viewer')} close={close}>
     <div className="viewerMenu">
       <button onClick={()=>open('language')}><Languages size={19}/>{common('Language')}</button>
@@ -369,7 +377,6 @@ function ViewerMenu({car,v,open,close}){
       <button onClick={()=>{v.reset();close()}}><RotateCcw size={19}/>{t('Reset view')}</button>
       <button onClick={()=>{v.toggle();close()}}><Layers size={19}/>{t(v.amount?'Assemble':'Explode')}</button>
       {v.inspecting&&<button onClick={()=>{v.setTransparency(undefined);close()}}><RotateCcw size={19}/>{t('Reset transparency')}</button>}
-      <div className="paintRow"><span>{detail('Paint color')}</span><PaintPicker id={car.id} v={v}/></div>
       <div className="row">
         <button aria-pressed={v.spin} onClick={()=>v.rotate(!v.spin)}><Rotate3D size={19}/>{t('Auto rotate')}</button>
         <Icon icon={Minus} label={t('Zoom out')} onClick={()=>v.zoom(1/1.2)}/>
@@ -379,27 +386,6 @@ function ViewerMenu({car,v,open,close}){
       <button aria-haspopup="dialog" onClick={()=>open('about')}><Info size={19}/>{common('About AutoSchema3D')}</button>
     </div>
   </Sheet>
-}
-
-// End and side profiles depict the panel the control will move.
-const doorIcons={
-  wings:'M7 17v-4l2-4h6l2 4v4H7Zm0-4-2-7-3-2m15 9 2-7 3-2M9 17v2m6-2v2',
-  front:'M8 18V8l2-4h4l2 4v10l-1 2H9l-1-2ZM8 8l-6 4v3m14-7 6 4v3M9 9h6',
-  hatch:'M2 16v-4l4-1 3-4h7l4 5h2v4h-2M16 7l6-3M6 16h9M3 16a2 2 0 1 0 4 0 2 2 0 1 0-4 0Zm12 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0Z',
-}
-function PlaidDoors({v}){
-  const t=useText(viewerText)
-  const state=v.doorTargets
-  const all=state?.front&&state.wings&&state.hatch&&state.hood
-  return <div className="doorControls" role="group" aria-label={t('Door controls')}>
-    {[['wings','Falcon wings'],['front','Front doors'],['hatch','Liftgate']].map(([key,label])=>
-      <button type="button" key={key} aria-pressed={!!state?.[key]} onClick={()=>v.moveDoor(key)}>
-        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none"
-          strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d={doorIcons[key]}/></svg>
-        {t(label)}
-      </button>)}
-    <button type="button" className="doorAll" onClick={()=>v.moveDoor('all')}>{t(all?'Close all':'Open all')}</button>
-  </div>
 }
 
 function MobileControls({staged,v,focus,setFocus,onStart,onEnd,fade,setFade}){
@@ -523,13 +509,23 @@ function App(){
     setView(next)
   }
   const close=()=>open(null)
+  const inside=v.seated&&!v.error&&!film
+  const closing=film&&v.time>=savingsStart(car.id)
+  const entry=useRef()
+  useLayoutEffect(()=>{
+    if(inside)v.canvas.current?.focus({preventScroll:true})
+    else if(entry.current?.dataset.entered){
+      entry.current.focus({preventScroll:true})
+      delete entry.current.dataset.entered
+    }
+  },[inside])
   useEffect(()=>{
-    const escape=e=>{if(e.key==='Escape'&&!sheet){setFocus(false);v.select(null)}}
+    const escape=e=>{if(e.key==='Escape'&&!sheet){if(inside)v.sit(false);else{setFocus(false);v.select(null)}}}
     window.addEventListener('keydown',escape)
     return ()=>window.removeEventListener('keydown',escape)
-  },[sheet,mobile])
+  },[sheet,mobile,inside])
   const selection=v.selected?.displayText?.(lang)??v.selected
-  const showDoors=car.id==='modelx'&&!film&&!v.inspecting&&!v.xray&&!v.amount&&!v.loading&&!v.error
+  const showDoors=v.panels.keys.length>0&&!film&&!v.inspecting&&!v.xray&&!v.amount&&!v.loading&&!v.error
   const staged=car.id==='rav4' && v.mode==='all' && !film
   const percentage=Math.round(v.amount*100)
   const startup=v.loading&&!v.switching
@@ -545,7 +541,7 @@ function App(){
       && v.audioProps.ref.current?.paused)v.play()
   },[startup])
   return <LanguageContext.Provider value={lang}>
-  <main inert={startup} aria-busy={startup} className={[mobile?'mobileViewer':'',film?'film':'',focus?'focus':'',v.switching?'switching':''].join(' ')}>
+  <main inert={startup} aria-busy={startup} className={[inside?'seated':'',closing?'savings':'',mobile?'mobileViewer':'',film?'film':'',focus?'focus':'',v.switching?'switching':''].join(' ')}>
     <header>
       <Brand/>
       <div className="tools">
@@ -565,17 +561,24 @@ function App(){
           <h1><button onClick={()=>open('cars')} aria-haspopup="dialog">{car.name}<ChevronDown/></button></h1>
           <div className="byline">
             <span className="spec">{car.spec}</span>
-            <button type="button" className="specButton" onClick={showSpecs} aria-haspopup="dialog">
-              <Gauge size={15} aria-hidden="true"/>{t('Specs')}
+            <button type="button" className="specButton" onClick={showSpecs} aria-haspopup="dialog"
+              aria-label={t('Specs')} title={t('Specs')}>
+              <Info size={21} aria-hidden="true"/>
             </button>
-            {!mobile&&<PaintPicker key={car.id} id={car.id} v={v}/>}
+            <PaintPicker key={car.id} id={car.id} v={v}/>
           </div>
           {mobile&&(v.inspecting||v.xray||v.amount>0)&&<button className="fullCar" onClick={()=>choosePart('all')}>
             <ArrowLeft size={17}/>{t('Full car')}
           </button>}
         </div>
-        {!mobile&&(film||v.inspecting)&&<Transparency v={v}/>}
+        {!mobile&&!closing&&(film||v.inspecting)&&<Transparency v={v}/>}
         <div className="viewTools">
+          {v.panels.hasDriver&&!film&&!v.loading&&!v.error&&<button className="icon driverEntry" ref={entry}
+            title={t('Driver’s seat')} aria-label={t('Driver’s seat')} onClick={e=>{
+              e.currentTarget.dataset.entered='true'
+              v.sit(true)
+            }}><SteeringWheel size={23}/><span>{t('Driver’s seat')}</span></button>}
+          {showDoors&&<DoorControls key={car.id} v={v}/>}
           {film&&Number.isFinite(visionStart(car.id))&&<button className="icon visionJump"
             title={t('Cameras & AI')} aria-label={t('Cameras & AI')} disabled={v.loading||!!v.error}
             onClick={()=>{
@@ -586,20 +589,24 @@ function App(){
             }}>
             <Cpu size={19} aria-hidden="true"/><span>{t('Cameras & AI')}</span>
           </button>}
-          {film&&car.id!=='modelx'&&<DownloadFilm car={car} lang={lang} v={v}/>}
+          {film&&car.make!=='Tesla'&&!['bz4x','civictyper','k5','u9','seal','ls500h','nx350h','gx550','m2','rs7r','zr1','raptor','everest','sienna','4runner','g700','amggt3','gryaris','grcorolla'].includes(car.id)&&<DownloadFilm car={car} lang={lang} v={v}/>}
           {!mobile&&<Share key={car.id+(film?lang:v.mode)} car={car} lang={film?lang:undefined} directEngine={models[car.id]&&v.mode===(car.electric?'hybrid':'engine')}/>}
           <Icon label={t(focus?'Exit expanded view':'Expand view')} icon={focus?Minimize:Maximize} onClick={()=>setFocus(!focus)}/>
         </div>
       </div>
       <div className="viewport" aria-busy={v.loading}>
-        <canvas onDoubleClick={mobile?v.reset:undefined} style={{visibility:v.loading||v.error?'hidden':'visible'}} ref={v.canvas} tabIndex={0} role="img" aria-label={t('{name} 3D model. Drag or use arrows to orbit, pinch or use plus and minus to zoom.',{name:car.name})}/>
+        <canvas onDoubleClick={mobile?v.reset:undefined} style={{visibility:v.loading||v.error?'hidden':'visible'}} ref={v.canvas} tabIndex={0} role="img" aria-label={inside?t('Drag or use arrows to look around'):t('{name} 3D model. Drag or use arrows to orbit, pinch or use plus and minus to zoom.',{name:car.name})}/>
         <div key={car.id} ref={v.markers} className="markers" data-language={lang} hidden={v.loading||!film||!labels} aria-hidden="true">
           {[0,1,2].map(i=><div key={i} hidden><i/><span/></div>)}
         </div>
         {v.error&&<div className="error" role="alert">{t(v.error)}<button className="primary" onClick={()=>location.reload()}>{t('Reload')}</button></div>}
       </div>
-      {showDoors&&<PlaidDoors v={v}/>}
-      {!v.loading&&!v.error&&!mobile&&<div className="orbit">
+      {inside&&<div className="seatControls">
+        <button type="button" className="leaveSeat" onClick={()=>v.sit(false)}><ArrowLeft size={18}/>{t('Exit cockpit')}</button>
+        <span>{t('Drag or use arrows to look around')}</span>
+        <Icon label={t('Look forward')} icon={RotateCcw} onClick={v.reset}/>
+      </div>}
+      {!v.loading&&!v.error&&!mobile&&!closing&&<div className="orbit">
         {film?<button type="button" className={'icon xray followPart'+(following?' active':'')} aria-pressed={following}
           disabled={manualExterior} title={t(manualExterior?'Full car':following?'Show whole car':'Follow the narrated part')} aria-label={t('Follow part')} onClick={v.toggleFollow}>
           <ScanSearch aria-hidden="true" size={18}/>{t('Focus')}</button>:

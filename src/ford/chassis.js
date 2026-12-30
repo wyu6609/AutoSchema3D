@@ -300,7 +300,7 @@ function structure({ item }) {
 
 // The front independent arms pivot about X. The rear live axle is located
 // by four longitudinal links and one transverse Panhard rod.
-function suspension({item}) {
+function suspension({item,gen2}) {
   function eye(b,p,axis,r=.036) {
     b.disk(graphite,p,axis,r,.075)
     b.disk(black,p,axis,r*.75,.078)
@@ -373,6 +373,10 @@ function suspension({item}) {
     const foot=f(0,.411,.654), crown=f(0,.984,.556)
     shock(coil,foot,crown,true,s)
     spring(coil,at(foot,crown,.271),at(foot,crown,.95),.077,.011,8,false)
+    if(gen2){
+      gen2.leaves({item,side,s,rear,shock,r,eye})
+      continue
+    }
     const rearCoil=item(side+'rear triple-rate coil spring','suspension',[.32,.33,s*.476])
     spring(rearCoil,r(0,.519,.584),r(0,.812,.582),.084,.0115,8,true)
     const damper=item(side+'rear FOX 3.1 dual live valve damper','suspension',[.62,.1,s*.544])
@@ -392,12 +396,14 @@ function suspension({item}) {
       link.beam(iron,b,r(0,hubY,high ? .364 : .57),.069,.066)
     }
   }
-  const bar=item('Rear Panhard rod and axle bracket','suspension',[.51,-.19,0])
-  const left=[rear+.124,.609,.478], right=[rear+.124,.511,-.552]
-  bar.rod(graphite,left,right,.022)
-  bar.beam(iron,left,[rear+.124,.765,.46],.07,.064)
-  bar.beam(iron,right,[rear,hubY,-.552],.07,.064)
-  for (const p of [left,right]) eye(bar,p,X)
+  if(!gen2){
+    const bar=item('Rear Panhard rod and axle bracket','suspension',[.51,-.19,0])
+    const left=[rear+.124,.609,.478], right=[rear+.124,.511,-.552]
+    bar.rod(graphite,left,right,.022)
+    bar.beam(iron,left,[rear+.124,.765,.46],.07,.064)
+    bar.beam(iron,right,[rear,hubY,-.552],.07,.064)
+    for (const p of [left,right]) eye(bar,p,X)
+  }
   const sway=item('Front anti-roll bar and drop links','suspension',[-.52,-.15,0])
   const rack=item('Electric rack and pinion with steering tie rods','suspension',[-.52,.112,0])
   rack.disk(steel,[front-.178,.489,0],Z,.038,.834)
@@ -705,7 +711,7 @@ function exhaust({item}) {
   }
 }
 
-export function chassis({part}) {
+export function chassis({part,gen2}) {
   const metal=new T.MeshStandardMaterial({vertexColors:true,metalness:.58,roughness:.41})
   const rubber=new T.MeshStandardMaterial({vertexColors:true,metalness:.012,roughness:.88})
   const pending=[], moving=[]
@@ -736,7 +742,7 @@ export function chassis({part}) {
     }
     return fixed
   }
-  const context={part,item,rotate,rubber,metal}
+  const context={gen2,part,item,rotate,rubber,metal}
   for (const build of [structure,suspension,transmission,axles,corners,exhaust]) {
     build(context)
     for (const bake of pending) bake()

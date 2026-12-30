@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Box3,Group} from 'three'
+import {Box3,Group,Matrix4} from 'three'
+import {createPanelMotion} from '../src/cars/panelMotion.js'
 import {vehicles} from '../src/directory/vehicles.js'
 import {directoryConfig} from '../src/directory/engineering.js'
 import {exterior} from '../src/directory/exterior.js'
@@ -57,6 +58,39 @@ test('Directory side elevations keep the tires clear and roof tangents continuou
   }
 })
 
+// Reuse the assembled shells below. On cars where one pick target owns the
+// whole glasshouse, only the corresponding pane and seals move with a door.
+function checkDoorGlass(id,parts){
+  const glazing=parts.filter(p=>p.name.endsWith(' side glass and pillars'))
+  if(!glazing.length)return
+  assert.equal(glazing.length,2,id)
+  const doors=parts.filter(p=>/ (front|rear) door$/.test(p.name))
+  const motion=createPanelMotion([...doors,...glazing].map(group=>({
+    group,name:group.name,bounds:new Box3().setFromObject(group)
+  })),id)
+  const closed=new Matrix4()
+  motion.set({front:.8,rear:.4})
+  for(const group of glazing){
+    const side=group.name.split(' ')[0]
+    assert.ok(group.matrix.equals(closed),group.name)
+    for(const row of ['front','rear']){
+      const door=doors.find(g=>g.name===side+' '+row+' door')
+      const moving=group.children.filter(m=>m.userData.door===row)
+      if(!door){assert.equal(moving.length,0,id);continue}
+      assert.ok(!door.matrix.equals(closed),id+' '+door.name)
+      assert.ok(moving.some(m=>m.material.transparent),id+' '+row+' glass')
+      assert.ok(moving.some(m=>!m.material.transparent),id+' '+row+' seals')
+      assert.ok(moving.every(m=>m.matrix.equals(door.matrix)),id+' '+row+' alignment')
+    }
+    const fixed=group.children.filter(m=>!m.userData.door)
+    assert.ok(fixed.some(m=>!m.material.transparent),id+' pillars')
+    if(id!=='mazda3hatch')assert.ok(fixed.some(m=>m.material.transparent),id+' quarter pane')
+    assert.ok(fixed.every(m=>m.matrix.equals(closed)),id+' fixed glass')
+  }
+  motion.restore()
+  for(const group of glazing)assert.ok(group.children.every(m=>m.matrix.equals(closed)),id)
+}
+
 test('Assembled directory skins preserve overall dimensions, door count and paint',()=>{
   for(const [id,vehicle] of Object.entries(vehicles)){
     const parts=[]
@@ -69,6 +103,7 @@ test('Assembled directory skins preserve overall dimensions, door count and pain
     }
     const config=directoryConfig(id)
     exterior({id,part,config,vehicle,profile:{tier:'Low'}})
+    checkDoorGlass(id,parts)
     const bounds=new Box3()
     for(const group of parts){
       if(group.userData.system==='body'&&!group.name.includes('mirror')&&!(id==='venue'&&group.name==='Flexible roof antenna'))bounds.expandByObject(group)

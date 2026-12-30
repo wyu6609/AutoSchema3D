@@ -38,13 +38,13 @@ const locations={
 
 function finishes(environment){
   const result={
-    steel:material('Brushed stainless steel',0xb2b3b5,.74,.36),
+    steel:material('Brushed stainless steel',0xb6b7b8,.79,.315),
     trim:material('Graphite bumper cladding',0x282b30,.14,.52),
     chrome:material('Polished mirror',0xb8c2d0,.92,.11),
     liner:material('Dark rubber liner',0x131519,.04,.76),
     gloss:material('Gloss black trim',0x111419,.36,.22),
-    glass:material('Laminated windshield',0x283749,.23,.13,0,.61),
-    privacy:material('Tinted glass',0x132130,.26,.13,0,.77),
+    glass:material('Laminated windshield',0x1e2b37,.28,.11,0,.68),
+    privacy:material('Tinted glass',0x101b25,.29,.12,0,.80),
     panorama:material('Panoramic glass',0x101d2b,.30,.15,0,.89),
     cover:material('Tonneau cover',0x25282e,.28,.53),
     rail:material('Cargo attachment rail',0x66696c,.68,.33),
@@ -62,6 +62,86 @@ function finishes(environment){
   return result
 }
 
+// Register the reference in the production axle frame. Use a single
+// continuous displacement across seams, so moving doors keep their seals.
+// The measured cowl and peak sit at -2.05 and -.35 m. The cargo rails
+// rise toward the cab, from a 1.36 m tailgate to the 1.61 m rear header.
+const ramp=(x,a,b)=>Math.min(1,Math.max(0,(x-a)/(b-a)))
+function register(x,y,z,role){
+  const nose=ramp(-x,1.82,2.47)
+  const cowl=ramp(y,.97,1.23)*ramp(-x,0,.33)*(.010+.016*ramp(-x,.35,2))
+  const tail=ramp(x,2.38,2.94)
+  const bed=ramp(x,1.18,2.85)*ramp(y,.4,.71)
+  const dome=ramp(y,1.55,1.72)*ramp(x,-.34,.05)*(1-ramp(x,.05,1.15))
+  const mirror=role==='mirror'?ramp(Math.abs(z),.90,1.16):0
+  return [x-Math.max(.031*nose,cowl)+.011*tail-.012*mirror,
+    y+.019*bed+.011*dome+.005*nose, z+Math.sign(z)*.016*mirror]
+}
+
+function exteriorDetails(groups,m){
+  // Detail batches belong to their moving parent, including the tailgate
+  // light, the slatted cover and each projector, even when disassembled.
+  const b=builder(key=>groups.get(key))
+  const amber=material('Side reflector',0xe7892a,.22,.32,0x622609)
+  const optic=material('Projector optics',0x91a9b9,.53,.17,0x344e61)
+  for(const side of [-1,1]){
+    b.begin('lowBeam'+side)
+    // Follow the two folds of the front fascia. Clear projector lenses
+    // are inset under the hood and separated from the amber corner marker.
+    const beam=(z,y,d)=>register(-2.581+.197*(z-.398)+.39*Math.max(0,z-.623)-d,y,side*z)
+    b.panel(m.gloss,[[.398,.633],[.628,.633],[.628,.677],[.398,.677]],beam,.004)
+    for(let i=0;i<6;i++){
+      const z=.408+i*.036
+      b.panel(optic,[[z,.641],[z+.03,.641],[z+.03,.67],[z,.67]],(u,v,d)=>beam(u,v,d+.004),.002)
+      b.panel(m.white,[[z+.003,.649],[z+.027,.649],[z+.027,.659],[z+.003,.659]],(u,v)=>beam(u,v,.007))
+    }
+    b.panel(amber,[[.641,.652],[.846,.652],[.846,.666],[.641,.666]],beam,.003)
+  }
+  b.begin('tail0')
+  const rear=(z,y,d=0)=>register(2.938-.007*z*z+d,y,z)
+  for(const s of [-1,1]){
+    // Separate, stepped corner optics and a narrow dark break at each end.
+    b.panel(m.gloss,[[s*.776,1.214],[s*.789,1.214],[s*.789,1.299],[s*.776,1.299]],rear,.003)
+    b.panel(m.led,[[s*.794,1.278],[s*.894,1.278],[s*.901,1.29],[s*.794,1.29]],rear,.003)
+    for(let i=0;i<4;i++){
+      const z=s*(.8+.026*i)
+      b.panel(m.red,[[z,1.215],[z+s*.021,1.215],[z+s*.021,1.238],[z,1.238]],rear,.002)
+    }
+  }
+  b.panel(m.led,[[-.34,1.231],[.34,1.231],[.34,1.241],[-.34,1.241]],rear,.003)
+  b.rod(m.gloss,rear(0,1.218),rear(0,1.218,.008),.013,16)
+  b.rod(optic,rear(0,1.218,.008),rear(0,1.218,.011),.007,12)
+  b.begin('bumper0')
+  const lens=register(-2.67,.553,.176)
+  b.rod(m.gloss,lens,[lens[0]-.006,lens[1],lens[2]],.019,20)
+  b.rod(optic,[lens[0]-.006,lens[1],lens[2]],[lens[0]-.009,lens[1],lens[2]],.011,16)
+  b.begin('cover0')
+  // Twenty-eight folded slats. The centre crown drops slightly at the
+  // shoulders and the lower return of each slat shades the next seam.
+  const slat=(x,z,h=0)=>register(x,1.586-.1618*(x-1.293)-.006*z*z+h,z)
+  for(let i=0;i<28;i++){
+    const x=1.294+(2.83-1.294)*i/28
+    const row=(z,d,h)=>slat(x+d,z,h)
+    b.skin(m.cover,[-.73,-.37,0,.37,.73].map(z=>[row(z,0,.002),row(z,.003,.006),row(z,.051,.006)]))
+    b.skin(m.liner,[-.73,-.37,0,.37,.73].map(z=>[row(z,.051,.006),row(z,.054,.001)]))
+  }
+  for(const s of [-1,1])b.bead(m.gloss,[slat(1.295,s*.735,.005),slat(2.83,s*.735,.005)],.008)
+  b.begin('bed0')
+  for(const s of [-1,1]){
+    const at=(x,z,h)=>register(x,1.610-.156*(x-1.153)+h,s*z)
+    b.skin(m.liner,[1.17,1.72,2.24,2.8].map(x=>[at(x,.766,.007),at(x,.78,.007)]))
+    b.skin(m.rail,[1.17,1.72,2.24,2.8].map(x=>[at(x,.768,.008),at(x,.772,.008)]))
+    if(s===1){
+      b.panel(m.gloss,[[2.694,.842],[2.812,.842],[2.812,.888],[2.694,.888]],(x,z,d)=>at(x,z,d+.006),.005)
+      for(let i=0;i<3;i++){
+        const x=2.701+i*.036
+        b.panel(m.trim,[[x,.847],[x+.032,.847],[x+.032,.883],[x,.883]],(u,v)=>at(u,v,.012))
+      }
+    }
+  }
+  b.finish()
+}
+
 async function readBody(){
   const path='./cybertruck/geometry.dat'
   // Offline Node test and capture jobs have no document base URL.
@@ -76,6 +156,7 @@ export async function truckBody({part},environment){
   const pieces=await readBody()
   const groups=new Map(),materials=finishes(environment)
   for(const {role,side,finish,points,normals,index} of pieces){
+    if(role==='cover'&&finish==='liner')continue
     const key=role+side
     if(!groups.has(key)){
       const [name,[x,y,z]]=locations[role]
@@ -84,7 +165,11 @@ export async function truckBody({part},environment){
     }
     const group=groups.get(key)
     const geometry=new BufferGeometry()
-    geometry.setAttribute('position',new BufferAttribute(Float32Array.from(points,v=>v/10000),3))
+    const positions=new Float32Array(points.length)
+    for(let i=0;i<points.length;i+=3){
+      positions.set(register(points[i]*.0001,points[i+1]*.0001,points[i+2]*.0001,role),i)
+    }
+    geometry.setAttribute('position',new BufferAttribute(positions,3))
     geometry.setAttribute('normal',new BufferAttribute(new Int16Array(normals),3,true))
     geometry.setIndex(index)
     const mesh=new Mesh(geometry,materials[finish])
@@ -93,6 +178,7 @@ export async function truckBody({part},environment){
     if(role==='frontGlass'&&finish==='privacy')addWindowPanes(group,mesh,-.955,'fixed','front')
     else group.add(mesh)
   }
+  exteriorDetails(groups,materials)
   // The access flap follows the slope of the imported driver-side flare.
   const door=builder(part)
   door.begin('Driver side charge door',[.22,.18,1.12])

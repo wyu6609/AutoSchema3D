@@ -6,6 +6,7 @@ import {specDetails} from './index.js'
 import {Schematic} from '../directory/Schematic.jsx'
 
 const exteriorCredits = {
+  k5:['Kia K5 2025','Doniyor 3D','kia-k5-2025-1fa025db826442f18db0401757f5695a',null,'BY'],
   rav4:['2023 RAV4 Hybrid','Ddiaz Design','2023-toyota-rav4-hybrid-ed155ad0cb7d447085a519eaff9aa2df',null,'BY-NC-SA'],
   camryhybrid:['2025 Camry Hybrid','Ddiaz Design','2025-toyota-camry-xv80-hybrid-53f8cbf2483940fba956f4e740a3a4ae',null,'BY-NC-SA'],
   supra:['GR Supra','J5nnym1r™','toyota-gr-supra-371c9c1ded6440699b7c261c0fb82a2c',null,'BY-NC'],
@@ -28,6 +29,9 @@ function ModelCredits({id}){
 }
 
 const publishers = {
+  'yangwangauto.com':'Yangwang', 'byd.com':'BYD', 'press.bydauto.be':'BYD Europe',
+  'pressroom.lexus.com.au':'Lexus Australia', 'lexus.com.au':'Lexus Australia',
+  'abt-sportsline.com':'ABT Sportsline', 'auto-brochures.com':'Chevrolet brochure', 'press.bmwgroup.com':'BMW',
   'hyundaiusa.com':'Hyundai USA', 'ownersmanual.hyundai.com':'Hyundai', 'cdn.dealereprocess.org':'Hyundai brochure',
   'fueleconomy.gov':'EPA', 'vpic.nhtsa.dot.gov':'NHTSA', 'edmunds.com':'Edmunds',
   'toyota.com':'Toyota', 'tesla.com':'Tesla', 'ford.com':'Ford', 'hondanews.com':'Honda',
@@ -50,7 +54,7 @@ function localValue(t,value){
 
 export function Specs({car,image}) {
   const t=useText(detailText)
-  const {metrics,rows,sources,hasRatings}=specDetails(car.id)
+  const {metrics,rows,sources,market,hasRatings}=specDetails(car.id)
   return <div className="specs">
     <div className="specModel">
       <div><strong>{car.name}</strong><span>{car.spec?.split(/(\s*·\s*)/).map(field=>localValue(t,field)).join('')}</span></div>
@@ -66,7 +70,7 @@ export function Specs({car,image}) {
       {rows.map(([label,value])=><div key={label}><dt>{t(label)}</dt><dd>{localValue(t,value)}</dd></div>)}
     </dl>
     <div className="specSources">
-      <span>{hasRatings?t('U.S. model · EPA estimates'):t('U.S. model')}</span>
+      <span>{market?t(market):hasRatings?t('U.S. model · EPA estimates'):t('U.S. model')}</span>
       <details>
         <summary>{t('Sources')}</summary>
         <ModelCredits id={car.id}/>

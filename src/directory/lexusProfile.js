@@ -2,7 +2,7 @@ import {seq,mix,curve} from '../cars/bodyKit.js'
 
 // The IS fixed quarter light gets wider towards the roof. Its back edge
 // runs forward into the rear door, leaving a substantial painted C-pillar.
-export function lexusGlass({s,cabinSide,base,pillar,rearCut,station,st,deck,skin,bead,paint,black,glass}){
+export function lexusGlass({s,cabinSide,base,pillar,rearCut,station,st,deck,skin,bead,paint,black,glass,onDoor}){
   const start=u=>base+.109+.042*u
   const post=u=>pillar+.042*u
   const divider=u=>rearCut-.092+.026*u
@@ -15,27 +15,29 @@ export function lexusGlass({s,cabinSide,base,pillar,rearCut,station,st,deck,skin
       return seq(n,i=>cabinSide(s,mix(a(u),b(u),i),u))
     }))
   }
-  const frame=(a,b,finish)=>{
-    band(a,b,black,0,.039)
-    band(a,b,finish,.039,.864)
-    band(a,b,black,.864,.899)
+  const frame=(a,b,finish,row)=>{
+    onDoor(row,()=>{
+      band(a,b,black,0,.039)
+      band(a,b,finish,.039,.864)
+      band(a,b,black,.864,.899)
+      for(const [u,n] of [[.023,34],[.883,44]]){
+        const steps=Math.ceil(n*(b(u)-a(u))/(point(u)-start(u)))
+        bead(black,seq(steps,t=>cabinSide(s,mix(a(u),b(u),t),u,.005)),.009)
+      }
+    })
     band(a,b,paint,.899,1)
   }
   band(()=>base,start,paint)
-  frame(start,shift(post,-.055),glass)
+  frame(start,shift(post,-.055),glass,'front')
   frame(shift(post,-.055),shift(post,.055),black)
-  frame(shift(post,.055),shift(divider,-.012),glass)
+  frame(shift(post,.055),shift(divider,-.012),glass,'rear')
   frame(shift(divider,-.012),shift(divider,.012),black)
   frame(shift(divider,.012),point,glass)
   band(point,()=>deck,paint)
-  // Continuous black surround, with no strip running across the sail panel.
-  const edge=(u,n)=>seq(n,t=>cabinSide(s,mix(start(u),point(u),t),u,.005))
-  bead(black,edge(.023,34),.009)
-  bead(black,edge(.883,44),.009)
-  for(const end of [point,start])bead(black,seq(12,k=>{
+  for(const end of [point,start])onDoor(end===start?'front':null,()=>bead(black,seq(12,k=>{
     const u=mix(.023,.883,k)
     return cabinSide(s,end(u),u,.005)
-  }),.009)
+  }),.009))
   bead(paint,seq(52,t=>cabinSide(s,mix(base,deck,t),1)),.008)
 }
 

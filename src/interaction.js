@@ -1,3 +1,4 @@
+import {forwardLook,lookAround} from './driverView.js'
 import {home} from './catalog.js'
 
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
@@ -10,15 +11,24 @@ export function createControls(canvas, state, paint, select, cancelSpin) {
     return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
   }
   function zoom(factor) {
-    state.orbit.zoom=clamp(state.orbit.zoom*factor,.45,5)
+    if(state.look)state.look.zoom=clamp(state.look.zoom*factor,.85,2.3)
+    else state.orbit.zoom=clamp(state.orbit.zoom*factor,.45,5)
     paint()
   }
   function rotate(dx,dy) {
+    if(state.look){
+      lookAround(state.look,dx,dy)
+      return paint()
+    }
     state.orbit.yaw -= dx * .34
     state.orbit.pitch=clamp(state.orbit.pitch+dy*.26,-76,78)
     paint()
   }
   function reset() {
+    if(state.look){
+      state.look=forwardLook()
+      return paint()
+    }
     state.orbit=home(state.mode,state.film)
     select(null)
     cancelSpin()
@@ -31,7 +41,7 @@ export function createControls(canvas, state, paint, select, cancelSpin) {
     touches.set(e.pointerId,e)
     if(touches.size===1)drag=false
     if(touches.size===2){distance=span();drag=true}
-    cancelSpin()
+    if(!state.look)cancelSpin()
   }
   canvas.onpointermove=e=>{
     const last=touches.get(e.pointerId)
@@ -48,7 +58,7 @@ export function createControls(canvas, state, paint, select, cancelSpin) {
   }
   canvas.onpointercancel=canvas.onlostpointercapture=e=>touches.delete(e.pointerId)
   canvas.onpointerup=e=>{
-    if(!touches.delete(e.pointerId)||drag||state.film||!state.ready)return
+    if(!touches.delete(e.pointerId)||drag||state.look||state.film||!state.ready)return
     const bounds=canvas.getBoundingClientRect()
     const x=(e.clientX-bounds.left)/bounds.width*2-1
     const y=1-(e.clientY-bounds.top)/bounds.height*2

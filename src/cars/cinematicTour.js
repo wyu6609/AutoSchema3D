@@ -19,18 +19,18 @@ const bearings={
 }
 
 export function createTourCamera(chapters,rearSuspensionView,mount,id) {
-  const plaid=id==='modelx'
+  const plaid=id==='modelx'||id==='models'
   const keys=plaid ? [[0,32,16],[4.5,48,15],[7.5,65,12]] : [[0,32,16],[4.5,52,19],[7.5,69,29]]
   for(let i=1;i<chapters.length-1;i++){
     const mode=chapters[i]
-    const [a,b,c,d]=bearings[mode==='suspension'&&rearSuspensionView?'rear':mode]??[47,20,77,26]
+    const port=mode==='charging'&&({seal:[220,21,246,14],bz4x:[38,22,67,14]})[id]
+    const [a,b,c,d]=port||bearings[mode==='suspension'&&rearSuspensionView?'rear':mode]||[47,20,77,26]
     keys.push([10*i+2,a,b],[10*i+7.45,c,d])
   }
   // End on the exact explorer pose. On Teslas the camera survey picks
   // up here, on the same frame, before pulling back to show coverage.
-  // Keep the lifting hatch visible behind the doors, then return to the
-  // same nose angle as the first shot of the camera survey.
-  if(plaid)keys.push([82.5,119,14],[86.4,114,15],[88,90,18],[90,32,16])
+  if(id==='models')keys.push([82.5,128,22],[85,145,19],[87.5,131,14],[90,32,16])
+  else if(plaid)keys.push([82.5,119,14],[86.4,114,15],[88,90,18],[90,32,16])
   else keys.push([82.5,113,26],[86.3,63,21],[90,32,16])
   const angles=cameraCurve(keys)
   const point=new Vector3()

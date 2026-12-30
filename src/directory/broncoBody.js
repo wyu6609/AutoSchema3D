@@ -203,14 +203,14 @@ function flanks(c,s){
 }
 
 function cabin(c,s){
-  const {begin,skin,bead,window,ridge,backlight,black,paint,seal,glass,tint,trim,rod}=c
+  const {begin,skin,bead,window,ridge,backlight,black,paint,seal,glass,tint,trim,rod,onDoor}=c
   const name=tag(s),aft=x=>1.201+.014*curve(1.16,1.647,x)
   begin(name+' side glass and pillars',[.026,.724,s*1.083])
   // A and B posts, the rear door upright, then the black diagonal across
   // the quarter light. The raised sill aligns with the flip glass.
   const panes=[
-    [t=>mix(-.866,-.287,t),t=>mix(.196,.249,t),glass],
-    [t=>mix(.369,.389,t),t=>mix(1.076,.876,t),tint],
+    [t=>mix(-.866,-.287,t),t=>mix(.196,.249,t),glass,'front'],
+    [t=>mix(.369,.389,t),t=>mix(1.076,.876,t),tint,'rear'],
     [t=>mix(1.184,.965,t),t=>mix(1.565,1.103,t),tint],
     [t=>mix(1.618,1.158,t),t=>mix(1.861,1.688,t),tint],
   ]
@@ -220,16 +220,16 @@ function cabin(c,s){
     return window(s,x,Math.min(h,roofLine(x)),.004)
   }
   const col=(fn,i)=>seq(28,t=>edge(fn(t),i,t))
-  for(const [i,[a,b,material]] of panes.entries()){
+  for(const [i,[a,b,material,row]] of panes.entries()){
     const points=seq(30,k=>col(t=>mix(a(t),b(t),k),i))
-    skin(material,points)
-    const strip=fn=>bead(black,fn.map(([x,y,z])=>[x,y,z+.004*s]),.01,8)
-    strip(points[0])
-    strip(points.at(-1))
     const lower=points.map(col=>col[0]),upper=points.map(col=>col.at(-1))
-    strip(lower)
-    strip(upper)
-    skin(i<2?black:paint,[lower,lower.map(([x])=>side(s,x,belt(x)))])
+    onDoor(row,()=>{
+      skin(material,points)
+      for(const edge of [points[0],points.at(-1),lower,upper]){
+        bead(black,edge.map(([x,y,z])=>[x,y,z+.004*s]),.01,8)
+      }
+      skin(i<2?black:paint,[lower,lower.map(([x])=>side(s,x,belt(x)))])
+    })
     // Join the window top to the rail, including the higher aft stamping.
     const mid=upper.map(([x])=>window(s,x,ridge(x),.001))
     skin(black,[upper,mid])

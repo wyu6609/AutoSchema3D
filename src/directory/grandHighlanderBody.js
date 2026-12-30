@@ -191,7 +191,7 @@ function panels(c,s){
 }
 
 function glazing(c,s){
-  const {begin,skin,bead,rod,seal,black,paint,glass,tint,silver,screen,backlight}=c
+  const {begin,skin,bead,rod,seal,black,paint,glass,tint,silver,screen,backlight,onDoor}=c
   const name=sideName(s)
   // Black B and C pillars tie the quarter light into the rear door.
   // The painted D pillar frames a clipped rear corner in the glass.
@@ -221,17 +221,17 @@ function glazing(c,s){
     const lip=u=>.025+(i===5?.136*curve(.813,1,u):i===6?.136*(1-u):0)
     const cap=u=>mix(rail[i],rail[i+1],u)-.073*bump(i+u-1,.27)-.077*bump(i+u-6,.108)
     const inset=(u,t)=>between(i,u,mix(lip(u),cap(u),t))
-    skin(mat,grid.map(u=>seq(26,t=>inset(u,t))))
-    skin(i===6||i===5?paint:black,grid.map(u=>[between(i,u,0),inset(u,0)]))
+    onDoor(i===1?'front':i===3?'rear':null,()=>{
+      skin(mat,grid.map(u=>seq(26,t=>inset(u,t))))
+      skin(i===6||i===5?paint:black,grid.map(u=>[between(i,u,0),inset(u,0)]))
+      if(i%2){
+        for(const u of [0,1])bead(black,seq(28,t=>inset(u,t)),.009)
+        for(const t of [0,1])bead(seal,grid.map(u=>inset(u,t)),.009)
+      }
+      if(i>0&&i<6)bead(silver,grid.map(u=>inset(u,0)),.006)
+    })
     skin(paint,grid.map(u=>seq(8,t=>between(i,u,mix(cap(u),1,t)))))
-    if(i%2){
-      for(const u of [0,1])bead(black,seq(28,t=>inset(u,t)),.009)
-      for(const t of [0,1])bead(seal,grid.map(u=>inset(u,t)),.009)
-    }
-    if(i>0&&i<6){
-      bead(silver,grid.map(u=>inset(u,0)),.006)
-      bead(silver,grid.map(u=>inset(u,1)),.006)
-    }
+    if(i>0&&i<6)bead(silver,grid.map(u=>inset(u,1)),.006)
     if(i===6){
       const lower=between(i,.495,0),top=between(i,.495,1)
       const guide=seq(26,t=>{

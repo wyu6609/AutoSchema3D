@@ -44,8 +44,9 @@ function roadWheel({running:r,low,design},{radius:R,rim:B,width:W,rimWidth}) {
     tire.lathe(0x222529,[0,0,z],Z,[[R-.011,-w],[R-depth,-w+.003],
       [R-depth,w-.003],[R-.011,w]],low?44 : 72)
   }
-  strip(0,half*.137,0)
-  for(const s of sides) {
+  if(r.slick)strip(0,half*.855,0)
+  else strip(0,half*.137,0)
+  for(const s of r.slick?[]:sides) {
     strip(s*half*.308,half*.149,0)
     if(tread==='ribs')strip(s*half*.553,half*.093,.001)
     const count=low?36 : 62, aWidth=tau*R/count
@@ -252,14 +253,22 @@ function suspension({item,floor,style,running:r,low},{front,x,radius:y,z,width,s
     }
   }
 
-  const damper=item(label+(strut?'MacPherson strut and coil':'damper and coil spring'),'suspension',[d*.354,.165,s*.352])
+  const damper=item(label+(r.leaf?'damper with magnetic ride control':strut?'MacPherson strut and coil':'damper and coil spring'),'suspension',[d*.354,.165,s*.352])
   const dir=axis(base,top)
   damper.rod(r.damper,base,lerp(base,top,.591),.029)
   damper.rod(silver,lerp(base,top,.569),top,.011)
   for(let i=0;i<6;i++)damper.disk(black,lerp(base,top,.634+.034*i),dir,.024,.01)
   damper.disk(iron,top,Y,.062,.026,18)
   circle(3,a=>damper.disk(silver,[top[0]+.047*Math.cos(a),top[1]+.016,top[2]+.047*Math.sin(a)],Y,.009,.022,6))
-  if(!front && (fixed||type==='multi')) {
+  if(r.leaf){
+    if(s===1){
+      const spring=item((front?'Front':'Rear')+' transverse composite leaf spring','suspension',[d*.24,-.273,0])
+      for(let i=-8;i<8;i++){
+        const at=t=>[x+d*.078,y-.1+.043*(1-t*t),t*pivot]
+        spring.bar(iron,at(i/8),at((i+1)/8),.079,.019)
+      }
+    }
+  }else if(!front && (fixed||type==='multi')) {
     const a=p(0,fixed ? .046 : -.053,pivot-.122), b=[x,upper-.024,s*(pivot-.137)]
     coil(damper,r.spring,a,b,.061,low)
     damper.bar(iron,base,p(0,0,pivot),.046,.039)
@@ -281,7 +290,7 @@ function suspension({item,floor,style,running:r,low},{front,x,radius:y,z,width,s
 // M3 have their own structure. Keep the rising axle carriers, tank saddles
 // and split battery bays clear. The centre tunnel stays open to the underside.
 function floorLayout(c){
-  if(c.running.rearSuspension==='solid'||c.id==='f90'||c.id==='m3')return null
+  if(c.running.rearSuspension==='solid'||c.id==='f90'||c.id==='m3'||c.id==='m2')return null
   const {axis:a,motor,tire,tireRear=tire}=c
   const start=-a+tire+.111,end=a-tireRear-.111
   const plug=motor.electric==='phev'
@@ -362,7 +371,7 @@ function structure(c) {
   for(const s of sides) {
     const z=s*r.rail
     const stations=[[front+.176,c.tire+.124],[-a+.121,c.tire+.125],[-a+.487,railY],
-      [a-.52,railY],[a-.151,(c.tireRear??c.tire)+.129],[rear-.176,(c.tireRear??c.tire)+.129]]
+      [a-.52,railY],[a-.151,(c.tireRear??c.tire)+.129],[(c.rearBumper??rear)-.176,(c.tireRear??c.tire)+.129]]
     for(let i=1;i<stations.length;i++) {
       const p=[...stations[i-1],z], q=[...stations[i],z]
       sideMembers.bar(slate,p,q,beamHeight,.079)
@@ -388,7 +397,8 @@ function structure(c) {
     const solid=axle.suspension==='solid'
     const sub=item(label+(solid?'lateral rod brackets':'suspension cradle and mounts'),'frame',[d*.233,-.211,0])
     if(c.design?.cradle)c.design.cradle(sub,axle,r)
-    if(solid) {
+    if(solid&&c.design?.rearLocator)c.design.rearLocator(c,axle,sub)
+    else if(solid) {
       const panhard=item('Rear Panhard rod','suspension',[.361,-.103,.03])
       const left=point(.167,.104,r.rail), right=point(.167,.009,-r.rail)
       panhard.rod(steel,left,right,.017)
@@ -877,7 +887,7 @@ function settings(id,config) {
   Object.assign(motor,motorMounts(motor))
   if(!validPoint(motor.output)||motor.coolant.length!==2||!motor.coolant.every(validPoint)||
     ![1,2].includes(motor.exhaust.length)||!motor.exhaust.every(validPoint))throw new Error('Invalid chassis connection for '+id)
-  return {...config,id,drive,motor,running,activeM:['f90','g90','x6','m3'].includes(id),sport:id==='x6'}
+  return {...config,id,drive,motor,running,activeM:['f90','g90','x6','m3','m2'].includes(id),sport:id==='x6'}
 }
 
 export function performanceChassis({part,profile,id,config}) {

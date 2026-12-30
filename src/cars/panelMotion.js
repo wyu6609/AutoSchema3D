@@ -1,62 +1,49 @@
-import {MathUtils,Quaternion,Vector3} from 'three'
+import {Box3,MathUtils,Quaternion,Vector3} from 'three'
 
 const X=new Vector3(1,0,0), Y=new Vector3(0,1,0), Z=new Vector3(0,0,1)
 const ease=MathUtils.smootherstep
 const cue=(time,a,b,c,d)=>ease(time,a,b)-ease(time,c,d)
-// Lift one-piece glazing first. Doors follow from front to back, then nest
-// in the reverse order. Both paint and glass passes sample the same clock.
-const opening=(t,delay)=>cue(t,.48+delay,2.38+delay,8.4-delay,10.4-delay)
-  +cue(t,83+delay,85+delay,87.53-delay,89.5-delay)
+// Chapter one is the only automatic side-door demonstration. Close
+// the rear pair first, before the camera moves inside the drivetrain.
+const opening=(t,delay)=>cue(t,.38+delay,2.05+delay,5.9-delay,7.68-delay)
 
 const door=/^(driver|passenger|left|right) (?:(front|rear|frameless) )?door$/i
 const trim=/^(?:door (?:glass|card|trim(?: and armrest)?|intrusion beams?|divider|fixed (?:glass|pane))|(?:angular )?side glass|frameless glass|vent glass|window|interior door (?:card|panel)|protective cladding|handle)$/i
-const glazing=/side glass and pillars|roof panel and side frames/i
-const canopy=/roof|windscreen|windshield|rear glass|shark fin|side glass and pillars|rear quarter window|rear window trim|sweeping window surround|overhead crawl|rear wiper/i
+const trunk=/^(?:trunk lid\b|deck lid$|ducktail decklid$|trunk outer panel$)/i
+const deckTrim=/^(?:trunk roundel|m5 trunk roundel|trunk lip and plate|trunk return|trunk applique|camry trunk trim|wedge spoiler|black deck lip spoiler|sonata trunk lettering|trunk air deflector|trunk lamp|rear badge and lettering)/i
+const liftgate=/^(?:liftgate(?: lower panel| panel)?|power tailgate|tailgate outer stamping|tailgate and license pocket|hatch and registration recess|liftback and rear glass)$/i
+const rearGlass=/^(?:(?:heated )?rear (?:glass|window|windshield)|hatch glass|liftgate glass|backlight)$/i
+const gateTrim=/^(?:(?:left |right )?liftgate (?!threshold)|tailgate (?:spoiler|crossbar|release)|rear (?:wiper|window (?:arm|wiper)|hatch garnish|camera and plate|glass emblem)|hatch (?:emblem|wiper)|concealed rear wiper|roof spoiler|high mount stop lamp and spoiler|backlight wiper|circuit edition roof wing)/i
 
-// Bind once in vehicle space. No scene reparenting or material changes.
-// Every pose is absolute, including when a user scrubs or skips a chapter.
+// Bind once in vehicle coordinates. Film time and manual controls share
+// hinges but have independent clocks. The roof and pillars stay on the body.
 export function createPanelMotion(parts,id,chapters=[]) {
-  const poses=[]
-  const bind=(nodes,move)=>{
-    const records=nodes.map(node=>({node,p:node.position.clone(),q:node.quaternion.clone()}))
-    if(records.length)poses.push({records,move})
+  const poses=[], attachments=new Map(), supported=new Set()
+  function attach(nodes,owner,mesh){
+    nodes.push(mesh)
+    if(!attachments.has(owner))attachments.set(owner,[])
+    attachments.get(owner).push({mesh,bounds:new Box3().setFromObject(mesh)})
   }
   const filter=test=>parts.filter(p=>test(p.name,p)).map(p=>p.group)
-  const hinge=(nodes,axis,pivot,angle,delay,active=t=>opening(t,delay))=>{
-    bind(nodes,(t,q,d)=>{
-      const amount=active(t)
-      if(!amount)return false
-      q.setFromAxisAngle(axis,amount*angle)
-      d.copy(pivot).applyQuaternion(q).negate().add(pivot)
-      return true
-    })
+  function hinge(key,nodes,axis,pivot,angle,delay){
+    if(!nodes.length)return
+    supported.add(key)
+    const records=nodes.map(node=>({node,p:node.position.clone(),q:node.quaternion.clone()}))
+    poses.push({key,records,axis,pivot,angle,delay})
   }
-
   const hood=parts.find(p=>/\b(hood|bonnet)\b/i.test(p.name)&&!/latch|emblem|vent|scoop|extractor|roundel/i.test(p.name))
   if(hood){
     const {max}=hood.bounds
     const assembly=filter((name,p)=>p===hood||/(?:hood|bonnet) (?:emblem|vent|scoop|heat extractor|roundel)$/i.test(name))
-    hinge(assembly,Z,new Vector3(max.x,max.y,0),-.83,.15)
-  }
-
-  // Some shells have one continuous glass/roof pressing. Separate that
-  // assembly intact instead of leaving glass suspended over an open door.
-  if(parts.some(p=>glazing.test(p.name))){
-    bind(filter(name=>canopy.test(name)),(t,q,d)=>{
-      const lift=opening(t,0)
-      if(!lift)return false
-      q.identity()
-      d.set(0,.34*lift,0)
-      return true
-    })
+    hinge('hood',assembly,Z,new Vector3(max.x,max.y,0),-.83)
   }
 
   for(const p of parts){
     const match=p.name.match(door)
-    if(!match)continue
+    if(!match||p.bounds.isEmpty())continue
     const side=match[1], sign=/driver|left/i.test(side)?1:-1
     const prefixes=sign>0?/^(driver|left) /i:/^(passenger|right) /i
-    const rear=/rear/i.test(p.name)
+    const rear=/rear/i.test(p.name), key=rear?'rear':'front'
     const nodes=filter((name,item)=>{
       if(item===p)return true
       if(!prefixes.test(name))return false
@@ -66,36 +53,63 @@ export function createPanelMotion(parts,id,chapters=[]) {
       if(label.startsWith('rear ')!==rear)return false
       return trim.test(label.replace(/^(front|rear) /,''))
     })
-    if(id==='model3'||id==='cybertruck'){
-      const panes=parts.find(item=>item.name===side+(id==='model3'?' Side windows':' front angular side glass'))
-      for(const pane of panes?.group.children??[]){
-        if((pane.userData.door??'front')===(rear?'rear':'front'))nodes.push(pane)
-      }
+    // Some cars keep both panes in one selectable glazing assembly. Move
+    // just the individual panes, never the fixed quarter glass or A-pillar.
+    const glass=parts.find(item=>prefixes.test(item.name)&&/ (side windows|front angular side glass|side glass and pillars)$/i.test(item.name))
+    for(const pane of glass?.group.children??[]){
+      const which=pane.userData.door??(id==='model3'||id==='cybertruck'?'front':null)
+      if(which!==key)continue
+      attach(nodes,glass,pane)
+    }
+    const roof=parts.find(item=>item.name==='Roof panel and side frames')
+    for(const pane of roof?.group.children??[]){
+      if(pane.userData.door===key&&pane.userData.doorSide===sign)attach(nodes,roof,pane)
     }
     const {min,max}=p.bounds
-    const pivot=new Vector3(min.x+.012,0,(sign>0?max.z:min.z)-sign*.046)
-    hinge(nodes,Y,pivot,-sign*(rear ? .65 : .78),rear ? .99 : .57)
+    const pivot=p.group.userData.doorHinge??new Vector3(min.x+.012,0,(sign>0?max.z:min.z)-sign*.046)
+    hinge(key,nodes,Y,pivot,-sign*(rear ? .65 : .78),rear ? .46 : 0)
   }
 
-  if(id==='f150'||id==='cybertruck'){
+  let hatchLabel='Liftgate'
+  if(id==='f150'||id==='raptor'||id==='cybertruck'){
     const gate=parts.find(p=>/^(?:stainless tailgate|tailgate and rear camera)$/i.test(p.name))
     if(gate){
+      hatchLabel='Tailgate'
       const {min,max}=gate.bounds
-      hinge(filter((name,p)=>p===gate||name==='Full width rear LED tail light'),Z,
-        new Vector3(max.x,min.y,0),-1.39,.85)
+      hinge('hatch',filter((name,p)=>p===gate||name==='Full width rear LED tail light'),Z,
+        new Vector3(max.x,min.y,0),-1.39)
+    }
+  }else{
+    const lid=parts.find(p=>trunk.test(p.name)||liftgate.test(p.name))
+    if(lid){
+      const deck=trunk.test(lid.name)
+      if(deck)hatchLabel='Trunk'
+      const glass=deck?null:parts.find(p=>rearGlass.test(p.name))
+      const {min,max}=(glass??lid).bounds
+      const assembly=filter((name,p)=>p===lid||(deck?deckTrim.test(name):p===glass||gateTrim.test(name)))
+      for(const owner of parts){
+        if(assembly.includes(owner.group))continue
+        for(const mesh of owner.group.children){
+          if(mesh.userData.door==='hatch')attach(assembly,owner,mesh)
+        }
+      }
+      // A sedan pivots at its deck seam. The glass on a liftback is
+      // hinged to the roof. Leave both shut in existing narrated shots.
+      const sideHinge=lid.group.userData.sideHinge
+      if(sideHinge){
+        hatchLabel='Tailgate'
+        hinge('hatch',assembly,Y,sideHinge,-1.31)
+      }else hinge('hatch',assembly,Z,lid.group.userData.doorHinge??new Vector3(min.x,max.y,0),deck?1.13:1.25)
     }
   }
   const charging=chapters.indexOf('charging')
-  if(charging>=0){
-    const flap=parts.find(p=>/charge door$/i.test(p.name))
-    if(flap){
-      const {max}=flap.bounds
-      hinge([flap.group],X,new Vector3(0,max.y,max.z),-1.35,0,
-        t=>cue(t-10*charging,.25,2.2,7.6,9.7))
-    }
+  const flap=parts.find(p=>/charge door$/i.test(p.name))
+  if(flap){
+    const {min,max}=flap.bounds,side=Math.sign(min.z+max.z)||1
+    hinge('port',[flap.group],X,new Vector3(0,max.y,side>0?max.z:min.z),-1.35*side)
   }
 
-  const q=new Quaternion(), delta=new Vector3()
+  const q=new Quaternion(), delta=new Vector3(), moved=new Box3()
   function restore(){
     for(const pose of poses){
       if(!pose.active)continue
@@ -107,10 +121,15 @@ export function createPanelMotion(parts,id,chapters=[]) {
       pose.active=false
     }
   }
-  function apply(time){
+  function posePanels(values,time){
     restore()
     for(const pose of poses){
-      if(!pose.move(time,q,delta))continue
+      const {key,axis,pivot,angle,delay}=pose
+      const amount=values?values[key]:key==='port'&&charging>=0?cue(time-10*charging,.25,2.2,7.6,9.7):
+        delay===undefined?0:opening(time,delay)
+      if(!amount)continue
+      q.setFromAxisAngle(axis,amount*angle)
+      delta.copy(pivot).applyQuaternion(q).negate().add(pivot)
       pose.active=true
       for(const {node,p,q:rest} of pose.records){
         node.position.copy(p).applyQuaternion(q).add(delta)
@@ -119,5 +138,14 @@ export function createPanelMotion(parts,id,chapters=[]) {
       }
     }
   }
-  return {apply,restore,framing:time=>1-.17*opening(time,0)}
+  function expandBounds(part,box){
+    const children=attachments.get(part)
+    if(!children)return
+    for(const {mesh,bounds} of children){
+      if(mesh.quaternion.w!==1)box.union(moved.copy(bounds).applyMatrix4(mesh.matrix))
+    }
+  }
+  const keys=['front','rear','hatch','hood','port'].filter(key=>supported.has(key))
+  return {keys,hatchLabel,expandBounds,apply:time=>posePanels(null,time),set:values=>posePanels(values??{}),
+    restore,framing:time=>1-.17*opening(time,0)}
 }

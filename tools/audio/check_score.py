@@ -1,4 +1,4 @@
-"""Verify that the published MP3s actually contain the project's Pearl music.
+"""Check the published voice cues and Pearl music where applicable.
 
 Run from the repository root with python -B tools/audio/check_score.py.
 This checks alignment with the existing mix. It does not synthesize music,
@@ -11,7 +11,7 @@ import sys
 import numpy as np
 
 from extend_tesla import MODELS
-from mix_score import SCORE, samples
+from mix_score import SCORE, VOICE_ONLY, samples, voice_cuts
 
 RATE = 12000
 WINDOW = RATE * 30
@@ -42,14 +42,39 @@ def windows(model, audio, score):
             yield start, audio[start:start+WINDOW], bed[start:start+WINDOW]
 
 
+def check_voice(path, audio, model):
+    times = voice_cuts(model)
+    issues = []
+    if len(audio) != times[-1] * RATE:
+        issues.append(f'{path.name}: expected {times[-1]} seconds, got {len(audio)/RATE:.3f}')
+    for start, end in zip(times, times[1:]):
+        cue = audio[round(start*RATE):round(end*RATE)]
+        if not len(cue) or not np.sqrt(np.mean(cue**2)) > .01:
+            issues.append(f'{path.name}: missing voice at {start:g} s')
+        elif max(np.max(np.abs(cue[:RATE//25])), np.max(np.abs(cue[-RATE//25:]))) > .005:
+            issues.append(f'{path.name}: voice crosses cue boundary at {start:g}-{end:g} s')
+    return issues
+
+
 def check(path, score):
     audio = samples(path, RATE, 1).ravel()
     model = path.name.split("-", 1)[0]
-    duration = {"rav4": 169, "juniper": 180}.get(model, 120 if model in MODELS else 90)
+    if model in VOICE_ONLY:
+        return check_voice(path, audio, model)
+    scored = {"rav4": 169, "juniper": 180}.get(model, 120 if model in MODELS else 90)
+    outro = model in (*MODELS, 'juniper')
+    duration = scored + (15 if outro else 0)
     issues = []
     if abs(len(audio) - duration * RATE) > 1:
         issues.append(f"{path.name}: expected {duration} seconds, got {len(audio)/RATE:.3f}")
-    for start, mix, ref in windows(model, audio, score):
+    if outro:
+        # Two 7.5 s voice-only cues follow the complete original score.
+        for index in range(2):
+            start = scored * RATE + index * 15 * RATE // 2
+            cue = audio[start:start+15*RATE//2]
+            if len(cue) < 7 * RATE or not np.sqrt(np.mean(cue**2)) > .01:
+                issues.append(f"{path.name}: missing voice at {start/RATE:g} s")
+    for start, mix, ref in windows(model, audio[:scored*RATE], score):
         value = correlation(mix, ref)
         # Speech keeps the correlations small. The weakest measured 30 s
         # window in the 69-car catalog was 0.124. Allow for encoding noise.
@@ -70,7 +95,7 @@ def main():
         problems = [issue for issues in results for issue in issues]
     if problems:
         sys.exit("\n".join(problems))
-    print(f"Verified Pearl score alignment in {len(paths)} tracks.")
+    print(f"Verified tour audio and applicable score alignment in {len(paths)} tracks.")
 
 
 if __name__ == "__main__":

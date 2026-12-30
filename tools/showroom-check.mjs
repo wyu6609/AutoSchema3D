@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {ids,models} from '../src/cars/models.js'
 import {duration as rav4Duration} from '../src/animation/timeline.js'
-import juniperTour from '../src/juniper-tour.json' with {type:'json'}
+import {savingsStart,savingsDuration} from '../src/animation/teslaSequence.js'
 import {slides} from '../src/showroom.js'
 
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||'playwright')
@@ -226,9 +226,8 @@ try{
     })
     assert.equal(target,selector==='.cardWatch'?'cardWatch':'cardExplore')
   }
-  const durations={rav4:rav4Duration,juniper:juniperTour.length*18,modelx:120,cybertruck:120,model3:120}
   assert.deepEqual(entries.sort(),ids.map(id=>{
-    const seconds=durations[id]??90
+    const seconds=id==='rav4'?rav4Duration:Number.isFinite(savingsStart(id))?savingsStart(id)+savingsDuration:90
     return [new URL('showroom/exterior/'+id+'.webp',root).href,new URL(id+'/exploded/',root).href,new URL(id+'/animation/en/',root).href,
       Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')]
   }).sort())

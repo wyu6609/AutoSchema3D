@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useState} from 'react'
 import ford from './ford/tour.json'
-import {extendedTeslas,visionStart,visionTitles} from './animation/teslaSequence.js'
+import {extendedTeslas,savingsDuration,savingsStart,visionStart,visionTitles} from './animation/teslaSequence.js'
+import teslaOutro from './animation/teslaOutro.json'
 import { cars } from './catalog.js'
 import { parseCaptions, shotAt } from './animation/timeline.js'
 import { translations } from './animation/translations.js'
@@ -64,6 +65,20 @@ function cameraChapters(id, lang, cues) {
   return titles.map((title, i) => [cues[i].start - offset, title])
 }
 
+const savingsTitles = {
+  en:'Annual savings',cmn:'每年节省的费用',zh:'每年慳幾多錢',hi:'सालाना बचत','bn-BD':'বার্ষিক সাশ্রয়',
+}
+
+function addSavings(id,lang,chapters,captions) {
+  const start=savingsStart(id)
+  chapters.push([start,savingsTitles[lang]??savingsTitles.en])
+  // During script loading only the chapter rail is populated.
+  if(!captions.length)return
+  const [costs,benefits]=teslaOutro[id][lang]??teslaOutro[id].en
+  const middle=start+savingsDuration/2
+  captions.push({text:costs,start,end:middle},{text:benefits,start:middle,end:start+savingsDuration})
+}
+
 export function soundtrack(id, lang, data) {
   const car = cars[id]
   const source = './media/'+id+'-'+lang+'.mp3'
@@ -90,13 +105,14 @@ export function soundtrack(id, lang, data) {
     if(extendedTeslas.has(id)){
       const start=visionStart(id)
       const offset=visionStart('juniper')-start
-      const cues=soundtrack('juniper',lang).captions.filter(c=>c.start>=start+offset && c.end<=car.duration+offset)
+      const cues=soundtrack('juniper',lang).captions.filter(c=>c.start>=start+offset && c.end<=savingsStart(id)+offset)
       chapters.push(...cameraChapters(id,lang,cues))
       if(tour){
         for(const {start:a,end:b,text} of cues){
           captions.push({start:a-offset,end:b-offset,text})
         }
       }
+      addSavings(id,lang,chapters,captions)
     }
     return {source,chapters,captions,title:time=>chapters.findLast(([start])=>time>=start)?.[1]??chapters[0][1]}
   }
@@ -104,5 +120,6 @@ export function soundtrack(id, lang, data) {
   const chapters=car.chapters.filter(([time])=>time<visionStart(id)).map(([time,name],i)=>[time,script?.[i][0]??name])
   chapters.push(...cameraChapters(id,lang,car.captions.filter(c=>c.start>=visionStart(id))))
   const captions=car.captions.map((c,i)=>({...c,text:script?.[Math.floor(i/3)][1+i%3]??c.text}))
+  addSavings(id,lang,chapters,captions)
   return {source,captions,chapters,title: time=>chapters.findLast(([start])=>time>=start)?.[1]??chapters[0][1]}
 }

@@ -5,12 +5,15 @@ function smoothstep(t,a,b){
 
 // The short tours use the same five voice cues as the 144-174 s section
 // of Juniper. Keep the exports, chapter bar, seek poses and audio in sync.
-export const extendedTeslas = new Set(['cybertruck','model3','modelx'])
+export const extendedTeslas = new Set(['cybertruck','model3','models','modelx'])
 export const visionStart = id => id==='juniper' ? 144 : extendedTeslas.has(id) ? 90 : Infinity
+// Juniper has one additional six-second electric-cycle cue before the close.
+export const savingsStart = id => visionStart(id) + (id==='juniper' ? 36 : 30)
+export const savingsDuration = 15
 
 export function visionTime(id,time) {
   const t=time-visionStart(id)
-  return t>=0 && (t<30 || (t===30 && id!=='juniper')) ? t : null
+  return t>=0 && t<30 ? t : null
 }
 
 // Below 4:5 backing up any further puts the road camera behind the

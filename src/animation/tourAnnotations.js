@@ -21,6 +21,12 @@ function movingPart(parts,match,label) {
   }
   if(!node)return
   const center=node.geometry.boundingBox.getCenter(new Vector3())
+  // The Plaid lettering runs through the centre of the casting. Pin its
+  // upper shoulder and keep the badge visible throughout the braking shot.
+  if(label==='Caliper'&&part.name==='Driver front brake caliper'){
+    center.lerp(node.geometry.boundingBox.max,.56)
+    center.z=node.geometry.boundingBox.max.z-.014
+  }
   // Long, bent pipes and harnesses can miss the center of their bounds.
   // Attach the callout to the nearest vertex on the actual run.
   if(label==='HV cables'||label==='Exhaust pipe'||label==='Charge port') {
@@ -53,29 +59,33 @@ function layout(views,beforeRender=false) {
 
 export function createMechanicalAnnotations(parts,rearSuspensionView=false,id) {
   const part=(label,match)=>movingPart(parts,match,label)
-  if(id==='model3'||id==='cybertruck'||id==='modelx'){
+  if(['model3','cybertruck','modelx','models','bz4x','u9','seal'].includes(id)){
     const battery=part('Battery',/^high[- ]voltage cell/i)
     const front=part('Front motor',/^front (traction )?motor rotor/i)
     const rear=part('Rear motor',/^(?:driver )?rear (traction )?motor rotor/i)
     return layout({
       all:[battery,rear],
       wings:[part('Falcon wing',/^Driver falcon wing rear door$/)],
-      frontDoors:[part('Front door',/^Driver front door$/),part('Liftgate',/^Rear liftgate/)],
+      frontDoors:[part('Front door',/^Driver front door$/)],
+      liftback:[part('Liftgate',/^Liftgate panel/)],
+      doorLayout:[part('Front door',/^Driver front door$/),part('Liftgate',/^Rear liftgate/)],
       exterior:[part('Wheel',/^(front left|driver front) .*tire/i)],
       battery:[battery],
       hybrid:[front,rear],
       gearbox:[part('Reduction gears',/^front reduction gear/i)],
       drive:[part('Half shaft',/^(front left|driver front) CV half shaft/i)],
-      suspension:[part(id==='model3'?'Damper':'Air spring',/^(front left|driver front) (damper|air spring)/i)],
+      suspension:[part(['model3','bz4x','seal','u9'].includes(id)?'Damper':'Air spring',/^(front left|driver front) (damper|air spring)/i)],
       brakes:[part('Caliper',/^(front left|driver front) brake caliper/i)],
       charging:[part('Charge port',/charging socket/i)],
     })
   }
   const piston=part('Piston',/^Cylinder 1 .*piston/i)
   const engine=part('Engine',/crankshaft/i)
-  const transmission=part('Transmission',/planetary gearset 1|primary CVT pulley|countershaft and driven gears|torque converter impeller|dual-clutch input shaft/i)
+  const transmission=part('Transmission',/planetary gearset 1|primary CVT pulley|speed (?:manual|sequential) input shaft|constant mesh countershaft|countershaft and driven gears|torque converter impeller|dual-clutch input shaft/i)
+    ||part('Transmission',/rear .*?(transaxle|gearbox)/i)
   const axle=part('Rear axle',/^Rear (differential carrier|4\.10 final drive|torque splitter input|ring gear)/i)
-  const shaft=part('Driveshaft',/rear (AWD )?propeller shaft/i)||part('Driveshaft',/^Front left CV (drive axle|half shaft)/i)
+  const shaft=part('Driveshaft',/driveshaft inside .*tube/i)
+    ||part('Driveshaft',/rear (AWD )?propeller shaft/i)||part('Driveshaft',/^Front left CV (drive axle|half shaft)/i)
   const rotor=part('Rotor',/traction motor rotor|starter-generator rotor/i)
   const battery=part('Battery',/^(high-voltage cell|48 V cell|hybrid battery) module 1\b/i)
   return layout({
@@ -95,7 +105,7 @@ export function createMechanicalAnnotations(parts,rearSuspensionView=false,id) {
     brakes:[part('Caliper',/^Front left .*caliper/i)],
     exhaust:[part('Exhaust pipe',/centre pipe/i),part('Muffler',/TRD cat-back muffler|rear silencer and tailpipe/i)],
     lift:[part('Frame rail',/^Left boxed frame rail/i)],
-    hybrid:[rotor], pack:[battery], ev:[rotor,battery], regen:[rotor,battery],
+    hybrid:[rotor], battery:[battery], pack:[battery], ev:[rotor,battery], regen:[rotor,battery],
     series:[part('Generator',/^Generator rotor/i),part('HV cables',/high-voltage battery cables to inverter/i)],
     direct:[part('Clutch',/low and high engine lock-up clutches/i),shaft],
     combined:[engine,rotor],

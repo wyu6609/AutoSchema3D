@@ -13,7 +13,7 @@ export async function importedPanels(path,parts,materials,decorate){
     const [table,images]=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,size)))
     const groups=new Map()
     let offset=4+size
-    for(const [key,finish,count,length,uvScale] of table){
+    for(const [key,finish,count,length,uvScale,mount] of table){
       if(!parts[key]||!materials[finish])throw new Error('Unknown panel or finish '+key+'/'+finish)
       const points=Float32Array.from(new Int16Array(bytes,offset,count*3),a=>a/10000)
       offset+=count*6
@@ -32,6 +32,7 @@ export async function importedPanels(path,parts,materials,decorate){
       }
       const mesh=new T.Mesh(geometry,materials[finish])
       mesh.name=parts[key][0]
+      if(mount)mesh.userData.door=mount
       if(!groups.has(key))groups.set(key,[])
       groups.get(key).push(mesh)
     }
@@ -51,8 +52,10 @@ export async function importedPanels(path,parts,materials,decorate){
     if(!groups.has('shell')||offset!==bytes.byteLength)throw new Error('Incomplete panel file')
     return ({part})=>{
       for(const [key,meshes] of groups){
-        const [name,direction]=parts[key]
-        part(name,'body',direction).add(...meshes)
+        const [name,direction,doorHinge]=parts[key]
+        const group=part(name,'body',direction)
+        group.add(...meshes)
+        if(doorHinge)group.userData.doorHinge=new T.Vector3(...doorHinge)
       }
       decorate?.(part,materials)
     }

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Group, Mesh, Vector3 } from 'three'
 import { panels } from '../src/inspection.js'
+import { chapters, duration } from '../src/animation/timeline.js'
 import { automaticTransparency, rav4Reveal } from '../src/animation/transparency.js'
 import { createPanelMotion, panelPose, panelFraming, revealAmount } from '../src/animation/rav4Motion.js'
 
@@ -20,6 +21,17 @@ test('RAV4 opening, short exterior reprise and finish have continuous Auto value
       previous = value
     }
   }
+})
+
+test('RAV4 film only opens side doors in chapter one and never repeats the reveal', () => {
+  const sideDoors = ['frontLeft','frontRight','rearLeft','rearRight']
+  for (const key of sideDoors) assert.ok(panelPose(3.5)[key] > .7)
+  for (let time = chapters[1][0]; time <= duration; time += .25) {
+    const pose = panelPose(time)
+    for (const key of sideDoors) assert.equal(pose[key], 0, key + ' at ' + time)
+    assert.equal(panelFraming(time), 1)
+  }
+  assert.ok(panelPose(40).rearSeat > 0)
 })
 
 test('each moving body assembly and glass copy has a common hinge and reversible local pose', () => {

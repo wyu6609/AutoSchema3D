@@ -1,11 +1,41 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {createTeslaRoad,teslaDrive} from '../src/animation/teslaRoad.js'
+import {Group,Raycaster,Vector3} from 'three'
+import {createParkedRoad,createTeslaRoad,teslaDrive} from '../src/animation/teslaRoad.js'
 import {decodeTraffic} from '../src/animation/teslaTraffic.js'
 
 const data=readFileSync(new URL('../src/animation/tesla-traffic.bin',import.meta.url))
 const bytes=data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength)
+
+test('parked cockpit has a static horizon, verges and road with no driving overlay',()=>{
+  const road=createParkedRoad()
+  const parent=new Group().add(road.group)
+  parent.updateMatrixWorld(true)
+  assert.equal(road.group.children.length,4)
+  let triangles=0,released=0
+  for(const {geometry,material} of road.group.children){
+    triangles+=geometry.index.count/3
+    assert.equal(material.defines?.DRIVING,undefined)
+    assert.deepEqual(Object.keys(material.uniforms??{}),[])
+    for(const resource of [geometry,material])resource.addEventListener('dispose',()=>released++)
+  }
+  assert.ok(triangles<13000)
+  const [sky,hills,verge,surface]=road.group.children
+  for(const height of [1.05,1.75]){
+    const eye=new Vector3(0,height,.35)
+    const see=(y,z)=>new Raycaster(eye,new Vector3(-1,y,z).normalize(),.01,180)
+      .intersectObject(road.group)[0]?.object
+    assert.ok(see(-.1,0)===surface,'pavement below the windshield horizon')
+    assert.ok(see(0,0)===hills,'clear view ahead')
+    assert.ok(see(.5,0)===sky,'sky within the far plane')
+    assert.ok(see(.1,-.5)===verge,'landscaping outside the passenger window')
+  }
+  road.dispose()
+  assert.equal(released,8)
+  assert.equal(parent.children.length,0)
+  assert.equal(road.group.children.length,0)
+})
 
 test('five indexed traffic vehicles have ground contact, rolling wheels and correctly oriented brakes',()=>{
   const fleet=decodeTraffic(bytes)

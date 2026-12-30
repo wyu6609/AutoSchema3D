@@ -1,11 +1,16 @@
 // One clock per hinge set. A second tap reverses from its current pose,
 // while any other doors already moving continue on their own clocks.
-const duration={wings:1540,front:880,hatch:1330,hood:1030,port:550}
-export function toggleDoors(state,key,now,reduced){
+const duration={wings:1540,front:880,rear:920,hatch:1330,hood:1030,port:550}
+export function toggleDoors(state,key,now,reduced,keys){
+  if(key==='all'&&!keys?.length)return state.doorTargets
+  if(key!=='all'&&(!Object.hasOwn(duration,key)||(keys&&!keys.includes(key))))return state.doorTargets
+  // A tap can land between animation frames. Reverse from the current
+  // clock position even if the last drawn frame is several ticks old.
+  advanceDoors(state,now,reduced)
   const targets={...state.doorTargets}
   if(key==='all'){
-    const open=!Object.keys(duration).every(k=>targets[k])
-    for(const k of Object.keys(duration))targets[k]=open
+    const open=!keys.every(k=>targets[k])
+    for(const k of keys)targets[k]=open
   }else targets[key]=!targets[key]
   state.doors??={}
   const moves=state.doorMoves??={}

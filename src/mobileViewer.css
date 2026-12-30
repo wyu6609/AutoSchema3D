@@ -18,9 +18,13 @@
 .mobileViewer .identity h1{font-size:clamp(18px,5.35vw,26px)}
 .mobileViewer h1 button{text-align:left;line-height:1.1;gap:6px}
 .mobileViewer h1 svg{flex:none;width:18px}
+.mobileViewer .byline{margin-top:0}
 .mobileViewer .spec{font-size:clamp(12px,3.3vw,15px);white-space:normal}
-.mobileViewer .specButton{font-size:14px;flex:none}
-.mobileViewer .specButton svg{display:none}
+/* Cover the component tray while editing so the paint stays visible on short phones. */
+.mobileViewer .finishPanel{
+  position:fixed;top:auto;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  width:min(370px,100% - 2 * var(--pad))
+}
 .mobileViewer .viewport{inset:76px 0 var(--dock-height)}
 .mobileViewer .part{bottom:calc(var(--dock-height) + 8px);left:var(--pad);right:var(--pad);max-width:none}
 .mobileViewer .part>div{max-height:72px;overflow:auto}
@@ -68,18 +72,12 @@
 :root:not(:lang(en)) .sliderModes button{padding-inline:5px;font-size:12px;white-space:normal;line-height:1.1}
 
 .viewerMenu{display:grid;margin-top:10px}
-.viewerMenu>button,.viewerMenu>.row,.viewerMenu>.paintRow{
+.viewerMenu>button,.viewerMenu>.row{
   display:flex;align-items:center;justify-content:flex-start;gap:12px;border-top:1px solid var(--line);
   min-height:50px;font-size:15px;font-weight:600;text-align:left
 }
 .viewerMenu .row button:first-child{margin-right:auto;text-align:left}
 .viewerMenu button[aria-pressed=true]{color:var(--red)}
-.viewerMenu .paintRow{flex-direction:row-reverse;justify-content:flex-end;gap:1px}
-.viewerMenu .finishPicker{margin-left:-12px}
-.viewerMenu .finishToggle{width:44px;height:44px}
-.viewerMenu .finishPanel{position:relative;top:auto;max-height:none;width:100%;box-shadow:none}
-.viewerMenu .paintRow:has(.finishPanel){display:block;padding-block:6px}
-.viewerMenu .paintRow:has(.finishPanel)>span{display:none}
 .viewerMenu .row .icon{background:var(--fill)}
 @media(max-height:660px){
   .mobileViewer .identity{top:6px}
@@ -92,7 +90,10 @@
   .mobileViewer .identity{top:4px}
   .mobileViewer .vehicleName{max-width:31vw}
   .mobileViewer .identity h1{font-size:16px}
-  .mobileViewer .byline{flex-wrap:wrap;gap:3px}
+  .mobileViewer .finishPanel{
+    left:auto;right:max(var(--pad),env(safe-area-inset-right));transform:none;
+    max-height:calc(100dvh - 98px - env(safe-area-inset-bottom));width:min(270px,46vw);padding:8px 12px
+  }
   .mobileViewer .spec{font-size:11px}
   .mobileViewer .viewport{inset:4px 10% var(--dock-height) 25%}
   .mobileViewer:not(.focus) .components{display:block;padding-block:4px}
@@ -101,42 +102,75 @@
   .mobileViewer .part{max-width:32%;bottom:var(--dock-height);left:23%}
   .mobileViewer .fullCar{height:32px}
 }
-/* The paint editor is inline here, so its controls can wrap inside the sheet. */
-.viewerMenu .finishPanel{left:auto;bottom:auto;transform:none;padding:6px}
-.viewerMenu .finishPanel .finishTools{position:static;grid-template-columns:32px 1fr auto;gap:4px}
-.viewerMenu .finishTools .resetPaint{white-space:normal;height:auto;min-height:34px}
 
-/* Only the assembled Plaid has a row of operable panels. */
-.doorControls{
-  position:absolute;bottom:calc(clamp(12px,2.1vh,32px) + 72px);left:50%;translate:-50% 0;
-  display:flex;align-items:center;gap:3px;padding:4px;border-radius:28px;
-  background:var(--floating);border:1px solid var(--line);box-shadow:var(--lift)
+/* The trigger shares the view toolbar. Opening the controls never resizes
+   the WebGL viewport or changes its camera. */
+.doorControls{display:flex}
+.viewTools .doorToggle.active{color:var(--red);background:var(--tint)}
+.doorPopover{
+  position:absolute;right:0;top:calc(100% + 10px);z-index:5;pointer-events:auto;
+  width:min(345px,100vw - 2 * var(--pad));padding:6px 10px 10px;
+  border-radius:20px;border:1px solid var(--line);background:var(--paper);
+  box-shadow:0 8px 32px #19223720,0 1px 4px #1922370d
 }
-.doorControls button{padding:0 14px;min-height:42px;min-width:0;gap:6px;white-space:nowrap;border-radius:24px;font-size:14px}
-.doorControls button[aria-pressed=true]{color:var(--red);background:var(--tint)}
-.doorControls .doorAll{background:var(--fill);color:var(--red);min-width:92px}
-@media(hover:hover){.doorControls button:hover{background:var(--tint);color:var(--red)}}
-main:not(.mobileViewer) .viewport:has(+.doorControls){bottom:calc(clamp(12px,2.1vh,32px) + 120px)}
-.mobileViewer .doorControls{
-  bottom:calc(var(--dock-height) + 16px);width:min(398px,100% - 2 * var(--pad));
-  display:grid;grid-template-columns:1.2fr 1.12fr .85fr 1fr;gap:1px;border-radius:21px
+.doorHeading{display:flex;align-items:center;min-height:42px;gap:4px;padding-left:6px}
+.doorHeading strong{margin-right:auto;font-size:16px;letter-spacing:-.025em}
+.doorAll,.dismissDoors{min-height:40px;border-radius:20px}
+.doorAll{color:var(--red);padding-inline:9px;font-size:14px}
+.dismissDoors{width:36px;color:var(--muted)}
+.panelChoices{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
+.panelChoices button{
+  min-height:68px;flex-direction:column;gap:4px;padding:6px 2px;font-size:12px;
+  line-height:1.13;text-wrap:balance;border-radius:12px;background:var(--fill)
 }
-.mobileViewer .doorControls button{
-  min-height:48px;padding:3px 1px;flex-direction:column;gap:2px;line-height:1.1;
-  white-space:normal;font-size:clamp(10px,2.95vw,13px);letter-spacing:-.02em;border-radius:16px
+.panelChoices button span{max-width:100%;overflow-wrap:anywhere}
+.panelChoices button[aria-pressed=true]{color:var(--red);background:var(--tint);box-shadow:inset 0 0 0 1.5px currentColor}
+@media(hover:hover){
+  .doorHeading button:hover,.panelChoices button:hover{background:var(--tint);color:var(--red)}
 }
-.mobileViewer .doorControls .doorAll{min-width:0;font-size:clamp(11px,3.45vw,14px);padding-inline:3px}
-.mobileViewer .viewport:has(+.doorControls){bottom:calc(var(--dock-height) + 76px)}
-@media(orientation:landscape) and (max-height:600px){
-  .doorControls,.mobileViewer .doorControls{
-    translate:none;left:var(--pad);bottom:calc(var(--dock-height,44px) + 5px);
-    width:min(22vw,180px);display:grid;grid-template-columns:1fr 1fr;border-radius:15px
+.mobileViewer .doorPopover{
+  position:fixed;inset:auto 0 max(9px,env(safe-area-inset-bottom));margin-inline:auto;
+  width:min(380px,100% - 2 * var(--pad))
+}
+.mobileViewer .doorHeading button{min-height:44px}
+.mobileViewer .dismissDoors{width:44px}
+@media(orientation:landscape) and (max-height:540px){
+  .mobileViewer .doorPopover{
+    inset:auto max(var(--pad),env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) auto;
+    width:min(330px,54vw)
   }
-  .doorControls button,.mobileViewer .doorControls button{
-    flex-direction:column;min-height:40px;min-width:0;font-size:11px;gap:1px;padding:1px;
-    white-space:normal;border-radius:12px
-  }
-  .doorControls svg,.mobileViewer .doorControls svg{width:17px;height:17px}
-  .mobileViewer .viewport:has(+.doorControls){bottom:var(--dock-height)}
-  main:not(.mobileViewer) .viewport:has(+.doorControls){inset:38px 8% 53px 20%}
+}
+
+/* Let the interior occupy the whole stage. Keep the same WebGL canvas and
+   the component rail mounted so leaving the seat restores the prior view. */
+.viewTools .driverEntry{display:inline-flex;gap:7px}
+.viewTools .driverEntry span{display:none}
+@media(min-width:1050px){
+  main:not(.mobileViewer) .viewTools .driverEntry{width:auto;padding-inline:14px;font-size:13px;border-radius:24px}
+  .viewTools .driverEntry span{display:inline}
+}
+main.seated>header,main.seated>.tray,main.seated .stage>:is(.identity,.orbit,.dock,.part){display:none}
+main.seated .stage{border:0}
+main.seated .stage .viewport{inset:0}
+main.seated .seatControls{
+  position:absolute;z-index:4;inset:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) auto max(14px,env(safe-area-inset-left));
+  display:flex;align-items:center;justify-content:space-between;pointer-events:none;gap:12px
+}
+.seatControls button,.seatControls span{
+  border-radius:28px;background:rgba(20,25,32,.82);color:white;backdrop-filter:blur(16px);box-shadow:0 3px 12px #0816271f
+}
+.seatControls .leaveSeat,.seatControls .icon{height:44px;pointer-events:auto}
+.seatControls .leaveSeat{padding:0 16px;font-size:14px}
+.seatControls .icon{width:44px;background:rgba(20,25,32,.82)}
+.seatControls span{font-size:13px;padding:10px 16px;position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+@media(max-width:760px){.seatControls span{display:none}}
+@media(prefers-reduced-motion:no-preference){
+  .seatControls span{animation:seatHint 4s forwards}
+  @keyframes seatHint{0%,75%{opacity:1}100%{opacity:0}}
+}
+@media(max-width:700px) and (min-height:481px){
+  .mobileViewer .viewTools:has(.driverEntry){gap:0}
+  .mobileViewer .identity:has(.driverEntry) h1{font-size:clamp(15px,4.7vw,24px)}
+  main.savings .stage .viewport{bottom:90px}
+  main.savings.focus .stage .viewport{bottom:152px}
 }

@@ -10,15 +10,16 @@ const parts={
   backlight:['Rear windshield',[.48,.94,0]],
   screen:['Windshield',[-.45,.95,0]],
   hood:['Bonnet',[-.62,.9,0]],
-  trunk:['Trunk lid',[.62,.9,0]],
+  trunk:['Trunk lid',[.62,.9,0],[1.725,1.052,0]],
   grille:['Singleframe grille and side intakes',[-1.05,.22,0]],
   nose:['Front bumper',[-.76,-.06,0]],
   bumper:['Rear bumper',[.76,.07,0]],
   diffuser:['Rear diffuser',[1.04,-.12,0]],
 }
 for(const [side,title,s] of [['L','Driver',1],['R','Passenger',-1]]){
-  parts['front'+side]=[title+' front door',[-.37,.38,s*1.18]]
-  parts['rear'+side]=[title+' rear door',[.37,.38,s*1.18]]
+  // The model includes hinge pins inside the overlapping door edges.
+  parts['front'+side]=[title+' front door',[-.37,.38,s*1.18],[-.8,0,s*.84]]
+  parts['rear'+side]=[title+' rear door',[.37,.38,s*1.18],[.255,0,s*.84]]
   parts['mirror'+side]=[title+' mirror',[-.41,.61,s*1.53]]
   parts['head'+side]=[title+' checkered LED headlight',[-.79,.47,s*.57]]
   parts['tail'+side]=[title+' segmented rear lamp',[.8,.48,s*.58]]

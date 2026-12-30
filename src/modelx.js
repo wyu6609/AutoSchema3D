@@ -1,4 +1,4 @@
-export {createTeslaVision} from './animation/teslaVision.js'
+export {createTeslaVision,createParkedCabin} from './animation/teslaVision.js'
 import {mechanicalViewer} from './cars/mechanicalViewer.js'
 import {plaidBody} from './cars/plaidBody.js'
 import {plaidCabin} from './cars/plaidCabin.js'

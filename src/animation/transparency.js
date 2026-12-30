@@ -19,8 +19,8 @@ export function rav4Reveal(time) {
 }
 
 export function mechanicalReveal(time,id) {
-  // Keep the Plaid painted through its two narrated door demonstrations.
-  if(id==='modelx')return ramp(time,8.2,10)-ramp(time,78.8,80.4)
+  // Keep the Plaid painted through the opening and the final exterior orbit.
+  if(id==='modelx'||id==='models')return ramp(time,8.2,10)-ramp(time,78.8,80.4)
   return ramp(time, 3.4, 5.6) - ramp(time, 85, 87.3)
 }
 

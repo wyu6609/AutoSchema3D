@@ -1,6 +1,21 @@
 // English source keys, then Simplified Chinese, Hindi and Bengali.
 // Keep vehicle names, trim codes and measured values in the source data.
 export const detailText = {
+  '{n}-speed sequential':['{n}速序列式','{n}-स्पीड सीक्वेंशियल','{n}-স্পিড সিকোয়েন্সিয়াল'],
+  'Japan · WLTC':['日本 · WLTC','जापान · WLTC','জাপান · WLTC'],
+  'GT3 · Power varies by regulation':['GT3 · 功率因赛事规则而异','GT3 · शक्ति रेस नियमों पर निर्भर है','GT3 · শক্তি রেসের নিয়ম অনুযায়ী বদলায়'],
+  'Minivan':['多用途车','मिनीवैन','মিনিভ্যান'],
+  'Range (CLTC)':['续航 (CLTC)','रेंज (CLTC)','রেঞ্জ (CLTC)'],
+  'Range (WLTP)':['续航 (WLTP)','रेंज (WLTP)','রেঞ্জ (WLTP)'],
+  'China · CLTC':['中国 · CLTC','चीन · CLTC','চীন · CLTC'],
+  'Europe · WLTP':['欧洲 · WLTP','यूरोप · WLTP','ইউরোপ · WLTP'],
+  'Europe · ABT Power':['欧洲 · ABT Power','यूरोप · ABT Power','ইউরোপ · ABT Power'],
+  'Australia · ADR':['澳大利亚 · ADR','ऑस्ट्रेलिया · ADR','অস্ট্রেলিয়া · ADR'],
+  'Battery capacity':['电池容量','बैटरी क्षमता','ব্যাটারির ধারণক্ষমতা'],
+  'Four independent motors':['四个独立电机','चार स्वतंत्र मोटर','চারটি স্বতন্ত্র মোটর'],
+  'Diesel':['柴油','डीज़ल','ডিজেল'],
+  'turbo diesel V6':['涡轮增压柴油 V6','टर्बो डीज़ल V6','টার্বো ডিজেল V6'],
+  'Multistage eCVT + automatic':['多级电子无级变速与自动变速','मल्टीस्टेज ई-सीवीटी + ऑटोमैटिक','মাল্টিস্টেজ ই-সিভিটি + অটোমেটিক'],
   'GDI I4 Hybrid':['GDI 直列四缸混动','GDI इनलाइन-4 हाइब्रिड','GDI ইনলাইন-৪ হাইব্রিড'],
   'Traction motor':['驱动电机','ट्रैक्शन मोटर','ট্র্যাকশন মোটর'],
   'Hybrid battery':['混动电池','हाइब्रिड बैटरी','হাইব্রিড ব্যাটারি'],

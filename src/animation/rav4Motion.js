@@ -23,34 +23,27 @@ export function revealAmount(view, t) {
   return beat ? beat[4] * open(t, beat[0], beat[1], beat[2], beat[3]) : 0
 }
 
-// Fraction of each real hinge's travel, or metres of vertical separation
-// for a lifted assembly. Close the last tableau in reverse order.
+// Open the side doors while the paint is still visible, then close them
+// before the engine close-up. The battery lesson lifts only the rear seat.
 export function panelPose(t) {
-  const closing = open(t, 155.8, 158.3, 160.6, 164)
-  const front = .79 * open(t, 2.1, 4.45, 9.8, 12.6) + .58 * closing
-  const rear = .73 * open(t, 2.85, 5.15, 9.4, 12.15) + .5 * closing
-  const pack = open(t, 35.9, 38.5, 42.5, 45)
-  const cabin = open(t, 55.4, 57.2, 59.4, 61.1) + open(t, 92, 95.8, 115.5, 118.5)
+  const front = .79 * open(t, 1, 2.9, 7.8, 9.9)
+  const rear = .73 * open(t, 1.5, 3.4, 7.3, 9.4)
   return {
-    hood: .96 * open(t, 1.05, 3.6, 15.8, 18) + .75 * open(t, 45, 47.4, 53, 55.4)
-      + .88 * open(t, 156, 158.5, 162, 165.2),
-    frontLeft: front + .8 * cabin,
+    frontLeft: front,
     frontRight: front,
-    rearLeft: rear + .85 * pack,
-    rearRight: rear + .42 * pack,
-    liftgate: .78 * open(t, 3.5, 5.9, 8.9, 11.5) + .78 * open(t, 67.7, 70.5, 74.7, 77.2)
-      + .54 * closing,
-    roof: .45 * open(t, 4, 6.9, 8.7, 11.1) + .32 * open(t, 156.3, 158.9, 159.8, 162),
+    rearLeft: rear,
+    rearRight: rear,
     rearSeat: .34 * open(t, 37.1, 39, 42.15, 44),
   }
 }
 
 export function panelFraming(t) {
-  return 1 - .21 * open(t, 1, 4.5, 9.3, 12) - .17 * open(t, 155.8, 158.6, 162, 165.2)
+  return 1 - .17 * open(t, .8, 2.9, 7.8, 10.1)
 }
 
 // Bind each opaque batch and its X-ray twin to the same world-space pivot.
-// The explorer owns the original matrices. Borrow them for a single draw.
+// The film borrows the matrices for one draw. In the explorer we retain
+// each transform for framing and hit testing until the next pose.
 export function createPanelMotion(root) {
   const groups = new Map()
   const supports = createLiftgateSupports()
@@ -58,13 +51,13 @@ export function createPanelMotion(root) {
   function bind(node, mesh = node) {
     if (supports.bind(node, mesh)) return
     const key = node.userData.moviePanel
-    if (!key) return
+    // The roof, rails and moonroof only separate on the Explode slider.
+    if (!key || key === 'roof') return
     if (!groups.has(key)) groups.set(key, { delta: new Matrix4(), parts: [] })
     groups.get(key).parts.push({ mesh, rest: new Matrix4() })
   }
   root.children.forEach(node => bind(node))
-  function apply(t) {
-    const pose = panelPose(t)
+  function applyPose(pose, transforms) {
     for (const [key, group] of groups) {
       const { parts, delta } = group
       const amount = pose[key]
@@ -80,12 +73,19 @@ export function createPanelMotion(root) {
         delta.setPosition(offset.subVectors(pivot, offset))
       } else delta.makeTranslation(0, amount, 0)
       for (const { mesh, rest } of parts) {
+        transforms?.set(mesh, delta)
         rest.copy(mesh.matrix)
         mesh.matrix.multiplyMatrices(delta, rest)
         mesh.matrixWorldNeedsUpdate = true
       }
     }
-    if (pose.liftgate) supports.apply(groups.get('liftgate')?.delta)
+    if (pose.liftgate) supports.apply(groups.get('liftgate')?.delta, transforms)
+  }
+  function set({front, rear, hatch, hood}, transforms) {
+    applyPose({
+      frontLeft:front, frontRight:front, rearLeft:rear, rearRight:rear,
+      liftgate:hatch, hood,
+    }, transforms)
   }
   function restore() {
     supports.restore()
@@ -98,5 +98,5 @@ export function createPanelMotion(root) {
       }
     }
   }
-  return { bind, apply, restore }
+  return { bind, apply: t => applyPose(panelPose(t)), set, restore }
 }

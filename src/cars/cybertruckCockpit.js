@@ -9,7 +9,7 @@ export function cybertruckCockpit({cab,skin,box,panel,rod,leather,trim,metal,car
   cab('Minimal dashboard and concealed air ducts',[-.48,.42,0])
   const deck=(t,u,h=0)=>{
     const shoulder=Math.max(0,(Math.abs(u)-.88)/.12)
-    const front=-2.04+.082*Math.abs(u)**1.55
+    const front=-2.068+.082*Math.abs(u)**1.55
     return [mix(front,-1.039,t),1.223+.056*t-.035*shoulder+h,u*mix(.893,.853,t)]
   }
   const across=seq(50,t=>2*t-1)

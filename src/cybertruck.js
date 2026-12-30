@@ -1,6 +1,7 @@
-export {createTeslaVision} from './animation/teslaVision.js'
+export {createTeslaVision,createParkedCabin} from './animation/teslaVision.js'
 import {MathUtils} from 'three'
 import {mechanicalViewer} from './cars/mechanicalViewer.js'
+import {cybertruckWheel} from './cars/cybertruckAero.js'
 import {truckBody} from './cybertruckBody.js'
 import {teslaMotors,teslaChassis,cybertruckCabin} from './cars/tesla2026Systems.js'
 
@@ -8,7 +9,7 @@ import {teslaMotors,teslaChassis,cybertruckCabin} from './cars/tesla2026Systems.
 // Recess the inlet under its flap, keeping the shared charger mount fixed.
 function chassis(options){
   let socket
-  const animate=teslaChassis({...options,part(name,system,offset){
+  const animate=teslaChassis({...options,wheelBuilder:cybertruckWheel,part(name,system,offset){
     const group=options.part(name,system,offset)
     if(system==='charging')socket=group
     return group

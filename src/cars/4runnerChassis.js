@@ -1,5 +1,4 @@
 import {X,Y,Z,add,axis,rot,circle} from './castings.js'
-import {lettering} from './4runnerType.js'
 
 const black=0x17191c,slate=0x373d47,iron=0x5e6266,silver=0xb3bdc3,steel=0x868e95
 const brass=0xcb954d,red=0xc51b27,sides=[-1,1]
@@ -16,12 +15,14 @@ export function wheel({wheel:w,B,lip,color}){
     }
     w.box(color,pt(.089,0,.685),[.041,.074,.027],0,rot(Z,u))
     w.box(color,pt(.151,0,.953),[.024,.077,.022],0,rot(Z,u))
-    w.box(0x383e46,pt(B-.007,0,1.02),[.006,.033,.004],0,rot(Z,a))
+    w.box(0x856446,pt(B-.007,0,1.02),[.006,.033,.004],0,rot(Z,a))
   })
-  w.lathe(red,[0,0,lip*.53+.032],Z,[[.029,0],[.032,0],[.032,.002],[.029,.002],[.029,0]],36)
-  lettering('TRD',(x,y)=>[x,y,lip*.53+.032],.017,.009,p=>{
-    for(let j=1;j<p.length;j++)w.rod(red,p[j-1],p[j],.00125,.00125,6)
-  })
+  const z=lip*.53+.032
+  for(const [rx,ry,dy] of [[.026,.017,0],[.008,.017,0],[.019,.006,.007]]){
+    const p=t=>[rx*Math.cos(t),dy+ry*Math.sin(t),z]
+    circle(20,(t,i)=>w.rod(silver,p(t),p((i+1)*Math.PI/10),.0014,.0014,5))
+  }
+
 }
 
 // Demonstration in high range with the front output engaged. The reduction
@@ -62,7 +63,7 @@ export function transfer({item},center,ratio){
 }
 
 export function fuelTank({item}){
-  const tank=item('Driver side fuel tank and protective shield','frame',[.22,-.32,.343])
+  const tank=item('Left fuel tank and protective shield','frame',[.22,-.32,.343])
   tank.box(slate,[.331,.414,.282],[1.145,.181,.27],.034)
   tank.box(steel,[.328,.316,.282],[1.161,.01,.284])
   for(const x of [-.058,.724])tank.path(iron,[[x,.47,.133],[x,.328,.135],[x,.306,.162],
@@ -80,7 +81,7 @@ export function exhaust({item,motor,running:r}){
     const via=i?[[-.648,.346,.237],[-.589,.33,.165],[-.569,.33,-.135]]:[[-.652,.385,-.24]]
     pipe.path(silver,[[-.763,.381,z],...via,[-.41,.39,-.241]],.027)
   }
-  const tube=item('TRD resonator and trail muffler','exhaust',[.15,-.204,-.364])
+  const tube=item('Centre pipe and resonator','exhaust',[.15,-.204,-.364])
   tube.rod(steel,[-.418,.39,-.241],[.221,.39,-.241],.034)
   tube.disk(silver,[-.133,.39,-.241],X,.059,.319,20)
   tube.box(steel,[.56,.39,-.251],[.69,.153,.242],.049)
@@ -118,7 +119,7 @@ export function cooling({item,motor,low}){
   shroud.lathe(black,pivot,X,[[.209,-.136],[.224,-.137],[.217,.027],[.209,.027],[.209,-.136]],36)
   shroud.disk(steel,add(pivot,X,.079),X,.021,.193)
   shroud.disk(iron,pivot,X,.068,.059,24)
-  const fan=item('Viscous cooling fan blades','cooling',[-.284,-.191,.113],{pivot,dir:X,speed:3.727})
+  const fan=item('Viscous cooling fan blades','cooling',[-.284,-.191,.113],{pivot,dir:X,speed:3.583})
   circle(7,a=>{
     const p=(r,t)=>add(add(pivot,Y,r*Math.cos(t)),Z,r*Math.sin(t))
     fan.bar(0xc7c2b5,p(.05,a),p(.199,a+.214),.02,.054)
@@ -136,10 +137,10 @@ export function auxiliaries({item,axis:a,tire,motor}){
   actuator.box(slate,[a-.066,tire+.063,.11],[.052,.085,.044],.01)
   actuator.bar(steel,[a-.07,tire+.069,.107],[a-.023,tire+.055,.107],.012,.018)
   const spare=item('Underfloor full size spare and hoist','wheels',[.591,-.527,0])
-  const p=[2.071,.398,0]
-  spare.lathe(black,p,Y,[[.213,-.094],[.283,-.132],[.348,-.121],[tire,-.103],[tire,.103],
-    [.348,.122],[.283,.132],[.213,.094],[.213,-.094]],48)
-  spare.lathe(slate,p,Y,[[.044,.026],[.17,.032],[.212,-.097],[.226,-.097],[.218,.099],[.202,.098],[.163,.05],[.044,.034]],32)
+  const p=[2.106,.408,0]
+  spare.lathe(black,p,Y,[[.228,-.094],[.283,-.132],[.348,-.121],[tire,-.103],[tire,.103],
+    [.348,.122],[.283,.132],[.228,.094],[.228,-.094]],48)
+  spare.lathe(slate,p,Y,[[.044,.026],[.17,.032],[.224,-.097],[.237,-.097],[.23,.099],[.202,.098],[.163,.05],[.044,.034]],32)
   spare.disk(steel,add(p,Y,.071),Y,.014,.207)
   spare.box(iron,p,[.193,.019,.041])
   const skid=item('Quarter inch aluminium front skid plate','frame',[-.413,-.265,0])
@@ -149,21 +150,54 @@ export function auxiliaries({item,axis:a,tire,motor}){
     for(const x of [-1.134,-1.757])skid.disk(iron,[x,.247,s*.308],Y,.015,.00635,6)
     skid.bar(iron,[-1.311,.257,.348*s],[-1.306,.503,.472*s],.027,.038)
   }
-  lettering('TRD',(u,v)=>[-2.037-.907*v,.34+.421*v,u],.097,.064,points=>{
-    for(let i=1;i<points.length;i++)skid.rod(red,points[i-1],points[i],.007)
-  })
-  const intake=item('Passenger airbox and mass airflow sensor','intake',[-.162,.314,-.351],{housing:true})
+  for(const z of [-.246,-.082,.082,.246])skid.box(iron,[-2.037,.342,z],[.089,.007,.083],0,rot(Z,-.434))
+  hybridDrive(item,motor)
+  const intake=item('Driver airbox and mass airflow sensor','intake',[-.162,.314,-.351],{housing:true})
   const [u,v,w]=motor.airbox
   const air=[motor.origin[0]+w*.001,motor.origin[1]+v*.001,-u*.001]
   intake.box(black,air,[.269,.123,.205],.019)
   intake.box(slate,add(air,Y,.05),[.272,.015,.214])
-  intake.path(black,[add(air,Z,-.08),[-1.738,.922,-.584],[-1.902,.963,-.51]],.035)
-  intake.disk(slate,[-1.902,.963,-.51],X,.041,.019,20)
-  intake.disk(black,[-1.914,.963,-.51],X,.034,.013,20)
+  intake.path(black,[add(air,Z,.08),[-1.738,.922,.584],[-1.902,.963,.51]],.035)
+  intake.disk(slate,[-1.902,.963,.51],X,.041,.019,20)
+  intake.disk(black,[-1.914,.963,.51],X,.034,.013,20)
   intake.box(iron,add(air,Y,.069),[.046,.024,.038])
   const tray=item('Starter battery and engine bay fuse box','frame',[-.185,.292,.422])
-  tray.box(black,[-1.754,.902,.517],[.235,.205,.176],.008)
-  tray.box(slate,[-1.754,1.008,.517],[.246,.015,.186])
-  tray.box(red,[-1.688,1.029,.461],[.042,.021,.037],.002)
-  tray.box(slate,[-1.279,.941,.488],[.23,.119,.157],.016)
+  tray.box(black,[-1.754,.902,-.517],[.235,.205,.176],.008)
+  tray.box(slate,[-1.754,1.008,-.517],[.246,.015,.186])
+  tray.box(red,[-1.688,1.029,-.461],[.042,.021,.037],.002)
+  tray.box(slate,[-1.279,.941,-.488],[.23,.119,.157],.016)
+}
+
+// The motor sits on the transmission input in the 88 mm pocket between
+// crank flange and converter. Draw representative NiMH modules under the
+// raised luggage floor, rather than a full plug-in pack beneath the cabin.
+function hybridDrive(item,motor){
+  const [x,y]=motor.origin
+  const hub=[x+motor.spacing*.002+.006+.061,y,0]
+  const rotor=item('Traction motor rotor','hybrid',[.268,.136,.055],{pivot:hub,dir:X,speed:motor.finalDrive})
+  rotor.disk(steel,hub,X,.086,.052,36)
+  rotor.disk(iron,hub,X,.029,.078,24)
+  const stator=item('i-FORCE MAX stator and copper windings','hybrid',[-.236,.253,-.133])
+  stator.lathe(iron,hub,X,[[.096,-.032],[.134,-.032],[.134,.032],[.096,.032],[.096,-.032]],36)
+  circle(24,a=>{
+    const p=(x,r)=>[hub[0]+x,y+r*Math.cos(a),r*Math.sin(a)]
+    stator.rod(0xbb5d27,p(-.037,.117),p(.037,.117),.011)
+    rotor.rod(0x327694,p(-.025,.083),p(.025,.083),.005)
+  })
+  const jacket=item('Hybrid motor cooling jacket','hybrid',[.049,.409,.353],{housing:true})
+  jacket.disk(slate,hub,X,.145,.077,36)
+  const power=item('Inverter and high voltage cables','hybrid',[-.09,.34,-.406])
+  power.box(steel,[hub[0],y+.186,0],[.226,.084,.243],.016)
+  for(const s of sides)power.path(0xfe701a,[[hub[0],y+.164,s*.044],[hub[0]+.19,.616,-.195+s*.015],
+    [0,.42,-.369+s*.015],[.965,.482,-.375+s*.015],[1.409,.737,-.329+s*.015],[1.621,.825,-.359+s*.015]],.012,32)
+  const pack=item('1.87 kWh NiMH hybrid battery enclosure','battery',[.397,.584,0],{housing:true})
+  pack.box(steel,[1.844,.807,0],[.523,.153,1.251],.025)
+  for(const s of sides)pack.box(slate,[1.844,.876,s*.568],[.532,.033,.036])
+  for(let i=0;i<8;i++){
+    const z=(i-3.5)*.144
+    const cells=item('Hybrid battery module '+(i+1),'battery',[.19,-.237,z*.82])
+    cells.box(iron,[1.844,.806,z],[.479,.117,.136],.012)
+    for(let j=0;j<9;j++)cells.box(j%2?0x4d7182:0x78979e,[1.65+j*.048,.823,z],[.044,.093,.117])
+    for(const s of sides)cells.box(0xc07c47,[1.838,.868,z+s*.042],[.429,.009,.012])
+  }
 }

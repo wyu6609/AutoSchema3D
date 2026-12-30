@@ -1,5 +1,4 @@
 import {material,seq,mix} from './bodyKit.js'
-import {lettering} from './4runnerType.js'
 
 const sides=[-1,1]
 
@@ -39,7 +38,6 @@ function seats({part,box,strip,skin,rod,leather,insert,satin,black,accent,trim,t
     }
     box(leather,...head,.158,center?.154:.218,center?.228:.276,.053)
     if(!rear){
-      lettering('TRD',(u,v)=>[head[0]-.08,head[1]+.016+v,z+u],.039,.022,p=>strip(accent,p,.0028))
       box(black,x-.146,y-.116,z+.244*side,.114,.028,.026,.007)
       box(satin,x-.091,y-.153,z+.246*side,.039,.026,.021,.005)
     }
@@ -89,32 +87,21 @@ function dashboard(c){
     rod(satin,at(0,0,.003),at(0,0,.011),.008,12)
   }
   part('Touchscreen and climate controls',[-.115,.475,-.159])
-  box(black,face+.028,h-.092,0,.119,.426,.36,.031)
-  box(satin,face+.077,h-.101,0,.052,.357,.37,.016)
-  box(trim,face+.097,h-.102,0,.043,.352,.349,.01)
+  box(black,face+.019,h-.079,0,.114,.364,.383,.029)
+  box(trim,face+.077,h+.028,0,.055,.217,.369,.023)
+  box(screen,face+.109,h+.028,0,.012,.182,.332,.005)
   for(const s of sides){
-    vent(face+.105,h+.04,s*.085,.148)
-    box(black,face+.123,h-.08,s*.135,.013,.151,.054,.006)
-    for(let i=0;i<4;i++)box(satin,face+.131,h-.106+i*.029,s*.135,.004,.006,.022)
-    rod(black,[face+.107,h-.142,s*.134],[face+.148,h-.142,s*.134],.019,16)
-    rod(satin,[face+.148,h-.142,s*.134],[face+.151,h-.142,s*.134],.013,16)
-    rod(satin,[face+.099,h-.222,s*.134],[face+.157,h-.222,s*.134],.038,22)
-    rod(black,[face+.157,h-.222,s*.134],[face+.162,h-.222,s*.134],.031,22)
-    oval(gun,(u,v)=>[face+.163,h-.222+v,s*.134+u],0,0,.026,.026,.002)
-    box(daylight,face+.163,h-.222,s*.134,.003,.006,.022)
+    strip(lens,[[face+.118,h-.053,.143*s],[face+.118,h+.021,.089*s],[face+.118,h+.049,-.071*s],[face+.118,h+.101,-.119*s]],.004)
+    vent(face+.089,h-.123,s*.092,.155)
+    rod(satin,[face+.083,h-.209,s*.131],[face+.136,h-.209,s*.131],.033,22)
+    rod(black,[face+.136,h-.209,s*.131],[face+.141,h-.209,s*.131],.026,22)
   }
-  box(accent,face+.139,h+.04,0,.019,.025,.019,.003)
-  box(black,face+.119,h-.084,0,.015,.167,.22,.009)
-  box(screen,face+.129,h-.082,0,.01,.121,.184,.004)
-  for(const s of sides)strip(lens,[[face+.137,h-.133,.078*s],[face+.137,h-.102,.064*s],[face+.137,h-.064,-.057*s],[face+.137,h-.03,-.079*s]],.004)
-  strip(cyan,[[face+.141,h-.14,0],[face+.141,h-.094,-.021],[face+.141,h-.045,.018]],.004)
-  rod(accent,[face+.139,h-.094,-.021],[face+.149,h-.094,-.021],.007)
-  box(black,face+.122,h-.215,0,.017,.088,.179,.008)
-  box(screen,face+.134,h-.188,0,.011,.023,.169)
+  strip(cyan,[[face+.122,h-.043,0],[face+.122,h+.016,-.041],[face+.122,h+.117,.028]],.005)
+  rod(accent,[face+.121,h+.016,-.041],[face+.127,h+.016,-.041],.008)
+  box(black,face+.094,h-.216,0,.019,.076,.18,.008)
   for(let j=-3;j<=3;j++){
-    box(gun,face+.134,h-.236,j*.024,.019,.036,.021,.004)
-    box(cyan,face+.146,h-.228,j*.024,.004,.004,.012)
-    box(daylight,face+.141,h-.188,j*.022,.002,.006,.011)
+    box(gun,face+.107,h-.215,j*.024,.021,.039,.021,.004)
+    box(daylight,face+.119,h-.209,j*.024,.004,.005,.011)
   }
 }
 
@@ -139,7 +126,7 @@ function controls(c){
   oval(alloy,logo,0,0,.034,.022,.0023)
   oval(alloy,logo,0,0,.009,.022,.0017)
   oval(alloy,logo,0,.009,.027,.008,.0017)
-  for(const [name,z,w,h] of [['Accelerator',.229,.056,.118],['Brake',.363,.112,.075],['Parking brake',.565,.074,.066]]){
+  for(const [name,z,w,h] of [['Accelerator',.229,.056,.118],['Brake',.363,.112,.075]]){
     part(name+' pedal',[-.139,-.126,z+.117])
     const x=base+.226,y=floor+.121
     strip(gun,[[base+.054,floor+.376,z],[x-.051,y+.073,z],[x,y,z]],.012)
@@ -155,9 +142,15 @@ function controls(c){
     const x=s>0?-.206:-.273,z=s>0?.056:-.057
     box(satin,x,.871,z,s>0?.178:.134,.018,.089,.006)
     box(black,x,.881,z,.12,.012,.06,.005)
-    rod(satin,[x,.883,z],[x-.021,.98,z],.014)
-    box(leather,x-.021,.983,z,.065,.063,.057,.017)
-    box(gun,x-.026,1.012,z,.047,.011,.048,.004)
+    if(s>0){
+      rod(satin,[x,.883,z],[x-.021,.98,z],.014)
+      box(leather,x-.021,.983,z,.065,.063,.057,.017)
+      box(gun,x-.026,1.012,z,.047,.011,.048,.004)
+    }else{
+      rod(satin,[x,.886,z],[x,.907,z],.039,20)
+      rod(black,[x,.907,z],[x,.916,z],.034,20)
+      box(accent,x-.022,.916,z,.011,.004,.006)
+    }
     rod(gun,[-.034,.872,.059*s],[-.034,.878,.059*s],.051,18)
     rod(rubber,[-.034,.878,.059*s],[-.034,.884,.059*s],.044,18)
   }

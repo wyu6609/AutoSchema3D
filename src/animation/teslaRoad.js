@@ -95,8 +95,8 @@ function batch(){
   return {box,rings,face,mesh}
 }
 
-function horizon(){
-  const sky=new T.SphereGeometry(152,64,32)
+function horizon(segments=64){
+  const sky=new T.SphereGeometry(152,segments,segments/2)
   const tint=new T.Color(),colors=[],v=sky.attributes.position
   const blue=new T.Color(0x75afe0),sun=new T.Color(0xfff7da)
   for(let i=0;i<v.count;i++){
@@ -130,6 +130,10 @@ function landscape(){
 
 function roadside(travel){
   const {box,rings,face,mesh}=batch()
+  // The parked view needs only the stretch up to the first hills in each
+  // direction. The film also needs the road travelled during the sequence.
+  const parked=!travel
+  const start=parked?65:130,end=parked?-68:-309
   let seed=73
   const rand=()=>((seed=seed*16807%2147483647)/2147483647)
   function palm(x,z,h){
@@ -146,7 +150,7 @@ function roadside(travel){
       face(color,.7,right,crown,at(1,y-1.56,0))
     }
   }
-  for(let x=130;x>-309;x-=5){
+  for(let x=start;x>end;x-=5){
     for(const side of [-1,1]){
       const z=side*(9.4+6*rand()),h=2+rand()*4
       if(rand()<.42){
@@ -163,7 +167,7 @@ function roadside(travel){
       rings(leafy,x,bush,side*7.8,.62,.19)
     }
   }
-  for(let x=130;x>-310;x-=25){
+  for(let x=start;x>end;x-=25){
     palm(x,-8.8,6+3*rand())
     palm(x-6,-9.6,8+2*rand())
     // Tapered roadside lighting with a short cantilever over the shoulder.
@@ -172,7 +176,7 @@ function roadside(travel){
     box(0xd6d9cb,x,6.93,5.18,.22,.06,.66)
   }
   // Break up the skyline with recessed bands of glass and pale sunshades.
-  for(let x=149;x>-299;x-=47){
+  for(let x=start+19;x>end+10;x-=47){
     const z=-23-rand()*6
     const floors=2+Math.floor(3*rand())
     for(let i=0;i<floors;i++){
@@ -181,9 +185,26 @@ function roadside(travel){
       for(let j=-10;j<=10;j+=4)box(0xc5c6bd,x+j,1.6+3.2*i,z+5.6,.25,3.2,.27)
     }
   }
-  for(let x=131;x>-300;x-=3){
+  for(let x=start+1;x>end+9;x-=3){
     box(0xa9a795,x,.19,6.25,3.03,.38,.33)
     box(0xb9b7a8,x,.076,-6.52,3.03,.15,.32)
+  }
+  if(parked){
+    // A timber rail and flowering shrubs frame the near side window. They
+    // share the same batch as the distant palms, lights and architecture.
+    for(let x=54;x>=-60;x-=3){
+      box(0x896f53,x,.5,-6.82,.17,1,.17)
+      for(const y of [.42,.87])box(0xb69672,x-1.5,y,-6.76,3.02,.12,.085)
+    }
+    for(let x=25;x>=-40;x-=5){
+      const color=rand()<.5?0xc16e72:0xe9ad66
+      for(let i=0;i<6;i++){
+        const u=x+rand()*1.3-.65,h=.86+rand()*.36
+        rings(0x587a4c,u,.3,-7.36,.38,h-.3,.14,5)
+        rings(color,u,h-.08,-7.36,.16,.16,0,5)
+      }
+    }
+    return mesh({},'p.z+=bend(p.x);')
   }
   return mesh({travel},'p.x+=travel; p.z+=bend(p.x);')
 }
@@ -193,18 +214,27 @@ function roadside(travel){
 function roadway(travel,traffic,following){
   const surface=new T.PlaneGeometry(320,320).rotateX(-Math.PI/2)
   return new T.Mesh(surface,new T.ShaderMaterial({
-    uniforms:{travel,traffic,following},
+    uniforms:traffic?{travel,traffic,following}:{},
+    defines:traffic?{DRIVING:1}:{},
     vertexShader:`
       varying vec3 point;
+      varying vec3 eye;
       void main(){
         point=position;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        vec4 view=modelViewMatrix*vec4(position,1.);
+        eye=view.xyz;
+        gl_Position=projectionMatrix*view;
       }`,
     fragmentShader:`
       varying vec3 point;
-      uniform float travel;
-      uniform vec4 traffic;
-      uniform float following;
+      varying vec3 eye;
+      #ifdef DRIVING
+        uniform float travel;
+        uniform vec4 traffic;
+        uniform float following;
+      #else
+        const float travel=0.;
+      #endif
       ${curve}
       ${haze}
       float line(float v,float width,float pixel){
@@ -224,10 +254,16 @@ function roadway(travel,traffic,following){
         vec3 grass=vec3(.37,.416,.236)*(1.-shadeTrees*.27);
         surface=mix(surface,grass,smoothstep(-pixel,pixel,verge));
         float dash=line(mod(s,11.)-5.5,1.58,min(1.5,fwidth(s)*.6));
+        #ifndef DRIVING
+          // Separate the parking shoulder from the two through lanes.
+          if(z<0.)dash=1.;
+        #endif
         float track=line(abs(z)-1.82,.075,pixel)*dash;
         float border=line(abs(z)-5.43,.08,pixel);
         vec3 paint=z>4.?vec3(.96,.67,.15):vec3(.83,.85,.83);
         surface=mix(surface,paint,max(track,border)*(1.-smoothstep(38.,76.,-x)));
+        float shade=.21*line(z-6.1,.18,.3);
+        #ifdef DRIVING
         float width=.82;
         float path=smoothstep(2.,3.7,-x)*(1.-smoothstep(traffic.x-4.,traffic.x-3.35,-x));
         float ribbon=line(z,width,pixel);
@@ -236,18 +272,40 @@ function roadway(travel,traffic,following){
         surface=mix(surface,vec3(.24,.73,1.),edge*path);
         float pulse=smoothstep(.84,1.,fract((x+travel*.4)/6.));
         surface=mix(surface,vec3(.06,.49,1.),ribbon*path*pulse*.54);
-        float shade=shadow(vec2(x,z),vec2(3.1,1.24));
-        shade+=.21*line(z-6.1,.18,.3);
+        shade+=shadow(vec2(x,z),vec2(3.1,1.24));
         shade+=shadow(vec2(x+traffic.x,z),vec2(2.7,1.16));
         shade+=shadow(vec2(x-traffic.y,z-3.64),vec2(3.06,1.2));
         shade+=shadow(vec2(x-traffic.z,z+3.64),vec2(2.48,1.14));
         shade+=shadow(vec2(x-traffic.w,z+3.64),vec2(2.42,1.1));
         shade+=shadow(vec2(x-following,z),vec2(2.58,1.15));
+        #else
+        shade+=shadow(vec2(x,z+3.64),vec2(3.1,1.24));
+        #endif
         surface*=1.-.75*shade;
-        gl_FragColor=vec4(air(surface,length(cameraPosition-point)),1.);
+        gl_FragColor=vec4(air(surface,length(eye)),1.);
         ${output}
       }`
   }))
+}
+
+function disposeRoad(group){
+  for(const child of group.children){
+    child.geometry.dispose()
+    child.material.dispose()
+  }
+  group.removeFromParent()
+  group.clear()
+}
+
+// Four static draws for the driver seat. No traffic pack, tracking, path
+// overlay or frame clock. Keep the sky and hills centred on the viewer.
+export function createParkedRoad(){
+  const group=new T.Group()
+  group.name='Parked road'
+  const verge=roadside(),surface=roadway()
+  verge.position.z=surface.position.z=3.64
+  group.add(horizon(40),landscape(),verge,surface)
+  return {group,dispose:()=>disposeRoad(group)}
 }
 
 // Lightweight fallback for a direct seek before the pack arrives, or
@@ -387,11 +445,6 @@ export function createTeslaRoad(invalidate,source=loadTraffic()){
   update(0)
   return {group,update,ready,dispose(){
     disposed=true
-    for(const child of group.children){
-      child.geometry.dispose()
-      child.material.dispose()
-    }
-    group.removeFromParent()
-    group.clear()
+    disposeRoad(group)
   }}
 }

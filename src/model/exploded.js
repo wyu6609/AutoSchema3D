@@ -7,6 +7,7 @@ import { casing, mechanicalBatches, prepareMotionBounds, wheelSections } from '.
 import { bodySources, cachedBody } from './bodyCache.js'
 import { finishBuild } from '../viewerLoading.js'
 import { glassMaterial, wholeCarFade } from '../animation/xray.js'
+import { createPanelMotion } from '../animation/rav4Motion.js'
 import { brakeMotion } from '../pearlWheels.js'
 import { headlampMotion } from './headlamps.js'
 import { trekComponents } from './trek.js'
@@ -382,9 +383,8 @@ function copyAssembly(source, kind, output, fitment = null, transform = null) {
   }
 }
 
-// Park keeps doors and hinged sections independent. In inspection their
-// hinge transforms are fixed. Combine compatible opaque finishes while
-// retaining each range's face and vertex address.
+// Only combine finishes on the same assembly so hinges stay independent.
+// Retain each range's face and vertex address.
 function* buildPanels(sources, output, trail) {
   const batches = new Map()
   function emit(section, g, material, pieces, pose) {
@@ -715,9 +715,11 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     if (!part) return null
     selection = { object, part, mode: previousMode, picked: hit.point.clone() }
     focus.copy(hit.point)
-    // The deck rotates about a moving edge. Retain the picked point and
-    // highlight in its closed coordinate frame for reversible scrubbing.
-    home.copy(hit.point)
+    // Return the hit and overlay to the closed panel frame. The user can
+    // select a moving door or explode the assembly without losing the pick.
+    const inversePanel = panelTransforms.get(object)?.clone().invert()
+    if (inversePanel) selection.picked.applyMatrix4(inversePanel)
+    home.copy(selection.picked)
     if (part.closed) {
       selection.inverse = board.clone().invert()
       home.applyMatrix4(selection.inverse)
@@ -766,6 +768,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
       new T.BufferAttribute(vertices, 3),
     )
     selected.geometry.setAttribute('color',new T.BufferAttribute(colors,3))
+    if (inversePanel) selected.geometry.applyMatrix4(inversePanel)
     selected.geometry.computeVertexNormals()
     selected.geometry.computeBoundingSphere()
     selected.visible = true
@@ -838,16 +841,30 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
       for (const p of mesh.userData.ranges) assembled.union(p.closed ?? p.bounds)
     }
   }
-  function pose(amount, mode, film) {
+  // Bind after the imported shell's hardware has been seated. Bounds are
+  // already in vehicle coordinates, so they only need the hinge delta.
+  const panelTransforms = new Map(), panelBounds = new T.Box3()
+  let hinges, lastDoors
+  function pose(amount, mode, film, doors) {
     if (posed.length < 6 * rangeCount) posed = new Float64Array(6 * rangeCount)
     used = 0
     extents.makeEmpty()
+    hinges?.restore()
+    panelTransforms.clear()
     for (const mesh of visible) {
       spread(mesh, mesh.userData.parked ? 0 : amount, mode, film)
       mesh.updateMatrix()
+    }
+    if (doors) {
+      hinges ??= createPanelMotion(root)
+      hinges.set(doors, panelTransforms)
+    }
+    for (const mesh of visible) {
       const { travel, rigid, ranges } = mesh.userData
       const weight = rigid ? 0 : mesh.morphTargetInfluences[0]
-      for (const { bounds, offset } of ranges) {
+      const transform = doors && panelTransforms.get(mesh)
+      for (const { bounds:rest, offset } of ranges) {
+        const bounds = transform ? panelBounds.copy(rest).applyMatrix4(transform) : rest
         const x = offset[0] * weight + travel.x
         const y = offset[1] * weight + travel.y
         const z = offset[2] * weight + travel.z
@@ -914,9 +931,15 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
       previousCount = batches.length
     }
     selected.visible = !film && !!selection
-    const moved = changed || amount !== previousAmount
+    const doors = (!film && mode === 'all' && !amount && !xray && state.doors) || null
+    // The clock mutates state.doors in place. Cache the individual travels
+    // so rotating the camera around an open car reuses the posed bounds.
+    const moved = changed || amount !== previousAmount ||
+      doors?.front !== lastDoors?.front || doors?.rear !== lastDoors?.rear ||
+      doors?.hatch !== lastDoors?.hatch || doors?.hood !== lastDoors?.hood
     if (moved) {
-      pose(amount, mode, film)
+      pose(amount, mode, film, doors)
+      lastDoors = doors && {...doors}
       previousAmount = amount
     }
     extents.getCenter(center)
@@ -935,13 +958,19 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
       // The fit camera recenters an isolated system as it leaves the car.
       // Trace local travel within that system, cancelling the camera pan.
       guideStart.copy(home).add(center).sub(assembled.getCenter(point))
-      if (selection.inverse) {
+      const transform = panelTransforms.get(selection.object)
+      if (transform) {
+        focus.copy(home).applyMatrix4(transform)
+        transform.decompose(selected.position, selected.quaternion, selected.scale)
+      } else if (selection.inverse) {
         focus.copy(home).applyMatrix4(board)
         selected.matrix.multiplyMatrices(board, selection.inverse)
         selected.matrix.decompose(selected.position, selected.quaternion, selected.scale)
       } else {
         focus.copy(home).add(shift(selection.object, selection.part))
         selected.position.copy(focus).sub(selection.picked)
+        selected.quaternion.identity()
+        selected.scale.setScalar(1)
       }
       center.lerp(focus, T.MathUtils.smoothstep(zoom, 1, 2.5))
     }

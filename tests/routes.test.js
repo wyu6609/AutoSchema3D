@@ -39,7 +39,7 @@ test('component links use the selected powertrain', () => {
 })
 
 test('the landing page and malformed or unrelated URLs are not vehicle routes', () => {
-  for (const path of ['', 'index.html','raptor/','juniperx/','rav4/unknown/','juniper/exploded/en/',
+  for (const path of ['', 'index.html','unknown-raptor/','juniperx/','rav4/unknown/','juniper/exploded/en/',
     'rav4/animation/HI/','rav4/animation/bn-bd/','rav4/animation/zh/de/',
     'juniper/animation/%65n/','rav4//','/juniper/','juniper/../rav4/']) {
     assert.equal(parseRoute(project+path,project),null,path)

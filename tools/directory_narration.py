@@ -1,4 +1,4 @@
-"""Render local 90s tours from src/cars/<id>-tour.json with Microsoft Read Aloud.
+"""Render local tours from src/cars/<id>-tour.json with Microsoft Read Aloud.
 Requires Python 3.11+, numpy, edge-tts 7.4.3 and FFmpeg. Only the narration text
 is sent to the speech service. Run with explicit IDs and a cache outside git.
 Example: python tools/directory_narration.py --cache ../speech-cache civic accord
@@ -22,17 +22,20 @@ def pcm(src):
     return a
 def db(a): return 10*math.log10(max(1,sum(v*v for v in a)/max(1,len(a))))-90.309
 def norm(s): return ''.join(c for c in unicodedata.normalize('NFD',s) if c.isalnum()).casefold()
-def verify(path):
+def verify(path, times=None):
+    if times is None:
+        from audio.mix_score import voice_cuts
+        times=voice_cuts(path.name.split('-',1)[0])
     with path.open('rb') as source:
         mixed=b'AutoSchema3D-Pearl-2' in source.read(1024)
     a=pcm(path)
-    assert abs(len(a)/RATE-90)<.015, (path,len(a))
+    assert abs(len(a)/RATE-times[-1])<.015, (path,len(a))
     levels=[]
-    for j in range(18):
-        win=a[j*RATE*5:(j+1)*RATE*5]
+    for j,(start,stop) in enumerate(zip(times,times[1:])):
+        win=a[round(start*RATE):round(stop*RATE)]
         levels.append(round(db(win),1))
         assert levels[-1]>-43,(path,j,levels[-1])
-        # Only dry speech must be silent on the five-second cue boundaries.
+        # Only dry speech must be silent at the cue boundaries.
         if not mixed:
             assert db(win[:1200])<-51 and db(win[-1200:])<-51,(path,j,db(win[:1200]),db(win[-1200:]))
         else:
@@ -42,6 +45,9 @@ def verify(path):
     return dict(seconds=len(a)/RATE,peak=peak,levels=levels,average=round(db(a),1))
 
 def encode(base,dest):
+    from audio.mix_score import SCORE, VOICE_ONLY, mix, samples, voice_cuts
+    model=dest.name.split('-',1)[0]
+    times=voice_cuts(model)
     doc=json.loads(base.with_suffix('.json').read_text(encoding='utf8'))
     cues=doc['cues']
     lines=doc['lines']
@@ -56,7 +62,7 @@ def encode(base,dest):
         while i<len(cues) and len(actual)<len(norm(line)) and norm(line).startswith(actual):
             actual+=norm(cues[i][2]);i+=1
         assert actual==norm(line),(i,actual,norm(line))
-    assert len(starts)==18 and i==len(cues),'sentence markers'
+    assert len(starts)==len(times)-1 and i==len(cues),'sentence markers'
     # The sentence boundary belongs to the speech service. Split at the nearby
     # quietest gap so timing adjustments never join the end of one cue to another.
     ends=[0]
@@ -73,27 +79,31 @@ def encode(base,dest):
         assert len(speech)>40,(j,'empty cue')
         raw=a[max(lo,speech[0]-8)*240:min(hi,speech[-1]+10)*240]
         dur=len(raw)/RATE
-        speed=max(.95,dur/4.66)
+        budget=times[j+1]-times[j]
+        speed=max(.95,dur/(budget-.34))
         if .998<speed<1.015:speed=1.015
         speeds.append(round(speed,3))
         if speed>1.36: print('fast',dest.name,j,round(speed,3),flush=True)
         if speed>1.53:raise ValueError(('rewrite long cue',j,round(speed,3)))
         clip=run(['-f','s16le','-ac','1','-ar',str(RATE),'-i','pipe:0','-af',f'atempo={speed:.7f}','-f','s16le','-'],raw.tobytes())
-        assert len(clip)<=230400,(j,len(clip))
-        chunks.append(bytes(6000)+clip+bytes(234000-len(clip)))
+        size=round(budget*RATE)*2
+        assert len(clip)<=size-9600,(j,len(clip))
+        chunks.append(bytes(6000)+clip+bytes(size-6000-len(clip)))
     raw=b''.join(chunks)
     loud=db(array.array('h',raw))
     out=base.with_suffix('.render.mp3')
+    tag=['-metadata','comment=AutoSchema3D-Voice-1'] if model in VOICE_ONLY else []
     run(['-y','-f','s16le','-ac','1','-ar',str(RATE),'-i','pipe:0','-af',
          f'volume={-25-loud:.2f}dB,alimiter=limit=0.82:level=false:latency=true',
-         '-codec:a','libmp3lame','-b:a','112k','-ac','1','-ar','44100',str(out)],raw)
-    score=verify(out)
+         '-codec:a','libmp3lame','-b:a','112k','-ac','1','-ar','44100',*tag,str(out)],raw)
+    score=verify(out,times)
     score['speed']=speeds
-    # Keep the dry narration cached. Only publish after validating both stems.
-    from audio.mix_score import SCORE, mix, samples
-    with tempfile.TemporaryDirectory(dir=base.parent) as mix_dir:
-        score['mix']=mix(out,Path(mix_dir),{44100:samples(SCORE,44100,1)[:,0]})
-        encoded=(Path(mix_dir)/out.name).read_bytes()
+    if model in VOICE_ONLY:
+        encoded=out.read_bytes()
+    else:
+        with tempfile.TemporaryDirectory(dir=base.parent) as mix_dir:
+            score['mix']=mix(out,Path(mix_dir),{44100:samples(SCORE,44100,1)[:,0]})
+            encoded=(Path(mix_dir)/out.name).read_bytes()
     # The cache may be on a different drive. Publish only a verified full file.
     with tempfile.NamedTemporaryFile(dir=dest.parent,delete=False) as temp:
         temp.write(encoded)
@@ -123,7 +133,7 @@ async def synth(base,lang,lines,attempt):
                 if part['type']=='audio': audio.write(part['data'])
                 elif part['type']=='SentenceBoundary':
                     cues.append([part['offset']/1e7,part['duration']/1e7,part['text']])
-    if len(cues)<18:raise ValueError(('incomplete markers',len(cues)))
+    if len(cues)<len(lines):raise ValueError(('incomplete markers',len(cues)))
     partial.replace(base.with_suffix('.mp3'))
     base.with_suffix('.json').write_text(json.dumps(dict(lines=lines,cues=cues,voice=voice),ensure_ascii=False),encoding='utf8')
 
@@ -137,6 +147,12 @@ async def main(args):
         data=json.loads((ROOT/f'src/cars/{id}-tour.json').read_text(encoding='utf8'))
         lines=[text for row in data[lang] for text in row[1:]]
         assert len(lines)==18 and all(text.strip() for text in lines)
+        if id=='models':
+            suffix='' if lang=='en' else '-'+lang
+            camera=json.loads((ROOT/f'src/juniper-tour{suffix}.json').read_text(encoding='utf8'))
+            outro=json.loads((ROOT/'src/animation/teslaOutro.json').read_text(encoding='utf8'))
+            lines.extend(camera[8][1:]+camera[9][1:3]+outro[id][lang])
+            assert len(lines)==25
         key=hashlib.sha256((VOICES[lang]+str(lines)).encode('utf8')).hexdigest()[:12]
         base=args.cache/f'{id}-{lang}-{key}'
         dest=ROOT/f'public/media/{id}-{lang}.mp3'

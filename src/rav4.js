@@ -56,11 +56,12 @@ export async function loadCar(studio) {
   const rad=Math.PI/180
   return {
     renderFilm:tour.render,
-    draw({mode,amount,selected,xray,highlight,context,mobile,transparency}, {yaw,pitch,zoom}) {
+    doorKeys:['front','rear','hatch','hood'],
+    draw({mode,amount,selected,xray,highlight,context,mobile,transparency,doors}, {yaw,pitch,zoom}) {
       if(model.root.parent!==scene)scene.add(model.root)
       model.root.visible=true
       if(xray||highlight||context)studio.shadow.visible=false
-      const radius=model.frame(camera,yaw*rad,pitch*rad,zoom,{mode,amount,xray,highlight,context,mobile,transparency,part:selected?.name})
+      const radius=model.frame(camera,yaw*rad,pitch*rad,zoom,{mode,amount,xray,highlight,context,mobile,transparency,doors,part:selected?.name})
       studio.frameCamera?.(camera,radius)
     },
     pick(x,y) {

@@ -59,14 +59,18 @@ function cue(t,a,b,c,d){
 }
 
 export function plaidTimeline(t){
+  // Chapter 9 names each mechanism in turn. Keep the wings up while
+  // the front doors and liftgate open, then park all three by the
+  // camera-survey handoff at 90 s. Both shots use the same hinges.
   return {
-    wings:cue(t,4.85,7.35,8.15,9.98)+cue(t,80,83.05,87.9,89.97),
-    front:cue(t,84.93,86.82,87.95,89.68),
-    hatch:cue(t,85.35,87.47,88.25,89.98),
+    wings:cue(t,3.1,5.7,7.3,9.72)+cue(t,80.45,83.23,88.12,89.98),
+    front:cue(t,.72,2.67,6.9,8.95)+cue(t,85.32,86.77,88.37,89.84),
+    hatch:cue(t,86.32,88.12,88.48,89.98),
     port:cue(t,70.25,72.2,77.6,79.7)
   }
 }
 
+export const plaidKeys=['front','wings','hatch','hood','port']
 export function plaidPanels(parts){
   const panels=parts.filter(({name})=>/ (front door|front frameless glass|side mirror|falcon wing)|liftgate|^Sculpted hood|^Left charge door/i.test(name))
   let posed=false
@@ -87,5 +91,5 @@ export function plaidPanels(parts){
     }
     posed=true
   }
-  return {set,restore,separate:separatePart,at:plaidTimeline}
+  return {keys:plaidKeys,set,restore,separate:separatePart,at:plaidTimeline}
 }

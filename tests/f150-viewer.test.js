@@ -25,6 +25,8 @@ test('Ford X-ray reveals moving parts and restores finishes, framing and selecti
     else delete globalThis.requestAnimationFrame})
   const profile=renderProfile({dpr:1,cores:4,memory:4},'Low')
   const car=await loadCar({renderer,profile,scene,camera,grid:{},shadow:{},progress(){}})
+  const [x,y,z]=car.driverEye
+  assert.ok(x>-.3&&x<-.1&&y>1.49&&y<1.65&&Math.abs(z-.514)<.02,'above the driver-side wheel')
   const group=name=>scene.children.find(p=>p.name===name)
   const block=group('Aluminum deep-skirt V8 block')
   const piston=group('Cylinder 1 forged piston')

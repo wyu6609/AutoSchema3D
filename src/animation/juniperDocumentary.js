@@ -49,27 +49,29 @@ function around(pivot,axis,angle){
   return turn.setPosition(new Vector3().subVectors(pivot,pivot.clone().applyMatrix4(turn)))
 }
 
-// A single, reversible pose for every seek, including sub-frame dissolves.
-// All hinges move in model space. The panoramic roof lifts as an illustration.
-export function openJuniper(t){
-  const open=(start,end)=>smoothstep(t,start,start+2.8)-smoothstep(t,11,15)
-    +smoothstep(t,173,174)-smoothstep(t,end-2.2,end)
-  const hood=open(2.2,179.65), front=open(3.25,179.05), rear=open(4.45,178.55)
-  const hatch=open(5.5,178.1),roof=open(6.85,177.55)
-  const extension=Math.max(hood,front,rear,hatch,roof)
+// Film and inspection share the hinges in the imported car's frame.
+// The fixed panoramic roof separates only in the exploded view.
+export function juniperPanels({front=0,rear=0,hood=0,hatch=0}){
+  const extension=Math.max(hood,front,rear,hatch)
   const panels=extension?{
     hood:around(new Vector3(-1.062,1.117,0),'z',-1.02*hood),
     deck:around(new Vector3(1.35,1.493,0),'z',1.08*hatch),
-    sunroof:roof?new Matrix4().makeTranslation(0,.38*roof,0):undefined,
   }:{}
   for(const side of [-1,1])if(front||rear){
     const suffix=side>0?'L':'R'
     panels['frontDoor'+suffix]=around(new Vector3(-.908,0,side*.832),'y',-side*.87*front)
     panels['rearDoor'+suffix]=around(new Vector3(.264,0,side*.825),'y',-side*.77*rear)
   }
+  return {extension,panel:key=>panels[hingeNames[key]||key]}
+}
+
+// A single, reversible pose for every seek, including sub-frame dissolves.
+export function openJuniper(t){
+  // Only the side doors demonstrate their hinges in the first 18 seconds.
+  // Finish the closing sweep before the chassis lesson starts.
+  const open=start=>smoothstep(t,start,start+2.8)-smoothstep(t,11,15)
   return {
-    extension,
-    panel:key=>panels[hingeNames[key]||key],
+    ...juniperPanels({front:open(3.25),rear:open(4.45)}),
     spread({id,key}){
       if(id==='pack'&&t>=36&&t<=54){
         // Preserve module spacing, floating the cell sample and links

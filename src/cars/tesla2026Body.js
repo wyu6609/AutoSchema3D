@@ -1,9 +1,12 @@
 import {builder,material,seq,mix,clamp} from './bodyKit.js'
 
-// US 2021 Model X Plaid and 2026 Cybertruck Premium AWD on 20-inch wheels.
+// US 2021 Plaid cars and 2026 Cybertruck Premium AWD.
 // Metres, axle-centred X, ground at Y=0. Exterior stations traced from
 // published dimensions and side/front/rear imagery, not factory CAD.
 export const teslaDimensions={
+  // 2021 Model S, 21-inch staggered 265/35 and 295/30 tires.
+  models:{wheelbase:2.960,front:.961,rear:1.100,width:1.987,height:1.430,
+    track:[1.690,1.690],tire:[.35945,.3552],tread:[.265,.295],clearance:.126,rows:2},
   modelx:{wheelbase:2.965,front:.988,rear:1.104,width:2.011,height:1.666,
     track:[1.705,1.710],tire:[.37325,.37775],tread:[.265,.275],clearance:.166,rows:2},
   cybertruck:{wheelbase:3.635,front:.8783,rear:1.1696,width:2.0316,height:1.7938,

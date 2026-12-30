@@ -1,21 +1,22 @@
 import {vehicles} from '../directory/vehicles.js'
 import {core} from './core.js'
 import {europe} from './europe.js'
+import {international} from './international.js'
 import {asia} from './asia.js'
 
 const directory=Object.fromEntries(Object.entries(vehicles).map(([id,v])=>[id,{...v,body:v.kind,fuel:v.hybrid?'hybrid':'gas'}]))
-export const specs = {...core, ...europe, ...asia, ...directory}
+export const specs = {...core, ...europe, ...asia, ...international, ...directory}
 
 const bodies = {
-  coupe:'Coupe', wagon:'Wagon', suv:'SUV', coupeSuv:'Coupe SUV', sedan:'Sedan', fastback:'Sportback',
+  minivan:'Minivan',coupe:'Coupe', wagon:'Wagon', suv:'SUV', coupeSuv:'Coupe SUV', sedan:'Sedan', fastback:'Sportback',
   pickup:'Crew cab pickup', roadster:'Roadster', hatchback:'Hatchback',
 }
 const fuels = {
-  gas:'Gasoline', hybrid:'Hybrid', mild:'Mild hybrid', phev:'Plug-in hybrid', ev:'Electric',
+  diesel:'Diesel',gas:'Gasoline', hybrid:'Hybrid', mild:'Mild hybrid', phev:'Plug-in hybrid', ev:'Electric',
 }
 const transmissions = {
-  automatic:'automatic', manual:'manual', dct:'dual-clutch', eCVT:'Electronic CVT',
-  single:'Single-speed', hybrid:'Hybrid direct drive',
+  sequential:'sequential',automatic:'automatic', manual:'manual', dct:'dual-clutch', eCVT:'Electronic CVT',
+  multistage:'Multistage eCVT + automatic',single:'Single-speed', hybrid:'Hybrid direct drive',
 }
 
 // Keep EPA city/highway/combined ratings separate. A plug-in hybrid has
@@ -25,8 +26,15 @@ export function specDetails(id) {
   const {body,fuel,engine,transmission,speeds,drive,torque,hp,seats,mpg,mpge,range,sources} = car
   const efficiency = mpge || mpg
   const unit = mpge ? 'MPGe' : 'MPG'
-  const metrics = [
-    hp ? [fuel==='gas'?'Power':'System power',hp,'hp'] : ['EPA range',range,'mi'],
+  const metrics = car.powerKW ? [
+    [['gas','diesel'].includes(fuel)?'Power':'System power',car.powerKW,'kW'],
+    car.combinedKmL ? ['Combined',car.combinedKmL,'km/L']
+      : car.wheelbaseMm ? ['Wheelbase',car.wheelbaseMm,'mm']
+      : car.cycle ? ['Range ('+car.cycle+')',car.ratedKm,'km']
+      : car.combinedL ? ['Combined',car.combinedL,'L/100 km'] : ['Torque',car.torqueNm,'N·m'],
+    ['Seating',seats,'seats'],
+  ] : [
+    hp ? [['gas','diesel'].includes(fuel)?'Power':'System power',hp,'hp'] : ['EPA range',range,'mi'],
     efficiency ? ['Combined',efficiency[2],unit] : ['Wheelbase',car.wheelbaseMm,'mm'],
     ['Seating',seats,'seats'],
   ]
@@ -41,11 +49,14 @@ export function specDetails(id) {
     ['Traction motor',car.motorKW+' kW'],['Hybrid battery',car.batteryVolts+' V'],
     ['Engine torque',car.engineTorque+' lb-ft'],['Motor torque',car.motorTorque+' lb-ft'],
   )
+  if(car.batteryKWh)rows.push(['Battery capacity',car.batteryKWh+' kWh'])
+  if(car.cycle||(car.combinedL||car.combinedKmL)&&car.torqueNm)rows.push(['Torque',car.torqueNm+' N·m'])
+  if(car.sprint)rows.push(['0-100 km/h',car.sprint+' s'])
   if(torque)rows.push(['Torque',torque+' lb-ft'])
   if(efficiency)rows.push(['City / highway',efficiency[0]+' / '+efficiency[1]+' '+unit])
   if(fuel==='phev')rows.push(
     ['Gas only',mpg[2]+' MPG combined'],
     ['Electric range','Up to '+range+' mi'],
   )
-  return {metrics,rows,sources,hasRatings:Boolean(efficiency)}
+  return {metrics,rows,sources,market:car.market,hasRatings:Boolean(efficiency)}
 }

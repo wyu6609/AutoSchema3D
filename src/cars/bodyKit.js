@@ -6,10 +6,28 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 // that part so a grille cell or a stitch never costs a draw call.
 function builder(part) {
   const groups = []
-  let batch
+  let batch,node,doors
   function begin(name,offset,system='body') {
+    node=part(name,system,offset)
     batch = new Map()
-    groups.push([part(name,system,offset), batch])
+    doors=undefined
+    groups.push([node,batch])
+    return node
+  }
+  // Keep one selectable service part and one exploded offset. A movable
+  // window and its seals batch by finish independently of the fixed posts.
+  function onDoor(row,draw,side) {
+    if(!row)return draw()
+    const anchor=batch
+    const key=side?row+side:row
+    doors??={}
+    if(!doors[key]){
+      doors[key]=new Map()
+      groups.push([node,doors[key],row,side])
+    }
+    batch=doors[key]
+    draw()
+    batch=anchor
   }
   function append(mat, points, faces, normals) {
     if (!batch.has(mat)) batch.set(mat, {points:[],indices:[],smooth:[]})
@@ -25,7 +43,7 @@ function builder(part) {
     for(const data of batch.values())(data.ranges??={})[name]=data.indices.length
   }
   function finish() {
-    for (const [node, materials] of groups) {
+    for (const [node, materials, door, side] of groups) {
       for (const [mat, {points,indices,smooth,ranges}] of materials) {
         const g = new T.BufferGeometry()
         g.setAttribute('position', new T.Float32BufferAttribute(points,3))
@@ -36,6 +54,8 @@ function builder(part) {
         // are unindexed, and match the flank normals across door cuts.
         for(const [start,normals] of smooth)g.attributes.normal.array.set(normals,start)
         const m = new T.Mesh(g,mat)
+        if(door)m.userData.door=door
+        if(side)m.userData.doorSide=side
         m.name = node.name
         node.add(m)
       }
@@ -97,7 +117,7 @@ function builder(part) {
   function bead(mat,path,r,n=6) {
     for(let i=1;i<path.length;i++) rod(mat,path[i-1],path[i],r,n)
   }
-  return {begin,finish,skin,panel,box,rod,bead,markRange}
+  return {begin,finish,skin,panel,box,rod,bead,markRange,onDoor}
 }
 
 const seq=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n))

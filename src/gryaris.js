@@ -1,0 +1,15 @@
+import {touringCar} from './cars/touringCar.js'
+import {design} from './cars/gryarisDesign.js'
+import gr from './cars/grcorolla.json' with {type:'json'}
+
+// Japanese RZ High Performance with standard 225/40R18 forged wheels.
+export const config={
+  axis:1.28,front:-2.11,rear:1.885,width:1.805,height:1.455,
+  tire:.3186,tireRear:.3186,trackFront:.7675,trackRear:.7825,floor:.233,
+  base:-.884,style:'hatch',drive:'awd',
+  motor:{...gr.motor,origin:[-1.493,.3746,-.142],output:[-1.28,.3186,.135]},
+  running:{...gr.running,width:.225,rimWidth:8,rotor:.178,rotorRear:.1485,
+    tip:[1.873,.213,.47],tipRadius:.051,finish:0x23252b},
+}
+export const loadCar=studio=>touringCar(studio,'gryaris',config,design,
+  ['all','engine','valves','boost','gearbox','drive','differential','suspension','all'])

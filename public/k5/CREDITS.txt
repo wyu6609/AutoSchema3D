@@ -1,0 +1,9 @@
+Kia K5 2025 by Doniyor 3D
+https://sketchfab.com/doniyorgroup
+https://sketchfab.com/3d-models/kia-k5-2025-1fa025db826442f18db0401757f5695a
+Licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+AutoSchema3D adapted the exterior for the GT visualization. Selected body
+panels have been rescaled, split into assemblies, assigned new finishes,
+rigged for opening and quantized. Wheels, cockpit and mechanical systems
+are separate from the source asset.

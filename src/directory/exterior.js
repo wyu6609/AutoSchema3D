@@ -77,7 +77,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
   // The 20 original directory profiles use the built-in body landmarks.
   // Later custom style records and all High previews keep their usual mesh.
   if(!v.style&&(profile?.tier==='Low'||profile?.tier==='Medium'))kit.bead=continuousTrim(kit)
-  const {begin,skin,box,bead,rod,finish}=kit
+  const {begin,skin,box,bead,rod,finish,onDoor}=kit
   const {axis,tire}=config
   // Set the panel datums behind the protruding optical and grille assemblies.
   const front=config.front+.039,rear=config.rear-.043
@@ -247,7 +247,7 @@ export function exterior({part,id,vehicle:v,config,profile}){
     const sideLabel=sideName(s)
     begin(sideLabel+' side glass and pillars',[0,.71,1.08*s])
     if(isLexus){
-      lexusGlass({s,cabinSide,base,pillar,rearCut,station,st,deck,skin,bead,paint,black,glass})
+      lexusGlass({s,cabinSide,base,pillar,rearCut,station,st,deck,skin,bead,paint,black,glass,onDoor})
       begin(sideLabel+' power mirror',[-.08,.56,1.67*s])
       lexusMirror({s,base,belt,W,skin,bead,rod,black,trim,light:trim})
       continue
@@ -265,28 +265,31 @@ export function exterior({part,id,vehicle:v,config,profile}){
     const at=(a,b,t,u,d=0)=>cabinSide(s,mix(a(u),b(u),t),u,d)
     const strip=(mat,a,b,lo=0,hi=1,d=0)=>skin(mat,seq(10,u=>
       seq(20,t=>at(a,b,t,mix(lo,hi,u),d))))
-    const pane=(a,b,mat,last=false)=>{
+    const pane=(a,b,mat,row,last=false)=>{
       const riseAt=id==='mazda3hatch'?.568:.16
       const shape=(t,u,d)=>{
         const lift=last?kick*curve(riseAt,1,t):0
         return at(a,b,t,mix(lift,1,u),d)
       }
-      for(const [finish,lo,hi] of [[black,0,.042],[mat,.042,.905],[seal,.905,.934],[paint,.934,1]]){
-        skin(finish,seq(finish===mat?9:2,u=>seq(20,t=>shape(t,mix(lo,hi,u),0))))
-      }
-      if(last){
-        skin(paint,seq(6,u=>seq(20,t=>at(a,b,t,u*kick*curve(riseAt,1,t)))))
-        bead(black,seq(16,t=>shape(t,.036,.005)),.008)
-      }
+      onDoor(row,()=>{
+        for(const [finish,lo,hi] of [[black,0,.042],[mat,.042,.905],[seal,.905,.934]]){
+          skin(finish,seq(finish===mat?9:2,u=>seq(20,t=>shape(t,mix(lo,hi,u),0))))
+        }
+        if(last)bead(black,seq(16,t=>shape(t,.036,.005)),.008)
+      })
+      // The upper painted rail and the metal behind the kicked-up corner
+      // belong to the body, even where the hatch has no quarter window.
+      skin(paint,seq(2,u=>seq(20,t=>shape(t,mix(.934,1,u),0))))
+      if(last)skin(paint,seq(6,u=>seq(20,t=>at(a,b,t,u*kick*curve(riseAt,1,t)))))
     }
     strip(paint,()=>base,A)
-    pane(A,shift(B,-.052),glass)
+    pane(A,shift(B,-.052),glass,'front')
     strip(black,shift(B,-.052),shift(B,.052))
-    if(coupe||id==='mazda3hatch')pane(shift(B,.052),D,coupe?tint:glass,true)
+    if(coupe||id==='mazda3hatch')pane(shift(B,.052),D,coupe?tint:glass,coupe?null:'rear',true)
     else{
-      pane(shift(B,.052),shift(C,-cWidth),suv?tint:glass)
+      pane(shift(B,.052),shift(C,-cWidth),suv?tint:glass,'rear')
       strip(black,shift(C,-cWidth),shift(C,cWidth))
-      pane(shift(C,cWidth),D,suv?tint:glass,true)
+      pane(shift(C,cWidth),D,suv?tint:glass,null,true)
     }
     strip(paint,D,()=>deck)
     if(['telluride','cx5','sportage','tucson'].includes(id)){
@@ -297,11 +300,15 @@ export function exterior({part,id,vehicle:v,config,profile}){
     if(['rogue','altima','sentra'].includes(id)){
       strip(black,D,()=>deck,.18,id==='rogue'?.39:.32,.006)
     }
-    details.windows?.({A,C,D,deck,strip,at,shift})
-    const span=seq(56,t=>mix(base,deck,t))
-    bead(black,span.map(x=>sill(s,x)),.013)
-    bead(trim,span.map(x=>cabinSide(s,x,.015,.013)),.005)
-    bead(paint,span.map(x=>cabinSide(s,x,1)),.014)
+    // The K4's rear handle sits in its glazing rather than the door skin.
+    onDoor(id==='k4'?'rear':null,()=>details.windows?.({A,C,D,deck,strip,at,shift}))
+    const spans=[[base,pillar,'front'],...(coupe?[[pillar,deck]]:[[pillar,rearCut,'rear'],[rearCut,deck]])]
+    for(const [a,b,row] of spans)onDoor(row,()=>{
+      const span=seq(Math.ceil(56*(b-a)/(deck-base)),t=>mix(a,b,t))
+      bead(black,span.map(x=>sill(s,x)),.013)
+      bead(trim,span.map(x=>cabinSide(s,x,.015,.013)),.005)
+    })
+    bead(paint,seq(56,t=>cabinSide(s,mix(base,deck,t),1)),.014)
     begin(sideLabel+' power mirror',[-.08,.56,1.67*s])
     const loc=base+.222,Y=belt(loc)
     rod(seal,[loc,Y,s*(W-.067)],[loc-.025,Y+.063,s*(W+.078)],.028)

@@ -1,7 +1,7 @@
 import {alphabeticalIds,models} from './cars/models.js'
 import { chapters, duration, parseCaptions } from './animation/timeline.js'
 import subtitles from './animation/en.srt?raw'
-import {extendedTeslas} from './animation/teslaSequence.js'
+import {extendedTeslas,savingsDuration,savingsStart} from './animation/teslaSequence.js'
 import film from './juniper-tour.json'
 
 const lights=[['headlights','Headlights'],['taillights','Taillights']]
@@ -29,7 +29,7 @@ export const cars = {
     ],
   },
   ...Object.fromEntries(Object.entries(models).filter(([,m])=>m.systems).map(([id,m])=>[id,{
-    ...m,id,duration:extendedTeslas.has(id)?120:90,systems:[
+    ...m,id,duration:extendedTeslas.has(id)?savingsStart(id)+savingsDuration:90,systems:[
       ['all','Full vehicle'],...m.systems,['frame','Chassis'],['suspension','Suspension'],
       ['brakes','Brakes'],['wheels','Wheels'],['cooling','Cooling'],...(m.electric?[]:[['exhaust','Exhaust']]),
       ['cab','Interior'],...(m.cockpit?[['cockpit',m.hud===false?'Dashboard':'Dashboard & HUD'],['seats','Seats']]:[]),
@@ -39,7 +39,7 @@ export const cars = {
   juniper: {
     id: 'juniper', make: 'Tesla', name: 'Tesla Model Y', spec: '2026  ·  Juniper Premium AWD',
     chapters: film.map(([name], i) => [18 * i, name]),
-    duration: film.length * 18,
+    duration: savingsStart('juniper')+savingsDuration,
     captions: film.flatMap((lines,i) => {
       const cuts = [0,5.8,11.7,18]
       return lines.slice(1).map((text,j) => ({start:i*18+cuts[j], end:i*18+cuts[j+1], text}))

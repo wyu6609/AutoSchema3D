@@ -19,26 +19,31 @@ export const asia = {
       'https://fueleconomy.gov/feg/bymodel/2025_Toyota_GR_Supra.shtml',
     ],
   },
-  // 2024 TRD Pro has two rows and a part-time transfer case.
+  // 2025 hybrid uses the two-row, part-time 4WD configuration.
   '4runner': {
-    body: 'suv', seats: 5, drive: '4WD', fuel: 'gas',
-    engine: '4.0 L V6', transmission: 'automatic', speeds: 5,
-    hp: 270, torque: 278, mpg: [16, 19, 17],
-    sources: [
-      'https://www.toyota.com/content/dam/toyota/brochures/pdf/2024/4runner_ebrochure.pdf#page=13',
-      'https://fueleconomy.gov/feg/bymodel/2024_Toyota_4Runner.shtml',
-      'https://www.edmunds.com/toyota/4runner/2024/st-401969856/features-specs/',
+    body:'suv',seats:5,drive:'4WD',fuel:'hybrid',engine:'2.4 L turbo I4',transmission:'automatic',speeds:8,
+    hp:326,torque:465,mpg:[23,24,23],
+    sources:[
+      'https://pressroom.toyota.com/the-all-new-2025-toyota-4runner-the-icon-that-inspires-exploration/',
+      'https://www.fueleconomy.gov/feg/noframes/49062.shtml',
     ],
   },
-  // GT1 is an equipment package on the 2026 GT with the wet dual clutch.
+  sienna: {
+    body:'minivan',seats:7,drive:'AWD',fuel:'hybrid',engine:'2.5 L inline-4',transmission:'eCVT',
+    hp:245,mpg:[35,36,35],
+    sources:[
+      'https://www.toyota.com/content/dam/toyota/brochures/pdf/2022/sienna_ebrochure.pdf#page=11',
+      'https://www.fueleconomy.gov/feg/noframes/44552.shtml',
+    ],
+  },
+  // GT1 is an equipment package on the 2025 GT with the wet dual clutch.
   k5: {
     body: 'sedan', seats: 5, drive: 'FWD', fuel: 'gas',
     engine: '2.5 L turbo I4', transmission: 'dct', speeds: 8,
     hp: 290, torque: 311, mpg: [23, 33, 27],
     sources: [
-      'https://www.kiamedia.com/us/en/models/k5/2026/specifications',
-      'https://www.fueleconomy.gov/feg/bymodel/2026_Kia_K5.shtml',
-      'https://www.edmunds.com/kia/k5/2026/st-402073298/features-specs/',
+      'https://www.kiamedia.com/us/en/models/k5/2025/specifications',
+      'https://www.fueleconomy.gov/feg/bymodel/2025_Kia_K5.shtml',
     ],
   },
   // 2024 Club soft top with the manual gearbox.
@@ -52,15 +57,14 @@ export const asia = {
       'https://www.edmunds.com/mazda/mx-5-miata/2024/st-402023602/features-specs/',
     ],
   },
-  // 2024 Circuit Edition with GR-FOUR and a five-seat cabin.
+  // 2023 Circuit Edition with GR-FOUR and a five-seat cabin.
   grcorolla: {
     body: 'hatchback', seats: 5, drive: 'AWD', fuel: 'gas',
     engine: '1.6 L turbo I3', transmission: 'manual', speeds: 6,
     hp: 300, torque: 273, mpg: [21, 28, 24],
     sources: [
-      'https://www.toyota.com/content/dam/toyota/brochures/pdf/2024/grcorolla_ebrochure.pdf#page=16',
-      'https://fueleconomy.gov/feg/noframes/47234.shtml',
-      'https://www.cars.com/research/toyota-gr_corolla-2024/specs/448373/',
+      'https://www.toyota.com/content/dam/toyota/brochures/pdf/2023/gr-corolla_ebrochure.pdf#page=16',
+      'https://pressroom.toyota.com/first-ever-gr-corolla-rockets-out-this-fall/',
     ],
   },
 }

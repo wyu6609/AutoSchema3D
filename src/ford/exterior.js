@@ -29,9 +29,10 @@ const letters={
   '-':[[[.13,.41],[.13,.59],[.87,.59],[.87,.41]]],
 }
 
-export function exterior({part}) {
+export function exterior({part,gen2}) {
   const {begin,finish,skin,panel,box,rod,bead}=builder(part)
-  const paint=finishCoat('Oxford white pearl',0xf1f0ea,.35,.265)
+  const paint=gen2?finishCoat('Performance Blue pearl',0x194fa4,.52,.235):finishCoat('Oxford white pearl',0xf1f0ea,.35,.265)
+  if(gen2)paint.userData.bodyPaint=true
   const trim=finishCoat('Textured black',0x212328,.15,.55)
   const rubber=finishCoat('Weather strip',0x101114,.06,.68)
   const black=finishCoat('Piano black',0x101319,.33,.21)
@@ -63,7 +64,7 @@ export function exterior({part}) {
     }
   }
 
-  const c={begin,skin,box,rod,panel,bead,finishCoat,clamp,curve,seq,mix,sides,side,
+  const c={gen2,begin,skin,box,rod,panel,bead,finishCoat,clamp,curve,seq,mix,sides,side,
     front,rear,flank,badge,paint,trim,rubber,black,liner,gun,lettering,satin,alloy,mirror,pane,
     roofGlass,lamp,white,amber,prism,red,ruby,led,raptor,boxSide,
     privacy:finishCoat('Rear privacy glass',0x18222b,.18,.13,0,.738)}
@@ -137,6 +138,7 @@ function fender(c,s,hoodAt){
     bead(gun,[at(x,1.332,.012),at(x+.099,1.222,.013)],.004)
   }
   badge('F-150',.197,.029,(u,v,d)=>at(-1.514+s*u,1.331+v,.014+d),satin,.002)
+  if(c.gen2)return
   // The narrow vertical orange strip is broken at every horizontal stripe.
   for(let i=0;i<29;i++){
     const y=.876+i*.0114,left=-1.226-.329*curve(.88,1.24,y)
@@ -163,6 +165,7 @@ function bedside(c,s){
     bead(black,circle(.09,.002),.003)
     begin('Driver bedside graphics',[.363,.516,1.18])
   }else begin('Passenger bedside graphics',[.363,.516,-1.18])
+  if(c.gen2)return c.gen2.graphics(c,s)
   // Horizontal screen print, with the R visible through the same mask.
   const mark=(x,y,d=0)=>boxSide(s,x,y,d+.003)
   const edge=spline([[.779,2.46],[.947,2.36],[1.136,2.261],[1.251,2.141],[1.293,1.98]])

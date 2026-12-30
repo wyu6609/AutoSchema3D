@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {Box3, Color, Group, Matrix4, PerspectiveCamera, Vector3} from 'three'
+import {Box3, Color, Group, Matrix4, PerspectiveCamera, Raycaster, Vector3} from 'three'
+import {driverSeat} from '../src/driverSeats.js'
 import {loadCar,separationFor} from '../src/juniper.js'
 import {renderProfile, resolution} from '../src/renderQuality.js'
 import {createGlassFade} from '../src/animation/transparency.js'
@@ -42,6 +43,14 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
     car.draw({amount,mode,selected,highlight,context,xray},{yaw:38,pitch:20,zoom:1})
     camera.updateMatrixWorld()
     scene.updateMatrixWorld()
+  }
+  draw(0)
+  const eye=new Vector3(...driverSeat('juniper')),visible=[]
+  scene.traverseVisible(mesh=>{if(mesh.isMesh)visible.push(mesh)})
+  for(const [x,key] of [[-1,'screenFront'],[1,'seatFrontL']]){
+    const [hit]=new Raycaster(eye,new Vector3(x,0,0)).intersectObjects(visible,false)
+    assert.equal(hit.object.userData.key??hit.object.userData.keys[hit.batchId],key)
+    assert.ok(hit.distance>.1,key+' must clear the driver’s head')
   }
   for(const amount of [0,.18,.23,.25,.5,1,0]){
     draw(amount)
@@ -185,23 +194,66 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   const windowPanes=[]
   scene.traverse(m=>{if(m.userData.hinge)windowPanes.push(m)})
   assert.equal(windowPanes.length,4)
+  // Interactive controls share the documentary pivots, but each row moves
+  // independently. Frame the actual opened panels, even on a narrow phone.
+  assert.deepEqual(car.doorKeys,['front','rear','hatch','hood'])
+  const orbit={yaw:38,pitch:20,zoom:1}
+  const checkPanes=()=>{
+    for(const pane of windowPanes){
+      const hinge=poseAt(pane.userData.hinge)
+      assert.ok(hinge.elements.every((v,i)=>Math.abs(v-pane.matrixWorld.elements[i])<1e-6))
+    }
+  }
+  const inspectDoors=(doors,extra={})=>{
+    car.draw({mode:'all',amount:0,doors,...extra},orbit)
+    camera.updateMatrixWorld()
+    scene.updateMatrixWorld()
+    checkPanes()
+  }
+  const closed=new Matrix4()
+  inspectDoors({front:.5})
+  const midway=poseAt('frontDoorL')
+  assert.ok(!midway.equals(closed) && poseAt('rearDoorL').equals(closed))
+  assert.ok(poseAt('mirrorL').equals(midway))
+  inspectDoors({rear:1})
+  assert.ok(poseAt('frontDoorR').equals(closed) && !poseAt('rearDoorR').equals(closed))
+  const all={front:1,rear:1,hatch:1,hood:1}
+  inspectDoors(all)
+  assert.ok(poseAt('sunroof').equals(closed))
+  assert.ok(!poseAt('deck').equals(closed) && !poseAt('hood').equals(closed))
+  assert.ok(poseAt('deck').equals(poseAt('rearBar')))
+  assert.ok(poseAt('deck').equals(poseAt('rearCam')))
+  for(const pane of windowPanes){
+    const position=pane.geometry.attributes.position
+    for(let i=0;i<position.count;i++){
+      point.fromBufferAttribute(position,i).applyMatrix4(pane.matrixWorld).project(camera)
+      assert.ok(Math.abs(point.x)<1 && Math.abs(point.y)<1)
+    }
+  }
+  inspectDoors({front:.5})
+  assert.ok(poseAt('frontDoorL').equals(midway))
+  inspectDoors(all,{xray:true})
+  assert.ok(poseAt('frontDoorL').equals(closed))
+  inspectDoors(all)
+  inspectDoors(null)
+  for(const key of ['frontDoorL','rearDoorR','mirrorL','deck','rearBar','hood'])assert.ok(poseAt(key).equals(closed))
   film(9,true)
   scene.updateMatrixWorld()
-  const door=poseAt('frontDoorL')
-  assert.ok(new Vector3(.12,.66,.82).applyMatrix4(door).z>1.4)
-  assert.ok(new Vector3(-2,.84,0).applyMatrix4(poseAt('hood')).y>1.6)
-  assert.ok(new Vector3(2.34,.95,0).applyMatrix4(poseAt('deck')).y>1.9)
-  for(const pane of windowPanes){
-    const hinge=poseAt(pane.userData.hinge)
-    assert.ok(hinge.elements.every((v,i)=>Math.abs(v-pane.matrixWorld.elements[i])<1e-6))
-  }
+  const shut=['sunroof','hood','deck','rearBar']
+  for(const key of shut)assert.ok(poseAt(key).equals(closed),key)
+  assert.ok(new Vector3(.12,.66,.82).applyMatrix4(poseAt('frontDoorL')).z>1.4)
+  assert.ok(new Vector3(.98,.66,-.82).applyMatrix4(poseAt('rearDoorR')).z<-1.2)
+  checkPanes()
   film(9,true,0)
-  assert.ok(poseAt('frontDoorL').equals(new Matrix4()))
-  film(174,true)
-  assert.ok(poseAt('frontDoorL').equals(door))
-  film(180,true)
-  scene.updateMatrixWorld()
-  for(const pane of windowPanes)assert.ok(pane.matrixWorld.equals(new Matrix4()))
+  assert.ok(poseAt('frontDoorL').equals(closed))
+  for(const time of [15,18,42,96,174,176,180]){
+    film(time,true)
+    scene.updateMatrixWorld()
+    for(const key of [...shut,'frontDoorL','frontDoorR','rearDoorL','rearDoorR']){
+      assert.ok(poseAt(key).equals(closed),key+' must be closed at '+time)
+    }
+    checkPanes()
+  }
   for(const time of [0,8,180]){
     film(time,true)
     const exterior=camera.position.clone()

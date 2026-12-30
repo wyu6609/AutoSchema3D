@@ -101,7 +101,7 @@ test('XA50 keeps the imported spoiler, stop lamp and flush rails aligned after h
   frame(0, {film:true})
   const motion = createPanelMotion(model.root)
   const rest = cap.mesh.matrix.clone()
-  motion.apply(7)
+  motion.set({hatch:.78})
   assert.ok(!cap.mesh.matrix.equals(rest))
   for (const {mesh} of lamps) assert.ok(mesh.matrix.equals(cap.mesh.matrix))
   for (const {mesh} of rails) assert.ok(!mesh.matrix.equals(cap.mesh.matrix))

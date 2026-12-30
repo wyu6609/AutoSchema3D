@@ -122,7 +122,7 @@ export function tooling(low) {
 export function combustionCore({
   surface,unit,intake,moving,block,crank,bore,throwR,rodLength,deck,crankEnd,
   centers,firing,stride,inline,halfAngle=PI/6,byBank=false,hotV=false,frontExhaust=false,atkinson=false,
-  dualInjection=false,portOnly=false,accent=rubber,banksNamed=['Rear','Front'],linkage,valvetrain
+  diesel=false,dualInjection=false,portOnly=false,accent=rubber,banksNamed=['Rear','Front'],linkage,valvetrain
 }){
   surface(block,({box,disk})=>{
     box(cast,0,-69,0,198,24,2*crankEnd+24)
@@ -169,7 +169,7 @@ export function combustionCore({
         }
       }
     })
-    const crown=head(valvetrain&&!valvetrain.dual?'SOHC cylinder head':'DOHC cylinder head',.105,.2,true)
+    const crown=head(valvetrain?.headName??(valvetrain&&!valvetrain.dual?'SOHC cylinder head':'DOHC cylinder head'),.105,.2,true)
     surface(crown,({box,disk,sleeve})=>{
       box(cast,0,deck+36,0,151,45,2*crankEnd+11)
       box(iron,0,deck+61,0,171,8,2*crankEnd+16)
@@ -184,7 +184,7 @@ export function combustionCore({
     })
     if(valvetrain?.covers)valvetrain.covers({surface,head,side,row,deck,crankEnd})
     else {
-      const lid=head('valve cover and coil packs',.25,.39,true)
+      const lid=head(diesel?'valve cover and injector harness':'valve cover and coil packs',.25,.39,true)
       surface(lid,({box,disk,tube})=>{
         const top=deck+124
         box(deep,0,top-36,0,181,9,2*crankEnd+24)
@@ -204,7 +204,7 @@ export function combustionCore({
         disk(deep,-53,top+21,-crankEnd+43,23,20,0)
         box(steel,-53,top+33,-crankEnd+43,29,6,7)
       },true)
-      const plugs=head('spark plugs and insulators',.17,.32)
+      const plugs=head(diesel?'glow plugs and insulators':'spark plugs and insulators',.17,.32)
       surface(plugs,({disk})=>{
         for(const {z} of row){
           disk(silver,0,deck+23,z,5,29,0)
@@ -358,7 +358,7 @@ export function combustionCore({
     if(inline)beam(iron,f,[-33,deck+112],[33,deck+112],7,12)
     else for(const s of sides)beam(iron,f,[s*(98+dx),307+dy],[s*(203+dx),276+dy],8,12)
   })
-  const front=unit(valvetrain?'Front timing belt covers and oil seal':'Front chain case and oil seal',[0,.1,-.35],true)
+  const front=unit(valvetrain&&!valvetrain.chain?'Front timing belt covers and oil seal':'Front chain case and oil seal',[0,.1,-.35],true)
   surface(front,({box,disk})=>{
     const f=-crankEnd-39
     box(cast,0,21,f,154,161,12)

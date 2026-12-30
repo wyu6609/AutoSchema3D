@@ -24,6 +24,18 @@ if not FFMPEG:
 
 SCORE = Path(__file__).with_name('pearl.flac')
 TAG = b'AutoSchema3D-Pearl-2'
+VOICE_ONLY = {
+    'models', 'civictyper', 'bz4x', 'u9', 'seal', 'gx550', 'ls500h', 'nx350h',
+    'm2', 'rs7r', 'zr1', 'raptor', 'everest', 'sienna', '4runner', 'gryaris', 'g700', 'amggt3',
+}
+
+
+def voice_cuts(model):
+    """Mechanical chapters have two cues each. Model S continues to 135 s."""
+    times = list(range(0, 91, 5))
+    if model == 'models':
+        times.extend((95.8, 101.7, 108, 113.8, 120, 127.5, 135))
+    return times
 
 
 def ffmpeg(*args, data=None):
@@ -68,10 +80,6 @@ def mix(src, output, beds):
         raise ValueError('The English Model Y narration must cover all 10 chapters')
     if len(dry) < rate or rms(dry) < .001:
         raise ValueError(f'Empty voice: {src}')
-    # The archived English 4Runner voice ends at 89.4 s. Leave every
-    # speech sample in place and let the score finish the final caption.
-    if src.name == '4runner-en.mp3' and len(dry) == 894 * rate // 10:
-        dry = np.pad(dry, ((0, 90 * rate - len(dry)), (0, 0)))
     stem = beds[rate]
     bed = np.resize(stem, len(dry)).reshape(-1, 1)
     # Fade the score over the final half second of the film.
@@ -123,7 +131,9 @@ def main():
         parser.error('Use a separate output and either --catalog or a list of filenames.')
     args.output.mkdir(parents=True, exist_ok=True)
     tracks = sorted(args.source.glob('*.mp3')) if args.catalog else [args.source / n for n in args.names]
-    tracks = [p for p in tracks if not p.name.startswith('rav4-')]
+    # The historical archive includes the former V6 4Runner narration.
+    # It is incompatible with the replacement hybrid tour.
+    tracks = [p for p in tracks if p.name.split('-', 1)[0] not in VOICE_ONLY | {'rav4'}]
     for i, path in enumerate(tracks):
         if path.name == 'juniper-en.mp3':
             if not args.juniper_voice or args.juniper_voice.name != 'juniper-en.flac':

@@ -13,6 +13,7 @@ export function seats(c,rearOnly=false){
     frontX,rearX,track,detail,config:{floor}}=c
   for(const back of rearOnly?[true]:[false,true])for(const side of back?[-1,0,1]:sides){
     const middle=!side
+    if(middle&&c.design?.coupe)continue
     const x=back?rearX:frontX,z=side*(back ? .473:track)
     const name=back?['Right rear','Centre rear','Left rear'][side+1]:side>0?'Driver':'Passenger'
     part(name+' seat',[back ? .388:-.091,middle ? .586:.369,side*(back ? .687:.848)])
@@ -201,10 +202,12 @@ export function controls(c){
     for(let j=0;j<3;j++)rod(daylight,side(.075+.021*j,.006,.021),side(.084+.021*j,.006,.021),.0017,5)
     strip(satin,[side(.049,-.028),side(.026,-.082),side(.019,c.roundRim?-.166:-.148)],.01)
     panel(led,[[.077,.023],[.079,.05],[.104,.053],[.114,.028]],side,.015)
-    const paddle=(u,v,d)=>side(u,v,d-.041)
-    panel(black,[[.074,-.027],[.107,-.024],[.129,.061],[.093,.101],[.087,.081]],paddle,.008)
-    rod(led,paddle(.095,.071,.009),paddle(.109,.071,.009),.0016)
-    if(s>0)rod(led,paddle(.102,.064,.009),paddle(.102,.078,.009),.0016)
+    if(!c.design?.manual){
+      const paddle=(u,v,d)=>side(u,v,d-.041)
+      panel(black,[[.074,-.027],[.107,-.024],[.129,.061],[.093,.101],[.087,.081]],paddle,.008)
+      rod(led,paddle(.095,.071,.009),paddle(.109,.071,.009),.0016)
+      if(s>0)rod(led,paddle(.102,.064,.009),paddle(.102,.078,.009),.0016)
+    }
     rod(gun,rim(.042*s,0,-.087),rim(.188*s,.026,-.089),.014)
   }
   rod(leather,rim(0,0,-.031),rim(0,0,.035),.068,26)
@@ -214,8 +217,10 @@ export function controls(c){
     const a=(n+t)*Math.PI/2
     return rim(r*Math.cos(a),r*Math.sin(a),.041)
   })))
-  for(const [name,z,width,length] of [['Accelerator',track-.128,.057,.166],['Brake',track+.013,.105,.073]]){
-    const brake=name==='Brake'
+  const pedals=[['Accelerator',track-.128,.057,.166],['Brake',track+.013,.105,.073]]
+  if(c.design?.manual)pedals.push(['Clutch',track+.142,.075,.073])
+  for(const [name,z,width,length] of pedals){
+    const brake=name!=='Accelerator'
     part(name+' pedal',[-.179,-.146,z+.211])
     const px=base+.23,py=floor+(brake ? .15:.09)
     if(brake)strip(gun,[[base+.075,floor+.36,z],[px-.066,py+.113,z],[px,py,z]],.012)

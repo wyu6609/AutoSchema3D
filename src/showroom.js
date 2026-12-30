@@ -23,7 +23,7 @@ export function filterCars(cars,query,make){
   return alphabeticalIds.map(id=>cars[id]).filter(car=>{
     if(!car || (make && car.make!==make))return false
     if(query.trim()&&!tokens.length)return false
-    const text=normalize([car.name,car.title,car.spec,car.id].join(' '))
+    const text=normalize([car.make,car.name,car.title,car.spec,car.id,car.aliases].join(' '))
     return tokens.every(token=>text.includes(token))
   })
 }

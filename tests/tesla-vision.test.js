@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Group,Scene} from 'three'
+import {Group,Scene,Vector3} from 'three'
 import {models} from '../src/cars/models.js'
 import {loaders} from '../src/vehicleLoaders.js'
 import {automaticTransparency} from '../src/animation/transparency.js'
-import {chaseLens,visionStart,visionTime} from '../src/animation/teslaSequence.js'
+import {chaseLens,savingsDuration,savingsStart,visionStart,visionTime} from '../src/animation/teslaSequence.js'
 import {createTeslaRoad,teslaDrive} from '../src/animation/teslaRoad.js'
 import {playbackFile} from '../src/playbackFile.js'
 
@@ -23,16 +23,23 @@ test('Tesla camera views dissolve to onboard compute before returning to driving
     assert.equal(automaticTransparency(id,start+9.6),75)
     const up=automaticTransparency(id,start+6.55),down=automaticTransparency(id,start+11.1)
     assert.ok(up>0&&up<75&&down>0&&down<75)
-    assert.equal(visionTime(id,start+30),id==='juniper'?null:30)
+    assert.equal(visionTime(id,start+30),null)
+    assert.equal(savingsStart(id),id==='juniper'?180:120)
+    assert.equal(savingsDuration,15)
+    for(const t of [0,7.5,savingsDuration]){
+      assert.equal(visionTime(id,savingsStart(id)+t),null)
+      assert.equal(automaticTransparency(id,savingsStart(id)+t),0)
+    }
     for(const lang of ['en','zh','cmn','bn-BD','hi']){
       const path='./media/'+id+'-'+lang+'.mp3'
-      const version={juniper:'pearl2',modelx:'pearl2-plaid'}[id]??'pearl2-120'
+      const version='pearl2-savings'
       assert.equal(playbackFile(path),path+'?v='+version)
       assert.equal(playbackFile(path.slice(2)),path.slice(2)+'?v='+version)
     }
   }
   assert.equal(visionTime('rav4',150),null)
   assert.equal(visionTime('m3',90),null)
+  assert.equal(savingsStart('m3'),Infinity)
 })
 
 test('camera survey scrubs without leaving overlays in the exploded view',async()=>{
@@ -67,6 +74,70 @@ test('camera survey scrubs without leaving overlays in the exploded view',async(
     assert.equal(entry.board,false)
     assert.deepEqual(render(7.5),wide)
     vision.dispose()
+  }
+})
+
+test('guided cabin shots keep the label on the lens above the mirror until the road cut',async t=>{
+  const prior=globalThis.document
+  t.after(()=>{
+    if(prior===undefined)delete globalThis.document
+    else globalThis.document=prior
+  })
+  // Only the dashboard's 2D paint calls need a browser. Use the real
+  // Three.js camera, mirror, lens and label layout for every seek.
+  globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})}
+  for(const id of teslas){
+    const {createTeslaVision}=await loaders[id]()
+    const scene=new Scene(),model=new Group()
+    scene.add(model)
+    const vision=createTeslaVision(id,model)
+    t.after(()=>vision.dispose())
+    const tag={style:{},firstElementChild:{style:{}},lastElementChild:{style:{}}}
+    const markers={style:{},dataset:{language:'en'},children:[tag]}
+    let target=null,lens,mirror,road,forward
+    const renderer={
+      getRenderTarget:()=>target,
+      setRenderTarget:value=>{target=value},
+      render(root,camera){
+        if(target)return // Rearview reflection pass.
+        assert.equal(root,scene)
+        root.updateMatrixWorld()
+        camera.updateMatrixWorld()
+        forward=camera.getWorldDirection(new Vector3())
+        const project=node=>node.getWorldPosition(new Vector3()).project(camera)
+        root.traverseVisible(node=>{
+          if(node.name==='Cabin camera lens')lens=project(node)
+          if(node.name==='Rearview mirror surround')mirror=project(node)
+          if(node.name==='Supervised driving scene')road=true
+        })
+      }
+    }
+    for(const [w,h] of [[390,520],[1366,768]]){
+      for(const [yaw,pitch,zoom] of [[0,0,1],[150,60,3],[-150,-60,.1]]){
+        const state={markers,orbit:{yaw,pitch,zoom}}
+        for(const time of [16,11.7,17.55,18,18.45,23.8,28,13.5,16]){
+          const context=id+' '+w+'px at '+time+'s'
+          lens=mirror=road=null
+          vision.draw({scene,renderer,shadow:{material:{}},car:{draw(){}},state,time,w,h})
+          assert.equal(target,null)
+          if(time>=22.55){
+            assert.ok(road&&mirror,context)
+            assert.ok(forward.x<-.75&&Math.abs(forward.z)<.55,context+' guided view faces the road')
+            continue
+          }
+          if(time>=18){
+            assert.ok(road&&!lens&&!mirror,context)
+            assert.ok(tag.hidden||tag.lastElementChild.textContent==='Planned path',context)
+            continue
+          }
+          assert.ok(lens&&mirror&&lens.y>mirror.y,context)
+          assert.ok(Math.abs(lens.x)<.25&&Math.abs(lens.y)<.6&&Math.abs(lens.z)<1,context)
+          assert.equal(tag.hidden,false,context)
+          assert.equal(tag.lastElementChild.textContent,'Cabin camera',context)
+          assert.equal(tag.style.transform,`translate(${(1+lens.x)*w/2}px,${(1-lens.y)*h/2}px)`,context)
+        }
+      }
+    }
   }
 })
 
@@ -110,4 +181,35 @@ test('the road and instrument display follow one continuous slowdown even after 
   }
   road.dispose()
   assert.equal(parent.children.length,0)
+})
+
+test('parked Tesla trim lights each screen in Park without driving overlays',async t=>{
+  const {createParkedCabin}=await import('../src/animation/teslaVision.js')
+  const prior=globalThis.document
+  t.after(()=>{
+    if(prior===undefined)delete globalThis.document
+    else globalThis.document=prior
+  })
+  const text=[]
+  const ctx=new Proxy({fillText:value=>text.push(String(value))},{get:(obj,key)=>obj[key]??(()=>{})})
+  globalThis.document={createElement:()=>({getContext:()=>ctx})}
+  for(const id of teslas){
+    text.length=0
+    const parked=createParkedCabin(id)
+    const scene=new Scene()
+    scene.add(parked.group)
+    const screen=scene.getObjectByName('Parked touchscreen')
+    const count=id==='modelx'||id==='models'?2:1
+    assert.equal(screen.children.length,count-1)
+    assert.equal(text.filter(s=>s==='P').length,count)
+    assert.equal(text.filter(s=>s==='0').length,count)
+    assert.ok(!text.some(s=>/^(D|FSD|SUPERVISED)$| ft$/.test(s)))
+    assert.equal(scene.getObjectByName('Supervised driving scene'),undefined)
+    assert.equal(scene.getObjectByName('Camera signals and AI computer'),undefined)
+    let releases=0
+    screen.material.map.addEventListener('dispose',()=>releases++)
+    parked.dispose()
+    assert.equal(releases,1)
+    assert.equal(scene.children.length,0)
+  }
 })

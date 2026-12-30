@@ -150,7 +150,7 @@ function gate(c){
   badge('F-150',.175,.026,(u,v,d)=>rear(3.031)(u-.703,1.022+v,d),lettering,.002)
   badge('RAPTOR',.262,.033,(u,v,d)=>rear(3.027)(u+.681,1.02+v,d),black,.004,-.16)
   badge('RAPTO',.218,.026,(u,v,d)=>rear(3.031)(u+.659,1.02+v,d),lettering,.002,-.16)
-  badge('R',.041,.029,(u,v,d)=>rear(3.031)(u+.79,1.02+v,d),red,.003,-.16)
+  badge('R',.041,.029,(u,v,d)=>rear(3.031)(u+.79,1.02+v,d),c.gen2?lettering:red,.003,-.16)
 }
 
 function tailLamp(c,s){

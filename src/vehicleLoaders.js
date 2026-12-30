@@ -1,6 +1,23 @@
 // Explicit imports let Vite split each vehicle and preload its deep link.
 // Keep this table in sync with the catalog. tests/vehicles.test.js checks both.
 export const loaders={
+  'gryaris':()=>import('./gryaris.js'),
+  'g700':()=>import('./g700.js'),
+  'amggt3':()=>import('./amggt3.js'),
+  'sienna':()=>import('./sienna.js'),
+  'raptor':()=>import('./raptor.js'),
+  'everest':()=>import('./everest.js'),
+  'u9':()=>import('./u9.js'),
+  'seal':()=>import('./seal.js'),
+  'ls500h':()=>import('./ls500h.js'),
+  'nx350h':()=>import('./nx350h.js'),
+  'gx550':()=>import('./gx550.js'),
+  'm2':()=>import('./m2.js'),
+  'rs7r':()=>import('./rs7r.js'),
+  'zr1':()=>import('./zr1.js'),
+  'models':()=>import('./models.js'),
+  'civictyper':()=>import('./civictyper.js'),
+  'bz4x':()=>import('./bz4x.js'),
   '4runner':()=>import('./4runner.js'),
   'accord':()=>import('./accord.js'),
   'altima':()=>import('./altima.js'),

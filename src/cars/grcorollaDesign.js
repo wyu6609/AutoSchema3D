@@ -1,3 +1,4 @@
+import {rearFascia} from './grHatch.js'
 import {seq,material,mix,curve,perimeter} from './bodyKit.js'
 import {wheel,transfer,auxiliaries} from './grcorollaChassis.js'
 import {interior} from './grcorollaCabin.js'
@@ -48,6 +49,10 @@ function endStamp(sign,a,v){
 function details(c){
   const {begin,patch,line,oval,mesh,box,rod,skin,strip,hoodAt,flank,roofAt,detail,
     paint,trim,black,rubber,gun,satin,alloy,red,led,daylight,amber,lens}=c
+  // Heavy Metal with separate black composite roof and sill mouldings.
+  paint.color.setHex(0x82878b)
+  paint.metalness=.56
+  paint.roughness=.221
   // Keep the deep grille mesh and curved lens inserts inside the bumper datums.
   const nose=(u,v,d=0)=>c.nose(u,v,.633*d)
   const tail=(u,v,d=0)=>c.tail(u,v,.752*d)
@@ -80,6 +85,10 @@ function details(c){
   patch(black,nose,seq(32,t=>[.104*Math.cos(t*Math.PI*2),.865+.096*Math.sin(t*Math.PI*2)]),.028)
   emblem(nose,.867,.035)
   plaque(nose,.422,.56,.046)
+  // Plate bosses and the camera aperture sit under the Toyota oval.
+  for(const s of sides)rod(trim,nose(.189*s,.448,.025),nose(.189*s,.448,.043),.009,8)
+  rod(gun,nose(0,.742,.03),nose(0,.742,.042),.019,18)
+  rod(lens,nose(0,.742,.042),nose(0,.742,.047),.012,16)
   for(const y of [.736,.774])line(gun,nose,[[-.477,y],[-.164,y]],.037,.004)
   for(const y of [.736,.774])line(gun,nose,[[.164,y],[.477,y]],.037,.004)
   patch(black,nose,both([[0,.121],[.642,.12],[.806,.078],[.817,.037],[.65,.045],[0,.036]]),.042,.022)
@@ -155,24 +164,42 @@ function details(c){
     strip(gun,channel(.035,.018).map(r=>r[0]),.003)
 
     begin(side+' wraparound tail lamp',[.912,.378,.681*s])
-    const tailLens=[[.198,.891],[.28,.937],[.598,.981],[.881,.99],[.968,.964],
-      [.938,.893],[.855,.792],[.747,.761],[.602,.771],[.66,.839],[.596,.86],[.29,.875]]
+    // The inboard blades belong to the hatch, while the wraparound
+    // outer lenses and bumper reflectors remain on the rear quarter.
+    c.onDoor('hatch',()=>{
+      patch(black,b,[[.198,.891],[.28,.937],[.589,.981],[.589,.853],[.29,.875]],.025,.017)
+      patch(red,b,[[.226,.9],[.304,.925],[.586,.96],[.586,.878],[.307,.887]],.033,.007)
+      line(led,b,[[.263,.912],[.584,.943]],.047,.005)
+    })
+    const tailLens=[[.59,.98],[.881,.99],[.968,.964],
+      [.938,.893],[.855,.792],[.747,.761],[.602,.771],[.66,.839],[.596,.86]]
     patch(black,b,tailLens,.025,.017)
-    patch(red,b,[[.226,.9],[.304,.925],[.604,.963],[.882,.974],[.946,.957],
-      [.915,.897],[.837,.807],[.744,.778],[.633,.785],[.681,.84],[.6,.878],[.307,.887]],.033,.007)
+    patch(red,b,[[.601,.963],[.882,.974],[.946,.957],
+      [.915,.897],[.837,.807],[.744,.778],[.633,.785],[.681,.84],[.6,.878]],.033,.007)
     patch(gun,b,[[.651,.902],[.772,.927],[.816,.897],[.785,.838],[.71,.825]],.04,.005)
     for(let i=0;i<4;i++)line(satin,b,[[.693+i*.021,.861],[.705+i*.021,.898]],.045,.0027)
     // Top guide turns around the outer clear chamber, terminating in
     // a narrow lower blade. It is not the generic bottom-edge zigzag.
-    patch(led,b,[[.262,.912],[.613,.949],[.832,.958],[.873,.938],[.851,.884],
+    patch(led,b,[[.599,.949],[.832,.958],[.873,.938],[.851,.884],
       [.809,.832],[.753,.809],[.649,.793],[.68,.813],[.752,.832],[.787,.852],
-      [.816,.894],[.825,.931],[.613,.932],[.277,.901]],.047,.004)
+      [.816,.894],[.825,.931],[.603,.932]],.047,.004)
     // Gloss-black rear aero vent bezel surrounding the vertical reflector.
     patch(black,b,[[.729,.424],[.788,.438],[.831,.393],[.834,.087],[.762,.063],[.736,.114]],.024,.013)
     patch(red,b,[[.757,.379],[.779,.392],[.797,.132],[.773,.107]],.033,.008)
     line(led,b,[[.766,.363],[.787,.141]],.038,.005)
     box(black,2.095,.185,.234*s,.068,.105,.022,.005)
 
+    const out=(t,u,d=0)=>{
+      const x=mix(1.539,c.rx,t),y=c.belt(x)-.027-u*(.027+.132*t)
+      return flank(s,x,y,d)
+    }
+    skin(black,seq(21,t=>seq(12,u=>out(t,u,.007))))
+    skin(red,seq(21,t=>seq(10,u=>out(t,.104+.787*u,.011))))
+    strip(led,seq(21,t=>out(t,.199,.014)),.005)
+    const wrap=(t,u,d)=>b(1-t*(.052+.124*u),.967-.172*u,d)
+    skin(black,seq(13,t=>seq(12,u=>wrap(t,u,.01))))
+    skin(red,seq(13,t=>seq(10,u=>wrap(t,.104+.787*u,.016))))
+    strip(led,seq(14,t=>b(1-.165*t,.934+.018*t,.028)),.005)
     begin(side+' fender extractor and side sill',[.047,-.081,1.557*s])
     const at=(x,y,d)=>flank(s,x,y,d)
     const vent=[[-1.067,.781],[-.929,.788],[-.928,.527],[-.969,.574]]
@@ -182,7 +209,8 @@ function details(c){
     skin(black,[[.139,.037],[.159,.038],[.201,.016],[.214,.004]].map(([y,d])=>
       seq(28,t=>at(-.901+1.801*t,y,d))))
     line(satin,at,[[-.871,.176],[.299,.174],[.869,.196]],.037,.003)
-    // Keep the rear door insert with the side trim during disassembly.
+    // The lower trim follows the painted door when opened.
+    begin(side+' rear door trim',[.211,.124,1.343*s])
     patch(trim,at,[[.234,.215],[.825,.22],[.893,.296],[.693,.263]],.005,.003)
     begin(side+' louvred hood vent',[-.381,.868,.497*s])
     const hood=lift((u,v)=>{
@@ -215,8 +243,8 @@ function details(c){
   carbon.polygonOffsetFactor=-1
   carbon.polygonOffsetUnits=-2
   const roof=lift(roofAt,.004)
-  skin(carbon,seq(28,t=>seq(28,v=>roof(-.176+1.468*t,(v*2-1)*.921))))
-  for(const s of sides)strip(rubber,seq(27,t=>roof(-.176+1.468*t,s*.921)),.004)
+  skin(carbon,seq(28,t=>seq(28,v=>roof(-.215+1.507*t,(v*2-1)*.921))))
+  for(const s of sides)strip(rubber,seq(27,t=>roof(-.215+1.507*t,s*.921)),.004)
   begin('Circuit Edition roof wing',[.975,1.092,0])
   // Raised Circuit wing is a distinct span with deep swept end plates,
   // mounted on the rear roof shoulders and clear of the rear window.
@@ -243,19 +271,19 @@ function details(c){
   }
   box(led,1.635,1.415,0,.013,.011,.357,.004)
   begin('Shark fin antenna',[.302,1.578,0])
-  skin(black,[[.915,.004,.003],[.981,.022,.042],[1.041,.028,.04855],[1.058,.001,.001]].map(
+  skin(black,[[.915,.004,.003],[.981,.022,.042],[1.041,.028,.048996],[1.058,.001,.001]].map(
     ([x,w,h])=>seq(16,t=>[x,roofAt(x,0)[1]-.002+h*Math.sin(t*Math.PI),w*Math.cos(t*Math.PI)])))
 }
 
 export const design={
-  roofProfile:{frontDrop:.03,peak:.426,rearDrop:.043,glassDrop:.369},
-  haunch:{front:.49,rear:.595,power:4.2,flute:[.155,.261]},
+  roofProfile:{frontDrop:.049,peak:.426,rearDrop:.043,glassDrop:.369},
+  haunch:{front:.51,rear:.606,power:4.2,flute:[.155,.261]},
   bonnet:{dome:.076,wing:.022,ridge:.021,skin:bonnetSkin},
-  sideStamp,endStamp,
+  sideStamp,endStamp,rearFascia,
   details,interior,wheel,transfer,auxiliaries,smoke:true,darkRoof:true,lightPillars:true,
-  mirrorHalfSpan:1.027,manual:true,hoodCreases:true,roofStart:-.18,roofFinish:1.309,
+  mirrorHalfSpan:1.027,manual:true,hoodCreases:true,roofStart:-.219,roofFinish:1.309,
   deck:1.79,division:.126,sideEnd:1.388,firstDoor:-.91,gap:.043,lip:.044,sill:.157,
-  flare:.051,crease:.036,rake:.287,noseRake:.043,noseHeight:.533,hoodHeight:.584,cowlHeight:.634,
+  flare:.053,crease:.032,rake:.287,noseRake:.043,noseHeight:.533,hoodHeight:.584,cowlHeight:.634,
   waistHeight:.659,quarterHeight:.705,tailHeight:.681,fuelSide:1,
   leather:0x22262b,insert:0x3d4550,accent:0x217dd4
 }
