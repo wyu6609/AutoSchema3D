@@ -86,6 +86,8 @@ export async function loadFleet(id){
       if(!materials.has(k))materials.set(k,finish(finishes[k],textures,id))
       return materials.get(k)
     },10000)
+    const details=id==='bz4x'?await import('./bz4xDetails.js'):null
+    details?.bz4xRoof(groups,materials.get(23))
     if(groups.has('hatchTrim')){
       names.lid[0]='Liftgate'
       names.bumper[0]='Rear bumper fascia'
@@ -96,6 +98,7 @@ export async function loadFleet(id){
     }
     for(const key of groups.keys())if(!names[key])throw Error('Unknown assembly '+key)
     return {dispose,install(part){
+      details?.bz4xWheelhouses(part)
       for(const [key,group] of groups){
         const [name,offset]=names[key],target=part(name,'body',offset)
         target.add(...group.children)
