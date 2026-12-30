@@ -61,7 +61,7 @@ canvas:focus-visible:not([data-orbit]){outline:2px solid #526a84;outline-offset:
 .recoveryLinks{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 18px}
 .recoveryLinks button{display:flex;align-items:center;gap:5px;min-height:44px;font-size:14px;font-weight:600}
 main.loadFailed .stage>:not(.viewport),main.loadFailed .tray{visibility:hidden}
-main.loadFailed .stage .viewport{inset:0}
+main.loadFailed .stage .viewport{inset:0;transition:none}
 main.loadFailed .viewport canvas{display:none}
 .stage .loader .loadPoster{max-height:14dvh}
 .stage .loader .loadName{margin:0}
