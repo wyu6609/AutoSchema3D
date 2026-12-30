@@ -70,6 +70,11 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
       const lid=new Box3().setFromObject(root.getObjectByName('Trunk lid'))
       assert.ok(lid.min.x>1.89&&lid.max.y<1.1)
     }
+    if(id==='ls500h'){
+      assert.ok(new Box3().setFromObject(root.getObjectByName('Panoramic roof glass')).min.y>1.38)
+      assert.ok(new Box3().setFromObject(root.getObjectByName('Rear windshield')).min.x>1.4)
+      assert.ok(new Box3().setFromObject(root.getObjectByName('Trunk lid')).max.y<1.16)
+    }
     if(id==='amggt3'){
       assert.equal(showroomColors[id],0xbfc8cf)
       assert.match(config.name,/metallic_silver/)

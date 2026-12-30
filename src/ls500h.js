@@ -12,6 +12,6 @@ const motor={
 const running={
   rim:20,width:.245,pattern:'mesh',spokes:10,rotor:.177,rotorRear:.167,
   pistons:4,pistonsRear:2,ventedRear:true,frontSuspension:'multi',rearSuspension:'multi',
-  tower:.739,seat:.676,tips:2,tip:[2.591,.256,.599],tipRadius:.04,
+  tower:.739,seat:.676,tips:2,tip:[2.613,.241,.599],tipRadius:.04,
 }
 export const loadCar=studio=>lexusCar(studio,'ls500h',dimensions,motor,running,{transmission:multiStage})

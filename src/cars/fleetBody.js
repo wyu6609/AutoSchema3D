@@ -136,6 +136,14 @@ export async function loadFleet(id){
       for(const k of [3,10,14])move('lid','backlight',k,b=>b.min.x<2)
       hatchLights(groups,(x,y,z)=>x>2.22&&Math.abs(z)<.602&&y>.64)
     }
+    if(id==='ls500h'){
+      move('backlight','sunroof',12,()=>true)
+      move('lid','backlight',4,b=>b.min.x<2.4)
+      move('lid','shell',1,b=>b.max.y>1.15)
+      move('lid','tailL',2,b=>b.min.z>.55)
+      move('lid','tailR',2,b=>b.max.z<-.55)
+      hatchLights(groups,(x,y,z)=>x>2.55&&y>.75&&Math.abs(z)<.576)
+    }
     if(groups.has('hatchTrim')){
       names.lid[0]='Liftgate'
       names.bumper[0]='Rear bumper fascia'
@@ -154,6 +162,7 @@ export async function loadFleet(id){
         // The 4Runner's roll-down glass stops below the roof spoiler.
         if(id==='4runner'&&key==='lid')target.userData.doorHinge=new T.Vector3(2.204,1.788,0)
         if(id==='is350'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.92,1.058,0)
+        if(id==='ls500h'&&key==='lid')target.userData.doorHinge=new T.Vector3(2.155,1.094,0)
         if(/^(front|rear)[LR]$/.test(key)){
           const x=key.startsWith('rear')?division:first
           target.userData.doorHinge=new T.Vector3(x,0,(key.endsWith('L')?1:-1)*(width/2-.08))
