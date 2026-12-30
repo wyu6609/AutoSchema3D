@@ -11,7 +11,7 @@ const variable=new Set(['civic','accord','hrv','altima','murano','rogue','sentra
 const selections={
   // The STO's odd-gear path uses Dana's combined axle reductions
   // for first and fifth. See docs/collection-internals.md.
-  divo:[3.176,1.057],sto:[15.332/4.8937,4.789/4.8937],
+  chiron:[3.176,1.057],divo:[3.176,1.057],sto:[15.332/4.8937,4.789/4.8937],
   gt86:[3.626,1],velostern:[3.083,1.276,4.333,3.250],
   amggt3:[36/12,26/24],
   grcorolla:[3.538,.902,4.058,3.45],gryaris:[3.538,.902,4.058,3.45],

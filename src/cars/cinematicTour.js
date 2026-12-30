@@ -29,7 +29,9 @@ export function createTourCamera(chapters,rearSuspensionView,mount,id) {
   }
   // End on the exact explorer pose. On Teslas the camera survey picks
   // up here, on the same frame, before pulling back to show coverage.
-  if(id==='models')keys.push([82.5,140,22],[84.5,136,19],[87,95,14],[90,32,16])
+  // Show the four rear outlets, then dip below the diffuser for the second pair.
+  if(id==='chiron')keys.push([82.5,166,6],[84,173,-7],[86,154,-34],[88,98,2],[90,32,16])
+  else if(id==='models')keys.push([82.5,140,22],[84.5,136,19],[87,95,14],[90,32,16])
   else if(plaid)keys.push([82.5,120,14],[85.2,106,15],[87.6,68,18],[90,32,16])
   else keys.push([82.5,113,26],[86.3,63,21],[90,32,16])
   const angles=cameraCurve(keys)
@@ -41,6 +43,8 @@ export function createTourCamera(chapters,rearSuspensionView,mount,id) {
     const age=time-from*10
     const a=mount(chapters[from],age), b=mount(chapters[from+1],age-10)
     if(!a && !b)return
+    // Pull back to the fitted exterior framing before the exhaust cutaway closes.
+    if(id==='chiron'&&b&&time>=85.4)return focusMount(camera,b.target,b.span,88-time,2.6)
     // The Plaid exterior takes over at 80.4 s. Finish pulling away from
     // the charging port before that pass stops applying the focus mount.
     const start=plaid&&from===0?8.2:plaid&&!b?6.4:7.85

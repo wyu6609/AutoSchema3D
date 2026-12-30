@@ -109,6 +109,15 @@ export function factoryFace({wheel,id,fit,low,B,lip,hub}){
     }else if(pattern==='rally'){
       band(a,[[0,0,.042],[.36,0,.046],[.65,0,.031],[1,0,.041]])
       wheel.box(wall,radial(B-.012,a,lip+.003),[.014,.046,.004],0,rot(Z,a))
+    }else if(id==='chiron'){
+      // Five deep blue forks with a narrow machined face along each arm.
+      const blue=[0x0c1827,0x143667,0x264b76]
+      band(a,[[0,0,.034],[.17,0,.029],[.32,0,.012]],blue)
+      for(const s of [-1,1]){
+        band(a,[[0,s*.11,.022],[.27,s*.093,.019],[.74,s*.208,.016],[1,s*.245,.02]],blue)
+        band(a,[[.25,s*.042,.005,.002],[.3,s*.083,.006,.002],[.74,s*.208,.006,.002],
+          [1,s*.245,.008,.002]],[blue[0],paint,edge])
+      }
     }else if(id==='gt3rs'||id==='zr1'){
       const broad=id==='zr1'
       band(a,[[0,0,.026],[.17,0,.024],[.34,0,.011]])

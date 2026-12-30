@@ -19,6 +19,7 @@ from mathutils.bvhtree import BVHTree
 # arch openings rather than the four common display wheels at +/-1.30 m.
 # Front, front axle, rear axle, rear, half width, roof and clearance datum.
 fits = {
+    'chiron': ('Bugatti_Chiron', -2.30364, -1.3555, 1.3555, 2.25427, 1.02248, 1.09608, .116),
     'divo': ('Bugatti_Divo', -2.353, -1.3555, 1.3555, 2.268, 1.026, 1.094, .118),
     'durango': ('Dodge_Durango_Hellcat', -2.412, -1.520, 1.524, 2.696, .969, 1.571, .226),
     'ioniq5n': ('Hyundai_Ioniq_5_N', -2.369, -1.500, 1.500, 2.339, .968, 1.401, .146),
@@ -34,6 +35,20 @@ rear_doors = {'durango': 'LR', 'ioniq5n': 'LR', 'gt63': 'LR', 'wrx': 'LR', 'velo
 
 def classify(id, category, name, side):
     stem = name.partition('_')[0].lower()
+    if id == 'chiron':
+        # This scene puts the wipers and exposed W16 top in Engine. The
+        # rear deck and retracted wing are two separate assemblies.
+        if category == 'Engine':
+            if stem.startswith('wiper'):
+                return 'wipers'
+            if name.startswith('enginebay_a_'):
+                return 'engineCover'
+        if category == 'Trunk' and stem == 'wing':
+            return 'wing'
+        if category == 'BumperF' and stem == 'trunkbay':
+            return 'frunk'
+        if category == 'SecondaryLights' and stem in ('glassctl','taillightc'):
+            return 'stop' if 'brake' in name.lower() else 'tailBar'
     if category in ('Engine', 'Wheels', 'Brakes', 'ControlArm', 'Chassis', 'Plate', 'Plates', 'plate'):
         return
     if category == 'Seats':
@@ -87,6 +102,8 @@ def cabin_finish(id, key, stem, mat):
     if 'needle' in mat:
         return 'needle'
     if stem == 'gaugecluster':
+        if id == 'chiron' and mat == 'int_gauges':
+            return 'dial'
         if mat in ('id01_int_gauges','gauge_001','gaugepattern_mat','gaugebrown_mat','interiorgauge_mat'):
             return 'dial'
         if mat in ('digitalgauge','id02_digitalgauge','int_gauges','nav_screen','id27_digitalscreen') or (id == 'sto' and mat == 'plastic_smooth'):
@@ -158,6 +175,44 @@ def seat_sections(groups, id, key, surface, faces, local_centres):
 def finish(id, key, name):
     tag = name.lower()
     mat = tag.partition(' ')[2].split('|')[0]
+    if id == 'chiron':
+        if key == 'engineCover':
+            if 'metal_ch1' in mat:
+                return 'alloy'
+            return 'gunmetal' if 'metal' in mat else 'carbon'
+        if tag.startswith('bumperfbadge'):
+            return 'badge'
+        if mat == 'gls_colored' and key == 'bumper':
+            return 'red'
+        if mat == 'carpaint_secondary' or (key == 'bumper' and mat == 'carpaint'):
+            return 'twoTone'
+        if mat == 'mirrorcenter':
+            return 'chrome'
+        if key == 'frunk':
+            if mat == 'metal_anodized':
+                return 'carpet'
+            if mat == 'metal_satin':
+                return 'trim'
+        if key == 'fender' and mat == 'chrome':
+            return 'gunmetal'
+        # The actual perforated intake and tail screens are called chrome
+        # in the file, just like the polished horseshoe and side C-line.
+        if tag.startswith(('grille_', 'bumperfdiamond_', 'bumperrdiamond_', 'fendershoneycomb_', 'bodycustom_alpha_')):
+            return 'rubber'
+        if key in ('headL','headR'):
+            if tag.startswith('glass') or 'lense' in mat:
+                return 'optic'
+            if 'daytime' in mat:
+                return 'led'
+            if 'headlight' in mat or 'chrome' in mat:
+                return 'chrome'
+            return 'black'
+        if key.startswith('tail') or key == 'stop':
+            if 'reverse' in mat:
+                return 'optic'
+            if 'brake' in mat or 'gls' in mat or 'taillight' in mat:
+                return 'red'
+            return 'chrome' if mat == 'chrome' else 'black'
     if key in ('dash','wheel','console','pedals','floor','headlining','shelf','overhead','rearview','seat','rearBench') or 'Card' in key:
         return cabin_finish(id,key,tag.partition('_')[0],mat)
     if key in ('windshield', 'backlight', 'sunroof') or 'Pane' in key or key.startswith('quarter'):
@@ -303,6 +358,10 @@ def extract(id, dims, src, dest):
                                 [dims['front'], -dims['axis'], dims['axis'], dims['rear']])
         verts[:, 1] = verts[:, 1] * (dims['height'] - ground) / roof + ground
         verts[:, 2] *= dims['width'] / (2 * half)
+        # Seat the Chiron underfloor vanes flush with the lower carbon
+        # rocker edge. The unadjusted tabs hang 25 mm below the floor.
+        if id == 'chiron' and key == 'sill' and obj.name.endswith(' plastic_mgl'):
+            verts[:, 1] += .025
         mesh.calc_loop_triangles()
         tris = np.empty((len(mesh.loop_triangles), 3), np.int32)
         mesh.loop_triangles.foreach_get('loops', tris.ravel())

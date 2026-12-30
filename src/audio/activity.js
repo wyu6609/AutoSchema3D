@@ -96,9 +96,9 @@ const coolingFocus={cooling:1,thermal:1,charging:.85,pack:.52,battery:.52,invert
 
 // Short illustrative changes in load, timed to the spoken second half of
 // each shot. Use media time so a seek or a language change lands in phase.
-function tourLoad(id,view,time){
+function tourLoad(id,layout,view,time){
   const pulse=(center,width)=>Math.cos(Math.min(1,Math.abs(time%10-center)/width)*Math.PI/2)**2
-  if(id==='divo'&&view==='boost')return .52*pulse(7.4,2.6) // Second turbo pair spools up.
+  if(layout==='w16'&&view==='boost')return .52*pulse(7.4,2.6) // Second turbo pair spools up.
   if(id==='velostern'&&view==='gearbox')return .46*pulse(8.1,.76) // Rev-matching blip.
   if(id==='ioniq5n'&&view==='gearbox')return -.52*pulse(7.5,.45) // Simulated torque cut.
   return 0
@@ -122,7 +122,7 @@ function idleCycle(t,mild){
 
 // Mute never changes the combustion gate for vibration and condensation.
 export function vehicleActivity(id,state){
-  const {kind,rpm,induction}=vehicleProfile(id)
+  const {kind,rpm,induction,layout}=vehicleProfile(id)
   const {film,time=0,engineTime=0}=state
   if(!film&&state.operation){
     const {key,combustion,time:t,stationary}=state.operation
@@ -142,7 +142,7 @@ export function vehicleActivity(id,state){
   }
   const t=film?time:engineTime
   const view=subject(id,state)
-  const load=film?tourLoad(id,view,time):0
+  const load=film?tourLoad(id,layout,view,time):0
   const inspection=!film && view==='all'
   const overview=inspection&&!state.amount&&!state.transition
   const cycle=overview&&(kind==='hybrid'||kind==='mild')?idleCycle(t,kind==='mild'):null
@@ -156,7 +156,7 @@ export function vehicleActivity(id,state){
     : combustion*t*2*Math.PI
   const boost=combustion*(view==='blower'||view==='boost' ? 1 : view==='air' ? .58 : 0)
   const machinery=combustion*(mechanicalFocus[view]??(inspection ? .68 : .12))
-  const liquidCoolers=view==='air'&&(id==='divo'||id==='durango')
+  const liquidCoolers=view==='air'&&(layout==='w16'||id==='durango')
   const cooling=coolingFocus[view]??(liquidCoolers ? .52 : electric ? .32 : .09)
   const gears=gearFocus[view]??(inspection ? .46 : 0)
   const electricLaunch=kind==='hybrid'&&view==='all'&&!combustion

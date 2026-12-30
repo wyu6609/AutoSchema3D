@@ -41,7 +41,7 @@ for(const id of imports)test(id+' has independent headlamps and tails that resto
     return group
   }})
   const seats=cabin.filter(name=>/seat/i.test(name))
-  const twoSeaters=['divo','sto','grgt']
+  const twoSeaters=['chiron','divo','sto','grgt']
   assert.equal(seats.length,twoSeaters.includes(id)?2:id==='durango'?5:3,id)
   for(const name of seats){
     const seat=scene.getObjectByName(name)

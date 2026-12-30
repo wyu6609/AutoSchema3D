@@ -45,7 +45,7 @@ test('the cabin displays use the original surfaces, with upright UVs as seen fro
       }
     }
     assert.ok(displays.includes('cluster'),id)
-    assert.equal(displays.includes('screen'),!['ioniq5n','gt63'].includes(id),id)
-    assert.equal(displays.includes('dial'),['divo','wrx','velostern','gt86'].includes(id),id)
+    assert.equal(displays.includes('screen'),!['chiron','ioniq5n','gt63'].includes(id),id)
+    assert.equal(displays.includes('dial'),['chiron','divo','wrx','velostern','gt86'].includes(id),id)
   }
 })

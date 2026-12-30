@@ -1,6 +1,6 @@
 import { brakeHydraulics } from '../cars/brakeHydraulics.js'
 import { supportBatch } from './rav4Supports.js'
-import { assemblyKey, moviePanel, separateAssembly, separationPath } from './rav4Separation.js'
+import { assemblyKey, moviePanel, moduleSpread, separateAssembly, separationPath } from './rav4Separation.js'
 import { selectionFinishes } from './surfaceDetail.js'
 import * as T from 'three'
 import { mergeAttributes } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -659,7 +659,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     const weight = base ? T.MathUtils.smoothstep(amount, 0.28, 1) : amount
     if (mesh.userData.cargo) {
       // Keep the spare directly over its well, clear of the rear lamps.
-      cargoPose(mesh.name, whole ? T.MathUtils.smoothstep(amount, 0.5, 1) : amount, delta, board)
+      cargoPose(mesh.name, whole ? moduleSpread(amount) : amount, delta, board, whole)
       if (mesh.name === 'cargoDeck') {
         board.decompose(mesh.position, mesh.quaternion, mesh.scale)
         for (const p of mesh.userData.ranges) p.bounds.copy(p.closed).applyMatrix4(board)

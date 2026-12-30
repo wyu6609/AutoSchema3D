@@ -2,13 +2,13 @@ import {CanvasTexture,Float32BufferAttribute,SRGBColorSpace} from 'three'
 
 // Static parked illustrations. The UVs follow the instrument faces already
 // present in the supplied panels. No extra planes, text meshes or render loop.
-const accent={divo:'#28eafa',durango:'#ff4332',ioniq5n:'#48d7ff',velostern:'#7ac9ff',
+const accent={chiron:'#56acff',divo:'#28eafa',durango:'#ff4332',ioniq5n:'#48d7ff',velostern:'#7ac9ff',
   sto:'#ff962e',gt63:'#4fb9ff',wrx:'#ff4e48',grgt:'#f94242',gt86:'#ff862f'}
 const ink='#f3f9ff',dark='#07101c'
 const aspect={
   screen:{wrx:.73,sto:.63,divo:.19,gt86:2.1},
-  cluster:{gt63:6,ioniq5n:5.25,wrx:.6,velostern:.55,durango:2.8,divo:3.85},
-  dial:{divo:1,gt86:2.45},
+  cluster:{gt63:6,ioniq5n:5.25,wrx:.6,velostern:.55,durango:2.8,divo:3.85,chiron:3.86},
+  dial:{divo:1,chiron:1.06,gt86:2.45},
 }
 function line(c,color,weight,...points){
   c.beginPath()
@@ -138,7 +138,7 @@ function paint(c,id,kind,width){
   if(kind==='dial'){
     // Face centres and diameters are fractions of the original dial bank.
     const dials=id==='gt86'?[[.16,60,38],[.50,46,44],[.84,60,38]]
-      :id==='divo'?[[.5,48,44]]:[[.174,50,46],[.826,50,46]]
+      :id==='divo'||id==='chiron'?[[.5,48,44]]:[[.174,50,46],[.826,50,46]]
     for(const [u,y,r] of dials)gauge(c,u*width,y,r,tint)
   }else if(kind==='screen'){
     if(id==='wrx'){
@@ -164,6 +164,8 @@ function paint(c,id,kind,width){
       line(c,ink,3,width*u,42,width*(u+.19),42)
       indicators(c,width*u,55,width*.23,tint)
     }
+  }else if(id==='chiron'){
+    for(const u of [.155,.845])gauge(c,width*u,50,43,tint)
   }else if(id==='durango'||id==='divo'){
     for(const u of [.124,.876])gauge(c,width*u,50,width*.113,tint)
   }else{

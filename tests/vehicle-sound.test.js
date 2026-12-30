@@ -87,14 +87,14 @@ function tour(id,time){
   return mix(id,{film:true,time,chapters:tourChapters(id)}).layers
 }
 
-test('Divo and STO use separate rear-engine loops at idle and under load',()=>{
-  for(const [id,sample] of [['divo','w16'],['sto','v10']]){
+test('The Bugattis and STO use distinct W16 and V10 loops at idle and under load',()=>{
+  for(const [id,sample] of [['chiron','w16'],['divo','w16'],['sto','v10']]){
     const idle=tour(id,15)
     const load=mix(id,{operation:startOperation(id,'launch')}).layers
     assert.equal(idle[sample].rate,1)
     assert.ok(load[sample].rate>idle[sample].rate)
     assert.ok(mix(id,{mode:'engine',orbit:{yaw:90}}).layers.accessory.pan>0)
-    assert.equal(Boolean(load.air),id==='divo')
+    assert.equal(Boolean(load.air),sample==='w16')
   }
   assert.ok(tour('gt86',25).boxer)
   assert.ok(!mix('gt86',{operation:startOperation('gt86','launch')}).layers.air)
@@ -104,8 +104,8 @@ test('blower gear whine, turbo spool and liquid cooling follow their own chapter
   const blower=tour('durango',24)
   assert.ok(blower.superEight&&blower.air&&blower.helical)
   assert.ok(!tour('durango',44).helical)
-  assert.ok(tour('durango',34).pump&&tour('divo',34).pump)
-  for(const id of ['gt63','divo','velostern','grgt']){
+  assert.ok(tour('durango',34).pump&&tour('divo',34).pump&&tour('chiron',34).pump)
+  for(const id of ['gt63','chiron','divo','velostern','grgt']){
     const turbo=tour(id,24)
     assert.ok(turbo.air&&!turbo.helical,id)
     assert.ok(!tour(id,14).air,id)

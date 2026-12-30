@@ -58,6 +58,7 @@ export const factoryFitments={
   modelx:fit('265/45R20',9,5,'split',5,'graphite','touring','275/45R20',10),
   model3:fit('235/45R18',8.5,5,'aero',7,'graphite'),
   cybertruck:fit('285/65R20',9,6,'aero',7,'graphite','terrain'),
+  chiron:fit('285/30R20',10,5,'y',5,'machined','performance','355/25R21',13.5),
   divo:fit('285/30R20',10,5,'y',5,'black','performance','355/25R21',13.5),
   durango:fit('295/45R20',10,5,'split',5,'black','performance'),
   ioniq5n:fit('275/35R21',9.5,5,'split',5,'darkMachined','performance'),

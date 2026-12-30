@@ -11,6 +11,7 @@ import {installBrakeCircuit} from '../src/cars/brakeHydraulics.js'
 import {iceDrive} from '../src/cars/iceDrive.js'
 import {ioniqRatios} from '../src/cars/collectionTraction.js'
 import {crankGeometry} from '../src/cars/collectionMidEngine.js'
+import {exhaustPorts} from '../src/animation/idle.js'
 import {startOperation,mechanismTime} from '../src/operatingModes.js'
 import {specs} from '../src/specs/index.js'
 import {collectionModels} from '../src/cars/collectionModels.js'
@@ -44,7 +45,8 @@ function rig(id){
   return {parts,find,pose,drive,wheels,tourTime}
 }
 
-const launch={gt86:3.626*4.1,gt63:5.36*3.27,durango:4.71*3.7,velostern:3.083*4.333,divo:3.176*3.636,sto:15.332}
+const launch={gt86:3.626*4.1,gt63:5.36*3.27,durango:4.71*3.7,velostern:3.083*4.333,
+  chiron:3.176*3.636,divo:3.176*3.636,sto:15.332}
 for(const id of Object.keys(collectionDimensions))test(id+' mounts four wheel centres, all hydraulic branches and a connected powertrain',()=>{
   const {parts,find,pose}=rig(id)
   const d=collectionDimensions[id]
@@ -89,7 +91,7 @@ for(const id of Object.keys(collectionDimensions))test(id+' mounts four wheel ce
   }
 })
 
-for(const id of ['divo','sto'])test(id+' radiator stays below the sloping front shell',async()=>{
+for(const id of ['chiron','divo','sto'])test(id+' radiator stays below the sloping front shell',async()=>{
   const {parts}=rig(id)
   const bytes=readFileSync(new URL('../public/'+id+'/body.bin',import.meta.url))
   const shell=await decodeBody(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),
@@ -111,8 +113,29 @@ test('GT86 uses a single transverse rear silencer and two rolled outlets',()=>{
   assert.equal(parts.filter(p=>/tailpipe and rolled trim/.test(p.name)).length,2)
 })
 
-for(const id of ['divo','sto'])test(id+' has a repeatable four-stroke crank cycle and rigid connecting rods',()=>{
-  const {find,pose}=rig(id),journals=crankGeometry(id)
+test('Chiron sends both banks through one silencer, four aft and two downward outlets',()=>{
+  const {parts}=rig('chiron')
+  const count=re=>parts.filter(p=>re.test(p.name)).length
+  assert.equal(count(/turbocharger shaft/),4)
+  assert.equal(count(/main catalytic converter/),2)
+  assert.equal(count(/two pre-converters/),2)
+  assert.equal(count(/Titanium rear silencer/),1)
+  assert.equal(count(/paired rear exhaust pipes/),2)
+  assert.equal(count(/downward diffuser tailpipe/),2)
+  assert.equal(count(/Front axle coupling plates|Rear differential lock plates/),2)
+  const {running,motor}=collectionConfig('chiron')
+  near(iceDrive('chiron',1,'cruise',motor),tau/(3.636*1.057))
+  const ports=exhaustPorts('chiron',running)
+  assert.equal(ports.length,6)
+  for(const s of [-1,1]){
+    const side=ports.filter(p=>Math.sign(p.center[2])===s)
+    assert.equal(side.filter(p=>p.dir[0]===1).length,2)
+    assert.deepEqual(side.find(p=>p.dir[1]===-1)?.center,[1.916,.257,s*.366])
+  }
+})
+
+for(const id of ['chiron','divo','sto'])test(id+' has a repeatable four-stroke crank cycle and rigid connecting rods',()=>{
+  const {find,pose,drive,tourTime}=rig(id),journals=crankGeometry(id)
   const fires=journals.slice().sort((a,b)=>a.fire-b.fire)
   assert.equal(fires.length,id==='sto'?10:16)
   assert.deepEqual(fires.map(p=>p.number),id==='sto'?[1,6,5,10,2,7,3,8,4,9]:
@@ -131,7 +154,7 @@ for(const id of ['divo','sto'])test(id+' has a repeatable four-stroke crank cycl
     top.set(0,length,0).applyQuaternion(rod.quaternion).add(rod.position)
     near(top.distanceTo(piston.position),0)
   }
-  if(id==='divo'){
+  if(id!=='sto'){
     const primary=find(/primary turbocharger shaft/)
     const second=find(/secondary turbocharger shaft/)
     const valve=find(/secondary turbine inlet flap/)
@@ -145,6 +168,12 @@ for(const id of ['divo','sto'])test(id+' has a repeatable four-stroke crank cycl
     pose('idle',.28)
     near(second.quaternion.x,0)
     near(valve.quaternion.x,0)
+    // Scrubbing across the second narration cue must close the flap again.
+    for(const age of [4.8,6.13,3.9]){
+      drive(tourTime('boost',age),0,'boost',true)
+      near(valve.quaternion.x,age<5?0:Math.SQRT1_2)
+      assert.equal(Math.abs(second.quaternion.x)>.1,age>5)
+    }
   }
 })
 

@@ -1,8 +1,12 @@
 # December collection mechanical references
 
-The eight imported shells use axle-centred metres, with the front at negative X, height along Y and the driver's side at positive Z. [Wheel selections](factory-wheels.md) specify each tire envelope. The tire radius is the unloaded size calculated from the sidewall. Wheel centres follow the selected vehicle's wheelbase and track. Overhang splits, exhaust openings and radiator clearances are fitted to the supplied meshes. Each vehicle retains its source cockpit.
+The nine imported shells use axle-centred metres, with the front at negative X, height along Y and the driver's side at positive Z. [Wheel selections](factory-wheels.md) specify each tire envelope. The tire radius is the unloaded size calculated from the sidewall. Wheel centres follow the selected vehicle's wheelbase and track. Overhang splits, exhaust openings and radiator clearances are fitted to the supplied meshes. Each vehicle retains its source cockpit.
 
 These are interactive teaching sections. Service parts, cutaways, manufacturer data and emergency response diagrams establish system type, connections and published dimensions. Locations inside closed housings, wire routes, pinion teeth, linkage proportions and control timing are illustrative unless identified below. The mode clock slows rotation and uses a selected ratio. It does not emulate a shift schedule, individual wheel slip, hydraulic pressure or vehicle performance. The sections aren't suitable for parts ordering or repair.
+
+## Bugatti Chiron, 2017
+
+The [Chiron specification](<https://bugatti-newsroom.imgix.net/66703700d9bf8f4b7ce9211c/211122_BU_Chiron%20ENG.pdf#page=1>) sets the 2,711 mm wheelbase, staggered tires, double wishbones, carbon-ceramic brakes and permanent all-wheel drive. The [launch description](<https://newsroom.bugatti.com/press-releases/geneva-international-motor-show-2016>) details the 32 injectors, sequential operation of two turbocharger pairs and titanium silencer with four rear-facing and two downward outlets. The [powertrain side view](<https://blogs-images.forbes.com/markewing/files/2017/06/Chiron_W16_Engine_SideView-1200x848.jpg>) shows how the seven-speed dual-clutch transmission fits ahead of the mid-mounted W16. The teaching model shares the W16 family firing sequence and gear examples described below. Individual firing order and shift timing remain illustrative.
 
 ## Bugatti Divo, 2020
 

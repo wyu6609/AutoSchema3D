@@ -11,6 +11,7 @@ import {factoryFitments} from './cars/factoryFitments.js'
 export {createTeslaVision,createParkedCabin} from './animation/teslaVision.js'
 import {detailSurface,selectionFinishes} from './model/surfaceDetail.js'
 import {fitJuniperSection,fitJuniperSkin} from './juniperExterior.js'
+import {overviewOffset} from './juniperLayout.js'
 import {resolution} from './renderQuality.js'
 import {juniperReveal} from './animation/teslaSequence.js'
 import {createDissolve} from './animation/rav4Dissolve.js'
@@ -300,7 +301,9 @@ function addSection(root, batch, part, geometry, mat, finish) {
 // Clear the undertray and outer panels before moving the frame through
 // the cabin. Each path is reversible so scrubbing never changes the fit.
 export function separationFor({key,id},amount) {
-  const s=amount+2.5*amount*(1-amount)**4
+  // Clear the tightly packed nose and rocker cavities by the time the
+  // shell appears at 23%. Ease out gradually so the dial still has travel.
+  const s=amount+amount*(1-amount)*(.18+4*(1-amount)**3)
   if(key==='undertray')return 1-(1-s)**11
   if(key==='steering_column')return 1-(1-s)**5
   if(key==='rearCam')return 1-(1-s)**4
@@ -552,6 +555,7 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
   const showroomBounds=new T.Box3()
   for(const p of parts.values()) {
     p.center=p.bounds.getCenter(new T.Vector3())
+    p.overviewOffset=overviewOffset(p.key,p.offset)
     if(p.id==='body'||p.id==='wheels')showroomBounds.union(p.bounds)
     // The asymmetrical wheel trim still turns around the axle.
     if(p.imported && /_(cover|rotor|rim)$/.test(p.key) && p.id==='wheels'){
@@ -730,7 +734,8 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
       // A system can separate while the rest of the vehicle stays mounted.
       // A pick in Full vehicle never moves parts out of their current pose.
       const separation=film ? panels?.spread(p)??0 : inspecting&&!match ? 0 : mode==='all' ? separationFor(p,spread) : spread
-      delta.copy(p.offset).multiplyScalar(separation)
+      const offset=!film && mode==='all' ? p.overviewOffset : p.offset
+      delta.copy(offset).multiplyScalar(separation)
       // Rewriting even one unchanged instance forces a batch texture upload.
       // A seek or filter can restore visibility without changing the pose.
       const rotation=(turning&&p.motion!=='wheel'?turning:angle)*p.spin
@@ -739,9 +744,10 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
       const activeDoor=p.splitDoor && !!panels?.extension
       const panes=p.splitDoor && p.key.startsWith('window') && !film && mode==='all'
         ? T.MathUtils.smoothstep(separation,.38,1) : 0
-      const moved=p.lastSpread!==separation || p.lastPanes!==panes || p.lastSpin!==rotation || p.lastSteer!==steering ||
+      const moved=p.lastOffset!==offset || p.lastSpread!==separation || p.lastPanes!==panes || p.lastSpin!==rotation || p.lastSteer!==steering ||
         hinge || p.wasHinged || activeDoor || p.wasSplit
       if(moved) {
+        p.lastOffset=offset
         p.lastSpread=separation
         p.lastPanes=panes
         p.lastSpin=rotation

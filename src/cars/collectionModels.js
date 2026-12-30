@@ -1,4 +1,6 @@
 export const collectionModels={
+  chiron:{make:'Bugatti',name:'Bugatti Chiron',title:'Bugatti Chiron',spec:'2017  ·  W16  ·  AWD',
+    cockpit:true,hud:false,part:'w16',systems:[['engine','8.0 L quad-turbo W16'],['valves','Valvetrain'],['boost','Quad turbochargers'],['intake','Air intake'],['gearbox','7-speed dual-clutch'],['drive','AWD drivetrain']]},
   divo:{make:'Bugatti',name:'Bugatti Divo',title:'Bugatti Divo',spec:'2020  ·  W16  ·  AWD',
     cockpit:true,hud:false,part:'w16',systems:[['engine','8.0 L quad-turbo W16'],['valves','Valvetrain'],['boost','Quad turbochargers'],['intake','Air intake'],['gearbox','7-speed dual-clutch'],['drive','AWD drivetrain']]},
   durango:{make:'Dodge',name:'Dodge Durango SRT Hellcat',title:'Dodge Durango SRT Hellcat',spec:'2021  ·  SRT Hellcat  ·  AWD',

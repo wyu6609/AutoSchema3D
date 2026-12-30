@@ -79,13 +79,14 @@ export function axleDrives(c){
     const housing=item(label+'final drive case','drive',[sign*.29,.274,-.225],{housing:true})
     housing.box(iron,p,[.262,.25,.206],.041)
     for(const s of [-1,1])housing.disk(steel,add(p,Z,.104*s),Z,.058,.024,18)
-    const zOffset=id==='divo'&&!front?-.175:0
+    const w16=c.motor.layout==='W16'
+    const zOffset=w16&&!front?-.175:0
     const pinion=remote?[x+.113,y,.212]:[x-sign*.119,y,zOffset]
     spur(diff,add(p,Z,zOffset),Z,.099,44,.02)
     const gear=item(label+'drive pinion','drive',[sign*.203,.112,.154],{pivot:pinion,dir:X,speed:remote?-1:ratio})
     gear.disk(steel,pinion,X,.021,.123,16)
     gear.disk(bronze,pinion,X,.043,.031,20)
-    if(id==='divo'){
+    if(w16){
       // Transmission between the seats, front takeoff to the adjustable
       // clutch and a second shaft returning down the right of the engine.
       const route=front?[.204,.337,0]:[.615,.306,-.312]

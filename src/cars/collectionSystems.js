@@ -6,7 +6,7 @@ import {mercedesAutomatic,zfAutomatic} from './performanceAutomatics.js'
 import {gr86Manual} from './toyotaManual.js'
 import {boxerManifolds} from '../directory/transaxle.js'
 import {hellcatIntake,hemiTiming} from './collectionHemi.js'
-import {supercarEngine,midExhaust,midTank} from './collectionMidEngine.js'
+import {supercarEngine,midExhaust,chironExhaust,midTank} from './collectionMidEngine.js'
 import {axleDrives,gt86Silencer} from './collectionDrive.js'
 import {ioniqMotor,ioniqChassis,ioniqTourTime,grHybrid} from './collectionTraction.js'
 
@@ -68,15 +68,21 @@ const conventional={
     design:{transmission:grHybrid,drivetrain:axleDrives},
   },
 }
-const rear={
-  divo:{
+function bugatti(running){
+  return {
     base:-.851,floor:.204,style:'sedan',drive:'awd',
     motor:{layout:'W16',origin:[1.02,.375,0],output:[.186,.366,0],
       bore:86,stroke:86,finalDrive:3.636,wheelRate:1/(3.636*1.057),rearEngine:true,coolant:[[.775,.452,.314],[.775,.422,-.314]]},
     running:{rim:20,rimRear:21,rimWidth:10,rimWidthRear:13.5,width:.285,widthRear:.355,spokes:5,
       rotor:.210,rotorRear:.2,radialClearance:.044,pistons:8,pistonsRear:6,discFinish:0x66686c,drilled:true,
-      frontSuspension:'wishbone',rearSuspension:'wishbone',caliper:0x137eac,tips:4,tip:[2.166,.417,.105],tipRadius:.047},
-  },
+      frontSuspension:'wishbone',rearSuspension:'wishbone',tips:4,...running},
+  }
+}
+const rear={
+  // Four rearward pipes share the central finisher. Two more exit under the diffuser.
+  chiron:bugatti({adaptive:true,caliper:0x007aca,tip:[2.226,.29,.12],tipRadius:.043,tipPitch:.098,
+    downTip:[1.916,.257,.366]}),
+  divo:bugatti({caliper:0x137eac,tip:[2.166,.417,.105],tipRadius:.047}),
   sto:{
     base:-.847,floor:.205,style:'sedan',drive:'rwd',
     motor:{layout:'V10',origin:[.913,.375,0],bore:84.5,stroke:92.8,output:[1.50,.375,0],
@@ -89,6 +95,7 @@ const rear={
 }
 for(const c of Object.values(rear))c.design={coolantPath:midCoolant,
   drivetrain:axleDrives,exhaust:midExhaust,fuelTank:midTank}
+rear.chiron.design.exhaust=chironExhaust
 
 export function collectionConfig(id){
   const base=conventional[id]??rear[id]??(id==='ioniq5n'&&ioniqChassis)
@@ -114,8 +121,13 @@ export function collectionSystems(id){
   const config=collectionConfig(id)
   const engine=id==='ioniq5n'?ioniqMotor:rear[id]?supercarEngine:performanceMotor
   return {
-    tourTime:id==='ioniq5n'?ioniqTourTime:undefined,
+    tourTime:id==='ioniq5n'?ioniqTourTime:config.motor.layout==='W16'?boostTourTime:undefined,
     motor:args=>engine({...args,id,config}),
     chassis:args=>performanceChassis({...args,id,config}),
   }
+}
+
+// The narrated handoff to four turbos uses the second half of this shot.
+function boostTourTime(phase,age){
+  if(phase==='boost')return age
 }

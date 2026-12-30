@@ -79,7 +79,7 @@ export function mixVehicle(state,layer){
     layer('pump',gain*(.022+.096*a.cooling),.87+.19*a.cooling,-.23*side)
     return
   }
-  const rearEngine=id==='gt3rs'||id==='sto'||id==='divo'
+  const rearEngine=id==='gt3rs'||id==='sto'||p.layout==='w16'
   const engineSide=rearEngine?side:-side
   const engineFront=rearEngine?-front:front
   const detail=a.machinery*close

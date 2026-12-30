@@ -5,6 +5,7 @@ import {Box3, Color, Group, Matrix4, PerspectiveCamera, Raycaster, Vector3} from
 import {teslaAero} from '../src/cars/teslaAero.js'
 import {driverSeat} from '../src/driverSeats.js'
 import {loadCar,separationFor} from '../src/juniper.js'
+import {overviewOffset} from '../src/juniperLayout.js'
 import {renderProfile, resolution} from '../src/renderQuality.js'
 import {createGlassFade} from '../src/animation/transparency.js'
 
@@ -46,6 +47,8 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   assert.ok(fitted<archived)
   const buffers=batches.map(m=>m.geometry.index.array)
   const transform=new Matrix4(), point=new Vector3()
+  const travel=(section,amount)=>overviewOffset(section.key,new Vector3(...section.offset).multiplyScalar(.001))
+    .multiplyScalar(separationFor(section,amount))
   const draw=(amount,mode='all',selected=null,highlight=false,context=false,xray=false)=>{
     car.draw({amount,mode,selected,highlight,context,xray},{yaw:38,pitch:20,zoom:1})
     camera.updateMatrixWorld()
@@ -86,7 +89,7 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
         triangles+=m.getGeometryRangeAt(m.getGeometryIdAt(id)).count/3
         const section=data.sections.find(s=>s.key===key)
         point.setFromMatrixPosition(m.getMatrixAt(id,transform))
-        assert.ok(point.distanceTo(new Vector3(...section.offset).multiplyScalar(.001*separationFor(section,amount)))<1e-5,key)
+        assert.ok(point.distanceTo(travel(section,amount))<1e-5,key)
       }
     }
     let hydraulicCount=0
@@ -133,6 +136,18 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   assert.ok(envelope('deck').min.y>cargoTop+.05)
   assert.ok(envelope('screenRear').min.y>envelope('deck').max.y+.15)
   assert.ok(envelope('hood').max.x<envelope('screenFront').min.x-.2)
+  assert.ok(envelope('hood').max.x<envelope('shell_cowl').min.x-.15)
+  assert.ok(envelope('seatFrontL').max.y<envelope('sunroof').min.y-.15)
+  for(const amount of [.235,.5,.75,1]){
+    draw(amount)
+    assert.ok(envelope('windCamL').min.z>envelope('windCamR').max.z+.05)
+    assert.ok(envelope('frunkBin').min.y>envelope('front_case').max.y+.05)
+    assert.ok(envelope('packSeal').max.y<envelope('packCooling').min.y)
+    for(const prefix of ['fl','fr','rl','rr']){
+      const tire=envelope(prefix+'_tire'),rim=envelope(prefix+'_rim'),cover=envelope(prefix+'_cover')
+      assert.ok(!tire.intersectsBox(rim) && !tire.intersectsBox(cover))
+    }
+  }
   for(const side of ['L','R']){
     assert.ok(!envelope('headlight'+side).intersectsBox(envelope('nose')))
     assert.ok(!envelope('rearLight'+side).intersectsBox(envelope('deck')))
@@ -143,6 +158,13 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   const panels=[]
   scene.traverse(m=>{if(m.userData.finish==='lens'&&/^headlight[LR]$/.test(m.userData.key))panels.push(m)})
   assert.deepEqual(panels.map(m=>m.userData.key).sort(),['headlightL','headlightR'])
+  // A scope change can keep exactly the same slider value. Invalidate
+  // both the batched projector and the unbatched glass in that case.
+  const headlight=envelope('headlightL')
+  draw(1,'headlights')
+  assert.ok(envelope('headlightL').max.x<headlight.min.x)
+  draw(1)
+  assert.ok(envelope('headlightL').equals(headlight))
   draw(0,'brakes')
   const hydraulics=[]
   scene.traverseVisible(m=>{if(m.userData.finish==='hydraulics')hydraulics.push(m)})
@@ -282,7 +304,7 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
     draw(amount)
     for(const m of windowPanes){
       const section=data.sections.find(s=>s.key===m.userData.key)
-      const base=new Vector3(...section.offset).multiplyScalar(.001*separationFor(section,amount))
+      const base=travel(section,amount)
       const relative=new Vector3().setFromMatrixPosition(m.matrixWorld).sub(base)
       const direction=m.userData.hinge.startsWith('front')?-1:1
       if(!amount)assert.ok(relative.length()<1e-6)
@@ -452,7 +474,7 @@ test('short motion reacts to sustained slow frames and restores full High detail
   assert.equal(animate(.016),3)
 })
 
-test('Juniper exterior clears the chassis first and all paths finish at the exported offsets',()=>{
+test('Juniper exterior clears the chassis first and every part completes its travel monotonically',()=>{
   const panels={key:'frontDoorL',id:'body'},frame={key:'packTray',id:'pack'}
   assert.ok(separationFor(panels,.2)>separationFor(frame,.2))
   const glass=separationFor({id:'body',key:'screenFront'},.5)

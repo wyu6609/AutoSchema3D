@@ -8,7 +8,7 @@ const slopes={
   elantra:.922,kona:.355,venue:.484,tucson:.873,sonata:.885,pilot:1,
 }
 const sides=[1,-1]
-export function exhaustPorts(id,{tip:[x,y,z],tips,tipRadius:r=.04,tipPitch=2.25*r,outerTipInset=0}){
+export function exhaustPorts(id,{tip:[x,y,z],tips,tipRadius:r=.04,tipPitch=2.25*r,outerTipInset=0,downTip}){
   const down=slopes[id]??0
   const stream=[Math.sqrt(1-down*down),-down,0]
   const port=(w,dx=0)=>({center:[x+dx,y,w],dir:stream})
@@ -26,10 +26,14 @@ export function exhaustPorts(id,{tip:[x,y,z],tips,tipRadius:r=.04,tipPitch=2.25*
   }
   if(tips===1)return [port(z)]
   if(tips===3)return [-1,0,1].map(i=>port(z+i*tipPitch))
-  if(tips===4)return sides.flatMap(s=>sides.map(k=>{
-    const w=k*tipPitch/2
-    return port(s*z+w,id==='k5'?-.019-s*.18*w:k===s?-outerTipInset:0)
-  }))
+  if(tips===4){
+    const ports=sides.flatMap(s=>sides.map(k=>{
+      const w=k*tipPitch/2
+      return port(s*z+w,id==='k5'?-.019-s*.18*w:k===s?-outerTipInset:0)
+    }))
+    if(downTip)for(const s of sides)ports.push({center:[downTip[0],downTip[1],s*downTip[2]],dir:[0,-1,0]})
+    return ports
+  }
   return sides.map(s=>port(s*z))
 }
 
