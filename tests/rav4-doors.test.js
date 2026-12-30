@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {PerspectiveCamera, Raycaster, Vector3} from 'three'
+import {bodyFinish} from '../src/paint.js'
 import {driverSeat} from '../src/driverSeats.js'
 import {makeExploded, prepareMechanics} from '../src/model/exploded.js'
 import {loadHybridBody, seatHybridHardware} from '../src/model/rav4HybridBody.js'
@@ -35,7 +36,40 @@ test('RAV4 explorer hinges fit, pick and restore the imported panels independent
   const rear = find('Left rear door · Outer door skin')
   const gate = find('Liftgate roof cap')
   const hood = find('Hood and insulation')
+  const lamps = meshes.filter(m => m.userData.ranges?.some(p => p.onGate))
+  assert.ok(lamps.length >= 2)
+  draw(null, {mode:'taillights'})
+  assert.ok(lamps.every(m => m.visible))
+  draw(null, {mode:'liftgate'})
+  assert.ok(lamps.every(m => !m.visible))
   draw(null)
+  // Probe the full rear beltline from outside. Both the stamped plate and
+  // its rubber edge used to pierce the black trim near the quarter window.
+  for (const [panel, side] of [['rearRight', -1], ['rearLeft', 1]]) {
+    const door = meshes.filter(m => m.visible && m.name === panel)
+    const ray = new Raycaster(new Vector3(), new Vector3(0, 0, -side), 0, .45)
+    for (const x of [.45, .6, .75, .9, 1, 1.05, 1.08]) {
+      const belt = 1.17 + .06 * (x - .45)
+      for (const dy of [-.024, -.016, -.009]) {
+        ray.ray.origin.set(x, belt + dy, side * 1.1)
+        const [hit] = ray.intersectObjects(door, false)
+        const part = hit?.object.userData.ranges.find(p => hit.face.a >= p.first && hit.face.a < p.end)
+        assert.ok(part?.name.endsWith('Outer door skin'), panel + ' at ' + x + ' / ' + (belt + dy) + ' hit ' + part?.name)
+      }
+    }
+  }
+  const emblems = ['Left', 'Right'].map(side => find(side + ' rear door · AWD emblem'))
+  const paint = bodyFinish(model.root, 'rav4')
+  const painted = meshes.find(m => m.material.userData.bodyPaint)
+  const factory = painted.material.color.getHex()
+  paint.apply(0xb21e27)
+  assert.equal(painted.material.color.getHex(), 0xb21e27)
+  for (const badge of emblems) {
+    assert.equal(badge.material.name, 'XA50 polished chrome')
+    assert.equal(badge.material.color.getHex(), 0xe1e5e8)
+    assert.equal(badge.material.roughness, .18)
+  }
+  paint.apply(factory)
   const origin = camera.position.clone()
   const rest = new Map(meshes.map(mesh => [mesh, mesh.matrix.clone()]))
   const roof = meshes.filter(mesh => mesh.userData.moviePanel === 'roof')
@@ -73,6 +107,10 @@ test('RAV4 explorer hinges fit, pick and restore the imported panels independent
     camera.aspect = aspect
     draw(doors, {}, angle)
     assertRoofAttached()
+    for (const [i, badge] of emblems.entries()) {
+      const side = i ? 'Right' : 'Left'
+      assert.ok(badge.matrix.equals(find(side + ' rear door · Outer door skin').matrix))
+    }
     for (const mesh of meshes) {
       const key = mesh.userData.moviePanel
       const hinge = panels[key === 'liftgate' ? 'hatch' : key]

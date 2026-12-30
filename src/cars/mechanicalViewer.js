@@ -13,7 +13,7 @@ import {resolution} from '../renderQuality.js'
 
 const rad=Math.PI/180
 const power=new Set(['engine','blower','intake','boost'])
-const electric=['hybrid','gearbox','drive','battery']
+const electric=['hybrid','gearbox','drive','battery','cables']
 const isFlow=mode=>['ev','regen','series','direct','combined','pack'].includes(mode)
 const shell=new Set(['body','cab'])
 const landmarks=new Set(['body','wheels','frame'])
@@ -24,7 +24,7 @@ function visibleIn(part,mode) {
   if(mode==='taillights')return /(?:tail|rear) (?:light|lamp)$/i.test(part.name)
   if(mode==='seats')return part.system==='cab'&&/seat/i.test(part.name)
   if(mode==='cockpit')return part.system==='cab'&&/dashboard|control|cockpit|display|steering (?:wheel|yoke)|pedals|console|selector|projector|instruments/i.test(part.name)
-  if(mode==='pack')return part.system==='battery'||part.system==='hybrid'
+  if(mode==='pack')return part.system==='battery'||part.system==='hybrid'||part.system==='cables'
   if(isFlow(mode))return electric.includes(part.system) || (mode!=='regen'&&mode!=='ev'&&power.has(part.system))
   if(mode==='hybrid')return ['hybrid','gearbox'].includes(part.system)
   if(mode==='engine')return power.has(part.system)
@@ -35,7 +35,7 @@ function visibleIn(part,mode) {
   if(mode==='differential')return part.system==='drive'&&/^(Active M Differential|Rear (differential|final drive|drive pinion|torque splitter))/i.test(part.name)
   if(mode==='drive'&&/Front differential and output stubs/.test(part.name))return true
   if(mode==='exhaust'&&/exhaust collector/.test(part.name))return true
-  if(mode==='frame')return ['frame','suspension','drive','gearbox','brakes','hybrid','battery'].includes(part.system)
+  if(mode==='frame')return ['frame','suspension','drive','gearbox','brakes','hybrid','battery','cables'].includes(part.system)
   return part.system===mode
 }
 
@@ -279,7 +279,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     fadeCutaway(state)
     painted=mode==='all' && !xray && !highlight && !context && !selected
     animate(engineTime,amount)
-    current?.show(null)
+    current?.show(!amount&&!thumbnail&&!highlight&&!selected&&(mode==='pack'||(mode==='all'&&xray))?'pack':null,engineTime)
     const frameBody=mobile && context && mode==='drive' && !thumbnail
     // The AI board belongs to the survey overlay. During that cutaway
     // everything in this model, including the battery, is context.
@@ -345,7 +345,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       shot.span=.48
       shot.circuit={target:circuit.getCenter(new T.Vector3()),span:Math.max(1.35,circuit.getSize(new T.Vector3()).length()*1.04)}
     }
-    if(id==='sonatahybrid'&&mode==='pack'){
+    if((id==='sonatahybrid'||id==='camryhybrid')&&mode==='pack'){
       const circuit=new T.Box3()
       for(const p of parts)if(visibleIn(p,'pack'))circuit.union(p.bounds)
       shot.circuit={target:circuit.getCenter(new T.Vector3()),span:circuit.getSize(new T.Vector3()).length()*1.06}

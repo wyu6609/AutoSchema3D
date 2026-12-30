@@ -810,8 +810,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
           ? onCar
           : systems[mode].includes(name) ||
             (mode === 'sport' && first.sportFinish === true) ||
-            (mode === 'trail' && !!trail?.carrierEye && name === 'hitch') ||
-            (mode === 'liftgate' && first.onGate === true))
+            (mode === 'trail' && !!trail?.carrierEye && name === 'hitch'))
       }
       mesh.userData.pickThrough = mesh.material === veil
       mesh.userData.parked = false

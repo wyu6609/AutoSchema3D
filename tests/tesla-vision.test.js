@@ -200,6 +200,12 @@ test('parked Tesla trim lights each screen in Park without driving overlays',asy
     const parked=createParkedCabin(id)
     const scene=new Scene()
     scene.add(parked.group)
+    const lens=scene.getObjectByName('Cabin camera lens')
+    assert.ok(lens.geometry.parameters.radius <= .0045)
+    for(const part of lens.parent.children){
+      part.geometry.computeBoundingSphere()
+      assert.ok(part.geometry.boundingSphere.radius < .008, id+' flush camera surround')
+    }
     const screen=scene.getObjectByName('Parked touchscreen')
     const count=id==='modelx'||id==='models'?2:1
     assert.equal(screen.children.length,count-1)

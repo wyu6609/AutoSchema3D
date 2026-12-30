@@ -1,7 +1,7 @@
 import {mechanicalViewer} from './cars/mechanicalViewer.js'
 import {performanceMotor} from './cars/performanceMotor.js'
 import {performanceChassis} from './cars/performanceChassis.js'
-import {hybridTransaxle,hybridFuelTank} from './cars/camryhybridMotor.js'
+import {hybridTransaxle,hybridFuelTank,camryPowerFlow} from './cars/camryhybridMotor.js'
 import {camryBody} from './cars/camryhybridBody.js'
 
 // Imported XV80 shell. The axle centers and rolling radii are fitted to its
@@ -17,7 +17,7 @@ const config={
   running:{
     rim:19,width:.247,rotor:.155,rotorRear:.14,pistons:1,pistonsRear:1,ventedRear:false,
     caliper:0x636970,frontSuspension:'strut',rearSuspension:'multi',
-    tower:.717,seat:.642,tips:1,tip:[2.37,.213,.56],tipRadius:.033
+    tankFront:.415,tower:.717,seat:.642,tips:1,tip:[2.37,.213,.56],tipRadius:.033
   },
   design:{transmission:hybridTransaxle,fuelTank:hybridFuelTank}
 }
@@ -44,9 +44,9 @@ export async function loadCar(studio){
   }
   try{
     const viewer=await mechanicalViewer(studio,{
-      id:'camryhybrid',chassis,exterior:body.exterior,
+      id:'camryhybrid',flow:scene=>camryPowerFlow(scene,config.motor),chassis,exterior:body.exterior,
       motor:stage=>performanceMotor({...stage,config}),
-      chapters:['all','engine','hybrid','gearbox','pack','drive','brakes','suspension','all'],
+      chapters:['all','engine','hybrid','gearbox','pack','drive','regen','suspension','all'],
       tourSpans:{hybrid:.92,gearbox:.74,pack:1.55,drive:2.04}
     })
     return {...viewer,dispose(){viewer.dispose();body.dispose()}}

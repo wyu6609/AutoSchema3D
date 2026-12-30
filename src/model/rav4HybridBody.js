@@ -1,3 +1,4 @@
+import {brightwork,finishXA50} from './rav4Trim.js'
 import {refinePaint} from './panelNormals.js'
 // 2023 XA50 exterior adaptation. See public/rav4/CREDITS.txt for attribution.
 // Keep the original engine, underbody, wheel wells, hitch, cabin and mechanisms.
@@ -69,9 +70,13 @@ export async function loadHybridBody() {
       maps.set(offset,texture)
     } finally { URL.revokeObjectURL(url) }
   }))
-  return parts.map(({id,kind,m,n,count,p,v,uv,i})=>{
-    const key = kind[0] === 'gateStopLamp' ? 'stop/'+m : [5,15,16].includes(m) ? m+'/'+id : m
-    if (!materials.has(key)) materials.set(key,finish(id,m,maps.get(images[m]?.[0]) ?? null,kind[0]))
+  const chrome=brightwork()
+  const meshes=parts.map(({id,kind,m,n,count,p,v,uv,i})=>{
+    // hybrid-v2 groups the raised AWD letters with the interior door cards.
+    // The lettering shares the chrome window finish and its own service offset.
+    const awd = (id === 39 && kind[1] === 'rearLeft') || (id === 54 && kind[1] === 'rearRight')
+    const key = awd ? 'awd' : kind[0] === 'gateStopLamp' ? 'stop/'+m : [5,15,16].includes(m) ? m+'/'+id : m
+    if (!materials.has(key)) materials.set(key,awd ? chrome : finish(id,m,maps.get(images[m]?.[0]) ?? null,kind[0]))
     const g = new T.BufferGeometry()
     const decode = (offset,scale)=>new T.BufferAttribute(Float32Array.from(new Int16Array(buf,head+offset,n*3),a=>a/scale),3)
     g.setAttribute('position',decode(p,10000))
@@ -82,10 +87,11 @@ export async function loadHybridBody() {
     g.userData.indexedParts = true
     g.computeBoundingBox()
     const mesh = new T.Mesh(g,materials.get(key))
-    mesh.userData.assembly = kind[0]
+    mesh.userData.assembly = awd ? 'awd' : kind[0]
     if (kind[1]) mesh.userData.panel = kind[1]
     return mesh
   })
+  return finishXA50(meshes,parts,chrome)
 }
 
 // Seat the original retainers inside the replacement stampings. Offsets are
@@ -100,6 +106,9 @@ const roofMounts = {
   'Rear': [-.033, -.103],
 }
 function fitOffset(section, name) {
+  // Place the complete camera module under the grab lip, in the opening
+  // formerly occupied by the donor camera. Keep the body loom attached.
+  if (section === 'backupCamera' || name === 'Liftgate · Backup camera') return [-.036,-.044,0]
   if (name === 'Vapour return' || name === 'Fuel filler neck') return [0,0,-.032]
   if (name === 'Center pillar flange' || name === 'Center pillar reinforcement') return [0,0,-.037]
   if (name === 'Engine bay structure') return [0,-.05,0]
@@ -174,7 +183,8 @@ export function seatHybridHardware(root) {
       for (let i=part.first;i<part.end;i++) {
         point.fromBufferAttribute(pos,i)
         point.z *= width
-        point.add(delta)
+        if (part.name === 'Liftgate · Backup camera') point.addScaledVector(delta,T.MathUtils.smoothstep(point.x,2.20,2.26))
+        else point.add(delta)
         if (rail && point.x > 1.58) {
           point.x = 1.58
           point.z -= .040 * side

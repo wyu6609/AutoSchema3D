@@ -1,3 +1,5 @@
+import {CatmullRomCurve3,Group,Vector3} from 'three'
+import {flowTracer} from '../animation/hybridTracer.js'
 import {joint} from './motorCore.js'
 
 const steel=0xbac2c8,iron=0x505964,black=0x212a33,cast=0x8596a3,copper=0xd28042
@@ -97,10 +99,14 @@ export function hybridTransaxle({make,moving,surface,crankEnd,local,output,spec}
     for(const s of sides)for(const t of sides)disk(black,64+s*145,282,345+t*106,5,5,0,6)
     box(black,216,214,345,8,79,130)
   })
-  surface(electric('Three phase motor cables',[.22,.42,.74]),({tube})=>{
-    for(const [x,y] of [[0,73],[154,128]])for(let j=-1;j<=1;j++){
-      const z=376+j*17
-      tube(orange,7,[[x,y,z],[x,y+18,z],[x+18,149,z],[x+18,162,z]])
+  surface(electric('Three phase motor cables',[.22,.42,.74]),({tube,box})=>{
+    for(const [x,y] of [[0,73],[154,128]]){
+      box(iron,x,y,376,35,11,60)
+      box(orange,x+18,151,376,37,12,60)
+      for(let j=-1;j<=1;j++){
+        const z=376+j*17
+        tube(orange,7,[[x,y,z],[x,y+7,z],[x+18,143,z],[x+18,151,z]])
+      }
     }
   })
   const [x,y,z]=local(spec.battery)
@@ -127,13 +133,7 @@ export function hybridTransaxle({make,moving,surface,crankEnd,local,output,spec}
     for(const s of sides)box(copper,x+s*154,y+37,z,8,6,1020)
     box(orange,x-142,y+40,z,46,18,63)
   })
-  surface(electric('High-voltage battery cables to inverter',[0,-.12,.44]),({tube})=>{
-    for(const s of sides){
-      const w=302+s*14
-      tube(orange,8,[[205,214,w],[303,189,w],[451,0,w],[652,-100,w],
-        [904,-146,w],[x-385,-146,w],[x-257,y,w],[x-179,y,w]])
-    }
-  })
+  dcHarness({make,surface,spec,local})
   // Willis equation, (Ns + Nr) * carrier = Ns * sun + Nr * ring.
   // Seek by absolute time, so reversing or scrubbing never accumulates drift.
   moving.push(({theta,drive})=>{
@@ -148,6 +148,68 @@ export function hybridTransaxle({make,moving,surface,crankEnd,local,output,spec}
     traction.rotation.z=pinion.rotation.z=-counterAngle*58/25
     differential.rotation.z=drive
   })
+}
+
+// Vehicle-space millimetres, from the inverter to the forward face of
+// the rear-seat pack. The FWD Camry has no rear traction motor branch.
+function dcLink(spec,side){
+  const [x,y,z]=spec.battery.map(n=>n*1000)
+  const d=side*17
+  return [[-1388,600,155+d],[-1335,600,155+d],[-1230,555,243+d],
+    [-1130,365,282+d],[-1055,224,287+d],[-952,184,287+d],
+    [-810,184,287+d],[-420,184,287+d],[24,184,287+d],[295,184,287+d],
+    [383,184,287+d],[441,203,287+d],[471,289,287+d],
+    [515,y,z+287+d],[x-218,y,z+287+d]]
+}
+
+function dcHarness({make,surface,spec,local}){
+  const cable=(name,offset)=>make('cables',name,offset)
+  const mm=p=>local(p.map(n=>n/1000))
+  const drop=[0,-.39,.14]
+  const end=dcLink(spec,0).at(-1)
+  surface(cable('High-voltage battery cables to inverter',drop),({tube,disk})=>{
+    for(const s of sides){
+      tube(orange,12,dcLink(spec,s).map(mm))
+      for(const x of [-845,-435,24,296])
+        disk(iron,...mm([x,184,287+s*17]),15,25,'x')
+    }
+  },true)
+  surface(cable('Cable saddles and retaining studs',[0,-.265,.14]),({box,disk})=>{
+    for(const x of [-845,-435,24,296]){
+      box(steel,...mm([x,201,287]),27,5,106)
+      for(const s of sides)disk(black,...mm([x,210,287+s*45]),6,22,0,6)
+    }
+  })
+  surface(cable('Inverter plug and battery coupling',drop),({box,disk})=>{
+    for(const [point,sign] of [[dcLink(spec,0)[0],1],[end,-1]]){
+      const [x,y,z]=mm(point)
+      box(iron,x-25*sign,y,z,13,58,94)
+      box(orange,x,y,z,43,47,78)
+      box(black,x,y+25,z,19,6,36)
+      for(const s of sides)disk(orange,x+23*sign,y,z+s*17,15,17,'x')
+    }
+  },true)
+}
+
+// Use the RAV4 pulse renderer on the same spline as the first DC lead.
+// The tracer lives outside pickable geometry and follows absolute film time.
+export function camryPowerFlow(scene,spec){
+  const group=new Group()
+  group.visible=false
+  const path=new CatmullRomCurve3(dcLink(spec,-1).map(p=>new Vector3(...p)))
+  const trace=flowTracer(group,path,false)
+  scene.add(group)
+  return {
+    show(mode,time=0){
+      group.visible=mode==='pack'||mode==='regen'
+      if(group.visible)trace(mode==='pack'?'ev':'regen',time)
+    },
+    dispose(){
+      group.removeFromParent()
+      for(const child of group.children){child.dispose();child.material.dispose()}
+      group.children[0].geometry.dispose()
+    }
+  }
 }
 
 // Keep the fuel tank below the rear-seat pack.

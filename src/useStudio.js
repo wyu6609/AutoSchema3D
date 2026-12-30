@@ -139,7 +139,8 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     const gap=(now-s.last)/1000
     const dt=gap>0 && gap<.4?gap:0
     s.last=now
-    const live=s.xray&&s.carId!=='rav4'&&!s.film&&!s.reducedMotion.matches
+    const trace=s.carId==='camryhybrid'&&s.mode==='pack'&&!s.amount&&!s.selected&&!s.highlight
+    const live=(s.xray||trace)&&s.carId!=='rav4'&&!s.film&&!s.reducedMotion.matches
     if(live)s.engineTime=(s.engineTime||0)+dt
     if(s.spin&&!s.look) s.orbit.yaw+=dt*16
     advanceDoors(s,now,s.reducedMotion.matches)

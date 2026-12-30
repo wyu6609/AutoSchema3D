@@ -141,6 +141,10 @@ export function addAwdBadge(kit, panel, side, x, y) {
   castLetters(kit, awd, scale, point, 0.0045)
 }
 
+export function castSE(kit, scale, point) {
+  castLetters(kit, se, scale, point, 0.005)
+}
+
 export function addLettering(kit, rear) {
   function word(glyphs, z, y, width, units, height) {
     const scale = width / units

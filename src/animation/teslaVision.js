@@ -19,29 +19,29 @@ const fit={
   juniper:{
     screen:[-.658,1.026,-.0063,.362,.222,.2618],eye:[.098,1.285,.078],wheel:[-.545,1.04,.393],radius:.356,
     windshield:[-.41,1.48],pillar:[.226,1.18,.80],side:[-1.018,.85,.93],
-    front:[-2.323,.419],rear:[2.364,1.092],cabin:[-.14,1.485]
+    front:[-2.323,.419],rear:[2.364,1.092],cabin:[-.14,1.485],lens:[-.2288,1.494,0]
   },
   model3:{
     screen:[-.500,.878,0,.326,.212,.2736],eye:[.192,1.125,.075],wheel:[-.367,.876,.375],radius:.337,
     windshield:[-.24,1.325],pillar:[.263,1.125,.773],side:[-.972,.708,.912],
-    rear:[2.306,.842],cabin:[-.098,1.307]
+    rear:[2.306,.842],cabin:[-.098,1.307],lens:[-.298,1.271,-.70]
   },
   models:{
     screen:[-.394,.896,0,.383,.233,0],eye:[.108,1.126,.084],wheel:[-.348,.873,.396],radius:.359,
     instruments:[-.511,.926,.386,.342,.114],
     windshield:[-.36,1.325],pillar:[.355,1.152,.738],side:[-.987,.775,.938],
-    narrow:true,rear:[2.5,.857],cabin:[-.228,1.284]
+    narrow:true,rear:[2.5,.857],cabin:[-.228,1.284],lens:[-.3005,1.266,-.715]
   },
   modelx:{
     screen:[-.264,1.003,0,.383,.233,0],eye:[.249,1.274,.082],wheel:[-.218,.98,.396],radius:.376,
     instruments:[-.381,1.033,.386,.342,.114],
     windshield:[-.305,1.529],pillar:[.304,1.276,.865],side:[-1.035,.864,.989],
-    narrow:true,rear:[2.553,1.016],cabin:[-.136,1.488]
+    narrow:true,rear:[2.553,1.016],cabin:[-.136,1.488],lens:[-.1266,1.508,-.19]
   },
   cybertruck:{
     screen:[-.934,1.249,0,.401,.230,0],eye:[-.296,1.48,.083],wheel:[-.771,1.196,.401],radius:.442,
     windshield:[-.69,1.685],pillar:[-.04,1.492,.84],side:[-1.812,1.036,1.048],
-    front:[-2.736,.739],rear:[2.922,1.163],cabin:[-.551,1.66]
+    front:[-2.736,.739],rear:[2.922,1.163],cabin:[-.551,1.66],lens:[-.553,1.658,0]
   }
 }
 
@@ -162,35 +162,34 @@ function cabinDetails(id,body){
     trim(-.619,1.702,0,.045,.063,.193)
     trim(-.508,1.717,0,.268,.048,.164)
   }
-  const [x,y]=body.cabin
+  // Each shroud has a different surface and slope. Seat a shallow black
+  // aperture on that face, with the glass just inside the rolled lip.
+  const [x,y,tilt]=body.lens
   const camera=new T.Group()
   camera.position.set(x,y,0)
-  camera.rotation.set(0,Math.PI/2,-.37,'ZYX')
+  camera.rotation.set(0,Math.PI/2,tilt,'ZYX')
   group.add(camera)
-  const housing=new T.Mesh(new T.SphereGeometry(.023,20,12),inset)
-  housing.scale.set(1.4,1,.85)
-  camera.add(housing)
-  const bezel=new T.Mesh(new T.TorusGeometry(.013,.0022,8,40),
-    new T.MeshStandardMaterial({color:0x364052,roughness:.32,metalness:.48}))
-  bezel.position.z=.018
-  const glass=new T.Mesh(new T.CircleGeometry(.012,40),new T.MeshBasicMaterial({color:0x061126}))
+  const seat=new T.Mesh(new T.CylinderGeometry(.006,.0065,.003,32),
+    new T.MeshStandardMaterial({color:0x101116,roughness:.66}))
+  seat.rotation.x=Math.PI/2
+  const bezel=new T.Mesh(new T.TorusGeometry(.0048,.00078,8,32),
+    new T.MeshStandardMaterial({color:0x292930,roughness:.45,metalness:.32}))
+  bezel.position.z=.0016
+  const glass=new T.Mesh(new T.CircleGeometry(.0041,32),new T.MeshBasicMaterial({color:0x252138}))
   glass.name='Cabin camera lens'
-  glass.position.z=.019
-  const highlight=new T.Mesh(new T.RingGeometry(.015,.016,48),new T.MeshBasicMaterial({color:0x51caff,toneMapped:false}))
-  highlight.position.z=.019
-  const glint=new T.Mesh(new T.CircleGeometry(.003,12),new T.MeshBasicMaterial({color:0x80b6d7}))
-  glint.position.set(-.004,.004,.0195)
-  camera.add(bezel,glass,highlight,glint)
-  return {group,highlight,lens:glass}
+  glass.position.z=.00165
+  const glint=new T.Mesh(new T.CircleGeometry(.00096,12),new T.MeshBasicMaterial({color:0xaaa2cb}))
+  glint.position.set(-.0013,.0013,.00172)
+  camera.add(seat,bezel,glass,glint)
+  return {group,lens:glass}
 }
 
 // The closing shot shares the cabin trim and display positions without
 // allocating a driving scene, traffic, mirror target or computer overlay.
 export function createParkedCabin(id){
   const body=fit[id]
-  const {group,highlight}=cabinDetails(id,body)
+  const {group}=cabinDetails(id,body)
   group.name='Parked cabin'
-  highlight.visible=false
   const display=createDriveDisplay(body.screen,body.instruments,{parked:true})
   display.panel.name='Parked touchscreen'
   group.add(display.panel)
@@ -215,7 +214,7 @@ function frameCabinLens(camera,body,t,{yaw,pitch,zoom}){
   const span=lerp(58,76,pull)
   camera.fov=clamp(2*Math.atan(Math.tan(span*.5*rad)/camera.aspect)/rad,36+12*pull,96)
   camera.zoom=clamp(zoom,.88,1.16)
-  camera.lookAt(x,y-.034-.052*pull+.0006*clamp(pitch,-20,20),.02*pull+.0009*clamp(yaw,-22,22))
+  camera.lookAt(body.lens[0],body.lens[1]-.032-.052*pull+.0006*clamp(pitch,-20,20),.02*pull+.0009*clamp(yaw,-22,22))
 }
 
 export function createTeslaVision(id,model,invalidate){
@@ -320,7 +319,6 @@ export function createTeslaVision(id,model,invalidate){
     if(computing)compute.update(t)
     cabin.group.visible=inside
     const attention=inside && !driving
-    cabin.highlight.visible=attention
     if(!tour && !display){
       display=createDriveDisplay(body.screen,body.instruments)
       mirror=createTeslaMirror(id,cabin.group)
