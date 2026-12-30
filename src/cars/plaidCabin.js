@@ -75,12 +75,13 @@ export function plaidCabin({part,profile}){
       }
     }
     cab(label(s)+' rear wheelhouse liner',[.53,.26,s*.42])
-    box(carpet,1.705,.831,s*.709,1.27,.365,.212,.045)
+    box(carpet,1.673,.831,s*.7,1.206,.365,.196,.045)
     skin(trim,seq(20,t=>{
-      const x=1.068+1.267*t,h=1.128+.052*Math.sin(t*Math.PI)
-      return [at(x,1.003,.652),at(x,h-.007,.743),at(x,h,.865),at(x,1.01,.891)]
+      const x=1.068+1.222*t,h=1.128+.052*Math.sin(t*Math.PI)
+      const inset=.16*curve(1.45,2.32,x)
+      return [at(x,1.003,.652),at(x,h-.007,.743-inset*.45),at(x,h,.865-inset),at(x,1.01,.891-inset)]
     }))
-    box(trim,1.703,1.007,s*.752,1.274,.047,.291,.019)
+    box(trim,1.671,1.007,s*.71,1.21,.047,.173,.019)
   }
 
   // Each back and head restraint is a stack of rounded sections. The two

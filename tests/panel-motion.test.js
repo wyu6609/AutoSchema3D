@@ -101,6 +101,12 @@ test('Model X roof and door meet at the moving second hinge, with the windshield
     assert.equal(get('Driver front door').rotation.y<0,time>=85)
     assert.equal(get('Rear liftgate and swept deck').rotation.z>0,time>=85)
     assert.ok(get('Rear liftgate and swept deck').matrix.equals(get('Liftgate trim and license plate').matrix))
+    assert.ok(get('Rear liftgate and swept deck').matrix.equals(get('Liftgate LED tail light').matrix))
+    for(const side of ['Driver','Passenger']){
+      const lamp=get(side+' LED tail light')
+      assert.equal(lamp.rotation.z,0)
+      assert.equal(lamp.position.length(),0)
+    }
   })
   sample(75,()=>assert.ok(get('Left charge door').rotation.x<-1))
   assert.ok(get('Left charge door').rotation.x===0)

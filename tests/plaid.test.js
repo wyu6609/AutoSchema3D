@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Box3,Group,Vector3} from 'three'
+import {Box3,Group,Raycaster,Vector3} from 'three'
 import {plaidBody} from '../src/cars/plaidBody.js'
 import {plaidCabin} from '../src/cars/plaidCabin.js'
 import {plaidWheel} from '../src/cars/plaidWheels.js'
@@ -46,6 +46,55 @@ test('Plaid body and wheels stay within the measured envelope on the existing tr
   }
   assert.equal(root.children.filter(g=>g.name.endsWith(' seat')).length,5)
   assert.equal(root.children.filter(g=>g.name.endsWith('motor rotor')).length,3)
+})
+
+test('Plaid backlight reaches under the spoiler, leaving a clear gap to the stop lamp',t=>{
+  const root=build(t)
+  root.updateMatrixWorld()
+  const deck=root.getObjectByName('Rear liftgate and swept deck')
+  const trim=root.getObjectByName('Liftgate trim and license plate')
+  const glass=deck.children.find(m=>m.material.name==='Tinted glass')
+  const stop=trim.children.find(m=>m.material.name==='Red LED signature')
+  const pane=new Box3().setFromObject(glass,true)
+  assert.ok(pane.max.x>2.50 && pane.max.x<2.54 && pane.min.y<1.223)
+  const light=new Box3().setFromObject(stop,true)
+  assert.ok(Math.abs(light.getSize(new Vector3()).z-.497)<.005)
+  assert.ok(light.min.y>1.285 && light.max.y<1.34)
+  const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0))
+  for(const z of [-.32,0,.32]){
+    ray.ray.origin.set(2.43,2,z)
+    const wing=ray.intersectObject(trim)[0],window=ray.intersectObject(glass)[0]
+    assert.ok(wing && window && wing.point.y-window.point.y>.047,'clear air under the blade')
+  }
+  ray.ray.direction.set(-1,0,0)
+  const sheet=trim.children.find(m=>m.material.userData.bodyPaint)
+  function depth(y,z){
+    ray.ray.origin.set(3,y,z)
+    return ray.intersectObject(sheet)[0].point.x
+  }
+  // Compare the recess with the crown directly above it. Sampling
+  // across the curved tail would conflate the recess and the outer sweep.
+  assert.ok(depth(1.052,0)-depth(.98,0)>.05,'inset plate, below the garnish')
+  assert.ok(depth(1.052,.46)-depth(.98,.46)<.01,'uninterrupted outer skin')
+  assert.ok(depth(.97,.395)>depth(.97,.35)+.005,'sloping edge of the plate pocket')
+})
+
+test('Plaid rear quarter covers the cargo liner on both sides',t=>{
+  const root=build(t)
+  root.updateMatrixWorld()
+  const ray=new Raycaster()
+  for(const [side,s] of [['Driver',1],['Passenger',-1]]){
+    const shell=root.getObjectByName(side+' rear quarter panel')
+    const liner=root.getObjectByName(side+' rear wheelhouse liner')
+    ray.ray.direction.set(0,0,-s)
+    for(const x of [1.66,1.72,1.77,1.82,1.89,1.96,2.04,2.13]){
+      for(const y of [1.01,1.09,1.13,1.15,1.16,1.17]){
+        ray.ray.origin.set(x,y,s*1.4)
+        const [inside]=ray.intersectObject(liner),[paint]=ray.intersectObject(shell)
+        if(inside && paint)assert.ok(inside.distance>paint.distance,side+' '+x+' '+y)
+      }
+    }
+  }
 })
 
 test('Falcon wings stay joined through intermediate poses and return from full separation',t=>{

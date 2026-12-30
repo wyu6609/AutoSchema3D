@@ -1,6 +1,7 @@
 import {builder,seq,mix,spline,curve,clamp} from './bodyKit.js'
 import {finishes,teslaDimensions} from './tesla2026Body.js'
-import {plaidNose,plaidTail} from './plaidEnds.js'
+import {plaidNose} from './plaidEnds.js'
+import {plaidTail} from './plaidTail.js'
 
 const sides=[-1,1], side=s=>s>0?'Driver':'Passenger'
 const pi=Math.PI
@@ -11,25 +12,33 @@ const hinge=.278, rearCut=1.05, roofStart=.294, roofEnd=1.49
 // width even on the steep portions of the panoramic windshield.
 export function plaidShape(){
   const d=teslaDimensions.modelx,a=d.wheelbase/2,f=-a-d.front,r=a+d.rear
-  const base=-1.235,deck=2.16,fx=f+.466,rx=r-.235
+  const base=-1.235,deck=2.16,fx=f+.466,rx=deck
   const belt=spline([[f,.764],[fx,.866],[-a,.997],[base,1.02],[0,1.088],
-    [hinge,1.102],[1,1.151],[a,1.197],[1.8,1.21],[deck,1.153],[rx,1.148],[r,1.14]])
+    [hinge,1.102],[1,1.151],[a,1.197],[1.8,1.198],[deck,1.154],[r,1.14]])
   const half=spline([[f,.83],[fx,.93],[-a,.97355],[-.65,.968],[.47,.967],
-    [a,.97455],[1.94,.964],[rx,.94],[r,.86]])
+    [a,.97455],[1.8,.971],[1.945,.957],[rx,.92],[r,.86]])
   const section=spline([[0,-.041],[.07,-.024],[.123,-.013],[.16,-.014],[.19,-.023],
     [.25,-.032],[.43,-.019],[.62,-.011],[.776,-.006],[.811,-.005],
     [.842,.004],[.862,.006],[.919,.001],[1,-.034]])
-  const width=(x,y)=>half(x)+section((y-.221)/(belt(x)-.221))+
-    .021*curve(.7,.975,Math.abs(x))*Math.exp(-(((Math.hypot(Math.abs(x)-a,y-.375)-.465)/.102)**2))
+  // Pull the upper shoulder in over the rear arch, then round the flank
+  // toward the lamp pockets. Keep the arch radius and track unchanged.
+  const taper=spline([[.69,.007],[.83,.024],[.985,.049],[1.04,.065],
+    [1.069,.08],[1.105,.111],[1.154,.146],[1.204,.192]])
+  const width=(x,y)=>{
+    const flank=section((y-.221)/(belt(x)-.221))
+    const turn=curve(1.28,1.94,x)*curve(.69,.943,y)
+    const flare=.021*curve(.7,.975,Math.abs(x))*Math.exp(-(((Math.hypot(Math.abs(x)-a,y-.375)-.465)/.102)**2))
+    return half(x)+mix(flank,-taper(y),turn)+flare
+  }
   const arch=d.tire.map(q=>q+.034)
   const top=spline([[base,1.11],[-.85,1.313],[-.49,1.465],[-.10,1.587],
     [.23,1.643],[.55,1.666],[.9,1.655],[1.23,1.621],[1.49,1.573],
-    [1.87,1.468],[deck,1.347]])
+    [1.87,1.464],[deck,1.355]])
   const rail=spline([[base,.814],[-.62,.778],[-.16,.71],[.46,.683],
-    [.93,.688],[1.35,.681],[1.84,.658],[deck,.646]])
-  const crown=x=>.026+.013*curve(base,.28,x)+.01*curve(1.53,deck,x)
+    [.93,.688],[1.35,.681],[1.84,.658],[deck,.606]])
+  const crown=x=>.026+.013*curve(base,.28,x)+.049*curve(1.53,deck,x)
   const surf=(x,v)=>[x,top(x)-crown(x)*v*v,rail(x)*v]
-  return {d,a,f,r,base,deck,fx,rx,belt,width,arch,top,rail,surf}
+  return {d,a,f,r,base,deck,fx,rx,belt,width,arch,top,rail,surf,roofEnd}
 }
 
 function sidesAndDoors(b,m,shape){
@@ -111,8 +120,8 @@ function sidesAndDoors(b,m,shape){
         at(x,.219,.041),at(x,h-.023,.027),at(x,h,.012),at(x,h+.003,-.008)]
     }))
     skin(cladding,seq(19,t=>{
-      const x=mix(a+arch[1],rx,t),h=mix(.331,.4,t),low=mix(.176,.244,t*t)
-      return [at(x,h+.005,-.014),at(x,h,.012),at(x,h-.016,.019),at(x,low+.026,.023),
+      const x=mix(a+arch[1],rx,t),h=mix(.331,.437,t),low=mix(.176,.244,t*t)
+      return [at(x,h+.005,-.014),at(x,h,.012),at(x,h-.016,.019),at(x,low+.026,mix(.023,.015,t)),
         at(x,low,.009),at(x,low,-.136)]
     }))
     skin(black,rocker.map(x=>[at(x,.19,.032),at(x,.203,.036)]))
@@ -181,16 +190,14 @@ function canopy(b,m,shape,n){
     rod(black,roofAt(-1.228,s*.04,.009),blade(.55),.008)
     bead(black,seq(24,t=>roofAt(mix(roofStart,roofEnd,t),s*spine,-.004)),.005)
   }
-  begin('Rear liftgate and swept deck',[.85,.52,0])
-  patch(privacy,roofEnd,deck)
-  cross(deck)
   for(const s of sides){
     const name=side(s)
     // The upper edge of each side window meets a curved painted rail.
     // The rail is part of the moving outer roof on the rear door only.
     const windowAt=(x,t,h=0)=>{
       const y=belt(x),lo=width(x,y),hi=rail(x)
-      return [x,mix(y,surf(x,s)[1],t),s*(mix(lo,hi,t)+.019*Math.sin(pi*t)+h)]
+      const bow=.019*curve(deck,1.83,x)
+      return [x,mix(y,surf(x,s)[1],t),s*(mix(lo,hi,t)+bow*Math.sin(pi*t)+h)]
     }
     const railBand=(lo,hi)=>{
       const path=seq(n,t=>mix(lo,hi,t))
@@ -214,7 +221,20 @@ function canopy(b,m,shape,n){
     }
     begin(name+' roof pillars',[.01,.52,s*.87])
     railBand(base,roofStart)
-    railBand(roofEnd,deck)
+    // The hatch carries its own glass surround and leaves the side
+    // jambs fixed. The two leaves meet along one shared edge.
+    skin(gasket,seq(n,t=>{
+      const x=mix(roofEnd,deck,t)
+      return [surf(x,s),roofAt(x,.97*s,-.031),windowAt(x,.88,-.022)]
+    }))
+    skin(paint,seq(n,t=>{
+      const x=mix(roofEnd,deck,t)
+      return [windowAt(x,.909,.002),windowAt(x,.97,.002),surf(x,s)]
+    }))
+    skin(black,seq(n,t=>{
+      const x=mix(roofEnd,1.971,t)
+      return [windowAt(x,.855,.001),windowAt(x,.91,.002)]
+    }))
     // Rake the B-pillar, then reverse the slope for the quarter light.
     // The same functions cut the glass and frame, so the seals meet.
     const post=(lo,hi,lean)=>[t=>lo+t*lean,t=>hi+t*lean]
@@ -251,15 +271,16 @@ function canopy(b,m,shape,n){
     }))
     skin(gasket,seq(16,t=>{
       const x=mix(1.495,deck,t)
-      return [windowAt(x,0),[x,belt(x)-.052,.855*s],[x,1.09,.765*s]]
+      const z=width(x,belt(x))
+      return [windowAt(x,0),[x,belt(x)-.052,(z-.038)*s],[x,1.074,(z-.105)*s]]
     }))
     // The A-post quarter is fixed. Its short upright division lets the
     // door swing around a pivot behind the foot of the windshield.
     skin(glass,seq(12,u=>seq(12,t=>windowAt(mix(x1(t),-.974,u),.89*t))))
     bead(black,seq(10,t=>windowAt(-.974,t*.89)),.007)
     // A tapering rear daylight opening above the rising D-pillar.
-    const quarterLine=x=>.89*clamp((x-1.532)/.381)**3.85
-    for(const [i,lo,hi] of [[0,()=>-.974,x2],[1,x3,x4],[2,x5,()=>1.913]]){
+    const quarterLine=x=>.89*clamp((x-1.52)/.42)**3.46
+    for(const [i,lo,hi] of [[0,()=>-.974,x2],[1,x3,x4],[2,x5,()=>1.94]]){
       begin(name+' '+['front frameless glass','falcon wing glass','rear quarter glass'][i],[0,.55,1.13*s])
       const edge=x=>i===2?quarterLine(x):0
       const sheet=(u,v)=>{
@@ -271,14 +292,9 @@ function canopy(b,m,shape,n){
       bead(black,seq(n,u=>sheet(u,0)),.012)
       if(i===2){
         skin(paint,seq(n,u=>{
-          const x=mix(1.532,deck,u)
-          return seq(12,t=>windowAt(x,t*quarterLine(x)))
+          const x=mix(1.52,deck,u)
+          return seq(12,t=>windowAt(x,t*(quarterLine(x)+.023*curve(1.94,1.961,x))))
         }))
-        // The end section is a ruled face. Straighten the short return
-        // from the curved quarter skin into the outer shoulder of the gate.
-        skin(paint,seq(16,t=>[windowAt(deck,t),
-          [deck, mix(belt(deck),surf(deck,s)[1],t),
-            s*mix(width(deck,belt(deck)),rail(deck),t)]]))
       }
     }
     begin(name+' side mirror',[-.28,.38,1.62*s])

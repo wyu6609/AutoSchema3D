@@ -2,7 +2,7 @@ import {Vector3,Quaternion,MathUtils} from 'three'
 
 const X=new Vector3(1,-.075,0).normalize(), Y=new Vector3(0,1,0), Z=new Vector3(0,0,1)
 const hood=new Vector3(-1.235,1.09,0), hatch=new Vector3(1.49,1.555,0)
-const port=new Vector3(2.32,1.069,.932)
+const port=new Vector3(2.11,1.002,.889)
 const rail=new Vector3(),shoulder=new Vector3(),pivot=new Vector3(),rotation=new Quaternion()
 
 // Poses are absolute, so scrubbing back and forth never accumulates error.

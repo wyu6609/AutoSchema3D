@@ -183,11 +183,11 @@ export function teslaChassis({part,id,profile,wheelBuilder}){
     circuit.path(blue,[[f+.44,.52,s*.34],[-a+.28,low+.14,s*.64],[a-.35,low+.14,s*.64],[a,.45,s*.29]],.015,24,8)
   }
   const charge=item('Rear left charging socket and onboard charger','charging',[.51,.35,.64])
-  const x=truck?a+.399:a+.802,z=truck?.987:.896,y=truck?.991:.931
+  const x=truck?a+.399:a+.63,z=truck?.987:.858,y=truck?.991:.958
   charge.box(black,[x,y,z-.04],[.139,.112,.09],.016)
   for(const k of [-1,1])charge.disk(steel,[x+k*.029,y+.006,z+.009],[0,0,1],.014,.009,12)
   charge.box(cast,[a-.38,low+.23,.46],[.31,.128,.27],.014)
-  charge.path(orange,[[x,y,z-.07],[truck?a+.48:a+.09,truck?.84:.58,truck?.64:.77],[a-.38,low+.24,.46],[a-.55,low+.12,.29]],.014,18,8)
+  charge.path(orange,[[x,y,z-.07],[truck?a+.48:a+.09,truck?.84:.58,truck?.64:.58],[a-.38,low+.24,.46],[a-.55,low+.12,.29]],.014,18,8)
   finish()
   return (time,spread,phase)=>spin(phase==='suspension'?0:time*(phase==='regen'?-1.6:1.6))
 }

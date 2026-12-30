@@ -32,7 +32,11 @@ for(const id of ['modelx','cybertruck'])test(id+' nominal axle spacing, body geo
       const bounds=name=>new Box3().setFromObject(root.getObjectByName(name))
       assert.ok(Math.abs(size.z-2.271)<.004,'Model X mirror span')
       const charge=bounds('Left charge door')
-      assert.ok(charge.min.x>2.06&&charge.min.z>.94&&charge.max.y<1.05,'charge door in driver tail lamp')
+      assert.ok(Math.abs(charge.min.x-2.048)<.01 && Math.abs(charge.max.x-2.16)<.01,
+        'charge door forms the forward tip of the driver tail lamp')
+      assert.ok(charge.min.z>.85&&charge.max.z<.917&&charge.min.y>.914&&charge.max.y<1.012)
+      const socket=bounds('Rear left charging socket and onboard charger')
+      assert.ok(socket.max.z < charge.max.z-.02 && socket.max.x>charge.min.x,'inlet underneath the cap')
       assert.equal(root.getObjectByName('Front bumper camera and washer'),undefined,'2021 has no front fascia camera')
       for(const side of ['Passenger','Driver']){
         const tubs=bounds(side+' rocker and wheel arch trim')
