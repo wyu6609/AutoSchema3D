@@ -1,3 +1,4 @@
+import {refinePaint} from './panelNormals.js'
 // 2023 XA50 exterior adaptation. See public/rav4/CREDITS.txt for attribution.
 // Keep the original engine, underbody, wheel wells, hitch, cabin and mechanisms.
 import * as T from 'three'
@@ -77,6 +78,7 @@ export async function loadHybridBody() {
     g.setAttribute('normal',decode(v,32767))
     if (uv != null) g.setAttribute('uv',new T.BufferAttribute(new Float32Array(buf,head+uv,n*2),2))
     g.setIndex(new T.BufferAttribute(new Uint16Array(buf,head+i,count),1))
+    refinePaint(g,materials.get(key))
     g.userData.indexedParts = true
     g.computeBoundingBox()
     const mesh = new T.Mesh(g,materials.get(key))

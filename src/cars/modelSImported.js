@@ -56,6 +56,23 @@ async function texturesFor(images,bytes,offset){
   return textures
 }
 
+// v1 packed world-space normals before fit() in tools/import-models.mjs
+// rotated the body to (z, y, -x) and scaled it to the measured wheelbase.
+// Apply that rotation and inverse scale in place, preserving authored creases.
+function fitV1Normals(p,n){
+  for(let i=0;i<n.length;i+=3){
+    // Breakpoints are in fitted coordinates, after the position transform.
+    const sx=p[i]<-1.48?.961/.959789:p[i]>1.48?1.1/1.114679:1.48/1.485
+    const sy=p[i+1]<.359?.883:.98485
+    const x=n[i+2]/sx,y=n[i+1]/sy,z=-n[i]
+    const scale=127/(Math.sqrt(x*x+y*y+z*z)||1)
+    n[i]=Math.round(x*scale)
+    n[i+1]=Math.round(y*scale)
+    n[i+2]=Math.round(z*scale)
+  }
+  return n
+}
+
 export async function loadModelSBody(){
   const path='./models/geometry.dat'
   const response=typeof document==='undefined'
@@ -76,7 +93,8 @@ export async function loadModelSBody(){
     const geometry=new T.BufferGeometry()
     const p=Float32Array.from(read(Int16Array,count*3),x=>x/10000)
     geometry.setAttribute('position',new T.BufferAttribute(p,3))
-    geometry.setAttribute('normal',new T.BufferAttribute(read(Int8Array,count*3),3,true))
+    const normal=fitV1Normals(p,read(Int8Array,count*3))
+    geometry.setAttribute('normal',new T.BufferAttribute(normal,3,true))
     offset+=count%2
     geometry.setIndex(new T.BufferAttribute(read(Uint16Array,length),1))
     if(scale)geometry.setAttribute('uv',new T.BufferAttribute(Float32Array.from(read(Int16Array,count*2),v=>v/scale),2))

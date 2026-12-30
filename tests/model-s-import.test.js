@@ -49,6 +49,26 @@ test('Imported Model S retains the Plaid shell, instruments, paint and socket wi
   assert.equal(windshield.color.getHex(),tint)
 })
 
+test('Model S normals follow fitted panels on both sides, the nose and the windshield',async()=>{
+  const {node}=await sedan()
+  const a=new Vector3(),b=new Vector3(),c=new Vector3(),n=new Vector3()
+  for(const name of ['Driver front door','Passenger front door','Front bumper','Windshield']){
+    let area=0,aligned=0
+    for(const {geometry} of node(name).children){
+      const {attributes:{position,normal},index:{array:indices}}=geometry
+      for(let i=0;i<indices.length;i+=3){
+        a.fromBufferAttribute(position,indices[i])
+        b.fromBufferAttribute(position,indices[i+1]).sub(a)
+        c.fromBufferAttribute(position,indices[i+2]).sub(a)
+        b.cross(c) // Weight by area so narrow bevels do not dominate the panel.
+        area+=b.length()
+        for(let j=i;j<i+3;j++)aligned+=n.fromBufferAttribute(normal,indices[j]).dot(b)/3
+      }
+    }
+    assert.ok(aligned>.98*area,name)
+  }
+})
+
 test('Imported Model S keeps panels registered across film, manual opening and explosion',async()=>{
   const {parts,motion,node}=await sedan()
   motion.set(motion.at(4.5))

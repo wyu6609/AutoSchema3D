@@ -1,3 +1,4 @@
+import {refinePaint} from './model/panelNormals.js'
 export {createTeslaVision,createParkedCabin} from './animation/teslaVision.js'
 import * as T from 'three'
 import {mechanicalViewer} from './cars/mechanicalViewer.js'
@@ -99,6 +100,7 @@ export async function highlandBody({part,rotating=[]}){
     geometry.setAttribute('normal',new T.BufferAttribute(read(Int16Array,n*3,3),3,true))
     geometry.setIndex(new T.BufferAttribute(read(Uint16Array,count,1),1))
     if(!materials.has(finish))materials.set(finish,material(finish))
+    refinePaint(geometry,materials.get(finish))
     const mesh=new T.Mesh(geometry,materials.get(finish))
     if(wheels){
       const x=highland.axle*(key.at(-2)==='F'?-1:1)

@@ -1,3 +1,4 @@
+import {refinePaint} from '../model/panelNormals.js'
 import {fleetSource} from './fleetSource.js'
 import * as T from 'three'
 import {sealRoof} from './sealRoof.js'
@@ -7,6 +8,15 @@ import {fitLids} from './fleetLids.js'
 import {fitDoors} from './fleetDoors.js'
 import {decodeBody} from './importedBody.js'
 import {showroomColors} from '../paint.js'
+
+// The original highlights already follow these compound curves. A local
+// plane fit would add ripples at the wheel reveals and tailgate crowns.
+const keepNormals={
+  camry:['rearL','rearR','shell'],
+  gryaris:['shell','bumper'],
+  gx550:['hood','lid','nose'],
+  seal:['lid','rearL','rearR'],
+}
 
 function labels(lid){
   const parts={
@@ -92,6 +102,19 @@ export async function loadFleet(id){
       if(!materials.has(k))materials.set(k,finish(finishes[k],textures,id))
       return materials.get(k)
     },10000)
+    // Work on the indexed donor before cutting seams or subdividing
+    // the IS 500 hood. Both variants then inherit the same clean skin.
+    for(const [key,group] of groups){
+      if(keepNormals[id]?.includes(key))continue
+      const mirrored=(id==='gx550'&&(key==='frontR'||key==='rearR'))||
+        (id==='4runner'&&key==='roof')
+      const roundArches=['4runner','is350','grcorolla'].includes(source)&&
+        (key==='shell'||key==='fenderL'||key==='fenderR')
+      for(const {geometry,material} of group.children){
+        if(mirrored&&material.userData.bodyPaint)alignWinding(geometry)
+        refinePaint(geometry,material,roundArches)
+      }
+    }
     const details=id==='bz4x'?await import('./bz4xDetails.js'):null
     details?.bz4xRoof(groups,materials.get(23))
     const move=(from,to,k,select)=>{

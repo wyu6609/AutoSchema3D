@@ -1,3 +1,4 @@
+import {refinePaint} from '../model/panelNormals.js'
 import * as T from 'three'
 
 // Each assembly uses vehicle-space coordinates. The door, mirror, card
@@ -139,6 +140,7 @@ export async function supraBody({part}){
     if(uv)geo.setAttribute('uv',new T.BufferAttribute(read(Float32Array,uv),2))
     geo.setIndex(new T.BufferAttribute(read(Uint16Array,index),1))
     materials[mat]??=finish(mat,textures[map],textures[normal],textures[metal])
+    refinePaint(geo,materials[mat])
     groups[name].add(new T.Mesh(geo,materials[mat]))
   }
   if(typeof document!=='undefined')sportDisplay(groups['Dashboard and instruments'])

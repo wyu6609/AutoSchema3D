@@ -1,3 +1,4 @@
+import {refinePaint} from '../model/panelNormals.js'
 import * as T from 'three'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 
@@ -61,6 +62,9 @@ export async function loadBody(path,textureFiles,finishes){
       if(failure)throw failure.reason
     }
     const groups=await decodeBody(await response.arrayBuffer(),finishes(textures))
+    for(const group of groups.values()){
+      for(const mesh of group.children)refinePaint(mesh.geometry,mesh.material)
+    }
     return {groups,dispose}
   }catch(error){dispose();throw error}
 }

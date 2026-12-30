@@ -1,3 +1,4 @@
+import {refinePaint} from '../model/panelNormals.js'
 import * as T from 'three'
 
 // Offline-baked panels from tools/import_panels.py. Never register a partial
@@ -30,6 +31,7 @@ export async function importedPanels(path,parts,materials,decorate){
         offset+=count*4
         geometry.setAttribute('uv',new T.BufferAttribute(uv,2))
       }
+      refinePaint(geometry,materials[finish])
       const mesh=new T.Mesh(geometry,materials[finish])
       mesh.name=parts[key][0]
       if(mount)mesh.userData.door=mount

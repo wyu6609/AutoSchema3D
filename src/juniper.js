@@ -1,3 +1,4 @@
+import {refinePaint} from './model/panelNormals.js'
 export {createTeslaVision,createParkedCabin} from './animation/teslaVision.js'
 import {detailSurface,selectionFinishes} from './model/surfaceDetail.js'
 import {fitJuniperSection,fitJuniperSkin} from './juniperExterior.js'
@@ -403,6 +404,8 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
         g.setIndex(new T.BufferAttribute(index.subarray(count),1))
         addSection(root,null,part,panel,materials.diffuser,'diffuser')
       }
+      // The painted glass surround shares vertices with the pane.
+      if(finish==='paint')refinePaint(g,materials[finish])
       addSection(root,batches[next],part,g,materials[finish],finish)
       if(fitted) for(const r of fitted.regions) {
         if(r.region==='pane')continue
