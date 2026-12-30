@@ -1,0 +1,7 @@
+2021 Toyota GR Yaris by Ddiaz Design (https://sketchfab.com/ddiaz-design)
+https://sketchfab.com/3d-models/2021-toyota-gr-yaris-98e6611ad034451982b6a9908c63fc47
+CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+
+AutoSchema3D adaptations include scaling, remapping surfaces, removing duplicate parts,
+separating and compressing panels, and integrating illustrative mechanical assemblies.
+Adapted surfaces and maps carry the same license as the source.

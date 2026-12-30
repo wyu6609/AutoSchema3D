@@ -9,7 +9,7 @@ export const config={
   base:-.884,style:'hatch',drive:'awd',
   motor:{...gr.motor,origin:[-1.493,.3746,-.142],output:[-1.28,.3186,.135]},
   running:{...gr.running,width:.225,rimWidth:8,rotor:.178,rotorRear:.1485,
-    tip:[1.873,.213,.47],tipRadius:.051,finish:0x23252b},
+    tip:[1.84,.28,.47],tipRadius:.046,finish:0x23252b},
 }
 export const loadCar=studio=>touringCar(studio,'gryaris',config,design,
   ['all','engine','valves','boost','gearbox','drive','differential','suspension','all'])
