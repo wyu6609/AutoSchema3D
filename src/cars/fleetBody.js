@@ -142,6 +142,12 @@ export async function loadFleet(id){
       hatchLights(groups,(x,y,z)=>y>1.24||y>.85&&Math.abs(z)<.52)
     }
     if(id==='gx550'){
+      // Both ends of each running board share materials with the door trim.
+      for(const side of ['L','R'])for(const k of [7,10]){
+        move('front'+side,'shell',k,b=>b.max.x>.6)
+        move('rear'+side,'shell',k,b=>b.min.y<.42)
+      }
+      move('hood','nose',16,b=>b.max.y<1.05)
       const lens=materials.get(0)
       lens.color.setHex(0xa40813)
       lens.opacity=.79
