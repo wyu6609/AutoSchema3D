@@ -1,3 +1,4 @@
+import {performanceManual} from './performanceManual.js'
 import {ndSections} from './miataSections.js'
 import {registerTrim} from './panelTools.js'
 import {material,seq} from './bodyKit.js'
@@ -154,6 +155,7 @@ function details(c){
 }
 
 export const design={
+  transmission:performanceManual,
   sections:ndSections,register:registerTrim,headerMatch:true,
   bonnet:{dome:.004,wing:.026},lip:.023,handles:{height:.112,offset:.179},
   mirrorStation:-.207,mirrorRise:.011,

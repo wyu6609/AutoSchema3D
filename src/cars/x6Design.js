@@ -5,8 +5,11 @@ import {registerTrim} from './panelTools.js'
 import {x6} from './x6Sections.js'
 import {x6Front} from './x6Front.js'
 import {x6Rear,rearFascia} from './x6Rear.js'
+import {zfAutomatic} from './performanceAutomatics.js'
+import {bmwElectric} from './germanElectrification.js'
 
 export const design={
+  transmission:zfAutomatic,electrification:bmwElectric,
   sections:x6,rearFascia,register:registerTrim,headerMatch:true,archPower:2.026,lip:.055,
   bonnet:{dome:.029,wing:.023},details,interior,auxiliaries,
   wingMirrors:true,mirrorHalfSpan:1.106,mirrorStation:-.641,mirrorRise:.012,

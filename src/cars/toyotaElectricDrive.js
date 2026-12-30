@@ -19,7 +19,7 @@ function electricAxle(item,x,y,front,q610=false){
   const moving=(px,py,speed)=>({pivot:[px,py,0],dir:Z,speed})
   const body=item((q610?'Rear':front?'Front':'Rear')+' electric motor casing','hybrid',[k*.28,.26,-.29],{housing:true})
   const stator=item(label+' laminated stator and copper windings','hybrid',[k*.18,.04,-.51])
-  const rotorName=q610?'Q610 permanent magnet motor rotor':(front?'Front':'Rear')+' motor rotor - permanent magnet eAxle'
+  const rotorName=q610?'Rear electric motor rotor - Q610':(front?'Front':'Rear')+' motor rotor - permanent magnet eAxle'
   const rotor=item(rotorName,'hybrid',[k*.1,.13,-.84],moving(mx,my,n4/n3*n2/n1))
   const at=[mx,my,z]
   body.lathe(alloy,at,Z,[[r,-half],[r+.014,-half],[r+.018,-half+.014],[r+.018,half-.014],[r+.014,half],[r,half],[r,-half]],36)
@@ -87,7 +87,7 @@ function electricAxle(item,x,y,front,q610=false){
   }
 }
 
-export function siennaDriveline(context){
+export function eFourDriveline(context){
   const {item,axis:x,tire:y,trackRear:z,motor}=context
   tractionPack(context)
   const [mx,my,mz]=electricAxle(item,x,y,false,true)
@@ -103,7 +103,7 @@ export function siennaDriveline(context){
   const [ox,oy,oz]=motor.origin
   route.box(orange,[mx,my,mz],[.091,.038,.061],.005)
   for(const d of [-.024,0,.024])route.path(orange,[[ox+.19,oy+.219,oz+.405+d],[ox+.356,.491,.27+d],
-    [-.94,.219,.31+d],[.173,.216,.31+d],[.98,.278,.308+d],[1.333,.502,.25+d],[mx+d,my,mz]],.009,35,7)
+    [-.94,.219,.31+d],[.173,.216,.31+d],[.98,.278,.308+d],[x-.197,.502,.25+d],[mx+d,my,mz]],.009,35,7)
 }
 
 export function bz4xPower({part,id,dimensions}){

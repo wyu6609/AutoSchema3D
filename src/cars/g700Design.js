@@ -1,7 +1,9 @@
+import {mercedesAutomatic} from './performanceAutomatics.js'
 import {Vector3} from 'three'
 import {seq,mix,curve} from './bodyKit.js'
 import {registerTrim} from './panelTools.js'
-import {transfer,fuelTank} from './4runnerChassis.js'
+import {fuelTank} from './4runnerChassis.js'
+import {suvTransfer as transfer} from './suvTransfer.js'
 
 // W463A AMG dimensions include the spare cover. The 100 mm wider arches carry
 // 295/35 R24 tires. Keep the flat door pressings inside the widened fenders.
@@ -15,6 +17,7 @@ const close=p=>[...p,p[0]]
 const rectangle=(x,y,w,h)=>[[x,y],[x,y+h],[x+w,y+h],[x+w,y]]
 
 export const design={
+  transmission:mercedesAutomatic,
   roofProfile:{frontDrop:.006,peak:.525,rearDrop:.006,glassDrop:.32},
   archPower:2.73,bonnet:{dome:.008,wing:.004},headerMatch:true,
   frontCorner:-2.159,rearCorner:2.114,rearGlassSpan:gate,

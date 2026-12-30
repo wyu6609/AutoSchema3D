@@ -105,6 +105,10 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   assert.ok(!shown('packTray')&&!shown('bayCover'))
   draw(.8,'switchgear')
   assert.ok(shown('bayCover'))
+  draw(0,'wheelBrake')
+  assert.ok(shown('fl_rotor')&&shown('fl_caliper'))
+  assert.ok(!shown('fr_rotor')&&!shown('rl_rotor')&&!shown('rr_rotor'))
+  assert.ok(hydraulics.every(m=>!m.parent.visible))
   draw(1,'headlights')
   for(const m of panels) {
     assert.ok(m.geometry.index.count>0 && m.material.transparent && m.parent.visible)

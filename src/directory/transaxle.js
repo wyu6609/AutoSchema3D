@@ -1,4 +1,4 @@
-import {BoxGeometry,InstancedMesh,MeshStandardMaterial,Object3D} from 'three'
+import {InstancedMesh,Object3D} from 'three'
 import {joint} from '../cars/motorCore.js'
 import {turboBoxer} from './boxerDrive.js'
 
@@ -26,16 +26,32 @@ export function variatorGeometry(t) {
   return {a,b,angle,span:spacing*cos(angle)}
 }
 
-function belt(group,chain) {
-  const count=chain?68:92
-  const links=new InstancedMesh(new BoxGeometry(circumference/count*.91,chain?10:8,23),
-    new MeshStandardMaterial({metalness:.72,roughness:.35,color:chain?0xb3b9bf:0x757e8a}),count)
+// One instanced tooth or pin section per pitch. Use the existing metal
+// batcher so adding chain leaves and the paired steel bands adds no draws.
+function belt(group,chain,surface){
+  const count=chain?68:92,pitch=circumference/count
+  const template=new Object3D()
+  surface(template,({box,disk})=>{
+    if(chain){
+      for(let i=-3;i<=3;i++)box(i%2?steel:metal,0,0,i*3.2,pitch*1.02,8,2.4)
+      disk(iron,-pitch*.46,0,0,3.4,23,'z',9)
+      disk(steel,-pitch*.46,0,0,2.3,24,'z',9)
+    }else{
+      box(steel,0,2,0,pitch*.84,4,23)
+      box(metal,0,-2,0,pitch*.84,5,8)
+      box(steel,0,-5,0,pitch*.82,2,22)
+      for(const s of sides)box(iron,0,-2,s*7.7,pitch*1.03,3.5,6)
+    }
+  })
+  const {geometry,material}=template.children[0]
+  const links=new InstancedMesh(geometry,material,count)
   const link=new Object3D()
   group.add(links)
   return (distance,{a,b,span,angle})=>{
     const first=a*(PI-2*angle), second=b*(PI+2*angle)
     for(let i=0;i<count;i++) {
       let d=(i*circumference/count+distance)%circumference
+      if(d<0)d+=circumference
       if(d<first) {
         const theta=PI/2+angle+d/a
         link.position.set(a*cos(theta),a*sin(theta),0)
@@ -65,17 +81,17 @@ const travel=[0]
 for(let i=0;i<256;i++)travel.push(travel[i]+variatorGeometry((i+.5)/32).a*tau/32)
 
 export function variator({spec,surface,make,moving,crankEnd,transverse,output,local},
-    {reduction,centerOffset,tilt:customTilt}={}) {
+    {reduction,centerOffset,tilt:customTilt,primaryY=0,reverseRotation=false}={}) {
   const gear=(name,offset,housing=false)=>make('gearbox',name,offset,housing)
   const start=crankEnd+20, center=start+(centerOffset??(transverse?168:350))
-  const housing=gear('Continuously variable transaxle and bellhousing',[.26,.17,.53],true)
+  const housing=gear('Continuously variable transaxle and bellhousing',transverse?[.26,.17,.53]:[.37,.36,.63],true)
   const [x,y,z]=transverse?output:local(spec.frontOutput)
   const distance=Math.hypot(x,y),pitch=74/spec.finalDrive
   // Rotate the pulley plane so the small pinion meshes at the differential
   // pitch circle while the primary stays concentric with the input shaft.
   const tilt=customTilt??(transverse ? Math.atan2(y,x)+Math.acos(
     (distance**2+spacing**2-(74+pitch)**2)/(2*distance*spacing)) : PI/2)
-  const frame=node=>joint(node,0,0,center,tilt)
+  const frame=node=>joint(node,0,primaryY,center,tilt)
   surface(housing,({disk,sleeve,circle})=>{
     disk(metal,0,0,start,132,23)
     circle(steel,0,0,start,122,10,10,29,15)
@@ -95,11 +111,12 @@ export function variator({spec,surface,make,moving,crankEnd,transverse,output,lo
     disk(steel,0,0,start+15,102,13)
     circle(bronze,0,0,start+37,65,62,6,21,22)
     sleeve(steel,0,0,start+38,105,97,37)
-    disk(metal,0,0,(start+center)/2,17,center-start+80)
+    const length=primaryY?112:center-start+80
+    disk(metal,0,0,start+length/2-40,17,length)
   })
   const pulleys=[0,spacing].map((x,i)=>{
     const shaft=joint(frame(gear((i?'Secondary':'Primary')+' CVT pulley and sliding sheave',
-      [i?.34:-.21,.28,.31])),x)
+      transverse?[i?.34:-.21,.28,.31]:[i?.4:-.26,i?.24:.364,.045])),x)
     surface(shaft,({disk,circle})=>{
       disk(steel,0,0,0,18,149)
       circle(bronze,0,0,69,24,11,6,9,9)
@@ -118,7 +135,7 @@ export function variator({spec,surface,make,moving,crankEnd,transverse,output,lo
       halves.forEach((cone,k)=>{cone.position.z=sides[k]*(12-(r-20)*.22)})
     }
   })
-  const advance=belt(frame(gear(spec.chain?'Steel CVT link chain':'Steel CVT push belt',[.15,-.23,.41])),spec.chain)
+  const advance=belt(frame(gear(spec.chain?'Steel CVT link chain':'Steel CVT push belt',transverse?[.15,-.23,.41]:[-.15,-.28,.51])),spec.chain,surface)
   const diff=joint(gear('Front differential and output stubs',[.34,-.18,.16]),x,y,z)
   if(!transverse)diff.rotation.y=-PI/2
   const carrier=joint(diff)
@@ -133,9 +150,9 @@ export function variator({spec,surface,make,moving,crankEnd,transverse,output,lo
   })
   // Some transverse layouts use a separate secondary gear pair and final
   // pinion. Keep the belt travel and wheel phase common to both designs.
-  const sx=spacing*cos(tilt),sy=spacing*sin(tilt)
+  const sx=spacing*cos(tilt),sy=primaryY+spacing*sin(tilt)
   if(reduction){
-    reduction({make,moving,surface,sx,sy,x,y,z,center,spec,start,spacing,tilt,frame,secondaryAngle,carrier,gear})
+    reduction({make,moving,surface,sx,sy,x,y,z,center,spec,start,spacing,tilt,frame,secondaryAngle,carrier,gear,output,primaryY})
   }else{
     const outputShaft=gear('Final reduction and transfer gears',[.07,-.21,.23])
     const pin=joint(outputShaft,sx,sy,transverse?z:center-74)
@@ -158,10 +175,11 @@ export function variator({spec,surface,make,moving,crankEnd,transverse,output,lo
   moving.push(({seconds,theta})=>{
     const geometry=variatorGeometry(seconds), driven=secondaryAngle(seconds)
     converter.rotation.z=theta
-    pulleys[0](geometry.a,theta)
-    pulleys[1](geometry.b,driven)
-    const progress=seconds%8*32,i=Math.floor(progress)
-    advance(Math.floor(seconds/8)*travel[256]+travel[i]+(progress-i)*(travel[i+1]-travel[i]),geometry)
+    const direction=reverseRotation?-1:1
+    pulleys[0](geometry.a,direction*theta)
+    pulleys[1](geometry.b,direction*driven)
+    const progress=((seconds%8+8)%8)*32,i=Math.floor(progress)
+    advance(direction*(Math.floor(seconds/8)*travel[256]+travel[i]+(progress-i)*(travel[i+1]-travel[i])),geometry)
     carrier.rotation.z=driven/spec.finalDrive
   })
 }

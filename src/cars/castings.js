@@ -12,6 +12,21 @@ const lerp=(a,b,f)=>vec(a).lerp(vec(b),f).toArray()
 const radial=(r,a,z=0)=>[r*Math.cos(a),r*Math.sin(a),z]
 const circle=(n,fn)=>{for(let i=0;i<n;i++)fn(tau*i/n,i)}
 
+// Axial mounting face shared by the disc hat and the closed end of a drum.
+// Bolt holes go through the face so they stay open when the hub separates.
+export function mountingFace(radius,bore,lugs,lugRadius,depth,low){
+  const face=new T.Shape()
+  face.absarc(0,0,radius,0,tau,false)
+  const hole=(x,y,r)=>{
+    const path=new T.Path()
+    path.absarc(x,y,r,0,tau,true)
+    face.holes.push(path)
+  }
+  hole(0,0,bore)
+  if(lugs>1)circle(lugs,a=>hole(lugRadius*Math.cos(a),lugRadius*Math.sin(a),.0075))
+  return new T.ExtrudeGeometry(face,{depth,curveSegments:low?5:8,bevelEnabled:false})
+}
+
 // Bake each rigid assembly into one draw call. Keep the pivot local to
 // its mesh, so explosion and time seeking remain independent.
 class Casting {
@@ -65,9 +80,10 @@ export function castingKit(part) {
     const rest=node.quaternion.clone(), spinAxis=vec(dir)
     moving.push(t=>node.quaternion.setFromAxisAngle(spinAxis,t*speed).multiply(rest))
   }
-  function item(name,system,offset,{housing=false,pivot,dir,speed=1,inspection}={}) {
+  function item(name,system,offset,{housing=false,pivot,dir,speed=1,inspection,hydraulicPort}={}) {
     const root=part(name,system,offset)
     if(inspection)root.userData.inspection=inspection
+    if(hydraulicPort)root.userData.hydraulicPort=hydraulicPort
     if(housing)root.userData.housing=true
     const casting=new Casting()
     pending.push(()=>{

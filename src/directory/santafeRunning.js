@@ -1,3 +1,4 @@
+import {electricPump} from './transmissionHardware.js'
 import {BufferGeometry,Float32BufferAttribute,Shape,ExtrudeGeometry} from 'three'
 import {X,Y,Z,add,axis,circle,lerp,radial,rot,tau} from '../cars/castings.js'
 import {joint} from '../cars/motorCore.js'
@@ -271,7 +272,8 @@ function steering({item},{x}){
 // Two countershafts mesh with the same differential wheel. The fourth
 // pair is engaged in this illustration. All free gears keep turning at
 // their individual ratios when the time control is scrubbed either way.
-function transmission({spec:m,surface,make,moving,crankEnd,output}){
+function transmission(rig){
+  const {spec:m,surface,make,moving,crankEnd,output}=rig
   const [x,y,z]=output,base=crankEnd+32,end=base+262
   const unit=(n,offset,shell=false)=>make('gearbox',n,offset,shell)
   const shell=unit('8-speed dual-clutch case and bellhousing',[.28,.11,.617],true)
@@ -348,6 +350,28 @@ function transmission({spec:m,surface,make,moving,crankEnd,output}){
     surface(gear,t=>t.gear(steel,0,C-r,count,9))
     moving.push(({theta})=>{gear.rotation.z=-theta/ratio})
   })
+  electricPump(rig,'High-pressure electric oil pump',-93,79,end-65,[-.409,.124,.353])
+  electricPump(rig,'High-flow electric oil pump',-91,-95,end-95,[-.411,-.126,.302])
+  const plates=unit('Clutch pressure pistons and return springs',[-.312,.118,.306])
+  surface(plates,({sleeve,circle})=>{
+    for(const r of [77,101]){
+      sleeve(steel,0,0,base+64,r,r-20,5)
+      circle(brass,0,0,base+72,r-10,8,9,12,18)
+      sleeve(grey,0,0,base+78,r,r-20,4)
+    }
+  })
+  const driven=centers.map(([u,v],k)=>{
+    const bearing=joint(unit('Countershaft '+(k+1)+' bearings and retainers',[.248,-.236,.235+k*.342]),u,v)
+    surface(bearing,({circle,sleeve})=>{
+      for(const zz of [base+119,end+14]){
+        sleeve(grey,0,0,zz,28,22,16)
+        circle(steel,0,0,zz,18,8,6,14,12)
+        sleeve(brass,0,0,zz,14,11,15)
+      }
+    })
+    return bearing
+  })
+  moving.push(({drive})=>{for(const [i,node] of driven.entries())node.rotation.z=-drive*m.reductions[i]})
   const control=unit('Dual-clutch hydraulic control block and oil filter',[-.249,-.111,.496])
   surface(control,({disk,box})=>{
     box(grey,-97,-12,end-87,35,114,175)

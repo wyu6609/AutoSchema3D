@@ -240,11 +240,21 @@ for(const [id,model] of Object.entries(models)) {
     draw('all',false)
     checkDriverEye(id,scene,car.driverEye)
     const installedParts=scene.children.filter(g=>g.visible && g.name && g.children.length)
-    if(['Tesla','Toyota','Honda'].includes(model.make)){
+    {
       const pipes=installedParts.filter(g=>g.name.startsWith('Brake line and flex hose - '))
       assert.deepEqual(pipes.map(g=>g.name.split(' - ')[1]).sort(),['front left','front right','rear left','rear right'],id)
-      assert.equal(installedParts.filter(g=>/ABS hydraulic control unit|VSA hydraulic modulator/.test(g.name)).length,1,id)
-      assert.ok(installedParts.some(g=>g.name==='Primary and secondary brake pipes'),id)
+      assert.equal(installedParts.filter(g=>/wheel speed sensor and lead/.test(g.name)).length,4,id)
+      assert.equal(installedParts.filter(g=>/ABS hydraulic control unit|VSA hydraulic modulator|Integrated brake hydraulic block/.test(g.name)).length,1,id)
+      const integrated=installedParts.some(g=>g.name==='Integrated brake hydraulic block')
+      assert.equal(installedParts.some(g=>g.name==='Primary and secondary brake pipes'),!integrated&&id!=='amggt3',id)
+      if(id==='amggt3'){
+        for(const name of ['Brake pedal and balance bar','Front circuit master cylinder','Rear circuit master cylinder'])
+          assert.ok(installedParts.some(g=>g.name===name),name)
+      }
+      if(integrated){
+        for(const name of ['Brake pressure motor and windings','Pressure piston and drive screw','Wheel pressure valves and solenoid coils'])
+          assert.ok(installedParts.some(g=>g.name===name),id+' '+name)
+      }
       for(const pipe of pipes){
         const geo=pipe.children[0].geometry
         assert.ok(geo.attributes.position.array.every(Number.isFinite))
@@ -268,8 +278,29 @@ for(const [id,model] of Object.entries(models)) {
         assert.equal(isolated.filter(g=>/input pinion/.test(g.name)).length,count)
       }
     }
-    if(['Tesla','Honda','Toyota'].includes(model.make)){
-      inspections.push(['brakeControls'])
+    if(model.make==='BYD'){
+      for(const mode of ['frontUnit','rearUnit']){
+        inspections.push([mode])
+        draw(mode,false)
+        const axle=installedParts.filter(g=>g.visible)
+        assert.equal(axle.filter(g=>g.name.endsWith('motor rotor')).length,id==='u9'?2:1)
+        assert.ok(axle.every(g=>g.userData.inspection===mode))
+      }
+    }
+    {
+      inspections.push(['brakeControls'],['wheelBrake'])
+      draw('wheelBrake',false)
+      const corner=installedParts.filter(g=>g.visible)
+      assert.ok(corner.some(g=>/rotor|disc/i.test(g.name))&&corner.some(g=>/caliper/i.test(g.name)),id)
+      assert.ok(corner.every(g=>/^(front left|driver front) /i.test(g.name)),id)
+      if(['sentra','kicks','versa','venue'].includes(id)){
+        inspections.push(['drum'])
+        draw('drum',false)
+        const drum=installedParts.filter(g=>g.visible)
+        assert.ok(drum.some(g=>g.name.includes('wheel cylinder')),id)
+        assert.ok(drum.some(g=>g.name.includes('brake drum')),id)
+        assert.ok(drum.every(g=>g.name.startsWith('Rear left')&&!/rotor|caliper/i.test(g.name)),id)
+      }
       draw('brakeControls',false)
       const controls=installedParts.filter(g=>g.visible)
       assert.ok(controls.length>=4&&controls.every(g=>g.userData.inspection==='brakeControls'))

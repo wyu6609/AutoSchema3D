@@ -8,6 +8,8 @@ const sides=[-1,1]
 // rigid parts. A bank groups adjacent cells for picking, not a service unit.
 const packs={
   camryhybrid:{length:.363,width:1.125,height:.114,count:68,chem:'Li-ion cells',volts:251.6},
+  nx350h:{length:.363,width:1.125,height:.118,count:70,chem:'Li-ion cells',volts:259},
+  ls500h:{length:.363,width:1.265,height:.213,count:84,chem:'Li-ion cells',volts:310.8},
   sienna:{length:.42,width:1.29,height:.134,count:40,chem:'NiMH modules',volts:288},
   '4runner':{length:.523,width:1.251,height:.153,count:40,chem:'NiMH modules',volts:288},
   bz4x:{length:2.27,width:1.467,height:.157,count:96,chem:'Li-ion cells',volts:355.2}
@@ -65,7 +67,8 @@ function junction(pack,x,y,z,truck){
 }
 
 export function tractionPack({item,id,motor}){
-  const truck=id==='4runner',van=id==='sienna',ev=id==='bz4x',sedan=id==='camryhybrid'
+  const truck=id==='4runner',van=id==='sienna',ev=id==='bz4x'
+  const nx=id==='nx350h',ls=id==='ls500h',sedan=id==='camryhybrid'||nx||ls
   const {length:L,width:W,height:H,count,chem,volts}=packs[id]
   const [x,y]=truck?[1.844,.807]:ev?[0,.297]:motor.battery
   const pack=(name,offset,housing=false)=>item(name,'battery',offset,{housing})
@@ -100,11 +103,11 @@ export function tractionPack({item,id,motor}){
   const banks=ev?4:sedan?2:8,n=count/banks
   // The minivan has its junction between the front seats. The Camry
   // has a single intake on the left. The 4Runner ducts both rear pillars.
-  const jz=van?0:ev?-.22:sedan?-.466:-.34
+  const jz=van?0:ev?-.22:nx?.466:ls?-.495:sedan?-.466:-.34
   const jx=x+(ev?-1.009:truck?-.177:-.057)
   junction(pack,jx,y,jz,truck)
   const h=H-(ev?.073:.055),cy=base+(ev?.036:.017)+h/2
-  const pitch=ev?.055:sedan?.0232:van?.023:.0215
+  const pitch=ev?.055:ls?.0195:nx?.0225:sedan?.0232:van?.023:.0215
   const span=ev?.47:sedan?.146:van?.36:.286
   const rowStep=ev?.503:.163,ty=cy+h*.5+.007
   const rows=ev||sedan
@@ -117,7 +120,7 @@ export function tractionPack({item,id,motor}){
     // Alternate direction across the rows, with a bridge at each turn.
     const direction=rows&&b%2?-1:1
     if(rows&&b>0){
-      const a=u-rowStep/2-span*.362
+      const a=u-rowStep/2+(n%2?1:-1)*span*.362
       const z=-direction*(n*pitch/2+.011)
       bus.box(copper,[a,ty,z],[rowStep+.012,.004,.012])
       for(const s of sides)
@@ -152,7 +155,7 @@ export function tractionPack({item,id,motor}){
   if(van||sedan){
     const lead=pack('Battery DC feed and bulkhead connector',[-.13,.075,.07])
     const front=x-L/2
-    const z=van?0:.287
+    const z=van?0:ls?-.285:.287
     lead.box(slate,[front,y,z],[.026,.058,.089],.004)
     for(const s of sides){
       const start=[front,y,z+s*.017],end=[jx-.086,y,jz+s*.019]
@@ -184,7 +187,18 @@ export function tractionPack({item,id,motor}){
       link.box(orange,[0,cy,s*.685],[L-.051,.023,.025])
       link.box(black,[s*(L/2-.038),cy,s*.68],[.064,.038,.052],.004)
     }
-  }else if(sedan)blower(pack,x-.056,y,.482,1,false,false)
+  }else if(ls){
+    for(const s of sides){
+      const port=pack((s>0?'Left':'Right')+' rear seatback cooling intake',[-.22,.15,.39*s])
+      const z=s*.606
+      port.bar(slate,[x-.052,y,z],[x-.198,y+.179,z],.041,.086)
+      port.box(black,[x-.194,y+.183,z],[.039,.141,.117],.009)
+      for(let j=-5;j<=5;j++)port.box(iron,[x-.216,y+.184+j*.011,z],[.009,.005,.097])
+    }
+  }else if(sedan){
+    const s=nx?-1:1
+    blower(pack,x-.056,y,.482*s,s,false,false)
+  }
   else for(const s of sides)blower(pack,x-(truck?.172:.297),y,s*(truck?.53:.416),s,truck,van)
   return [jx-.087,y,jz]
 }

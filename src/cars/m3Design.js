@@ -1,3 +1,4 @@
+import {zfAutomatic} from './performanceAutomatics.js'
 import {material,seq,mix} from './bodyKit.js'
 import {auxiliaries} from './m3Chassis.js'
 import {interior} from './m3Interior.js'
@@ -88,6 +89,7 @@ function details(c){
 }
 
 export const design={
+  transmission:zfAutomatic,
   sections:g80,register:registerTrim,headerMatch:true,archPower:2.035,lip:.041,
   bonnet:{dome:.019,wing:.023},
   wingMirrors:true,smoke:true,darkRoof:true,lightPillars:true,mirrorHalfSpan:1.034,

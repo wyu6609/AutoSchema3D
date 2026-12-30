@@ -46,7 +46,7 @@ function brakes(disc,clamp,{hub,s,front}){
   }
 }
 
-const charging=({port:[x,y,z],portSlope,suv})=>item=>{
+const charging=({port:[x,y,z],portSlope,suv},id)=>item=>{
   const s=Math.sign(z)
   const socket=item((suv?'Front left':'Rear right')+' charging socket','charging',[x*.28,.27,s*.49])
   socket.box(black,[x,y,z-s*.026],[.139,.137,.061],.017)
@@ -59,6 +59,13 @@ const charging=({port:[x,y,z],portSlope,suv})=>item=>{
     const fit=new Matrix4().set(1,0,0,0, 0,1,0,0, u,v,.42,.58*z-u*x-v*y-.003, 0,0,0,1)
     for(const geometry of socket.parts)geometry.applyMatrix4(fit)
   }
+  if(id==='seal'){
+    // The charger and converter sit on the rear 8-in-1 unit.
+    const feed=item('Rear charge inlet to power distribution unit','charging',[.372,.093,-.32])
+    for(const t of [-1,1])feed.path(0xeb6a10,[[x+t*.021,y,z+.036],[x+t*.026,y-.019,-.621],
+      [1.663+t*.046,.704,-.419],[1.663+t*.047,.657,-.301]],.011,16)
+    return
+  }
   const ac=item('Onboard charger and high voltage link','charging',[x*.25,.39,s*.29])
   ac.box(0x69747c,[x,.67,.298*s],[.295,.11,.33],.023)
   for(let j=0;j<14;j++)ac.box(metal,[x-.132+j*.02,.73,.298*s],[.01,.013,.292])
@@ -69,7 +76,7 @@ export function batteryCar(studio,id,dimensions,ends,buildMotor=teslaMotors){
   return mechanicalViewer(studio,{
     id,chapters:['all','battery','hybrid','gearbox','drive','suspension','brakes','charging','all'],
     motor:p=>buildMotor({...p,dimensions}),
-    chassis:p=>teslaChassis({...p,dimensions,wheelBuilder:wheelBuilder(dimensions.suv),brakeBuilder:brakes,chargeBuilder:charging(dimensions)}),
+    chassis:p=>teslaChassis({...p,dimensions,wheelBuilder:wheelBuilder(dimensions.suv),brakeBuilder:brakes,chargeBuilder:charging(dimensions,id)}),
     exterior:p=>electricShell(p,dimensions,ends),
     tourSpans:{battery:3.31,hybrid:4.17,gearbox:4.14,drive:4.14,charging:1.521},
   })

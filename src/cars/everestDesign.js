@@ -1,6 +1,8 @@
+import {fordAutomatic} from './performanceAutomatics.js'
 import {seq,mix,curve,material} from './bodyKit.js'
 import {registerTrim} from './panelTools.js'
-import {transfer,fuelTank} from './4runnerChassis.js'
+import {fuelTank} from './4runnerChassis.js'
+import {suvTransfer as transfer} from './suvTransfer.js'
 import {X,Y,Z,rot,circle} from './castings.js'
 
 // Australian MY23.5 Sport 3.0 V6. 4,940 mm includes the receiver, while
@@ -12,6 +14,7 @@ const label=s=>s===1?'Left':'Right'
 const edge=.592,cut=.363
 
 export const design={
+  transmission:fordAutomatic,
   details,centerScreen,auxiliaries,rearLocator,rearFascia,transfer,fuelTank,register:registerTrim,
   smoke:true,lightPillars:true,darkHandles:true,rhd:true,quarterPillar:[1.156,.093,-.07],
   roofProfile:{frontDrop:.043,peak:.45,rearDrop:.017,glassDrop:.33},

@@ -58,6 +58,17 @@ test('Ford X-ray reveals moving parts and restores finishes, framing and selecti
   state.amount=1
   draw()
   assert.ok(piston.position.length()>0)
+  state.mode='brakeControls'
+  draw()
+  assert.ok(group('Integrated brake hydraulic block').visible)
+  assert.ok(group('Brake pressure motor and windings').visible)
+  assert.equal(scene.children.filter(g=>g.name.startsWith('Brake line and flex hose - ')).length,4)
+  state.mode='wheelBrake'
+  draw()
+  assert.ok(group('Front left vented brake rotor and hub hat').visible)
+  assert.ok(group('Front left wheel speed sensor and lead').visible)
+  assert.ok(!group('Front right vented brake rotor and hub hat').visible)
+  assert.ok(!group('Integrated brake hydraulic block').visible)
   const film={yaw:0,pitch:0,zoom:1}
   for(let time=0;time<=90;time+=5){
     car.renderFilm(time,film,0)

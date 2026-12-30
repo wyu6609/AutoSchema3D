@@ -8,7 +8,7 @@ const tau=2*PI
 
 // Fixed housing, vane rows and multiplying stator are distinct from the
 // pump and turbine. Separate pivots retain a small demonstration slip.
-function converter({surface,moving},gear,start,longitudinal=false){
+export function converter({surface,moving},gear,start,longitudinal=false){
   const pump=gear('Torque converter impeller',longitudinal?[-.05,.08,-.54]:[-.33,.09,-.18])
   const turbine=gear('Turbine and lock-up piston',longitudinal?[-.22,.08,-.31]:[-.20,.08,-.06])
   const stator=gear('Converter stator and one-way clutch',longitudinal?[-.19,.34,-.54]:[-.23,.29,-.13])
@@ -35,7 +35,7 @@ function converter({surface,moving},gear,start,longitudinal=false){
   moving.push(({theta})=>{pump.rotation.z=theta;turbine.rotation.z=theta*.94})
 }
 
-function pack({sleeve,circle},z,r,brake=false){
+export function pack({sleeve,circle},z,r,brake=false){
   const rim=brake?steel:brass
   for(let i=-1;i<=1;i++)sleeve(i%2?copper:steel,0,0,z+i*5,r-(i%2?0:2),r-17,4)
   circle(iron,0,0,z,r+1,5,7,22,12)
@@ -44,7 +44,7 @@ function pack({sleeve,circle},z,r,brake=false){
 
 // In the rear Ravigneaux set the long pinions extend across both planes
 // and mesh with the short pinions on the second sun's plane.
-function planetary({surface,moving},node,z,compound,rate=1){
+export function planetary({surface,moving},node,z,compound,rate=1,angle=state=>state.theta*.94){
   const sun=joint(node,0,0,z),cage=joint(node,0,0,z)
   const separation=compound?23:0
   const r=25,p=22,d=r+p,ring=r+2*p
@@ -74,8 +74,8 @@ function planetary({surface,moving},node,z,compound,rate=1){
     if(short)surface(short,({gear})=>gear(steel,0,shortR,10,13))
     pins.push({long,short})
   }
-  moving.push(({theta})=>{
-    sun.rotation.z=theta*.94*rate
+  moving.push(state=>{
+    sun.rotation.z=angle(state)*rate
     const c=cage.rotation.z=sun.rotation.z*r/(r+ring)
     const spin=-(sun.rotation.z-c)*r/p
     if(small)small.rotation.z=c+spin*p/17

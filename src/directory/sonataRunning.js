@@ -1,8 +1,15 @@
+import {transverseAutomatic} from './transverseAutomatic.js'
 import {BufferGeometry,Float32BufferAttribute,Shape,ExtrudeGeometry} from 'three'
 import {X,Y,Z,add,axis,circle,lerp,radial,rot,tau} from '../cars/castings.js'
 import {joint} from '../cars/motorCore.js'
 
-export {accessoryDrive,transmission}
+export {accessoryDrive}
+
+// The Sonata and Tucson both register the transfer plane at the left
+// half-shaft datum, clear of the converter and mount.
+export function transmission(rig){
+  transverseAutomatic(rig,rig.output[2])
+}
 
 // US DN8 facelift SEL 2WD, 29442F4S. See docs/references/22-sonata.md.
 // Chassis in metres, internal powertrain rig in mm. Mounts and route
@@ -255,92 +262,6 @@ function steering({item},{x}){
   servo.disk(cast,add(p,X,-.104),X,.027,.13,18)
   servo.box(0xd6d1ab,[-1.194,.69,.233],[.094,.059,.063],.014)
   servo.disk(black,[-1.179,.725,.233],Y,.022,.016,20)
-}
-
-// A locked converter and direct sixth make the input, selected
-// planetary members and output turn together. Gearset dimensions
-// illustrate the operating principle, not a teardown tooth count.
-function transmission({spec,surface,make,moving,crankEnd,output}){
-  const [x,y,z]=output,face=crankEnd+32,center=face+177
-  const group=(name,offset,shell)=>make('gearbox',name,offset,shell)
-  const caseBody=group('8-speed automatic case and bellhousing',[.235,.12,.585],true)
-  surface(caseBody,({disk,beam,circle,box})=>{
-    disk(cast,0,0,face+4,129,15)
-    circle(steel,0,0,face,119,10,11,27,14)
-    disk(grey,0,0,face+46,119,73)
-    disk(cast,0,0,center-6,88,169)
-    for(const s of sides)for(let i=-2;i<=2;i++)box(steel,s*86,i*14,center,11,5,141)
-    disk(cast,0,0,center+86,58,19)
-    disk(cast,x,y,z,84,108)
-    beam(cast,z,[0,0],[x,y],114,93)
-  })
-  const clutch=group('Torque converter and lock-up clutch',[-.227,.156,.225])
-  surface(clutch,({disk,sleeve,circle})=>{
-    disk(steel,0,0,face+11,99,12)
-    sleeve(grey,0,0,face+43,105,97,58)
-    for(const k of sides)circle(k>0?steel:brass,0,0,face+43+k*13,62,65,6,21,26,k*.04)
-    disk(cast,0,0,face+69,97,9)
-    sleeve(brass,0,0,face+74,94,77,4)
-    circle(silver,0,0,face+6,87,11,11,9,12)
-  })
-  const input=group('8-speed automatic input shaft',[0,.253,.303])
-  surface(input,({disk,circle})=>{
-    disk(steel,0,0,face+135,15,218)
-    disk(grey,0,0,face+47,34,9)
-    circle(steel,0,0,face+47,31,19,6,26,17)
-  })
-  const valveBody=group('Hydraulic shift valves and friction packs',[.055,-.337,.342])
-  surface(valveBody,({box,disk})=>{
-    box(grey,0,-101,center,133,31,158)
-    for(let i=0;i<6;i++){
-      disk(steel,16,-103,center-65+i*26,10,102,'x')
-      disk(black,72,-103,center-65+i*26,8,12,'x')
-    }
-  })
-  const ring=group('Overdrive clutch drums and pressure plates',[-.124,.259,.463])
-  for(let j=0;j<4;j++){
-    const at=center-54+j*36
-    const stage=joint(group('Planetary gearset '+(j+1),[(j%2-.5)*.457,-.243,.118+j*.135]),0,0,at)
-    surface(stage,({disk,gear,beam,sleeve})=>{
-      gear(brass,0,26,20,10)
-      sleeve(grey,0,0,0,81,74,15)
-      for(let k=0;k<3;k++){
-        const [u,v]=radial(50,tau*k/3)
-        beam(cast,-11,[0,0],[u,v],12,5)
-        disk(steel,u,v,0,7,26)
-      }
-    })
-    for(let k=0;k<3;k++){
-      const [u,v]=radial(50,tau*k/3)
-      surface(joint(stage,u,v),({gear})=>gear(steel,0,24,18,9))
-    }
-    surface(ring,({sleeve})=>{
-      for(let k=0;k<3;k++)sleeve(k===1?brass:steel,0,0,at+10+k*3,81,58,3)
-    })
-    moving.push(({shaft})=>{stage.rotation.z=shaft})
-  }
-  // The cross-axis idler bridges the available distance. Construct the
-  // pitch circles from shaft spacing and the published final reduction.
-  const diff=joint(group('Front differential and output stubs',[.359,-.153,.158]),x,y,z)
-  const R=72,r=R/spec.finalDrive,d=hypot(x,y),mid=(d-R-r)/2
-  const idler=joint(group('Final reduction idler',[.338,-.132,.274]),x*(r+mid)/d,y*(r+mid)/d,z)
-  surface(diff,({disk,gear,circle})=>{
-    gear(steel,0,R,59,18)
-    disk(grey,0,0,0,44,72)
-    disk(steel,0,0,0,19,277)
-    for(const s of sides){
-      disk(cast,0,0,s*128,27,34)
-      circle(silver,0,0,s*37,33,9,9,9,10)
-    }
-  })
-  surface(input,({gear})=>gear(steel,z,r,18,16))
-  surface(idler,({gear})=>gear(brass,0,mid,Math.round(59*mid/R),15))
-  moving.push(({theta,drive,shaft})=>{
-    clutch.rotation.z=theta
-    input.rotation.z=ring.rotation.z=shaft
-    diff.rotation.z=drive
-    idler.rotation.z=-drive*R/mid
-  })
 }
 
 // 25212A turns the water pump separately from the A/C and generator.

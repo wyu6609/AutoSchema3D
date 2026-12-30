@@ -1,5 +1,6 @@
 import {X,Y,Z,circle,add,rot} from './castings.js'
-export {transfer,fuelTank} from './4runnerChassis.js'
+export {fuelTank} from './4runnerChassis.js'
+export {suvTransfer as transfer} from './suvTransfer.js'
 
 const silver=0xb1bac5,graphite=0x424950,black=0x1f2427,sides=[1,-1]
 

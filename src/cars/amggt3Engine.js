@@ -4,7 +4,8 @@ import {X,Y,Z} from './castings.js'
 
 // AMG GT3 Evo. The model uses the M159's cylinder dimensions, two
 // wishbones at each corner and forged 18-inch wheels with 325/680 and
-// 325/705 racing slicks. The ratios and gear tooth counts are illustrative.
+// 325/705 racing slicks. Gear pairs follow the standard homologation
+// in Mercedes-AMG Drivetrain Manual D, section 4.
 // https://www.mercedes-amg.com/en/mercedes-amg-gt3
 const carbon=0x24282e,iron=0x565d65,aluminium=0x9da5ac,silver=0xd7dee6
 const bronze=0xc39357,gold=0xc79c41,black=0x0c1014
@@ -34,30 +35,49 @@ export function transmission({make,surface,crankEnd,output,moving}){
   })
   const input=gearbox('6-speed sequential input shaft',[0,.159,.116])
   const counter=joint(gearbox('Constant mesh countershaft',[.279,-.137,0]),100)
+  const pairs=[[12,36],[16,34],[18,30],[21,29],[24,29],[24,26]]
   const free=[]
   surface(input,({gear,disk})=>{
     disk(silver,0,0,start+214,18,428)
     for(let i=0;i<6;i++){
-      const teeth=16+i*4
-      gear(i===4?gold:aluminium,start+44+i*58,teeth*100/64,teeth,26)
+      const [teeth,other]=pairs[i]
+      gear(i===5?gold:aluminium,start+44+i*58,teeth*100/(teeth+other),teeth,26)
     }
   })
-  surface(counter,({disk,sleeve,circle})=>{
+  surface(counter,({disk,circle})=>{
     disk(iron,0,0,start+218,17,419)
-    for(let i=0;i<3;i++){
-      const z=start+73+i*116
-      sleeve(bronze,0,0,z,34,16,21)
-      circle(silver,0,0,z,30,6,6,26,8)
-    }
+    for(const z of [start+26,start+370])circle(silver,0,0,z,24,5,6,14,14)
   })
   // Only one gear pair is locked to the output shaft. The unused ratios
   // freewheel at their own mesh speeds, even when the user scrubs the tour.
   for(let i=0;i<6;i++){
-    const teeth=48-i*4,gearNode=joint(counter.parent,100,0,start+44+i*58)
-    surface(gearNode,({gear})=>gear(i===4?gold:iron,0,teeth*100/64,teeth,26,Math.PI/teeth))
-    free.push({node:gearNode,ratio:(64-teeth)/teeth})
+    const [drive,teeth]=pairs[i],gearNode=joint(counter.parent,100,0,start+44+i*58)
+    surface(gearNode,({gear,circle})=>{
+      gear(i===5?gold:iron,0,teeth*100/(teeth+drive),teeth,26,Math.PI/teeth)
+      circle(silver,0,0,i%2?-15:15,30,9,9,7,8)
+    })
+    free.push({node:gearNode,ratio:drive/teeth})
   }
-  const selector=gearbox('Sequential shift drum and dog forks',[.144,.268,-.028])
+  const dogs=[]
+  for(let i=0;i<3;i++){
+    const pair=(1+2*i)+'-'+(2+2*i)
+    const dog=joint(gearbox(pair+' sliding dog ring and splined hub',[.10,-.23,-.20+.22*i]),
+      100,0,start+73+i*116+(i===2?4:0))
+    surface(dog,({sleeve,circle})=>{
+      sleeve(bronze,0,0,0,34,16,17)
+      circle(silver,0,0,0,30,6,6,23,8,Math.PI/8)
+      for(const s of [-1,1])sleeve(aluminium,0,0,s*6,38,32,4)
+    })
+    dogs.push(dog)
+  }
+  const back=gearbox('Reverse gear train and idler',[-.21,-.22,.14])
+  const direction=Math.acos((100**2+45**2-81.25**2)/(2*100*45))
+  const reverse=joint(back,100,0,start+14)
+  const idler=joint(back,45*Math.cos(direction),-45*Math.sin(direction),start+14)
+  surface(input,({gear})=>gear(bronze,start+14,17*1.25,17,15))
+  surface(idler,({gear})=>gear(silver,0,19*1.25,19,15))
+  surface(reverse,({gear})=>gear(iron,0,46*1.25,46,15))
+  const selector=gearbox('Sequential shift drum and dog forks',[.12,.225,.25])
   surface(selector,({disk,box,sleeve})=>{
     disk(iron,85,103,start+199,20,362)
     for(let i=0;i<3;i++){
@@ -67,6 +87,28 @@ export function transmission({make,surface,crankEnd,output,moving}){
       sleeve(silver,100,0,z,41,35,10)
     }
   })
+  surface(gearbox('Shift cylinder and Festo valve block',[-.19,.32,-.24]),({disk,box,tube})=>{
+    disk(aluminium,-8,110,start+155,22,122)
+    disk(silver,-8,110,start+227,10,69)
+    box(iron,17,110,start+255,54,16,11)
+    box(black,-54,92,start+161,33,46,101)
+    for(const s of [-1,1]){
+      const z=start+155+s*43
+      disk(gold,-54,117,z,9,24,0)
+      tube(iron,4,[[-54,126,z],[-50,149,z],[-11,148,z],[-8,130,z]])
+    }
+  })
+  surface(gearbox('Barrel position potentiometer and connector',[.09,.29,.43]),({box,disk})=>{
+    disk(black,85,103,start+396,24,28)
+    disk(bronze,85,103,start+411,13,7)
+    box(iron,109,103,start+397,29,18,23)
+  })
+  surface(gearbox('Transmission oil lines and expansion reservoir',[-.25,-.12,.42]),({disk,tube})=>{
+    disk(iron,-93,70,start+283,31,95,0)
+    disk(aluminium,-93,120,start+283,23,13,0)
+    for(const s of [-1,1])tube(bronze,6,[[-79,-13,start+195+88*s],
+      [-115,-12,start+195+88*s],[-121,15,start+259+15*s],[-93,26,start+283+14*s]])
+  })
   const outputNode=joint(gearbox('Transaxle output gear and flange',[-.168,.089,.228]),0,rise,end-42)
   const transferRadius=Math.hypot(100,rise)/2
   surface(outputNode,({disk,gear})=>{
@@ -74,7 +116,7 @@ export function transmission({make,surface,crankEnd,output,moving}){
     disk(silver,0,0,23,35,44)
   })
   surface(counter,({gear})=>gear(iron,end-42,transferRadius,34,23,Math.PI/34))
-  surface(gearbox('Rear sequential transaxle housing',[.251,.303,.17],true),({disk,box,sleeve})=>{
+  surface(gearbox('Rear sequential transaxle housing',[.49,.45,-.17],true),({disk,box,sleeve})=>{
     for(const x of [0,100]){
       sleeve(iron,x,0,start+201,88,81,399)
       for(let i=0;i<8;i++)sleeve(aluminium,x,0,start+17+49*i,92,85,7)
@@ -84,6 +126,9 @@ export function transmission({make,surface,crankEnd,output,moving}){
   })
   moving.push(({theta,shaft:rotation})=>{
     clutch.rotation.z=shaft.rotation.z=input.rotation.z=theta
+    for(const dog of dogs)dog.rotation.z=-rotation
+    idler.rotation.z=-theta*17/19
+    reverse.rotation.z=theta*17/46
     counter.rotation.z=-rotation
     outputNode.rotation.z=rotation
     for(const gear of free)gear.node.rotation.z=-theta*gear.ratio

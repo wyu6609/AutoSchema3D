@@ -29,6 +29,10 @@ async function assemble(t,id){
 
 test('GT3 RS flat-six sits behind the driven axle and strokes horizontally',async t=>{
   const {scene,find,draw}=await assemble(t,'gt3rs')
+  assert.equal(scene.children.filter(g=>/^PDK loose gear /.test(g.name)).length,7)
+  assert.ok(find(/^Reverse wheel and intermediate gear/))
+  assert.ok(find(/^PDK mainshaft and constant drive gear/))
+  assert.ok(find(/^2-R synchronizer/))
   assert.equal(scene.children.filter(g=>/piston and rings/.test(g.name)).length,6)
   const crank=find(/^H6 forged crankshaft/).children[0]
   assert.ok(crank.position.x>find(/^Rear left .*wheel and tire/).children[0].position.x)
@@ -84,6 +88,9 @@ test('Elantra N keeps the SE separate and fits the manual, 19-inch wheels and tw
   assert.equal(specs.elantra.transmission,'CVT')
   assert.equal(specs.elantran.hp,276)
   const {scene,find}=await assemble(t,'elantran')
+  assert.equal(scene.children.filter(g=>/^Output shaft [12] and final pinion/.test(g.name)).length,2)
+  assert.ok(find(/^Electronic limited-slip differential clutch/))
+  assert.ok(find(/^Reverse driven wheel/))
   const front=find(/^Front left 19-inch wheel and tire/).children[0].position
   const rear=find(/^Rear left 19-inch wheel and tire/).children[0].position
   assert.ok(Math.abs(rear.x-front.x-2.72)<1e-6)

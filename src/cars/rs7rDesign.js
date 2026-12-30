@@ -1,11 +1,17 @@
 import {material,seq,mix} from './bodyKit.js'
 import {registerTrim} from './panelTools.js'
 import {design as audi} from './rs5Design.js'
+import {zfAutomatic} from './performanceAutomatics.js'
+import {beltAlternator} from './germanElectrification.js'
 
 // Match the broad C8 shoulders, low rear glass and carbon returns of the
 // supplied RS7-R reference. Keep the driveline and wheel centres independent.
 export const design={
   ...audi,seatLogos,sections:undefined,register:registerTrim,details,
+  transmission(rig){
+    zfAutomatic(rig)
+    beltAlternator(rig)
+  },
   firstDoor:-.963,division:.26,roofStart:-.255,roofFinish:1.246,deck:2.19,
   roofProfile:{frontDrop:.085,peak:.431,rearDrop:.063,glassDrop:.307},
   noseHeight:.555,hoodHeight:.632,cowlHeight:.668,waistHeight:.67,

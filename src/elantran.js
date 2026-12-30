@@ -1,3 +1,4 @@
+import {twinOutput} from './cars/performanceTransaxles.js'
 import {touringCar} from './cars/touringCar.js'
 
 // CN7 N, six-speed manual. The GLB supplies the panels. Wheel, powertrain
@@ -10,7 +11,7 @@ const config={
     layout:'I4',engine:'2.0 T-GDi',transverse:true,origin:[-1.55,.379,-.152],
     bore:86,stroke:86,spacing:96,rod:143,turbos:1,frontIntercooler:true,
     firing:[1,3,4,2],gears:6,transmission:'manual',output:[-1.36,.32705,.184],
-    finalDrive:3.18,accent:0xb51926,
+    finalDrive:3.176,accent:0xb51926,
   },
   running:{
     rim:19,rimWidth:8,width:.245,spokes:5,pattern:'split',finish:0x272a30,
@@ -60,7 +61,7 @@ function details({begin,box,trim,black}){
 
 export function loadCar(studio){
   return touringCar(studio,'elantran',config,{
-    manual:true,smoke:true,bootFloor:.473,silencer,details,accent:0x74a9ca,leather:0x191e25,insert:0x25282d,
+    transmission:twinOutput,manual:true,smoke:true,bootFloor:.473,silencer,details,accent:0x74a9ca,leather:0x191e25,insert:0x25282d,
     roofStart:-.335,roofFinish:.844,deck:1.69,firstDoor:-.88,division:.19,
   },['all','engine','boost','intake','gearbox','drive','suspension','brakes','exhaust'])
 }

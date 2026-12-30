@@ -1,3 +1,4 @@
+import {twinOutput} from './performanceTransaxles.js'
 import {material,seq,mix,curve} from './bodyKit.js'
 import {wheel,auxiliaries} from './rs3Chassis.js'
 import {interior} from './rs3Interior.js'
@@ -60,6 +61,7 @@ function details(c){
 }
 
 export const design={
+  transmission:twinOutput,
   sections:rs3Sections,register:registerRS3,details,interior,wheel,auxiliaries,
   // Hood ridges diverge toward the windscreen. The pillar and handles
   // follow the measured door break rather than the centre of the cabin.

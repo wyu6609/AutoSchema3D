@@ -1,5 +1,6 @@
 import {lexusCar} from './cars/lexusHybrid.js'
 import {multiStage} from './cars/multiStage.js'
+import {tractionPack} from './cars/toyotaHybridPack.js'
 
 export const dimensions={wheelbase:3.125,front:.94,rear:1.17,width:1.90,height:1.46,
   track:[1.633,1.634],tire:[.36425,.36425],tread:[.245,.245],clearance:.145,
@@ -14,4 +15,4 @@ const running={
   pistons:4,pistonsRear:2,ventedRear:true,frontSuspension:'multi',rearSuspension:'multi',
   tower:.739,seat:.676,tips:2,tip:[2.613,.241,.599],tipRadius:.04,
 }
-export const loadCar=studio=>lexusCar(studio,'ls500h',dimensions,motor,running,{transmission:multiStage})
+export const loadCar=studio=>lexusCar(studio,'ls500h',dimensions,motor,running,{transmission:multiStage,auxiliaries:tractionPack})

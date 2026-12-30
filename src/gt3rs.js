@@ -1,3 +1,4 @@
+import {pdk} from './cars/performanceTransaxles.js'
 import {touringCar} from './cars/touringCar.js'
 
 const config={
@@ -6,7 +7,7 @@ const config={
   floor:.203, base:-.862, style:'sedan', drive:'rwd',
   motor:{
     layout:'H6', rearEngine:true, numbering:'bank', bore:102, stroke:81.5, spacing:115,
-    origin:[1.71,.355,0], output:[.936,.3642,0], transmission:'dct', gears:7, finalDrive:4.188,
+    origin:[1.71,.355,0], output:[.936,.248,.100], transmission:'dct', gears:7, finalDrive:4.188,
     exhaust:[[1.958,.242,.267],[1.958,.242,-.267]], accent:0x922426,
   },
   running:{
@@ -90,6 +91,6 @@ function coolantPath(start,mount,hot){
 }
 
 export function loadCar(studio){
-  return touringCar(studio,'gt3rs',config,{coupe:true,plumbing,coolantPath,exhaust,fuelTank,details,darkRoof:true},
+  return touringCar(studio,'gt3rs',config,{transmission:pdk,coupe:true,plumbing,coolantPath,exhaust,fuelTank,details,darkRoof:true},
     ['all','engine','valves','intake','gearbox','drive','suspension','brakes','all'])
 }

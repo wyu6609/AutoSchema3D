@@ -1,3 +1,4 @@
+import {zfAutomatic} from './performanceAutomatics.js'
 import {f90} from './f90Sections.js'
 import {registerTrim} from './panelTools.js'
 import {f90Front} from './f90Front.js'
@@ -106,6 +107,7 @@ function details(c){
 }
 
 export const design={
+  transmission:zfAutomatic,
   sections:f90,register:registerTrim,headerMatch:true,archPower:2.017,lip:.033,
   bonnet:{dome:.025,wing:.019},wingMirrors:true,smoke:true,darkRoof:true,
   lightPillars:true,fuelSide:-1,manual:false,mirrorHalfSpan:1.063,

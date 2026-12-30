@@ -1,3 +1,4 @@
+import {zfAutomatic} from './performanceAutomatics.js'
 import {CylinderGeometry, ExtrudeGeometry, Shape, Vector2, TorusGeometry} from 'three'
 import {seq,mix} from './bodyKit.js'
 import {interior} from './rs5Interior.js'
@@ -7,6 +8,7 @@ import {rs5Front} from './rs5Front.js'
 import {rs5Rear} from './rs5Rear.js'
 
 export const design={
+  transmission:zfAutomatic,
   sections:sportback,register:registerTrim,headerMatch:true,
   bonnet:{dome:.026,wing:.013,ridge:.012},
   details,interior,wheel,auxiliaries,hoodCreases:true,
@@ -104,7 +106,7 @@ function wheel({wheel,B,lip,color,edge,radial,rot,Z}){
 // Sectioned superposition stages outboard of the common rear carrier.
 // The clutch stack rotates with the shaft. Fluid pressure and clutch slip
 // are not simulated. Hardpoints and internal clearances are illustrative.
-function auxiliaries({item,axis,tireRear,running}){
+function auxiliaries({item,axis,tireRear,running,id}){
   const [x,y,z]=running.tip
   const Z=[0,0,1],steel=0x9aa4ae,bronze=0xc99a61,iron=0x3f484f
   const tray=item('Luggage floor and battery tray','frame',[.463,.089,0])
@@ -118,6 +120,13 @@ function auxiliaries({item,axis,tireRear,running}){
     tray.box(steel,[1.892,.51,s*.336],[.421,.014,.016])
   }
   battery.box(steel,[1.89,.703,-.061],[.219,.01,.026])
+  // The C8's second supply occupies the right luggage side, leaving
+  // the central tray for the 48 V battery (Audi rescue sheet 9823).
+  if(id==='rs7r'){
+    for(const geometry of battery.parts)
+      geometry.translate(-1.89,0,.061).rotateY(Math.PI/2).translate(2.012,0,-.691)
+    tray.box(iron,[2.012,.493,-.691],[.397,.024,.246])
+  }
   const control=item('Rear differential hydraulic pump and valve block','drive',[.41,.326,0])
   control.box(iron,[axis+.108,tireRear,0],[.044,.102,.149],.013)
   control.disk(steel,[axis+.144,tireRear,0],Z,.031,.141,14)

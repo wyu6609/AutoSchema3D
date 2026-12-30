@@ -58,6 +58,7 @@ export function includesPart({key,id,node}, mode, spread, filmTime = null) {
   }
   if(mode==='switchgear')return switchgear.has(key) && (key!=='bayCover'||spread>.08)
   if(mode==='brakeControls')return node?.userData.inspection===mode
+  if(mode==='wheelBrake')return id==='wheels' && /^fl_(hub|rotor|caliper)$/.test(key)
   if(mode==='brakes')return id==='brakes'||(id==='wheels'&&/_(hub|rotor|caliper)$/.test(key))
   if(mode==='suspension') {
     if(filmTime>=18 && filmTime<23.8 && id==='pack') return !cover.test(key)

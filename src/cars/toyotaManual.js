@@ -3,9 +3,9 @@ import {joint} from './motorCore.js'
 const {sin,cos,atan2,hypot,acos,PI}=Math
 const iron=0x4f5f68,cast=0x909ea6,steel=0xc1cdd1,black=0x202832,copper=0xb97846,brass=0xe2aa52
 
-function clutch({surface,moving,crankEnd},part,longitudinal=false){
+export function clutch({surface,moving,crankEnd},part,longitudinal=false,name='Flywheel and starter ring gear'){
   const z=crankEnd+14
-  const fly=part('Flywheel and starter ring gear',longitudinal?[.09,.08,-.41]:[-.27,.09,-.21])
+  const fly=part(name,longitudinal?[.09,.08,-.41]:[-.27,.09,-.21])
   surface(fly,({disk,circle,sleeve})=>{
     disk(steel,0,0,z,119,13)
     circle(iron,0,0,z,120,6,7,12,62)
@@ -41,7 +41,7 @@ function clutch({surface,moving,crankEnd},part,longitudinal=false){
   moving.push(({theta})=>{fly.rotation.z=disc.rotation.z=cover.rotation.z=theta})
 }
 
-function synchronizer({surface,moving},part,label,point,z,offset,cones,spin){
+export function synchronizer({surface,moving},part,label,point,z,offset,cones,spin){
   const [x,y]=point
   const hub=joint(part(label+' synchronizer and hub sleeve',offset),x,y,z)
   surface(hub,({sleeve,circle})=>{

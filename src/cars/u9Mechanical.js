@@ -1,3 +1,4 @@
+import {bydMotors} from './bydDrive.js'
 import {u9Alloy} from './u9Alloy.js'
 import {castingKit,rot,circle,X,Y,Z,lerp} from './castings.js'
 
@@ -7,59 +8,8 @@ const sides=[1,-1],side=s=>s>0?'Driver':'Passenger'
 const grey=0x919ca4,silver=0xd0d7dd,iron=0x49535b,dark=0x23272c,
   copper=0xb86227,orange=0xfe7213,cyan=0x197486,caliperBlue=0x42546b
 const wheelY=.364
-function gear(item,x,z,r,count){
-  item.disk(grey,[x,wheelY,z],Z,r-.004,.045,count)
-  circle(count,a=>item.box(silver,[x+r*Math.cos(a),wheelY+r*Math.sin(a),z],
-    [.01,.012,.043],0,rot(Z,a)))
-  item.disk(iron,[x,wheelY,z],Z,r*.52,.052,20)
-}
-export function u9Motors({part}){
-  const {item,finish,spin}=castingKit(part)
-  const tray=item('Blade battery structural tray','battery',[0,-.523,0],{housing:true})
-  tray.box(iron,[0,.115,0],[2.127,.024,1.393],.009)
-  for(const s of sides){
-    tray.box(grey,[0,.18,s*.682],[2.125,.118,.035],.01)
-    tray.box(grey,[1.046*s,.18,0],[.033,.118,1.33],.009)
-  }
-  const lid=item('80 kWh battery enclosure cover','battery',[0,.852,0],{housing:true})
-  lid.box(grey,[0,.239,0],[2.132,.013,1.392],.006)
-  const cells=item('High voltage cell assemblies (schematic)','battery',[0,.312,0])
-  // Group the long transverse cells into illustrative blade rows.
-  for(let i=0;i<60;i++){
-    const x=(i-29.5)*.0337
-    cells.box(i%2?0x3c6e89:0x759bb2,[x,.176,0],[.031,.09,1.284])
-    for(const s of sides)cells.box(copper,[x,.225,.607*s],[.021,.006,.052])
-  }
-  const bus=item('Pack busbars and high voltage distribution','battery',[0,.558,0])
-  for(const s of sides)bus.box(copper,[0,.23,s*.607],[2.012,.005,.02])
-  for(const a of sides)for(const s of sides){
-    const x=a*1.45,m=x+a*.168,z=s*.229,name=a>0?side(s)+' rear':s===1?'Front':'Passenger front'
-    const housing=item(name+' motor casing','hybrid',[a*.71,.29,s*.51],{housing:true})
-    housing.disk(grey,[m,wheelY,z],Z,.151,.321,40)
-    for(let k=-4;k<=4;k++)housing.disk(iron,[m,wheelY,z+.032*k],Z,.157,.013,36)
-    const stator=item(name+' motor stator and windings','hybrid',[a*.36,.26,s*.41])
-    stator.lathe(iron,[m,wheelY,z],Z,[[.095,-.105],[.14,-.105],[.14,.105],[.095,.105],[.095,-.105]],40)
-    circle(24,b=>{
-      const p=d=>[m+Math.cos(b)*.114,wheelY+Math.sin(b)*.114,z+d]
-      stator.rod(copper,p(-.131),p(.131),.012)
-    })
-    const rotor=item(name+' motor rotor','hybrid',[a*.09,.027,s*.62],{pivot:[m,wheelY,z],dir:Z,speed:-3})
-    rotor.disk(iron,[m,wheelY,z],Z,.09,.221,32)
-    rotor.rod(silver,[m,wheelY,.073*s],[m,wheelY,.474*s],.025)
-    circle(14,b=>rotor.box(cyan,[m+.084*Math.cos(b),wheelY+.084*Math.sin(b),z],[.014,.024,.223],0,rot(Z,b)))
-    const inverter=item(name+' traction inverter','hybrid',[a*.197,.752,s*.28])
-    inverter.box(iron,[m,.565,z],[.326,.086,.301],.014)
-    for(let i=0;i<10;i++)inverter.box(grey,[m+(i-4.5)*.028,.613,z],[.014,.014,.246])
-    for(const d of [-.023,.023])bus.path(orange,[[a*1.04,.18,z+d],[a*1.159,.246,z+d],[a*1.24,.543,z+d],[m-a*.153,.557,z+d]],.014)
-    const output=item(name+' reduction gear','gearbox',[a*.45,.12,s*.81],{pivot:[x,wheelY,.437*s],dir:Z})
-    gear(output,x,.437*s,.126,36)
-    const input=item(name+' reduction pinion','gearbox',[a*.72,.145,s*.81],{pivot:[m,wheelY,.437*s],dir:Z,speed:-3})
-    gear(input,m,.437*s,.042,12)
-    const casing=item(name+' gear cover','gearbox',[a*.61,.187,s*1.136],{housing:true})
-    casing.box(grey,[x+a*.045,wheelY,s*.438],[.401,.313,.084],.038)
-  }
-  finish()
-  return (time,spread,phase)=>spin(time*(phase==='regen'?-1.6:1.6))
+export function u9Motors(options){
+  return bydMotors({...options,id:'u9'})
 }
 
 export function u9Chassis({part,profile}){

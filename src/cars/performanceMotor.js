@@ -104,13 +104,13 @@ export function performanceMotor({part,profile,id,config}){
   })
   const s63=id==='f90' || spec.engine==='S63B44T4'
   const crossBank=s63 || id==='g90' || id==='x6'
-  const rig={spec,mounts,s63,crossBank,surface,make,local,moving,transverse,inline,hotV,turbos,accent,crankEnd,deck,
+  const rig={id,spec,mounts,s63,crossBank,surface,make,local,moving,transverse,inline,hotV,turbos,accent,crankEnd,deck,
     halfAngle,journals,output,electric,transmission,gears}
   const manifolds=config.design?.plumbing??plumbing
   const gearbox=config.design?.transmission??transmissionRig
   manifolds(rig)
   gearbox(rig)
-  if(electric)electrification(rig)
+  if(electric)(config.design?.electrification??electrification)(rig)
   // Fixed demonstration speeds. No integration step, so seeking, reversing
   // and switching chapters reproduce exactly the same physical pose.
   function animate(seconds,spread=0,phase='powered',combustion){
@@ -606,27 +606,29 @@ function electrification({mounts,surface,make,local,moving,crankEnd,transverse,e
   })
   // Use the cable's own spline in millimetres. Reversing its parameter
   // during regeneration keeps the pulses attached when the model rotates.
-  if(plug || electric==='48v'){
-    const path=new CatmullRomCurve3(lead.map(p=>new Vector3(...p)))
-    // A screen-readable overlay keeps energy direction visible from both sides of the tunnel.
-    const material=new MeshBasicMaterial({color:0xffab17,toneMapped:false,transparent:true,depthTest:false,depthWrite:false})
-    const geometry=new SphereGeometry(28,10,8)
-    const pulses=Array.from({length:4},()=>{
-      const bead=new Mesh(geometry,material)
-      bead.name='Energy pulse'
-      bead.renderOrder=10
-      power.add(bead)
-      return bead
-    })
-    moving.push(({seconds,phase})=>{
-      const reverse=phase==='regen'
-      material.color.setHex(reverse?0x00b47e:0xffab17)
-      for(const [i,bead] of pulses.entries()){
-        bead.visible=reverse||phase==='combined'||phase==='ev'||phase==='pack'||(!plug&&phase==='hybrid')
-        if(!bead.visible){bead.position.set(0,0,0);continue}
-        const t=(i/pulses.length+seconds*.68)%1
-        path.getPointAt(reverse?t:1-t,bead.position)
-      }
-    })
-  }
+  if(plug || electric==='48v')batteryFlow(power,lead,moving,plug)
+}
+
+export function batteryFlow(power,lead,moving,plug){
+  const path=new CatmullRomCurve3(lead.map(p=>new Vector3(...p)))
+  // A screen-readable overlay keeps energy direction visible from both sides of the tunnel.
+  const material=new MeshBasicMaterial({color:0xffab17,toneMapped:false,transparent:true,depthTest:false,depthWrite:false})
+  const geometry=new SphereGeometry(28,10,8)
+  const pulses=Array.from({length:4},()=>{
+    const bead=new Mesh(geometry,material)
+    bead.name='Energy pulse'
+    bead.renderOrder=10
+    power.add(bead)
+    return bead
+  })
+  moving.push(({seconds,phase})=>{
+    const reverse=phase==='regen'
+    material.color.setHex(reverse?0x00b47e:0xffab17)
+    for(const [i,bead] of pulses.entries()){
+      bead.visible=reverse||phase==='combined'||phase==='ev'||phase==='pack'||(!plug&&phase==='hybrid')
+      if(!bead.visible){bead.position.set(0,0,0);continue}
+      const t=(i/pulses.length+seconds*.68)%1
+      path.getPointAt(reverse?t:1-t,bead.position)
+    }
+  })
 }

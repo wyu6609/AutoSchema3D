@@ -3,7 +3,7 @@ import {mechanicalViewer} from './cars/mechanicalViewer.js'
 import {performanceMotor} from './cars/performanceMotor.js'
 import {performanceChassis} from './cars/performanceChassis.js'
 import {hybridTransaxle,hybridFuelTank} from './cars/camryhybridMotor.js'
-import {siennaDriveline} from './cars/toyotaElectricDrive.js'
+import {eFourDriveline} from './cars/toyotaElectricDrive.js'
 import {electricShell} from './cars/electricShell.js'
 import {siennaEnds} from './cars/siennaEnds.js'
 import {createPanelMotion} from './cars/panelMotion.js'
@@ -18,14 +18,14 @@ const config={
   motor:{
     engine:'A25A-FXS',layout:'I4',transverse:true,bore:87.5,stroke:103.4,spacing:97.5,
     origin:[-1.74335,.421,-.162],output:[-1.53035,.3696,.168],battery:[-.021,.335,0],
-    transmission:'cvt',hybridUnit:'P810',gears:1,atkinson:true,dualInjection:true,wheelRate:1/3.4,
+    transmission:'cvt',hybridUnit:'P810',frontSeatPack:true,gears:1,atkinson:true,dualInjection:true,wheelRate:1/3.4,
   },
   running:{
     rim:18,width:.235,pattern:'split',spokes:5,rotor:.164,rotorRear:.159,
     pistons:1,pistonsRear:1,ventedRear:true,frontSuspension:'strut',rearSuspension:'multi',
     tower:.776,seat:.715,tips:1,tip:[2.498,.261,.597],tipRadius:.032,caliper:0x585d63,
   },
-  design:{transmission:hybridTransaxle,fuelTank:hybridFuelTank,auxiliaries:siennaDriveline},
+  design:{transmission:hybridTransaxle,fuelTank:hybridFuelTank,auxiliaries:eFourDriveline},
 }
 
 // Clear the recessed guides sideways before travelling rearward. The window,

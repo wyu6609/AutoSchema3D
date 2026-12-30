@@ -1,11 +1,14 @@
 import {hondaCVT,hondaAutomatic} from '../cars/hondaTransmissions.js'
 import {gr86Manual} from '../cars/toyotaManual.js'
+import {performanceManual} from '../cars/performanceManual.js'
 import {toyotaCVT} from './toyotaCVT.js'
 import {uaAutomatic} from '../cars/toyotaAutomatic.js'
 import {ascentWheel} from './ascentWheel.js'
 import {sportBrakes} from './is350Sport.js'
 import {ultimateFrontBrake} from './is500Brake.js'
+import {configureTransmission} from './fleetTransmissions.js'
 import {aa80e} from './aa80e.js'
+import {fordAutomatic} from '../cars/performanceAutomatics.js'
 import {urTiming,urInduction} from './is500Power.js'
 import {torsen,is500Hardware,filler} from './is500Running.js'
 import {is500Silencer} from '../cars/lexusExhaust.js'
@@ -140,6 +143,9 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     tip:[rear-.022,clearance+.101,width*.284],tipRadius:.034,
     tower:Math.min(height*.51,tire+.39),seat:tire+.302,
   }
+  // Nissan BR service data separates the four- and five-stud wheel ends.
+  if(id==='sentra')Object.assign(running,{rotor:.14,rotorThickness:.024,lugs:5,lugRadius:.05715})
+  if(id==='kicks'||id==='versa')Object.assign(running,{rotor:.129,rotorThickness:.022,lugs:4,lugRadius:.05})
   const design={}
   if(id==='sonatahybrid'){
     // Smartstream G2.0 GDI HEV with the 39 kW parallel motor and engine
@@ -164,8 +170,8 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     running.tip=[rear-.166,clearance+.084,width*.284]
   }
   if(id==='explorer'){
-    motor.finalDrive=3.58
-    Object.assign(design,{wheel:explorerWheel,exhaust:explorerSilencer})
+    Object.assign(motor,{finalDrive:3.58,wheelRate:1/3.58})
+    Object.assign(design,{wheel:explorerWheel,exhaust:explorerSilencer,transmission:fordAutomatic})
     Object.assign(running,{rimWidth:7.5,lugRadius:.05715,rotor:.1725,rotorRear:.16,
       ventedRear:false,finish:0xc1c5ca,edge:0xe1e6e9,cap:0x142b61,groundClearance:clearance,
       tip:[2.431,.3,.612],tipRadius:.03,radiatorY:.593})
@@ -245,6 +251,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
       tips:1,tip:[2.164,.248,-.543],tipRadius:.025})
   }
   if(id==='mustang'){
+    design.transmission=performanceManual
     // US 300A, MT82-D4, standard brakes and exhaust. Dimensions in
     // docs/references/11-mustang.md. Retain one crank turn per second.
     Object.assign(motor,{numbering:'bank',firing:[1,5,4,8,6,3,7,2],finalDrive:3.55,wheelRate:1/3.55,
@@ -268,16 +275,16 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
       finish:v8?0x26272a:0x37393d,edge:v8?0x404246:0x747980,pattern:'split',discFinish:0x666970,
       rotor:v8?.19:.167,rotorRear:v8?.1615:.1485,pistons:v8?6:4,caliper:0xb71922,ventedRear:true,
       tips:v8?4:2,tip:v8?[rear-.032,.277,width*.35]:[2.305,.264,.544],tipRadius:v8?.04:.036,tipStack:v8,groundClearance:clearance})
+    design.transmission=aa80e
+    motor.output[1]=motor.origin[1]
+    motor.gearbox=v8?'AA80E':'AA81E'
     if(v8){
       design.silencer=is500Silencer
-      design.transmission=aa80e
       design.timing=urTiming
       design.plumbing=urInduction
       design.differential=torsen
       design.auxiliaries=is500Hardware
       design.filler=filler
-      // Longitudinal input and output shafts share the crank centreline.
-      motor.output[1]=motor.origin[1]
       motor.exhaust.reverse() // Bank 1 on the left
       Object.assign(motor,{engineCode:v.engineCode,aspiration:v.aspiration,compression:v.compression,
         chamberHeight:v.stroke/(v.compression-1),numbering:'oddLeft',chain:true,angle:90,
@@ -293,7 +300,8 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
       tip:[rear-.131,.286,.503],tipRadius:.031,radiatorX:-2.094,radiatorY:.489,radiatorWidth:.688})
   }
   if(id==='brz'){
-    Object.assign(motor,{compression:12.5,finalDrive:4.1,wheelRate:1/4.1,ratios:[3.63,2.19,1.54,1.21,1,.77]})
+    design.transmission=gr86Manual
+    Object.assign(motor,{compression:12.5,finalDrive:4.1,wheelRate:1/4.1,ratios:[3.626,2.189,1.541,1.213,1,.767]})
     Object.assign(running,{rimWidth:7.5,lugs:5,lugRadius:.05,finish:0x737881,edge:0xa6acb3,
       rotor:11.6*.0127,rotorRear:11.4*.0127,pistons:2,ventedRear:true,groundClearance:clearance,
       tip:[rear-.036,.29,.5],tipRadius:.052,radiatorX:-1.862,radiatorY:.407,radiatorWidth:.712})
@@ -328,6 +336,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   if(id==='elantra'&&v.trim==='SE')elantraHardware(motor,running,design,clearance)
   if(id==='kona'&&v.trim==='SE'&&drive==='fwd')konaHardware(motor,running,design,clearance)
   if(id==='venue'&&v.trim==='SE'&&drive==='fwd')venueHardware(motor,running,design,axis,tire,clearance)
+  configureTransmission(id,motor,design)
   return {id,front,rear,axis,length,width,height,base:-axis+tire+.11,trackFront,trackRear,
     floor:id==='venue'?.303:id==='tucson'?.364:id==='sonata'?.235:id==='santafe'?.391:id==='palisade'?.41:id==='pilot'?.445:id==='passport'?.465:floor,clearance,tire,tireRear,drive,motor,running,design,style:v.kind}
 }

@@ -1,3 +1,4 @@
+import {lexusAutomatic} from './performanceAutomatics.js'
 import {seq,mix,curve,material} from './bodyKit.js'
 import {registerTrim} from './panelTools.js'
 import {wheel,auxiliaries,transfer,fuelTank} from './gx550Chassis.js'
@@ -11,6 +12,7 @@ const closed=p=>[...p,p[0]]
 const gate=.703,ledge=.369
 
 export const design={
+  transmission:lexusAutomatic,
   roofProfile:{frontDrop:.025,peak:.454,rearDrop:.016,glassDrop:.339},
   haunch:{front:.678,rear:.671,power:6,flute:[.241,.264]},
   archPower:3.68,bonnet:{dome:.017,wing:.031,ridge:.014},hoodCreases:true,

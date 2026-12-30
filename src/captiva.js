@@ -1,15 +1,15 @@
 import {touringCar} from './cars/touringCar.js'
-import {variator} from './directory/transaxle.js'
+import {familyCVT,cvtWheelAngle} from './directory/variableDrive.js'
 import {torsionBeam} from './directory/suspension.js'
 
-const config={
+export const config={
   axis:1.375, front:-2.325, rear:2.345, width:1.835, height:1.75,
   tire:.34685, trackFront:.777, trackRear:.7745,
   floor:.322, base:-.93, style:'suv', drive:'fwd',
   motor:{
     layout:'I4', engine:'LJ0', transverse:true, origin:[-1.588,.40285,-.14],
     output:[-1.375,.34685,.128], bore:73.8, stroke:84.8, turbos:1,
-    frontIntercooler:true, portOnly:true, transmission:'cvt', gears:1,
+    frontIntercooler:true, portOnly:true, transmission:'cvt', gears:1, gearbox:'CTF25A',
     // Illustrative CVT rotation speed, as in the directory transaxles.
     finalDrive:3.4, wheelRate:1/3.4,
   },
@@ -42,6 +42,7 @@ function details({begin,box,rod,nose,tail,leather,satin,insert,lens,trim,dayligh
 }
 
 export function loadCar(studio){
-  return touringCar(studio,'captiva',config,{transmission:variator,rearSuspension:torsionBeam,details},
+  return touringCar(studio,'captiva',config,{transmission:familyCVT,
+    wheelAngle:cvtWheelAngle(config.motor.finalDrive),rearSuspension:torsionBeam,details},
     ['all','engine','valves','boost','intake','drive','suspension','brakes','exhaust'])
 }

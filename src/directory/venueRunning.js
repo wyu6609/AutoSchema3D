@@ -136,7 +136,7 @@ function brakes({item,low,running:r},{front,x,z,radius:y,brake:R,sign:d},s,label
     arc(.079,out-r.lining,.006,-.005,steel)
     shoes.disk(iron,p(k*.086,0,-.013),Z,.006,.051,12)
   }
-  const slave=item(label+'wheel cylinder, return springs and adjuster','brakes',[.154,.142,s*.694])
+  const slave=item(label+'wheel cylinder, return springs and adjuster','brakes',[.154,.142,s*.694],{hydraulicPort:p(0,.079,-.015)})
   slave.disk(iron,p(0,.079,-.005),X,.013,.057)
   slave.disk(steel,p(0,.079,-.005),X,.008,.085)
   slave.disk(cast,p(0,-.08,-.005),X,.007,.09)

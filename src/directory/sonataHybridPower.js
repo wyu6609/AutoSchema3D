@@ -165,37 +165,90 @@ function transaxle({make,surface,moving,output,spec},start){
 function batteryCircuit({surface,make,local,mounts,moving,crankEnd},z){
   const center=local(mounts.battery)
   const pack=(name,offset,housing)=>joint(make('battery',name,offset,housing),...center)
-  surface(pack('270 V lithium battery tray and cover',[0,-.259,0],true),({box,disk})=>{
+  surface(pack('270 V lithium battery tray',[0,-.259,0],true),({box})=>{
     box(iron,0,-52,0,410,10,1072)
-    box(steel,0,52,0,410,7,1072)
     for(const s of sides){
       box(iron,201*s,0,0,8,100,1072)
       box(iron,0,0,532*s,399,100,8)
+    }
+  })
+  surface(pack('Battery cover and ribbed seal',[.12,.501,0],true),({box,disk})=>{
+    box(steel,0,52,0,410,7,1072)
+    for(const s of sides){
+      box(black,s*200,47,0,11,3,1064)
       for(let i=-6;i<=6;i++)disk(silver,s*197,57,i*84,5,4,0,6)
     }
     for(let i=-3;i<=3;i++)box(iron,i*48,56,0,11,6,987)
     box(orange,-95,56,0,109,3,67)
   })
-  for(let j=0;j<6;j++){
-    const k=(j-2.5)*160
-    const group=pack('Hybrid battery module '+(j+1),[.08,.102,k*.00054])
-    surface(group,({box})=>{
-      box(black,14,-8,k,347,76,156)
-      for(let i=0;i<13;i++){
-        const x=14+(i-6)*26
-        box(i%2?steel:iron,x,0,k,24,78,148)
-        for(const s of sides)box(copper,x,41,k+s*48,25,4,14)
+  // DN8 HEV pack option 37501. The nine 37512A modules have eight
+  // high-voltage cells each. The low-voltage 37507 sits separately.
+  const bus=pack('Module interconnects and copper bus bars',[.074,.234,.016])
+  for(let j=0;j<9;j++){
+    const k=(j-4)*95+(j<4?-47:47)
+    const group=pack('Hybrid battery module '+(j+1),[.08,.102,k*.00055])
+    surface(group,({box,disk})=>{
+      box(black,16,-41,k,324,9,93)
+      for(const s of sides)box(iron,16,-4,k+45*s,324,79,4)
+      for(let i=0;i<8;i++){
+        const z=k+(i-3.5)*10.5
+        box(i%2?steel:blue,16,-6,z,312,70,9.7)
+        box(silver,16,30,z,308,2,9.7)
+        for(const s of sides)disk(copper,16+s*121,34,z,3.6,8,0,6)
+      }
+    })
+    surface(bus,({box})=>{
+      for(let i=0;i<7;i++)box(copper,16+(i%2?-121:121),37,k+(i-3)*10.5,10,3,17)
+      if(j!==8){
+        const gap=j===3?94:0
+        box(copper,-105,37,k+47.5+gap/2,11,3,29+gap)
       }
     })
   }
-  surface(pack('Battery contactors and service disconnect',[-.16,.146,.24]),({box})=>{
-    box(black,-178,-9,0,31,66,953)
-    for(const s of sides)box(steel,-178,26,s*117,31,23,65)
-    box(orange,-178,26,0,33,29,99)
+  surface(pack('Integrated 12 V lithium battery and protection relay',[.203,.126,-.21]),({box,disk})=>{
+    box(iron,89,-5,-47,176,73,84)
+    box(black,89,33,-47,176,6,84)
+    for(const s of sides)disk(s>0?0xc74029:steel,89+s*66,39,-47,7,10,0,8)
+    box(black,76,39,-47,52,10,56)
   })
-  const inverter=make('hybrid','Hybrid power control unit and inverter',[-.135,.252,.253])
+  surface(pack('Battery air inlet, blower and duct',[-.211,.16,-.025]),({box,disk,circle,sleeve})=>{
+    box(black,-152,-6,-48,118,49,72)
+    box(iron,-215,-6,0,23,71,153)
+    for(let j=-3;j<=3;j++)box(black,-228,-6+j*9,0,6,4,136)
+    disk(black,-61,-2,-80,42,7,'z',28)
+    sleeve(iron,-61,-2,-48,42,37,58)
+    circle(steel,-61,-2,-48,27,16,4,49,21)
+    disk(black,-61,-2,-48,13,53)
+  })
+  surface(pack('High-voltage contactors and pre-charge relay',[-.16,.146,.24]),({box,disk})=>{
+    box(black,-171,-9,250,45,56,428)
+    for(const k of [121,210,299]){
+      box(iron,-171,18,k,41,41,73)
+      for(const s of sides)disk(copper,-171,39,k+24*s,6,7,0,6)
+    }
+    box(orange,-171,19,413,45,45,89)
+  })
+  surface(pack('Battery management board and sensing harness',[-.146,.318,-.212]),({box})=>{
+    box(0x236360,-171,-5,-291,41,5,362)
+    for(let j=-4;j<=4;j++){
+      box(black,-174,3,-291+j*38,21,14,26)
+      box(silver,-157,5,-291+j*38,8,14,23)
+    }
+    box(iron,-139,37,0,11,6,956)
+  })
+  const inverter=make('hybrid','Hybrid power control unit and inverter',[-.135,.352,.253],true)
+  surface(make('hybrid','HPCU switching bridge and coolant plate',[-.184,.14,.15]),({box,disk})=>{
+    box(blue,16,192,z+111,195,14,214)
+    for(const j of [-1,0,1]){
+      box(black,16+j*59,211,z+111,51,23,183)
+      for(const s of sides)disk(copper,16+j*59,224,z+111+s*66,9,8,0,8)
+    }
+  })
   surface(inverter,({box,disk,tube})=>{
-    box(steel,16,203,z+111,223,103,239)
+    for(const s of sides){
+      box(steel,16+s*108,203,z+111,7,103,239)
+      box(steel,16,203,z+111+s*116,216,103,7)
+    }
     box(iron,16,245,z+111,231,8,246)
     for(let i=-5;i<=5;i++)box(silver,16+17*i,260,z+111,8,13,204)
     for(const s of sides){

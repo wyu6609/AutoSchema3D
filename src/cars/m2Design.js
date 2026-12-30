@@ -1,3 +1,4 @@
+import {performanceManual} from './performanceManual.js'
 import {CircleGeometry} from 'three'
 import {material,mix,seq} from './bodyKit.js'
 import {g87} from './m2Sections.js'
@@ -158,6 +159,7 @@ function details(c){
 }
 
 export const design={
+  transmission:performanceManual,
   sections:g87,register:registerTrim,coupe:true,headerMatch:true,archPower:2.11,lip:.036,
   bonnet:{dome:.02,wing:.019},wingMirrors:true,smoke:true,darkRoof:true,lightPillars:true,
   mirrorHalfSpan:1.04,mirrorStation:-.398,mirrorRise:.016,

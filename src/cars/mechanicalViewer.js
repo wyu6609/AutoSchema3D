@@ -1,4 +1,3 @@
-import {models} from './models.js'
 import {installBrakeCircuit} from './brakeHydraulics.js'
 import {vehicleActivity} from '../audio/activity.js'
 import {createIdle,exhaustPorts} from '../animation/idle.js'
@@ -24,6 +23,9 @@ const landmarks=new Set(['body','wheels','frame'])
 const frontLeft=/^(front left|driver front) /i
 function visibleIn(part,mode) {
   if(mode==='all'||mode===part.group.userData.inspection)return true
+  if(mode==='wheelBrake')return frontLeft.test(part.name) &&
+    (part.system==='brakes'||(part.system==='suspension'&&/hub flange/i.test(part.name)))
+  if(mode==='drum')return part.system==='brakes' && /^rear left /i.test(part.name)
   if(mode==='headlights')return /head(?:light|lamp)$/i.test(part.name)
   if(mode==='taillights')return /(?:tail|rear) (?:light|lamp)$/i.test(part.name)
   if(mode==='seats')return part.system==='cab'&&/seat/i.test(part.name)
@@ -47,7 +49,6 @@ function visibleIn(part,mode) {
 // Keep original finishes by reference so a cutaway never changes stored colors.
 export async function mechanicalViewer({renderer,profile,scene,camera,shadow,grid,progress,glassFade,frameCamera,handoff},
     {id,motor:createEngine,chassis,cabin,exterior,chapters,flow,panels:buildPanels=createPanelMotion,tourSpans={},rearSuspensionView=false}) {
-  const inspectInternals=['Tesla','Toyota','Honda'].includes(models[id]?.make)
   const parts=[], materials=new Set(), geometry=new Set(), hits=[]
   const skin=glassMaterial(.84,1,glassFade)
   const tires=glassMaterial(1.03,.58,glassFade)
@@ -198,11 +199,11 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       // Glass must never change which parts the X-ray lets us reach.
       // Keep installed internals accessible through the cover. Bring
       // the case back as a selectable part once the stack separates.
-      const inspect=inspectInternals && !inCar && !override && match && group.userData.housing && (
-        mode===group.userData.inspection ||
+      const inspect=!inCar && !override && match && group.userData.housing && (
+        mode===group.userData.inspection || (mode==='drum' && /brake drum$/i.test(p.name)) ||
         ((mode==='hybrid'||mode==='gearbox') && (system==='hybrid'||system==='gearbox')) ||
         ((mode==='battery'||mode==='pack') && system==='battery' &&
-          (group.userData.inspection || /battery cover and stamped ribs|^High-voltage battery enclosure$/i.test(p.name))))
+          (group.userData.inspection || /cover|lid|^High-voltage battery enclosure$/i.test(p.name))))
       const pickable=(!inspect||amount>.18) && !inCar && match && (highlight || !override || override===focus)
       if(surrounding)override=surroundingGlass(p)
       if(inCar && (override===cast || override===ghost))override=structure

@@ -1,3 +1,4 @@
+import {twinOutput} from './performanceTransaxles.js'
 import {material,seq,mix} from './bodyKit.js'
 import {wheel,auxiliaries,silencer} from './k5Chassis.js'
 import {interior,cargoLiner} from './k5Interior.js'
@@ -119,6 +120,7 @@ function details(c){
   skin(black,fin.map(([x,w,h])=>seq(12,t=>roof(roofFinish-.212+x,w*Math.cos(t*Math.PI),h*Math.sin(t*Math.PI)))))
 }
 export const design={
+  transmission:twinOutput,
   roofProfile:{frontDrop:.059,peak:.33,rearDrop:.041,glassDrop:.338},
   haunch:{front:.47,rear:.615,power:2.6,flute:[.161,.22]},
   bonnet:{dome:.03,wing:.017},

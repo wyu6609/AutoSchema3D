@@ -114,33 +114,4 @@ export function plumbing({make,surface,crankEnd,moving,journals,mounts,local}){
   }
 }
 
-export function transmission({make,surface,crankEnd,output,moving}){
-  const g=(name,d,housing)=>make('gearbox',name,d,housing)
-  const end=output[2],start=end-502
-  surface(g('Dual disc clutch and flywheel',[.073,.172,.438]),({disk})=>{
-    for(let i=0;i<5;i++)disk(i%2?bronze:iron,0,0,crankEnd+21+12*i,128-i*4,11)
-  })
-  surface(make('drive','Aluminium torque tube',[0,-.248,.056],true),({sleeve})=>{
-    const first=crankEnd+80
-    sleeve(metal,0,0,(start+first)/2,64,58,start-first)
-  })
-  const shaft=make('drive','Driveshaft inside torque tube',[0,-.119,.133])
-  surface(shaft,({disk})=>disk(iron,0,0,(start+crankEnd)/2,28,start-crankEnd))
-  const input=g('7-speed manual input shaft',[0,.117,.144])
-  const counter=joint(g('Constant mesh countershaft',[.261,-.131,0]),103)
-  surface(g('Rear transaxle housing',[.23,.273,.218],true),({box})=>{
-    box(iron,49,0,end-246,269,235,498)
-  })
-  for(const [index,node] of [input,counter].entries())surface(node,({disk,gear})=>{
-    disk(metal,0,0,end-252,19,520)
-    for(let i=0;i<7;i++){
-      const teeth=20+i*4,n=index?64-teeth:teeth
-      gear(i===3?bronze:metal,start+49+64*i,n*103/64,n,29,index?PI/n:0)
-    }
-  })
-  moving.push(({theta,shaft:speed})=>{
-    shaft.rotation.z=theta
-    input.rotation.z=speed
-    counter.rotation.z=-speed
-  })
-}
+export {performanceManual as transmission} from './performanceManual.js'

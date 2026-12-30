@@ -1,8 +1,9 @@
 import * as T from 'three'
+import {nissanDrums,rearDrum} from './nissanDrum.js'
 import {bmwAlloy} from './bmwAlloy.js'
 import {lexusExhaustOutlets} from './lexusExhaust.js'
 import {motorMounts} from './performanceMotor.js'
-import {castingKit, Casting, tau, X, Y, Z, vec, axis, rot, add, lerp, radial, circle} from './castings.js'
+import {castingKit, Casting, mountingFace, tau, X, Y, Z, vec, axis, rot, add, lerp, radial, circle} from './castings.js'
 
 // Common hard points come from the body and powertrain. Vehicle-specific
 // wheel, suspension, brake and exhaust options live under config.running.
@@ -130,10 +131,15 @@ function brakes({item,running:r,low},{front,x,z,radius:y,brake:R,pistons,sign:d}
   const hub=point(0,0,0)
   const vented=front||r.ventedRear
   const disc=item(label+(vented?'ventilated rotor':'solid rotor'),'brakes',[d*.176,.013,s*.794],{pivot:hub,dir:Z})
-  disc.disk(iron,hub,Z,R*.486,.052,28)
-  disc.disk(steel,point(0,0,.029),Z,R*.57,.017,28)
+  const lug=r.lugRadius??(r.lugs===6 ? .069 : .056)
+  const bore=r.lugs===1?.035:.03
+  const hat=Math.max(R*.52,lug+.013)
+  // Use an open cup with a pierced face. The studs belong to the hub,
+  // so the disc keeps its bolt holes when separated from the flange.
+  disc.lathe(iron,hub,[0,0,s],[[hat-.007,-.012],[hat,-.012],[hat,.025],[hat-.007,.025],[hat-.007,-.012]],32)
+  disc.put(mountingFace(hat,bore,r.lugs,lug,.013,low),steel,point(0,0,s>0?.024:.037))
   const n=low?30 : 52
-  const half=vented&&!front&&r.ventedRearThickness?r.ventedRearThickness/2:.015
+  const half=front?(r.rotorThickness??.03)/2:vented?(r.ventedRearThickness??r.rotorRearThickness??.03)/2:.006
   for(const k of vented?[-1,1]:[0]) {
     const w=vented ? half*4/15 : .006
     disc.lathe(r.discFinish??silver,point(0,0,k*(half-w)),Z,[[R*.463,-w],[R,-w],[R,w],[R*.463,w],[R*.463,-w]],n)
@@ -147,27 +153,59 @@ function brakes({item,running:r,low},{front,x,z,radius:y,brake:R,pistons,sign:d}
       disc.disk(slate,point(Math.cos(b)*rad,Math.sin(b)*rad,.0151),Z,.003,.0008,6)
     }
   })
-  const cal=item(label+pistons+'-piston brake caliper and pads','brakes',[-d*.282,.171,s*.598])
+  const cal=item(label+pistons+'-piston brake caliper','brakes',[-d*.282,.171,s*.598])
+  const pads=item(label+'brake pads and backing plates','brakes',[-d*.211,-.114,s*.663])
   const direction=front?1 : -1
-  const base=(h,w,rad=R-.021)=>point(direction*rad,h,w)
-  const height=Math.min(R*.991,.168)
-  for(const face of sides) {
-    cal.box(black,base(0,face*(half+.003)),[.042,height*.831,.007])
-    cal.box(r.caliper,base(0,face*.032),[.054,height,.026],.012)
+  const base=(h,w,rad=R-.024)=>point(direction*rad,h,w)
+  const height=Math.min(R*.991,.168),faceWidth=vented?half:.006
+  const fixed=pistons>=4
+  const count=fixed?pistons/2:pistons
+  const padHalf=height*.39
+  for(const face of sides){
+    // The friction surface follows the swept annulus. Leave the disc free
+    // to turn between the two pads and the bridge outside the disc radius.
+    const theta=Math.asin(padHalf/(R-.024))
+    for(let j=-4;j<=4;j++){
+      const a=j*theta/4.5
+      const at=(radius,w)=>point(direction*radius*Math.cos(a),radius*Math.sin(a),w*face)
+      const q=rot(Z,direction*a)
+      pads.box(0x684e41,at(R-.025,faceWidth+.0045),[.04,.225*theta*(R-.025),.008],0,q)
+      pads.box(iron,at(R-.025,faceWidth+.0105),[.045,.229*theta*(R-.025),.004],0,q)
+    }
+    cal.box(r.caliper,base(0,face*(faceWidth+.024)),[.058,height,.022],.009)
+    for(const k of sides){
+      if(face===1)cal.disk(steel,base(k*height*.36,0,R+.012),Z,.004,2*faceWidth+.073,8)
+      cal.box(r.caliper,base(k*height*.34,face*(faceWidth+.023),R+.002),[.032,.029,.021],.004)
+    }
+    if(!fixed&&face===1)continue
+    for(let j=0;j<count;j++){
+      const h=height*.8*((j+.5)/count-.5),radius=Math.min(.026,height*.35/count)
+      const d=face*(faceWidth+.033)
+      cal.disk(r.caliper,base(h,d),Z,radius,.029,16)
+      cal.disk(iron,base(h,d+face*.015),Z,radius*.71,.003,14)
+      cal.disk(steel,base(h,d+face*.017),Z,radius*.46,.003,12)
+    }
   }
-  cal.box(r.caliper,base(0,0,R+.008),[.022,height*.814,.076],.009)
-  const count=Math.ceil(pistons/2)
-  for(let j=0;j<count;j++) {
-    const h=height*.81*((j+.5)/count-.5)
-    cal.disk(r.caliper,base(h,-.05),Z,Math.min(.026,height*.384/count),.034)
-    cal.disk(steel,base(h,-.068),Z,.009,.008,6)
+  for(const u of sides){
+    cal.box(r.caliper,base(u*height*.34,0,R+.011),[.018,.031,2*faceWidth+.065],.004)
+    if(!fixed){
+      cal.disk(steel,base(u*height*.402,-.048),Z,.008,.042,10)
+      for(let i=0;i<3;i++)cal.disk(black,base(u*height*.402,-.044-.006*i),Z,.011,.004,12)
+    }
   }
-  if(!front)cal.disk(black,base(.01,-.092),Z,.024,.056)
+  cal.disk(gold,base(height*.41,-.052),Z,.005,.03,6)
+  cal.disk(black,base(height*.41,-.069),Z,.006,.009,9)
+  cal.disk(steel,base(.035,-.048),Z,.009,.033,8)
   cal.path(black,[base(.035,-.061),base(.084,-.102),point(.055,.131,-.192),point(.007,.119,-.238)],.005)
   const flange=item(label+'hub flange and wheel studs','suspension',[d*.085,-.061,.526*s],{pivot:hub,dir:Z})
   flange.disk(steel,point(0,0,-.048),Z,R*.412,.055)
-  const lug=r.lugRadius??(r.lugs===6 ? .069 : .056)
-  circle(r.lugs,a=>flange.disk(iron,point(lug*Math.cos(a),lug*Math.sin(a),.014),Z,.006,.122,7))
+  flange.disk(iron,point(0,0,.011),Z,bore-.001,.066,24)
+  flange.disk(steel,point(0,0,.048),Z,r.lugs===1?.029:.018,.014,r.lugs===1?12:6)
+  if(r.lugs>1)circle(r.lugs,a=>{
+    const bolt=h=>point(lug*Math.cos(a),lug*Math.sin(a),h)
+    flange.disk(iron,bolt(.006),Z,.006,.122,8)
+    flange.disk(silver,bolt(.063),Z,.0055,.009,8)
+  })
 }
 
 function coil(casting,color,start,end,r,low) {
@@ -921,7 +959,7 @@ export function performanceChassis({part,profile,id,config,collectExhaust}) {
       if(s<0)mesh.rotation.y=Math.PI
       tire.add(mesh)
       kit.rotate(mesh,Z,1)
-      const buildBrakes=(axle.front&&c.design?.frontBrakes)||c.design?.brakes||brakes
+      const buildBrakes=!axle.front&&nissanDrums[id]?rearDrum:(axle.front&&c.design?.frontBrakes)||c.design?.brakes||brakes
       buildBrakes(c,axle,s,label)
       const buildSuspension=(!axle.front && c.design?.rearSuspension)||suspension
       buildSuspension(c,axle,s,label)
@@ -938,6 +976,6 @@ export function performanceChassis({part,profile,id,config,collectExhaust}) {
   }
   const rate=c.motor.wheelRate?? .33
   return function animate(seconds,amount) {
-    kit.spin(seconds*tau*rate)
+    kit.spin(c.design?.wheelAngle?.(seconds)??seconds*tau*rate)
   }
 }
