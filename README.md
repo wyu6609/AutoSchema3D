@@ -45,11 +45,9 @@ Check the cutaway against drivetrain references. For EVs show motors and the bat
 
 ## Architecture
 
-![AutoSchema3D high-level infrastructure: GitHub Actions builds the static application with Vite; GitHub Pages serves it; React, model loading, Three.js and WebGL run on the visitor's device.](docs/architecture.svg)
+GitHub Pages serves the app. Your browser loads the selected vehicle, renders it in 3D and plays the narrated tour.
 
-**Stack:** JavaScript · React · Three.js · WebGL 2 · Vite · Node.js · GitHub Actions · GitHub Pages.
-
-GitHub Pages serves static assets. Vite splits vehicle code into separate modules so the browser can load the selected model on demand. Three.js renders the scene using WebGL 2, with adaptive graphics quality. The tour timeline synchronizes motion, audio and captions. A service worker and browser storage improve repeat visits. No custom backend server or server-side database is required.
+![GitHub Actions builds the site for GitHub Pages. React, Three.js and WebGL 2 run in the browser.](docs/architecture.svg)
 
 ## Local development
 
