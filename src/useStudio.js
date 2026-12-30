@@ -1,3 +1,4 @@
+import {retryModuleLoad} from './viewerRecovery.js'
 import {forwardLook} from './driverView.js'
 import {playbackFile} from './playbackFile.js'
 import {models} from './cars/models.js'
@@ -18,6 +19,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   const audioSource=playbackFile(track.source)
   const captureFrame=useRef(null)
   const canvas=useRef(), audio=useRef(), markers=useRef(), glow=useRef()
+  const [restore,setRestore]=useState(0)
   const [progress,setProgress]=useState(3)
   const [status,setStatus]=useState('Starting viewer')
   const [loading,setLoading]=useState('startup'), [error,setError]=useState('')
@@ -188,49 +190,90 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     s.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
     s.reducedMotion.addEventListener('change',paint)
     s.controls=createControls(c,s,paint,select,()=>rotate(false))
-    c.addEventListener('webglcontextlost',e=>{e.preventDefault();fail(Error('Graphics context lost'))})
-    c.addEventListener('webglcontextrestored',()=>location.reload())
-    return ()=>{s.reducedMotion.removeEventListener('change',paint);observer.disconnect();cancelAnimationFrame(s.raf);clearTimeout(s.timer)}
+    let timeout
+    function release(){
+      s.ready=false
+      s.load?.abort()
+      clearTimeout(s.timer)
+      cancelAnimationFrame(s.raf)
+      s.raf=0
+      const viewer=s.viewer
+      s.viewer=null
+      // A model may still be decoding. Dispose it before a replacement
+      // renderer starts using this canvas.
+      if(viewer)s.queue=s.queue.then(()=>viewer.dispose()).catch(console.error)
+    }
+    function lost(event){
+      event.preventDefault()
+      s.lost=true
+      release()
+      audio.current?.pause()
+      setLoading('switch')
+      setStatus('Setting up 3D graphics')
+      setProgress(3)
+      clearTimeout(timeout)
+      timeout=setTimeout(()=>fail(Error('Graphics context was not restored')),10000)
+    }
+    function restored(){
+      if(!s.lost)return
+      clearTimeout(timeout)
+      s.lost=false
+      setRestore(n=>n+1)
+    }
+    c.addEventListener('webglcontextlost',lost)
+    c.addEventListener('webglcontextrestored',restored)
+    return ()=>{
+      clearTimeout(timeout)
+      c.removeEventListener('webglcontextlost',lost)
+      c.removeEventListener('webglcontextrestored',restored)
+      s.reducedMotion.removeEventListener('change',paint)
+      observer.disconnect()
+      release()
+    }
   },[])
   useLayoutEffect(()=>{
-    let cancelled=false
+    if(s.lost)return
+    const load=s.load=new AbortController()
+    const {signal}=load
     const warm=s.viewer?.ready(car.id)
     const report=(fraction,stage)=>{
-      if(cancelled || warm)return
+      if(signal.aborted || warm)return
       setProgress(Math.min(99,Math.round(8+fraction*92)))
       if(stage)setStatus(stage)
     }
     s.ready=false
     s.duration=car.duration
-    setLoading(warm ? false : s.viewer ? 'switch' : 'startup')
+    setLoading(warm ? false : s.viewer || restore ? 'switch' : 'startup')
     setProgress(warm?100:3)
     setStatus(s.viewer ? 'Preparing components' : 'Starting viewer')
     setError('')
     s.queue=s.queue.then(async()=>{
-      if(cancelled)return
+      if(signal.aborted)return
       let prepared
       if(!s.viewer){
         // Start mechanical assembly alongside the renderer download and
         // environment setup instead of waiting for the model import.
         const {preset}=graphicsSettings()
-        if(car.id==='rav4') prepared=prepareRav4(undefined,deviceProfile(preset))
+        if(car.id==='rav4') prepared=prepareRav4(undefined,{...deviceProfile(preset),signal})
         const {createViewer}=await import('./viewer.js')
-        if(cancelled)return
+        if(signal.aborted)return
         setProgress(7)
         setStatus('Setting up 3D graphics')
         s.viewer=createViewer(canvas.current,preset,paint)
       }
-      const available=await s.viewer.load(car.id,report,prepared)
-      if(cancelled)return
+      const available=await s.viewer.load(car.id,report,prepared,signal)
+      if(signal.aborted)return
       setPanels(available)
       s.ready=true
       s.markers=markers.current
       s.viewer.draw(s)
       setProgress(100)
       setLoading(false)
-    }).catch(e=>{if(!cancelled)fail(e)})
-    return ()=>{cancelled=true;s.ready=false;audio.current?.pause()}
-  },[car])
+    }).catch(e=>{
+      if(!signal.aborted&&!retryModuleLoad(e))fail(e)
+    })
+    return ()=>{load.abort();s.ready=false;audio.current?.pause()}
+  },[car,restore])
   // A mode change only switches the camera and controller of the resident car.
   // It never re-enters the vehicle loader or remounts the audio element.
   useLayoutEffect(()=>{

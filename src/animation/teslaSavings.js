@@ -133,7 +133,7 @@ export function createSavingsScene(){
     line(benefits[3],2,265,15,500,muted)
     texture.needsUpdate=true
   }
-  return ({id,renderer,scene,car,camera,shadow,state,time,w,h})=>{
+  function draw({id,renderer,scene,car,camera,shadow,state,time,w,h}){
     const {markers}=state
     if(markers)for(const tag of markers.children)tag.hidden=true
     const layout=savingsFrame(w,h)
@@ -158,4 +158,10 @@ export function createSavingsScene(){
       camera.aspect=w/h
     }
   }
+  draw.dispose=()=>{
+    texture.dispose()
+    card.geometry.dispose()
+    card.material.dispose()
+  }
+  return draw
 }

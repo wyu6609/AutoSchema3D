@@ -1,3 +1,4 @@
+import {disposeTree} from './model/renderResources.js'
 import {createParkedRoad} from './animation/teslaRoad.js'
 import {frameDriver} from './driverView.js'
 import {driverSeat} from './driverSeats.js'
@@ -58,12 +59,25 @@ export function createViewer(canvas,quality,invalidate) {
   const constrained=profile.tier==='Low'||profile.recommended==='Low'
   // A tour and an exploded view share a slot. Keep only the most recently
   // viewed vehicles resident, releasing GPU buffers before building another.
-  const capacity=constrained?1:profile.mobile?2:3
+  // A high-DPI phone can render at High quality without having room for
+  // two fully decoded interiors, textures and their GPU buffers at once.
+  const capacity=constrained||profile.mobile?1:3
   let active,parked,savings
   const inside=new T.PerspectiveCamera()
   inside.layers.enable(1)
 
-  function acquire(id,report,prepared) {
+  function release(job) {
+    slots.delete(job.id)
+    if(active===job)active=null
+    job.group.removeFromParent()
+    job.vision?.dispose()
+    job.parkedCabin?.dispose()
+    if(job.car)job.car.dispose()
+    else disposeTree(job.group,scene)
+    renderer.renderLists.dispose()
+  }
+
+  function acquire(id,report,prepared,signal) {
     // A vehicle is assembled only when selected. Reuse it on later visits.
     const found=slots.get(id)
     if(found) {
@@ -73,16 +87,7 @@ export function createViewer(canvas,quality,invalidate) {
       return found.done
     }
     // useStudio serializes loads, so the oldest slot is fully constructed.
-    if(slots.size>=capacity){
-      const oldest=slots.values().next().value
-      slots.delete(oldest.id)
-      oldest.group.removeFromParent()
-      oldest.vision?.dispose()
-      oldest.parkedCabin?.dispose()
-      oldest.car.dispose()
-      renderer.renderLists.dispose()
-      if(active===oldest)active=null
-    }
+    if(slots.size>=capacity)release(slots.values().next().value)
     const job={id,fraction:0,report}
     slots.set(id,job)
     function progress(value,stage) {
@@ -96,10 +101,14 @@ export function createViewer(canvas,quality,invalidate) {
     job.done=(async()=>{
       try {
         const mod=await loaders[id]()
+        signal?.throwIfAborted()
         progress(.06,'Preparing components')
         shadow.scale.set(1,1,1)
         job.car=await mod.loadCar({renderer,profile,shadow,grid,glassFade,environment:map.texture,scene:group,camera,build,progress,prepared,
           frameCamera:handoff.frameCamera,handoff})
+        // Builders own intermediate resources. Let them finish, then use
+        // the normal disposal path if a newer selection superseded this one.
+        signal?.throwIfAborted()
         job.createVision=mod.createTeslaVision
         job.createParkedCabin=mod.createParkedCabin
         job.finish=bodyFinish(group,id)
@@ -108,8 +117,7 @@ export function createViewer(canvas,quality,invalidate) {
         job.report=null
         return job
       }catch(e) {
-        slots.delete(id)
-        group.removeFromParent()
+        release(job)
         throw e
       }
     })()
@@ -119,12 +127,23 @@ export function createViewer(canvas,quality,invalidate) {
   return {
     profile,
     ready(vehicle){return !!slots.get(vehicle)?.presented},
-    async load(vehicle,report,prepared) {
+    // Called after outstanding loads settle, including on context loss.
+    dispose(){
+      for(const job of slots.values())release(job)
+      parked?.dispose()
+      savings?.dispose()
+      disposeTree(scene)
+      map.dispose()
+      renderer.dispose()
+    },
+    async load(vehicle,report,prepared,signal) {
+      signal?.throwIfAborted()
       handoff.reset()
       if(active && active!==slots.get(vehicle))active.group.visible=false
-      active=await acquire(vehicle,report,prepared)
+      active=await acquire(vehicle,report,prepared,signal)
       active.group.visible=true
       if(!active.presented)await tick()
+      signal?.throwIfAborted()
       active.eye=active.car.driverEye??driverSeat(vehicle)
       return {hasDriver:!!active.eye,keys:active.car.doorKeys??[],hatchLabel:active.car.hatchLabel??'Liftgate'}
     },

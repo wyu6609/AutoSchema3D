@@ -1,0 +1,18 @@
+// A tab may still reference a hashed vehicle chunk removed by a Pages
+// release. A rejected module is cached for this document's lifetime.
+// Reload the selected route once, never loop on a broken/offline release.
+export function retryModuleLoad(error,host=window){
+  if(!/failed to fetch dynamically imported module|importing a module script failed|error loading dynamically imported module|unable to preload CSS/i.test(error?.message))return false
+  if(host.navigator.onLine===false)return false
+  const key='autoschema3d-module-retry'
+  try{
+    const now=Date.now()
+    if(now-Number(host.sessionStorage.getItem(key))<60000)return false
+    host.sessionStorage.setItem(key,String(now))
+    host.location.reload()
+    return true
+  }catch{
+    // Private browsing can block storage. Without a guard, offer manual reload.
+    return false
+  }
+}
