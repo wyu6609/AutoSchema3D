@@ -242,6 +242,32 @@ export async function loadFleet(id){
       move('bumper','lid',10,b=>b.min.y>1.07)
       materials.get(15).opacity=.76
     }
+    if(id==='amggt3'){
+      names.wing=['Rear wing and uprights',[1.1,1.37,0]]
+      names.diffuser=['Rear diffuser',[1.3,-.24,0]]
+      move('lid','wing',25,b=>b.min.y>1)
+      move('bumper','wing',25,b=>b.min.y>1)
+      move('bumper','wing',32,b=>b.min.y>1)
+      move('lid','shell',25,b=>b.min.x<1.4)
+      move('lid','shell',17,()=>true)
+      move('lid','shell',32,b=>b.min.x<1.75)
+      for(const side of ['L','R']){
+        move('hood','fender'+side,25,b=>side==='L'?b.min.z>.57:b.max.z<-.57)
+        const lamp='tail'+side
+        move(lamp,'diffuser',8,b=>b.max.y<.36)
+        move(lamp,'wing',16,b=>b.max.y>1)
+        move(lamp,'lid',16,b=>b.min.x>1.76&&b.min.y>.68&&b.max.y>.88&&b.max.z<.56&&b.min.z>-.56)
+        move(lamp,'bumper',16,b=>b.min.y<.63)
+        move(lamp,'shell',32,()=>true)
+      }
+      move('shell','hood',8,b=>b.min.y>.57&&b.max.x<0)
+      const lens=materials.get(24).clone()
+      lens.color.setHex(0x9c0510)
+      lens.opacity=.69
+      for(const side of ['L','R'])for(const mesh of groups.get('tail'+side).children){
+        if(mesh.material===materials.get(24))mesh.material=lens
+      }
+    }
     if(groups.has('hatchTrim')){
       names.lid[0]='Liftgate'
       names.bumper[0]='Rear bumper fascia'
@@ -268,6 +294,7 @@ export async function loadFleet(id){
         if(id==='m2'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.673,1.078,0)
         if(id==='rs7r'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.255,1.322,0)
         if(id==='gt3rs'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.569,1.004,0)
+        if(id==='amggt3'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.771,0.91,0)
         if(/^(front|rear)[LR]$/.test(key)){
           const x=key.startsWith('rear')?division:first
           target.userData.doorHinge=new T.Vector3(x,0,(key.endsWith('L')?1:-1)*(width/2-.08))

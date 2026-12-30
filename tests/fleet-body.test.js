@@ -119,6 +119,9 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
       assert.ok(new Box3().setFromObject(root.getObjectByName('Rear bumper')).max.y<1.07)
     }
     if(id==='amggt3'){
+      assert.ok(new Box3().setFromObject(root.getObjectByName('Trunk lid')).max.y<1)
+      assert.ok(new Box3().setFromObject(root.getObjectByName('Rear diffuser')).max.y<.36)
+      assert.ok(new Box3().setFromObject(root.getObjectByName('Hood')).max.z<.76)
       assert.equal(showroomColors[id],0xbfc8cf)
       assert.match(config.name,/metallic_silver/)
       root.traverse(mesh=>{
