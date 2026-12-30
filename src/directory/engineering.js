@@ -259,7 +259,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     Object.assign(running,{frontSuspension:'wishbone',rearSuspension:'multi',rimWidth:8.5,rimWidthRear:9.5,
       finish:v8?0x26272a:0x37393d,edge:v8?0x404246:0x747980,pattern:'split',discFinish:0x666970,
       rotor:v8?.19:.167,rotorRear:v8?.1615:.1485,pistons:v8?6:4,caliper:0xb71922,ventedRear:true,
-      tips:v8?4:2,tip:[rear-.032,.277,width*.35],tipRadius:.036,tipStack:v8,groundClearance:clearance})
+      tips:v8?4:2,tip:v8?[rear-.032,.277,width*.35]:[2.305,.264,.544],tipRadius:.036,tipStack:v8,groundClearance:clearance})
   }
   if(id==='crosstrek'){
     Object.assign(motor,{compression:12.5,finalDrive:3.9,wheelRate:1/3.9})

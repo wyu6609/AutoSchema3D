@@ -66,6 +66,10 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
         assert.ok(Math.min(Math.abs(b.min.z),Math.abs(b.max.z))>.50)
       }
     }
+    if(id==='is350'){
+      const lid=new Box3().setFromObject(root.getObjectByName('Trunk lid'))
+      assert.ok(lid.min.x>1.89&&lid.max.y<1.1)
+    }
     if(id==='amggt3'){
       assert.equal(showroomColors[id],0xbfc8cf)
       assert.match(config.name,/metallic_silver/)
