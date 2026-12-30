@@ -405,7 +405,7 @@ function ViewerMenu({car,v,open,close}){
       <Share car={car} showLabel directEngine={models[car.id]&&v.mode===(car.electric?'hybrid':'engine')}/>
       {v.inspecting&&<button aria-pressed={v.xray} onClick={()=>{v.toggleXray();close()}}><ScanLine size={19}/>{t('X-ray')}</button>}
       <button onClick={()=>{v.reset();close()}}><RotateCcw size={19}/>{t('Reset view')}</button>
-      <button onClick={()=>{v.toggle();close()}}><Layers size={19}/>{t(v.amount?'Assemble':'Explode')}</button>
+      {!v.wholeCarXray&&<button onClick={()=>{v.toggle();close()}}><Layers size={19}/>{t(v.amount?'Assemble':'Explode')}</button>}
       {v.inspecting&&<button onClick={()=>{v.setTransparency(undefined);close()}}><RotateCcw size={19}/>{t('Reset transparency')}</button>}
       <div className="row">
         <button aria-pressed={v.spin} onClick={()=>v.rotate(!v.spin)}><Rotate3D size={19}/>{t('Auto rotate')}</button>
@@ -575,7 +575,7 @@ function App(){
         {mobile&&<Icon icon={Ellipsis} label={t('Viewer options')} aria-haspopup="dialog" onClick={()=>open('more')}/>}
       </div>
     </header>
-    <section className="stage" data-make={car.make} data-night={night||undefined} aria-label={t('3D vehicle viewer')}>
+    <section className="stage" data-make={car.make} data-xray={v.wholeCarXray||undefined} data-night={night||undefined} aria-label={t('3D vehicle viewer')}>
       <div className="glow" ref={v.glow} aria-hidden="true"/>
       {!film&&!inside&&<PartsDrawer key={'parts-'+car.id} {...{car,v,drawer,setDrawer,layout,setLayout,choosePart}}/>}
       <div className="row identity">
@@ -590,7 +590,8 @@ function App(){
             </button>
             <PaintPicker key={car.id} id={car.id} v={v}/>
           </div>
-          {!film&&(v.inspecting||v.xray||v.amount>0)&&<button className="fullCar" onClick={()=>choosePart('all')}>
+          {/* X-ray toggles off and Assemble closes a spread. Only inspection needs a return button. */}
+          {!film&&(v.inspecting /* || v.xray || v.amount>0 */)&&<button className="fullCar" onClick={()=>choosePart('all')}>
             <ArrowLeft size={17}/>{t('Full car')}{v.transparency===0&&v.panels.keys.length>0&&' · '+t('Doors')}
           </button>}
         </div>
@@ -635,7 +636,7 @@ function App(){
         {film?<button type="button" className={'icon xray followPart'+(following?' active':'')} aria-pressed={following}
           disabled={manualExterior} title={t(manualExterior?'Full car':following?'Show whole car':'Follow the narrated part')} aria-label={t('Follow part')} onClick={v.toggleFollow}>
           <ScanSearch aria-hidden="true" size={18}/>{t('Focus')}</button>:
-          <button type="button" className={'icon xray'+(v.xray?' active':'')} aria-label={t('X-ray')} title={t('X-ray')} aria-pressed={v.xray} onClick={()=>{if(!v.inspecting)v.setTransparency(undefined);v.toggleXray()}}>
+          <button type="button" className={'icon xray'+(v.xray?' active':'')} aria-label={t('X-ray')} title={t('X-ray')} aria-pressed={v.xray} onClick={v.toggleXray}>
             <ScanLine size={18}/>{t('X-ray')}
           </button>}
         <Icon icon={Plus} label={t('Zoom in')} onClick={()=>v.zoom(1.2)}/>

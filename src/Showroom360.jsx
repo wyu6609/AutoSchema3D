@@ -76,7 +76,6 @@ export function ShowroomDock({car,v,staged,percentage,transparent}){
   const active=car.systems.find(([key])=>key===v.mode)
   const rotating=t(v.spin?'Pause rotation':'Auto rotate')
   const disabled=v.loading||!!v.error
-  const detail=v.inspecting||v.xray
   return <div className="scControls">
     <div className="scHint" hidden={v.inspecting}>
       {v.mode!=='all'?<b>{t(active?.[1]??'Components')}</b>:<><MoveHorizontal size={18} strokeWidth={1.6}/>{t('Drag to rotate')}</>}
@@ -102,8 +101,8 @@ export function ShowroomDock({car,v,staged,percentage,transparent}){
           </button>)}
         </div>
       </div>
-      <div className="scSliders">
-        {detail&&transparent}
+      {!v.wholeCarXray&&<div className="scSliders">
+        {v.inspecting&&transparent}
         <div className="scSpread">
           <button className="primary" disabled={disabled} onClick={v.toggle}>
             {percentage?<Combine size={18}/>:<Layers size={18}/>}{t(percentage?'Assemble':'Explode')}
@@ -114,7 +113,7 @@ export function ShowroomDock({car,v,staged,percentage,transparent}){
           <output>{percentage}%</output>
           {staged&&<datalist id="rav4-steps"><option value="50"/></datalist>}
         </div>
-      </div>
+      </div>}
     </div>
   </div>
 }

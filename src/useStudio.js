@@ -49,6 +49,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   const override=glass[glassKey]
   const setTransparency=value=>setGlass(prev=>({...prev,[glassKey]:value}))
   const inspecting=!film && (mode!=='all' || !!selected)
+  const wholeCarXray=!film && xray && !inspecting
   const [time,setTime]=useState(0), [playing,setPlaying]=useState(false)
   const transparency=override ?? (film ? automaticTransparency(car.id,time) : defaultTransparency)
   const [audioError,setAudioError]=useState(false)
@@ -202,6 +203,8 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     paint()
   }
   function toggleXray(){
+    // A zero transparency setting from a component must not mask the next cutaway.
+    if(override===0)setTransparency(undefined)
     // Jump out of isolated trim or suspension views to reveal the whole system.
     const cutawayModes=['all','engine','hybrid','gearbox','blower','boost','drive','frame',
       'valves','intake','exhaust','differential','thermal','cooling',
@@ -590,9 +593,17 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   useLayoutEffect(()=>{
     s.mobile=mobile
     s.context=inspecting
-    s.transparency=override
+    s.transparency=wholeCarXray?defaultTransparency:override
+    // Also handle clearing a picked part and restoring an inspection after a tour.
+    if(wholeCarXray){
+      if(override!==undefined)setTransparency(undefined)
+      if(s.amount||s.transition){
+        s.sound?.stop()
+        spread(0)
+      }
+    }
     paint()
-  },[inspecting,override,mobile])
+  },[inspecting,wholeCarXray,override,mobile])
   useEffect(paint,[labels,loading])
   const audioProps={
     ref:audio,preload:'none',muted,
@@ -614,6 +625,6 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   return {partPin,partFocused,focusPart,heading,compass,views,steer,canvas,audioProps,operation,operate,pauseOperation,repaint,muted,toggleMute,effects,changeEffects,
     captureSound:stream=>s.sound?.capture(stream),captureFrame,markers,glow,loading:!!loading,switching:loading==='switch',progress,status,transfer,error,mode,spin,selected,amount,time,playing,audioError,
     inspectionMode:s.inspection?.mode,follow,toggleFollow:()=>setFollow(on=>!on),inspecting,transparency,setTransparency,automatic:override===undefined,
-    seated,sit,panels,doorTargets,moveDoor,headlights,switchLights,xray,toggleXray,select,rotate,system,spread:adjustSpread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),
+    seated,sit,panels,doorTargets,moveDoor,headlights,switchLights,xray,wholeCarXray,toggleXray,select,rotate,system,spread:adjustSpread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),
     reset:()=>{leavePart(false);if(!s.look){closeDoors();setHeadlights('off')}s.controls.reset()}}
 }

@@ -291,6 +291,35 @@ try{
     await page.locator('.scSpread input[type=range]').focus()
     await page.keyboard.press('End')
     await page.waitForFunction(()=>document.querySelector('.scSpread input[type=range]').value==='100')
+    if(id==='wrx'){
+      const xray=page.locator('.orbit .xray')
+      const spread=page.locator('.scSpread input')
+      const full=page.locator('.fullCar')
+      assert.equal(await full.count(),0)
+      assert.equal(await page.locator('.scSpread button').innerText(),'Assemble')
+      await xray.click()
+      assert.equal(await xray.getAttribute('aria-pressed'),'true')
+      assert.equal(await page.locator('.scSliders,.fullCar').count(),0)
+      assert.equal(await page.locator('.scPresets button:visible').count(),4)
+      await xray.click()
+      assert.equal(await spread.inputValue(),'0')
+      assert.equal(await full.count(),0)
+
+      // A component still has both sliders and an independent way back.
+      await page.click('.scParts')
+      const list=page.locator('.daisyLayouts button[title="List view"]')
+      if(await list.getAttribute('aria-pressed')==='false')await list.click()
+      await page.locator('.daisyChoice',{hasText:'Suspension'}).click()
+      if(await page.locator('.daisyClose').isVisible())await page.click('.daisyClose')
+      assert.ok(await spread.isVisible())
+      const fade=page.locator('#glassFade')
+      await fade.press('Home')
+      assert.equal(await fade.inputValue(),'0')
+      await full.click()
+      assert.equal(await fade.count(),0)
+      assert.equal(await xray.getAttribute('aria-pressed'),'false')
+      assert.equal(await spread.inputValue(),'0')
+    }
   }
   await page.locator('h1 button[aria-haspopup=dialog]').click()
   // The picker initially searches for the current make. Clear it to audit every thumbnail.

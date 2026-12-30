@@ -44,6 +44,7 @@
 .scHint b{font-size:16px;color:var(--ink);letter-spacing:-.02em}
 .stage[data-night] .scHint{color:#e4e9ee}
 .scDock{pointer-events:auto;width:100%;justify-content:space-between;border:1px solid var(--edge);background:#fffffff5;padding:10px 23px 10px 17px;border-radius:26px;gap:clamp(10px,1.7vw,25px);box-shadow:var(--float);backdrop-filter:blur(16px)}
+.stage[data-xray] .scDock{width:fit-content;max-width:100%}
 .scRotation{gap:13px}
 .scSpin{height:44px;width:44px;flex:none;border-radius:50%;background:#202125;color:white}
 .scSpin:hover{background:#3c4148}
@@ -121,6 +122,10 @@
  .scHint{position:absolute;font-size:12px;white-space:nowrap}
  .scHint b{font-size:14px}
  .scDock{flex-direction:column;gap:6px;padding:7px 12px 9px;border-radius:22px}
+ .stage[data-xray] .scDock{width:100%}
+ .studio360 .stage[data-xray]{--bottom:calc(184px + env(safe-area-inset-bottom))}
+ .studio360 .stage[data-xray] .orbit{bottom:calc(107px + max(var(--foot),env(safe-area-inset-bottom)))}
+ .stage[data-xray] .scHint{bottom:155px}
  .scSliders,.scCamera{width:100%}
  .scCamera{justify-content:space-between}
  .scRotation{gap:4px;flex-direction:column;min-width:44px}
@@ -167,7 +172,7 @@
  .studio360 .identity .viewTools .icon{width:34px;height:34px}
  .studio360 .scParts{top:6px;height:37px;font-size:12px}
  .studio360 .fullCar{top:42px;left:0;transform:none}
- .studio360 .orbit,.studio360 .stage:has(.scSliders .transparency) .orbit{top:48%;right:11px;transform:translateY(-50%);bottom:auto;gap:0;flex-direction:column;box-shadow:var(--lift);background:white}
+ .studio360 .orbit,.studio360 .stage:is([data-xray],:has(.scSliders .transparency)) .orbit{top:48%;right:11px;transform:translateY(-50%);bottom:auto;gap:0;flex-direction:column;box-shadow:var(--lift);background:white}
  .studio360 .orbit .icon,.studio360 .orbit .xray{border:0;width:35px;height:33px;box-shadow:none;font-size:9px;flex-direction:column;gap:1px}
  .studio360 .orbit .icon svg{width:16px;height:16px}
  .studio360 .orbit .icon:last-child{margin:0}
@@ -175,6 +180,8 @@
  .studio360 .scHint{display:none}
  .studio360 .scControls{width:min(94%,830px)}
  .scDock{padding:5px 11px;flex-direction:row;gap:8px}
+ .studio360 .stage[data-xray]{--bottom:72px}
+ .stage[data-xray] .scDock{width:fit-content}
  .scCamera{width:auto;flex:none}
  .scSpin{height:35px;width:35px}
  .scRotation{flex-direction:row}
@@ -199,7 +206,7 @@
  .studio360 .scPresets button svg{margin:2px}
 }
 @media(prefers-reduced-motion:reduce){#scDrawer,.studio360 .viewport{animation:none;transition:none}}
-.studio360 .stage:has(.transparency input:not([value="0"])) .viewport{
+.studio360 .stage:is([data-xray],:has(.transparency input:not([value="0"]))) .viewport{
   mask-image:linear-gradient(to bottom,transparent 0%,black 5%,black 94%,transparent 100%)
 }
 .studio360 .mobile360{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:570;color:var(--muted);margin-bottom:5px}
@@ -208,7 +215,7 @@
 .studio360.focus .viewTools{top:0}
 @media(min-width:980px){
   .studio360.partsOpen .viewport{right:calc(var(--pad) + 51px)}
-  .studio360.partsOpen .stage:not(:has(.transparency input:not([value="0"]))) .viewport{mask-image:linear-gradient(to right,transparent,black 2.25%,black 97.75%,transparent)}
+  .studio360.partsOpen .stage:not([data-xray],:has(.transparency input:not([value="0"]))) .viewport{mask-image:linear-gradient(to right,transparent,black 2.25%,black 97.75%,transparent)}
   .studio360.partsOpen .vehicleName{margin-right:calc(var(--pad) + 51px)}
   .studio360.partsOpen .stage{--left:clamp(352px,32vw,414px)}
   .studio360.partsOpen .scHint{margin-left:calc(var(--left) - var(--pad) - 51px)}
