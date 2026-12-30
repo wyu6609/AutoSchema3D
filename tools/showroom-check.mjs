@@ -1,4 +1,5 @@
 import {playbackFile} from '../src/playbackFile.js'
+import {tourRate} from '../src/tourTiming.js'
 // Use the same Chromium and Playwright configuration as showroom-cards.mjs.
 // Example: node tools/showroom-check.mjs http://127.0.0.1:4173/
 import assert from 'node:assert/strict'
@@ -228,7 +229,8 @@ try{
     assert.equal(target,selector==='.cardWatch'?'cardWatch':'cardExplore')
   }
   assert.deepEqual(entries.sort(),ids.map(id=>{
-    const seconds=id==='rav4'?rav4Duration:Number.isFinite(savingsStart(id))?savingsStart(id)+savingsDuration:90
+    const mediaDuration=id==='rav4'?rav4Duration:Number.isFinite(savingsStart(id))?savingsStart(id)+savingsDuration:90
+    const seconds=Math.round(mediaDuration/tourRate)
     return [new URL('showroom/exterior/'+id+'.webp',root).href,new URL(id+'/exploded/',root).href,new URL(id+'/animation/en/',root).href,
       Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')]
   }).sort())
@@ -261,6 +263,7 @@ try{
       .map(r=>new URL(r.name).pathname.split('/').pop()).filter(x=>/-tour-[^.]+\.js$/.test(x)))
     assert.deepEqual([...new Set(scripts.map(x=>x.split('-tour-')[0]))],[id])
     const audio=await page.locator('audio').evaluate(element=>element.src)
+    assert.deepEqual(await page.locator('audio').evaluate(a=>[a.defaultPlaybackRate,a.playbackRate,a.preservesPitch]),[tourRate,tourRate,true])
     assert.equal(audio,new URL(playbackFile('media/'+id+'-'+lang+'.mp3'),root).href)
     await page.locator('.chapterRail button').nth(4).click()
     await page.waitForSelector('.chapterRail button:nth-child(5)[aria-current=step]')

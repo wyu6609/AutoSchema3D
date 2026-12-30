@@ -59,7 +59,7 @@ try{
     assert.equal(await text('.wideBrowse'),t('Showroom'))
     assert.equal(await one('.carCard a.cardExplore').getAttribute('href'),'./k4/exploded/')
     assert.equal(await one('.carCard a.cardWatch').getAttribute('href'),'./k4/animation/'+code+'/')
-    assert.equal(await text('.carCard .cardWatch time'),'1:30')
+    assert.equal(await text('.carCard .cardWatch time'),'1:14')
     await one('.searchBox input').fill('zzz')
     assert.equal(await text('.noResults h3'),t('No vehicles found'))
     await page.click('.noResults button')

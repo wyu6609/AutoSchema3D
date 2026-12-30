@@ -1,6 +1,6 @@
 # AutoSchema3D tour audio
 
-All vehicles and languages play at 1.1× in the browser with pitch preservation. On scored tracks this also shortens the backing music. The player uses the original media clock for captions, scene changes, shared links, and chapter seeks. Source recordings and pre-rendered downloads retain their original durations.
+All vehicles and languages play at 1.21× in the browser with pitch preservation. On scored tracks this also shortens the backing music. The player uses the original media clock for captions, scene changes, shared links and chapter seeks. The player and catalog display viewing time using the shared rate in `src/tourTiming.js`. Source recordings and pre-rendered downloads retain their original durations.
 
 The five RAV4 files retain [the project's original Pearl mix](https://github.com/wyu6609/pearl-garage/blob/dffe21d/public/audio/CREDITS.txt#L55-L61). Most other tours use the same music edit, including English Model Y. The 90-second `pearl.flac` uses the two isolated Pearl music recordings from the original edit session. The opening 17 seconds overlap the 76-second main cue by three seconds. This keeps the RAV4's dialogue and mechanical sounds out of other cars.
 

@@ -53,6 +53,9 @@ test('sliders, butterfly doors, charge flap and Falcon Wings follow their indivi
 })
 
 test('slow frames trigger the visible latch while a jump ahead stays quiet',()=>{
+  // Two real seconds now cover 2.42 seconds of the authored animation.
+  assert.deepEqual(cues('juniper',juniperDoorPose,1.3,3.72,{elapsed:2}),[['front',true]])
+  assert.deepEqual(cues('juniper',juniperDoorPose,1.3,3.72,{elapsed:1}),[])
   const from=3.05,time=4.4
   assert.deepEqual(cues('juniper',juniperDoorPose,from,time,{elapsed:1.35}),[['front',true]])
   assert.deepEqual(cues('juniper',juniperDoorPose,from,time,{elapsed:.02}),[])

@@ -6,6 +6,7 @@ import {DoorControls} from './DoorControls.jsx'
 import {PaintPicker} from './PaintPicker.jsx'
 import {DirectoryDownload} from './directory/Download.jsx'
 import {filmDownload} from './filmDownloads.js'
+import {durationStamp,playbackSeconds,tourStamp as stamp} from './tourTiming.js'
 import {models} from './cars/models.js'
 import React,{useState,useEffect,useLayoutEffect,useRef} from 'react'
 import { createRoot } from 'react-dom/client'
@@ -43,7 +44,6 @@ function readView(){
     lang:route?.lang??(Object.hasOwn(languages,saved)?saved:'en')}
 }
 
-const stamp=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const image=(id,name='all')=>'./thumbs/'+id+'-'+name+'.webp'
 function Share({car,lang,directEngine=false,showLabel=false}){
   const t=useText(viewerText)
@@ -222,7 +222,7 @@ function ChapterTrack({track,duration,index,time,seek,lang}){
       })}
     </div>
     <input className="timeline" type="range" aria-label={t('Animation timeline')}
-      aria-valuetext={stamp(time)+' / '+stamp(duration)+', '+(index+1)+' / '+chapters.length+', '+chapterLabel(t,track,index)}
+      aria-valuetext={stamp(time,duration)+' / '+durationStamp(duration)+', '+(index+1)+' / '+chapters.length+', '+chapterLabel(t,track,index)}
       lang={langCode[lang]} step=".01" min="0" max={duration} value={time}
       onChange={e=>seek(+e.target.value)} onPointerDown={preview} onPointerMove={preview}
       onPointerUp={release} onPointerCancel={()=>setHover(null)}
@@ -280,16 +280,16 @@ function Transport({car,v,track,lang,index,film,cc,setCC}){
   const chapter=i=>v.seek(track.chapters[i]?.[0]??0)
   return <div className="transport" inert={!film}>
     <div className="buttons">
-      <Icon label={t('Previous chapter')} icon={SkipBack} onClick={()=>chapter(v.time-track.chapters[index][0]>3?index:index-1)}/>
+      <Icon label={t('Previous chapter')} icon={SkipBack} onClick={()=>chapter(playbackSeconds(v.time-track.chapters[index][0])>3?index:index-1)}/>
       <button className="play" aria-label={label} title={label} disabled={v.loading||!!v.error} onClick={v.play}>
         {replay?<RotateCcw size={22} strokeWidth={2.5}/>:v.playing?<Pause fill="currentColor"/>:<Play size={21} fill="currentColor"/>}</button>
       <Icon label={t('Next chapter')} icon={SkipForward} disabled={index===track.chapters.length-1} onClick={()=>chapter(index+1)}/>
     </div>
     <div className="scrub">
-      <span className="time">{stamp(v.time)}</span>
+      <span className="time">{stamp(v.time,car.duration)}</span>
       <ChapterTrack key={car.id} track={track} duration={car.duration} index={index}
         time={v.time} seek={v.seek} lang={lang}/>
-      <span className="time">{stamp(car.duration)}</span>
+      <span className="time">{durationStamp(car.duration)}</span>
     </div>
     <div className="buttons">
       <Icon label={t('Captions')} icon={Captions} active={cc} aria-pressed={cc} onClick={()=>setCC(!cc)}/>

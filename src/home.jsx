@@ -1,4 +1,5 @@
 import {vehiclePreview} from './vehiclePreview.js'
+import {durationStamp,tourDuration} from './tourTiming.js'
 import React,{useEffect,useState,useLayoutEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {ArrowLeft,ArrowRight,Box,ChevronDown,ChevronLeft,ChevronRight,Languages,LayoutGrid,Play,Search,Settings2,X} from 'lucide-react'
@@ -278,7 +279,7 @@ function Home(){
             <a className="cardWatch" href={destination(car,true,lang)} onClick={e=>launch(e,car,true,t)}
               aria-label={t('Watch animation')+', '+car.name}>
               <Play size={14} fill="currentColor"/><span>{t('Watch animation')}</span>
-              <time dateTime={'PT'+car.duration+'S'}>{Math.floor(car.duration/60)}:{String(car.duration%60).padStart(2,'0')}</time>
+              <time dateTime={'PT'+tourDuration(car.duration)+'S'}>{durationStamp(car.duration)}</time>
             </a>
           </div>
         </article>)}

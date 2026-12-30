@@ -5,6 +5,7 @@ import {read,persist} from './storage.js'
 import {retryModuleLoad} from './viewerRecovery.js'
 import {forwardLook} from './driverView.js'
 import {playbackFile} from './playbackFile.js'
+import {tourRate} from './tourTiming.js'
 import {models} from './cars/models.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createControls } from './interaction.js'
@@ -413,7 +414,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   // and the scene still follow currentTime in the original media timeline.
   useLayoutEffect(()=>{
     const a=audio.current
-    a.defaultPlaybackRate=1.1
+    a.defaultPlaybackRate=tourRate
     a.preservesPitch=true
     a.playbackRate=a.defaultPlaybackRate
   },[])
