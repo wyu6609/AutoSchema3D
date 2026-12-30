@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {hatchLights} from './fleetFit.js'
 import {decodeBody} from './importedBody.js'
 import {showroomColors} from '../paint.js'
 
@@ -88,6 +89,11 @@ export async function loadFleet(id){
     },10000)
     const details=id==='bz4x'?await import('./bz4xDetails.js'):null
     details?.bz4xRoof(groups,materials.get(23))
+    if(id==='bz4x'){
+      // The middle LED strip is mounted on the hatch, the outer lenses
+      // and the bumper reflectors stay fixed to the rear quarters.
+      hatchLights(groups,(x,y,z)=>y>1.03&&x>2.19&&Math.abs(z)<.626,materials.get(17))
+    }
     if(groups.has('hatchTrim')){
       names.lid[0]='Liftgate'
       names.bumper[0]='Rear bumper fascia'

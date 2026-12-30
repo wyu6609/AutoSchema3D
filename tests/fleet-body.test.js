@@ -38,6 +38,15 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
       assert.ok(Math.abs(pivot.x-roof.max.x)<.02)
       assert.ok(Math.abs(pivot.y-new Box3().setFromObject(gate).max.y)<.015)
     }
+    if(id==='bz4x'){
+      for(const side of ['Driver','Passenger']){
+        const lamp=root.getObjectByName(side+' rear lamp')
+        assert.ok(lamp.children.some(m=>m.userData.door==='hatch'))
+        const lens=lamp.children.find(m=>!m.userData.door&&m.material.color.getHex()===0xfd0000)
+        const b=new Box3().setFromObject(lens)
+        assert.ok(Math.min(Math.abs(b.min.z),Math.abs(b.max.z))>.50)
+      }
+    }
     if(id==='amggt3'){
       assert.equal(showroomColors[id],0xbfc8cf)
       assert.match(config.name,/metallic_silver/)
