@@ -15,6 +15,13 @@ test('Model S sedan glass and trim stay registered on four hinged doors, spoiler
     return group
   }
   modelSBody({part})
+  const finishes=new Set()
+  root.traverse(node=>{
+    if(node.material?.userData.bodyPaint)finishes.add(node.material)
+  })
+  assert.equal(finishes.size,1)
+  const [finish]=finishes
+  assert.ok(finish.isMeshPhysicalMaterial && finish.clearcoat===1 && finish.clearcoatRoughness<.1)
   modelSCabin({part})
   const size=new Box3().setFromObject(root).getSize(new Vector3())
   assert.ok(Math.abs(size.x-5.021)<.01&&Math.abs(size.y+ .143-1.43)<.01)

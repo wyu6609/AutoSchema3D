@@ -1,6 +1,7 @@
 import {builder,seq,mix,spline,curve} from './bodyKit.js'
 import {finishes,teslaDimensions} from './tesla2026Body.js'
 import {sedanFront,sedanRear} from './modelSEnds.js'
+import {modelSPaint} from './modelSPaint.js'
 
 const sides=[-1,1],name=s=>s>0?'Driver':'Passenger'
 const cowl=-1.14,hinge=-.9,pillar=.29,dogleg=1.063,hatch=1.28,deck=2.22
@@ -182,8 +183,7 @@ function glazing({begin,skin,bead,rod},m){
 
 export function modelSBody({part}){
   const b=builder(part),m=finishes(false)
-  m.paint.color.setHex(0xb41427)
-  m.paint.metalness=.56
+  m.paint=modelSPaint()
   m.glass.opacity=.55
   m.privacy.opacity=.77
   m.roof.opacity=.94

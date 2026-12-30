@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Box3,Group,Vector3} from 'three'
 import {loadModelSBody} from '../src/cars/modelSImported.js'
-import {bodyFinish} from '../src/paint.js'
+import {bodyFinish,showroomColors} from '../src/paint.js'
 
 async function sedan(){
   const {exterior,panels}=await loadModelSBody()
@@ -42,9 +42,23 @@ test('Imported Model S retains the Plaid shell, instruments, paint and socket wi
   assert.equal(node('Driver front door card').children.length,node('Passenger front door card').children.length)
   const finish=bodyFinish(root,'models')
   assert.equal(finish.size,3)
+  const paints=new Set()
+  root.traverse(mesh=>{
+    if(mesh.material?.userData.bodyPaint)paints.add(mesh.material)
+  })
+  assert.equal(paints.size,3)
+  for(const m of paints){
+    assert.ok(m.isMeshPhysicalMaterial && !m.transparent)
+    assert.equal(m.color.getHex(),showroomColors.models)
+    assert.ok(m.roughness<.2 && m.clearcoat===1 && m.clearcoatRoughness<.1)
+  }
   const windshield=node('Windshield').children[0].material
   const tint=windshield.color.getHex()
   finish.apply(0x315aa9)
+  for(const m of paints){
+    assert.equal(m.color.getHex(),0x315aa9)
+    assert.equal(m.clearcoat,1)
+  }
   assert.equal(node('Driver front door').children.find(m=>m.material.userData.bodyPaint).material.color.getHex(),0x315aa9)
   assert.equal(windshield.color.getHex(),tint)
 })

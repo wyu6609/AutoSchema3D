@@ -3,6 +3,7 @@
 import * as T from 'three'
 import {moveIslands} from './fleetFit.js'
 import {modelSTimeline} from './modelSPanels.js'
+import {modelSPaint} from './modelSPaint.js'
 import {separatePart} from './plaidMotion.js'
 import {separatePlaidLights} from './plaidLights.js'
 
@@ -10,11 +11,7 @@ function finish(id,map){
   const solid=(color,roughness=.48,metalness=.12,options={})=>new T.MeshStandardMaterial({
     color,roughness,metalness,side:T.DoubleSide,forceSinglePass:true,map,...options})
   const glass=(color,opacity,name='Glass')=>solid(color,.105,.22,{transparent:true,opacity,depthWrite:false,name})
-  if([1,2,4].includes(id)){
-    const paint=solid(0xb41427,id===4?.39:.28,.3,{name:'Metallic pearl',envMapIntensity:.72})
-    paint.userData.bodyPaint=true
-    return paint
-  }
+  if([1,2,4].includes(id))return modelSPaint(map)
   if(id===15||id===47)return glass(0x172737,.46,'Laminated glass')
   if(id===49)return glass(0x0e1922,.83,'Panoramic glass')
   if(id===41||id===14)return glass(0x7ba2af,.14,'Lens')
