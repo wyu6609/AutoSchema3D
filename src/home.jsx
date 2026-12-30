@@ -1,10 +1,10 @@
 import atlas from './showroomAtlas.json'
 import {vehiclePreview} from './vehiclePreview.js'
 import {durationStamp,tourDuration} from './tourTiming.js'
-import React,{useEffect,useState,useLayoutEffect} from 'react'
+import React,{useEffect,useState,useLayoutEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
-import {ArrowLeft,ArrowRight,Box,ChevronDown,ChevronLeft,ChevronRight,Languages,LayoutGrid,Play,Search,Settings2,X} from 'lucide-react'
-import {cars} from './catalog.js'
+import {ArrowLeft,ArrowRight,Box,Car,ChevronDown,ChevronLeft,ChevronRight,Languages,LayoutGrid,Play,Search,Settings2,X} from 'lucide-react'
+import {cars,manufacturers} from './catalog.js'
 import {useCarousel} from './useCarousel.js'
 import {slides,filterCars,summary,resolveFeaturedIndex} from './showroom.js'
 import {LanguageContext,useText,uiLocale} from './uiText.js'
@@ -20,7 +20,6 @@ import './app.css'
 import './home.css'
 
 const tabs={showroom:'Showroom',vehicles:'Vehicles'}
-const desktopShowroom='(min-width:831px) and (min-height:531px)'
 const tabUrl=key=>location.pathname+location.search+'#'+key
 function currentTab(){
   const key=location.hash.slice(1)
@@ -34,6 +33,7 @@ const destination=(car,film,lang)=>'./'+routePath(car.id,film,lang)
 function launch(event,car,film,t,rememberFeatured=false){
   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return
   if(rememberFeatured)saveCar(car.id)
+  if(!read('language',null))persist('language',savedLanguage())
   const intro=document.getElementById('intro')
   intro.querySelector('[role=status]').textContent=t('Loading {name}',{name:car.name})
   intro.hidden=false
@@ -47,32 +47,38 @@ function launch(event,car,film,t,rememberFeatured=false){
 function useShowroomImages(index){
   const [settled,setSettled]=useState(index)
   const [sheet,setSheet]=useState(null)
+  const [idleIndex,setIdleIndex]=useState(null)
   const saver=!!navigator.connection?.saveData
   const limited=saver||['slow-2g','2g','3g'].includes(navigator.connection?.effectiveType)
-  const [requestSheet,enableSheet]=useState(!saver)
+  const requestSheet=!saver
   useEffect(()=>{
-    if(index===settled)return
-    enableSheet(true)
-    const timer=setTimeout(()=>setSettled(index),130)
-    return ()=>clearTimeout(timer)
-  },[index,settled])
+    // The selected draft and thumbnail start together. A fling should not
+    // queue full-size images or neighboring strips for each skipped model.
+    const draft=setTimeout(()=>setSettled(index),70)
+    const neighbors=setTimeout(()=>setIdleIndex(index),250)
+    return ()=>{clearTimeout(draft);clearTimeout(neighbors)}
+  },[index])
   useEffect(()=>{
     if(!requestSheet)return
     let disposed=false
     const image=new Image()
     image.decoding='async'
-    image.fetchPriority='auto'
+    image.fetchPriority='low'
     image.src='./showroom/'+atlas.file
     // A failed preview must never block the individual images.
     image.decode().then(()=>{if(!disposed)setSheet(image)}).catch(()=>{})
     return ()=>{disposed=true}
   },[requestSheet])
-  return {settled,sheet,limited}
+  return {settled,sheet,limited,idle:index===idleIndex}
 }
 
 const tiles=new Map(atlas.ids.map((id,i)=>[id,i*2]))
-function QuickPreview({id,sheet,strip=false}){
-  if(!sheet||!tiles.has(id))return null
+function QuickPreview({id,sheet,strip=false,unavailable=false}){
+  const t=useText(homeText)
+  if(!sheet||!tiles.has(id))return <span className="loadingCar" aria-hidden={strip||undefined}>
+    <Car aria-hidden="true" strokeWidth={1.15}/>
+    {!strip&&<span>{t(unavailable?'Preview unavailable for {name}':'Loading {name}',{name:cars[id].name})}</span>}
+  </span>
   const tile=tiles.get(id)+(strip?1:0)
   const {columns,rows}=atlas
   const Element=strip?'span':'div'
@@ -83,17 +89,17 @@ function QuickPreview({id,sheet,strip=false}){
   }}/>
 }
 
-const StripPreview=React.memo(function StripPreview({id,near,sheet}){
+const StripPreview=React.memo(function StripPreview({id,near,sheet,selected}){
   const [ready,setReady]=useState(false)
   return <span className="stripPreview">
     {!ready&&<QuickPreview id={id} sheet={sheet} strip/>}
-    {(near||ready)&&<img alt="" width="240" height="120" draggable="false" decoding="async" fetchPriority="low"
-      data-ready={ready||undefined} onLoad={()=>setReady(true)} {...vehiclePreview(id)}/>}
+    {(near||ready)&&<img alt="" width="240" height="120" draggable="false" decoding="async" fetchPriority={selected?'high':'low'}
+      data-ready={ready||undefined} onLoad={e=>decodePreview(e,()=>setReady(true))} {...vehiclePreview(id)}/>}
   </span>
 })
 
 // The selected thumbnail is the only tab stop in the strip.
-function VehicleStrip({slides,index,setIndex,rail,handlers,settled,sheet,limited}){
+function VehicleStrip({slides,index,setIndex,rail,handlers,settled,sheet,limited,idle}){
   const count=matchMedia('(max-width:830px)').matches?(limited?5:7):9
   const start=Math.max(0,Math.min(slides.length-count,settled-Math.floor(count/2)))
   const t=useText(homeText)
@@ -110,42 +116,43 @@ function VehicleStrip({slides,index,setIndex,rail,handlers,settled,sheet,limited
   return <div ref={rail} className="vehicleStrip" role="group" aria-label={t('Choose vehicle')} onKeyDown={onKey} {...handlers}>
     {slides.map(({id},i)=><button key={id} aria-label={t('Show {name}',{name:cars[id].name})} title={cars[id].name}
       tabIndex={i===index?0:-1} aria-current={i===index||undefined} onClick={()=>setIndex(i)}>
-      <StripPreview id={id} near={i>=start&&i<start+count} sheet={sheet}/>
+      <StripPreview id={id} selected={i===index}
+        near={i===index&&i===settled||idle&&i>=start&&i<start+count} sheet={sheet}/>
     </button>)}
   </div>
 }
 
 const nameOf=car=>car.id==='m3'?'BMW M3':car.id==='f90'?'BMW M5':car.name
 
+async function decodePreview(event,ready){
+  const img=event.currentTarget,url=img.src
+  try{await img.decode()}catch{if(!img.naturalWidth)return}
+  if(img.isConnected&&img.src===url)ready(url)
+}
+
 // Keep the last successfully decoded layer visible until its replacement is
 // ready. Outgoing cars can keep their image, but never start a large download.
-function Artwork({slide,offset,settled,sheet,limited}){
+function Artwork({slide,offset,settled,sheet,limited,idle}){
   const t=useText(homeText)
   const car=cars[slide.id],active=offset===0
   const [loaded,setLoaded]=useState('')
-  const [draft,setDraft]=useState(false)
-  const loadDraft=draft||(active&&(!limited||!sheet))||(settled&&(active||!limited))
-  async function reveal(event){
-    const img=event.currentTarget
-    const url=img.src
-    try{await img.decode()}catch{if(!img.naturalWidth)return}
-    if(img.isConnected&&img.src===url)setLoaded(url.includes('/hero/')?'hero':'fallback')
-  }
+  const [draft,setDraft]=useState('')
+  const loadDraft=draft==='ready'||settled&&(active||idle&&!limited)
   return <div className="carPage" style={{transform:'translateX('+offset*100+'%)','--page-offset':offset}}>
     <div className="displayArt" data-car={car.id} aria-hidden={!active||undefined}>
-      {!loaded&&!draft&&<QuickPreview id={car.id} sheet={sheet}/>}
-      {!loaded&&loadDraft&&<img alt="" className="draftCutaway" decoding="async" fetchPriority={active&&!sheet?'high':'low'}
-        src={'./showroom/hero/'+car.id+'-small.webp'} onLoad={()=>setDraft(true)}
-        onError={e=>{e.currentTarget.hidden=true}}/>}
-      {(!!loaded||active&&settled)&&<img className="cutaway" width="1600" height="800" decoding="async"
+      {(!loaded||loaded==='unavailable')&&draft!=='ready'&&<QuickPreview id={car.id} sheet={sheet} unavailable={loaded==='unavailable'}/>}
+      {(!loaded||loaded==='unavailable')&&loadDraft&&draft!=='failed'&&<img alt="" className="draftCutaway" decoding="async" fetchPriority={active?'high':'low'} data-ready={draft||undefined}
+        src={'./showroom/hero/'+car.id+'-small.webp'} onLoad={e=>decodePreview(e,()=>setDraft('ready'))}
+        onError={()=>setDraft('failed')}/>}
+      {(!!loaded||active&&settled&&draft)&&<img className="cutaway" width="1600" height="800" decoding="async"
         data-ready={loaded||undefined} fetchPriority={active?'high':'low'}
         alt={loaded==='fallback'?car.name:t('{name} engineering cutaway',{name:car.name})}
         src={'./showroom/hero/'+car.id+'.webp'}
-        onLoad={reveal}
+        onLoad={e=>decodePreview(e,url=>setLoaded(url.includes('/hero/')?'hero':'fallback'))}
         onError={e=>{
           const img=e.currentTarget
           if(img.src.includes('/hero/'))img.src=vehiclePreview(car.id,true).src
-          else img.hidden=true
+          else {img.hidden=true;setLoaded('unavailable')}
         }}/>}
     </div>
   </div>
@@ -154,14 +161,15 @@ function Artwork({slide,offset,settled,sheet,limited}){
 function Hero({lang,index,setIndex,navigate}){
   const t=useText(homeText)
   const car=cars[slides[index].id]
-  const {settled,sheet,limited}=useShowroomImages(index)
+  const {settled,sheet,limited,idle}=useShowroomImages(index)
   const {rail,track,slots,handlers,move,select}=useCarousel(index,setIndex,slides.length)
   return <section className="hero" aria-label={t('Featured vehicles')} aria-roledescription={t('carousel')} data-car={car.id}>
     <div className="heroLayout">
       <div className="heroCopy">
         <div className="eyebrow">{t('Interactive engineering')}</div>
         <h1>{t('Explore what')}{uiLocale(lang)==='zh-Hans'?'':' '}<br/>{t('moves you')}<span>{t('.')}</span></h1>
-        <p>{t('Take cars apart in 3D and see how')}<br className="desktopBreak"/>{t(' their systems work together.')}</p>
+        <p>{t('Tap the car to explore in 3D.')}</p>
+        <small>{t('Illustrative models. Use the manufacturer’s manual for repairs.')}</small>
       </div>
       <div className="heroActions">
         <a className="exploreLink" href={destination(car,false,lang)} onClick={e=>launch(e,car,false,t,true)}>
@@ -171,11 +179,12 @@ function Hero({lang,index,setIndex,navigate}){
           <Play/> {t('Watch animation')}
         </a>
       </div>
-      <div className="displayCar" {...handlers}>
+      <a className="displayCar" {...handlers} href={destination(car,false,lang)} draggable="false"
+        aria-label={t('Explore in 3D')+', '+car.name} onClick={e=>launch(e,car,false,t,true)}>
         <div className="carTrack" ref={track}>
-          {slots.map(({at,offset})=><Artwork key={slides[at].id} slide={slides[at]} offset={offset} sheet={sheet} limited={limited} settled={index===settled}/>)}
+          {slots.map(({at,offset})=><Artwork key={slides[at].id} slide={slides[at]} offset={offset} sheet={sheet} limited={limited} idle={idle} settled={index===settled}/>)}
         </div>
-      </div>
+      </a>
       <div className="heroFooter">
         <div className="featureName">
           <div className="modelLabel" aria-live="polite" aria-atomic="true">
@@ -191,54 +200,81 @@ function Hero({lang,index,setIndex,navigate}){
           <Icon label={t('Next featured vehicle')} icon={ChevronRight} aria-keyshortcuts="ArrowRight" disabled={index===slides.length-1} onClick={()=>move(1)}/>
         </div>
       </div>
-      <VehicleStrip settled={settled} sheet={sheet} limited={limited} rail={rail} handlers={handlers} slides={slides} index={index} setIndex={select}/>
+      <VehicleStrip idle={idle} settled={settled} sheet={sheet} limited={limited} rail={rail} handlers={handlers} slides={slides} index={index} setIndex={select}/>
     </div>
   </section>
 }
 
 function savedLanguage(){
-  const value=read('language','en')
-  return typeof value==='string'&&Object.hasOwn(languages,value)?value:'en'
-}
-
-const betaKey='autoschema3d-beta-v1'
-function initialMobileSheet(){
-  if(currentTab()!=='showroom'||!matchMedia('(max-width:830px)').matches)return null
-  try{if(sessionStorage.getItem(betaKey))return null}catch{}
-  return 'beta'
+  const value=read('language',null)
+  if(typeof value==='string'&&Object.hasOwn(languages,value))return value
+  const locale=navigator.language?.split('-')[0]
+  return ({zh:'cmn',yue:'zh',hi:'hi',bn:'bn-BD'})[locale]||'en'
 }
 
 function saveCar(id){
-  persist('featuredVehicle',id)
+  // The viewer persists only successfully loaded cars. A carousel entry is
+  // independent so browser Back can restore it even after switching vehicles.
   if(history.state?.showroomCar!==id)history.replaceState({...history.state,showroomCar:id},'')
+}
+
+function catalogState(){
+  const state=history.state?.catalog
+  return {query:typeof state?.query==='string'?state.query:'',
+    make:manufacturers.includes(state?.make)?state.make:''}
+}
+
+// Keep the shortlist on its own history entry. Works with or without the
+// back/forward cache, without putting a new entry on every keystroke.
+function useCatalogHistory(tab){
+  const library=useRef(null)
+  const [{query,make},setFilters]=useState(catalogState)
+  useLayoutEffect(()=>{
+    const restore=()=>setFilters(catalogState())
+    window.addEventListener('popstate',restore)
+    return ()=>window.removeEventListener('popstate',restore)
+  },[])
+  useLayoutEffect(()=>{
+    if(tab!=='vehicles')return
+    const list=library.current
+    const saved=history.state?.catalog
+    const same=saved?.make===make&&saved?.query===query
+    const selected=same&&Array.from(list.querySelectorAll('a')).find(a=>a.pathname===saved.path)
+    list.scrollTop=same?saved.top:0
+    if(selected)selected.focus({preventScroll:true})
+    let timer
+    function save(event){
+      if(currentTab()!=='vehicles')return
+      const active=event?.target?.closest?.('a')||document.activeElement
+      const path=list.contains(active)?active.pathname:null
+      const catalog={query,make,top:list.scrollTop,path}
+      history.replaceState({...history.state,catalog},'')
+    }
+    const delay=()=>{clearTimeout(timer);timer=setTimeout(save,130)}
+    if(!same)save()
+    list.addEventListener('scroll',delay)
+    list.addEventListener('click',save,true)
+    window.addEventListener('pagehide',save)
+    return ()=>{
+      clearTimeout(timer)
+      list.removeEventListener('scroll',delay)
+      list.removeEventListener('click',save,true)
+      window.removeEventListener('pagehide',save)
+    }
+  },[tab,query,make])
+  return {library,query,make,search:query=>setFilters({query,make}),setMake:make=>setFilters({query,make}),clear:()=>setFilters({query:'',make:''})}
 }
 
 function Home(){
   const [lang,setLang]=useState(savedLanguage)
   const t=useText(homeText,lang)
   const common=useText(commonText,lang)
-  const [sheet,open]=useState(initialMobileSheet)
-  const [query,search]=useState('')
-  const [make,setMake]=useState('')
-  const [index,setIndex]=useState(()=>resolveFeaturedIndex(read('featuredVehicle',history.state?.showroomCar)))
+  const [sheet,open]=useState(null)
+  const [index,setIndex]=useState(()=>resolveFeaturedIndex(history.state?.showroomCar??read('featuredVehicle')))
   const [tab,setTab]=useState(currentTab)
+  const {library,query,make,search,setMake,clear}=useCatalogHistory(tab)
   const results=tab==='showroom'?null:filterCars(cars,query,make)
-  // Include desktop visitors who arrive through a link to the vehicle library.
-  useLayoutEffect(()=>{
-    if(tab!=='showroom'||!matchMedia(desktopShowroom).matches)return
-    try{if(localStorage.getItem(betaKey))return}catch{}
-    try{if(sessionStorage.getItem(betaKey))return}catch{}
-    open('beta')
-  },[tab])
-  const close=()=>{
-    if(sheet==='beta'){
-      try{sessionStorage.setItem(betaKey,'seen')}catch{}
-      if(matchMedia(desktopShowroom).matches){
-        try{localStorage.setItem(betaKey,'seen')}catch{}
-      }
-    }
-    open(null)
-  }
+  const close=()=>open(null)
   function navigate(e,key){
     if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return
     e.preventDefault()
@@ -308,7 +344,7 @@ function Home(){
       </div>
     </header>
     {tab==='showroom'?<Hero lang={lang} index={index} setIndex={setIndex} navigate={navigate}/>:
-    <section key={tab} className="library" aria-label={t('All vehicles')}>
+    <section ref={library} key={tab} className="library" aria-label={t('All vehicles')}>
       <div className="libraryTools">
         <div className="libraryTitle">
           <h1 id="libraryTitle">{t('All vehicles')}</h1>
@@ -348,11 +384,10 @@ function Home(){
       </div>
       {!results.length&&<div className="noResults">
         <h3>{t('No vehicles found')}</h3>
-        <button onClick={()=>{search('');setMake('')}}>{t('Clear filters')}</button>
+        <button onClick={clear}>{t('Clear filters')}</button>
       </div>}
     </section>}
     {sheet==='settings'&&<Settings close={close} showWelcome={()=>open('welcome')}/>}
-    {sheet==='beta'&&tab==='showroom'&&<Welcome close={close} startup/>}
     {sheet==='welcome'&&<Welcome close={close}/>}
     {sheet==='language'&&<LanguageSheet lang={lang} select={setLang} close={close}/>}
   </main></LanguageContext.Provider>
