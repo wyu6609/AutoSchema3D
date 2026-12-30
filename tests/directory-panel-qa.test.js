@@ -9,6 +9,7 @@ import {importedCivic} from '../src/directory/civicImported.js'
 
 const fixed=new Matrix4()
 const lidDetails={
+  altima:['Trunk lid','Trunk return and plate relief'],
   corolla:['Trunk outer panel','Trunk lid'],
   brz:['Ducktail decklid','Trunk return','Trunk applique and plate inset','Deck oval'],
   cx5:['Rear emblem'],
@@ -79,6 +80,15 @@ for(const [id,vehicle] of Object.entries(vehicles))test(id+' keeps windows and t
   assert.ok(lid,'missing trunk or liftgate')
   for(const name of lidDetails[id]??[]){
     assert.ok(root.getObjectByName(name)?.matrixWorld.equals(lid.group.matrixWorld),name+' detached from lid')
+  }
+  if(['rogue','sportage','seltos','forester','outback','highlander','telluride','corollacross','kicks',
+      'murano','pathfinder','soul','sorento','impreza','mazda3hatch'].includes(id)){
+    const bumper=root.getObjectByName('Rear bumper and diffuser')
+    const face=bumper.children.find(m=>m.material.name==='Metallic pearl'&&m.userData.door==='hatch')
+    assert.ok(face&&face.matrixWorld.equals(lid.group.matrixWorld),'painted lower gate missing or stuck')
+    const box=new Box3().setFromBufferAttribute(face.geometry.attributes.position)
+    assert.ok(box.max.y-box.min.y>.4,'liftgate must extend below the backlight')
+    assert.ok(bumper.matrixWorld.equals(fixed),'bumper moved with hatch')
   }
   if(id==='sonatahybrid'){
     assert.ok(root.getObjectByName('Recessed rear number plate mount').matrixWorld.equals(fixed))

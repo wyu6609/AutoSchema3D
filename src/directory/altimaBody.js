@@ -1,5 +1,5 @@
 import {mix,seq,spline,curve} from '../cars/bodyKit.js'
-import {studio,bell,range} from './stationTools.js'
+import {studio,bell,range,sections} from './stationTools.js'
 import {loft,sides,hand,stamping,aperture,cap,blade,nissan} from './panelLofts.js'
 import {interior} from './interior.js'
 
@@ -128,23 +128,54 @@ function face(c,l){
 }
 function rear(c,l){
  const {begin,black,clad,paint,trim,bead,red,box}=c
- const {band,p,bridge}=cap(c,l,1,2.312,(y,u)=>.217-.029*curve(.57,.956,y)-.046*bell(y-.687,.116)*bell(u,.479),3.95)
+ const {band,p}=cap(c,l,1,2.312,(y,u)=>.217-.029*curve(.57,.956,y)-.046*bell(y-.687,.116)*bell(u,.479),3.95)
  begin('Rear diffuser',[1.219,-.172,0])
  band(clad,u=>.199+.032*u*u,u=>.336+.046*u*u)
  for(let i=-2;i<=2;i++)bead(black,[p(i*.14,.203,.015),p(i*.14,.267,.013)],.012)
  begin('Rear bumper cover',[1.174,.235,0])
- band(paint,u=>.336+.046*u*u,()=>.986)
- bridge()
- begin('Trunk return and plate relief',[1.216,.486,0])
+ // The lower bumper and corner reflectors stay fixed. The vertical
+ // return and the bridge to the deck carry the badge and plate.
+ const edge=spline([[.51,.458],[.544,.502],[.833,.587],[.986,.683]])
+ const width=y=>l.side(1,2.312,y)[2]
+ const lip=edge(.986)/width(.986)
+ const bridge=(a,b,n)=>c.mesh(paint,n,8,(u,t)=>{
+   const q=mix(a,b,u),top=l.over(2.312,q),end=p(q*width(.986),.986)
+   return top.map((x,i)=>mix(x,end[i],t))
+ })
+ band(paint,u=>.336+.046*u*u,()=>.51)
+ for(const s of sides){
+   bridge(s*lip,s,9)
+   c.mesh(paint,18,28,(u,t)=>{
+     const y=mix(.51,.986,t)
+     return p(s*mix(edge(y),width(y),u),y)
+   })
+   bead(red,range(.581,.766,16).map(z=>p(z*s,.317+.051*z*z,.009)),.016)
+ }
+ begin('Trunk return and plate relief',[1.216,.486,0]).userData.door='hatch'
+ c.mesh(paint,56,28,(u,t)=>{
+   const y=mix(.51,.986,t)
+   return p((2*u-1)*edge(y),y)
+ })
+ bridge(-lip,lip,66)
  nissan(c,p,.918,.058)
  box(trim,2.502,.701,0,.014,.152,.305,.005)
+ const rail=sections([[.328,.831,.833],[.445,.717,.859],[.656,.722,.874],[.798,.739,.938]])
+ for(const s of sides)bead(black,[[.001,.51],[.458,.51],[.502,.544],[.587,.833],[.683,.984]].map(([z,y])=>p(z*s,y,.009)),.004)
  for(const s of sides){
-   bead(black,[[.001,.51],[.458,.51],[.502,.544],[.587,.833],[.683,.984]].map(([z,y])=>p(z*s,y,.009)),.004)
-   bead(red,range(.581,.766,16).map(z=>p(z*s,.317+.051*z*z,.009)),.016)
    begin(hand(s)+' tail lamp',[1.304,.533,.698*s])
-   const lamp=blade(c,p,s,red,[[.328,.831,.833],[.445,.717,.859],[.656,.722,.874],[.798,.739,.938]],.016)
-   bead(black,seq(31,t=>lamp(t,0,.006)),.008)
-   bead(trim,seq(21,t=>lamp(.084+.313*t,.427,.011)),.015)
+   const lamp=(u,t,d=0)=>{
+     const z=mix(.328,.798,u),[lo,hi]=rail(z)
+     return p(s*z,mix(lo,hi,t),.016+d)
+   }
+   const segment=(a,b)=>{
+     c.mesh(red,18,12,(u,t)=>lamp(mix(a,b,u),t))
+     bead(black,seq(16,t=>lamp(mix(a,b,t),0,.006)),.008)
+   }
+   c.onDoor('hatch',()=>{
+     segment(0,.54)
+     bead(trim,seq(21,t=>lamp(.084+.313*t,.427,.011)),.015)
+   })
+   segment(.54,1)
    bead(black,seq(22,t=>lamp(.607+.383*t,.306,.012)),.015)
    c.skin(red,[[lamp(1,0),lamp(1,1)],...seq(23,t=>[0,1].map(q=>l.side(s,2.312-.374*t,mix(.739+.199*q,.932,t),.011)))])
  }

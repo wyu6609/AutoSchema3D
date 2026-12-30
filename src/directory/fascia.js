@@ -11,7 +11,7 @@ const grilleCuts={
   tiger:[.25,.944,.91,1,.85],six:[.27,.952,.79,1,.735],square:[.125,.94,.91,1,.954],
   gt:[.35,.876,.885,.976,.815],
 }
-export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,rear,axis,opening,low,belt,zSide,st,id,suv,short,v}){
+export function fascia({begin,onDoor,skin,rod,bead,panel,paint,seal,black,trim,front,rear,axis,opening,low,belt,zSide,st,id,suv,short,v}){
   const red=material('Laminated red optic',0x9f0a18,.148,.184,0x530007)
   const light=material('Opal light guide',0xe6f5ff,.16,.143,0x93a3c2)
   const crystal=material('Projection optic',0x6d8398,.57,.12)
@@ -31,18 +31,42 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
       continue
     }
     // Blend back from the outermost bumper datum at the middle rubbing strip.
-    if(isFrontIS)lexusCover({skin,paint,at,black,bead,id,seal})
-    else skin(paint,seq(26,t=>seq(40,k=>{
-      const u=k*2-1,p=at(u,t,0)
+    const gate=!head&&(suv||v.kind==='hatchback')
+    const edge=id==='telluride'?.79:.72
+    const sill=.23
+    const line=(mat,a,b,t,h,r)=>bead(mat,seq(20,k=>at(mix(a,b,k),t,h)),r)
+    const cover=(a,b,lo,hi,n,rows)=>skin(paint,seq(rows,f=>seq(n,k=>{
+      const u=mix(a,b,k),t=mix(lo,hi,f),p=at(u,t)
       p[0]=x-s*.028*(1-u*u)*(2*t-1)**2
       return p
     })))
-    skin(paint,seq(10,t=>seq(32,k=>{
-      const u=k*2-1
-      const rise=isFrontIS?-.002:.029
+    const crown=(a,b,n)=>skin(paint,seq(10,t=>seq(n,k=>{
+      const u=mix(a,b,k),rise=isFrontIS?-.002:.029
       return [x-s*rise*(1-u*u)*(1-t),Y+(.044*(1-u*u)+.016*Math.sin(Math.PI*u)**2)*t,u*zSide(x,1)]
     })))
-    const line=(mat,a,b,t,h,r)=>bead(mat,seq(20,k=>at(mix(a,b,k),t,h)),r)
+    if(gate){
+      // The fixed bumper ends below the plate. Split the painted face
+      // and upper lip at the same shut lines as the inboard optics.
+      for(const [a,b] of [[-1,-edge],[edge,1]]){
+        cover(a,b,0,sill,8,6)
+        cover(a,b,sill,1,8,20)
+        crown(a,b,8)
+      }
+      cover(-edge,edge,0,sill,32,6)
+      onDoor('hatch',()=>{
+        cover(-edge,edge,sill,1,32,20)
+        crown(-edge,edge,32)
+      })
+    }else{
+      if(isFrontIS)lexusCover({skin,paint,at,black,bead,id,seal})
+      else cover(-1,1,0,1,40,26)
+      crown(-1,1,32)
+    }
+    const across=(mat,width,t,h,r)=>{
+      if(!gate)return line(mat,-width,width,t,h,r)
+      for(const sign of [-1,1])line(mat,sign*edge,sign*width,t,h,r)
+      onDoor('hatch',()=>line(mat,-edge,edge,t,h,r))
+    }
     if(isFrontIS){
       // Painted chin on the 2026 refresh. The splitter and its return
       // move with the bumper when the intake is pulled out.
@@ -53,7 +77,7 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
       skin(black,[lip(-.046,-.094),lip(-.041,.022),lip(.007,.031),lip(.023,.012)])
       skin(id==='is350'?paint:black,[lip(.006,.029),lip(.053,.028),lip(.075,.002)])
     }else{
-      line(black,-.97,.97,.991,.008,.003)
+      across(black,.97,.991,.008,.003)
       patch(suv?seal:black,-.998,.998,-.036,.117,.019)
       if(id!=='telluride')line(suv?trim:metal,-.815,.815,.028,.028,.011)
     }
@@ -107,22 +131,24 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
         ?points.slice(0,-1):points
       for(const [outer,...holes] of emblems[v.make])panel(badge,ring(outer),pos,short?0:.003,holes.map(ring))
     }else{
-      patch(seal,-.38,.38,.249,.562,.014)
-      patch(trim,-.203,.203,.287,.512,.023)
-      line(metal,-.37,.37,.579,.022,.013)
+      onDoor(gate?'hatch':null,()=>{
+        patch(seal,-.38,.38,.249,.562,.014)
+        patch(trim,-.203,.203,.287,.512,.023)
+        line(metal,-.37,.37,.579,.022,.013)
+      })
       if(id==='telluride'){
         tellurideRear({at,skin,trim,seal,red})
         const [x0,y0]=at(0,.814,.029),size=.183/2400
         const [mark]=emblems.Kia[0]
-        panel(trim,mark,(u,h,d)=>[x0+d,y0+h*size,-u*size],short?0:.003)
+        onDoor('hatch',()=>panel(trim,mark,(u,h,d)=>[x0+d,y0+h*size,-u*size],short?0:.003))
       }else for(const q of [-1,1])line(red,q*.755,q*.931,.196,.023,.013)
-      if(['elantra','sportage','tucson'].includes(id))line(red,-.771,.771,.816,.012,.012)
+      if(['elantra','sportage','tucson'].includes(id))across(red,.771,.816,.012,.012)
       if(['sonata','k4','kona'].includes(id))line(red,-.99,.99,.872,.023,.011)
     }
     for(const q of [-1,1]){
       begin((q===1?'Left':'Right')+(head?' headlamp':' tail lamp'),[1.45*s,.52,.675*q])
       if(id==='telluride'){
-        tellurideLamp({at,skin,q,head,black,crystal,red,x,belt,low,zSide})
+        tellurideLamp({at,skin,q,head,onDoor,edge,black,crystal,red,x,belt,low,zSide})
         continue
       }
       if(design){
@@ -161,16 +187,26 @@ export function fascia({begin,skin,rod,bead,panel,paint,seal,black,trim,front,re
           const y=mix(bottom,top,k)+(upright?0:(1-k)*brow)+.02*t
           return at(q*mix(start+.043*(1-k),.993,t),y,d)
         }
-        skin(black,seq(12,k=>seq(16,t=>lens(t,k,.018))))
-        const optic=head?light:red
-        for(const k of [.11,.91])bead(head&&k===.11?metal:optic,seq(16,t=>lens(.03+t*.94,k,.027)),head?.009:.014)
+        const optic=head?light:red,split=gate&&start<edge
+        const cut=k=>1-(.993-edge)/(.993-start-.043*(1-k))
+        const section=(lo,hi,n)=>{
+          skin(black,seq(12,k=>seq(n,t=>lens(mix(lo(k),hi(k),t),k,.018))))
+          for(const k of [.11,.91])bead(head&&k===.11?metal:optic,
+            seq(n,t=>lens(mix(Math.max(.03,lo(k)),Math.min(.97,hi(k)),t),k,.027)),head?.009:.014)
+        }
+        if(split){
+          onDoor('hatch',()=>section(()=>0,cut,8))
+          section(cut,()=>1,9)
+        }else section(()=>0,()=>1,16)
         if(head&&lamp==='round'){
           rod(crystal,lens(.59,.54,.023),lens(.59,.54,.033),.043,24)
           bead(light,seq(22,f=>lens(.59+.14*Math.cos(f*5.6),.54+.32*Math.sin(f*5.6),.036)),.006)
         }else if(lamp==='triple'||upright){
-          for(let i=0;i<3;i++)bead(optic,[lens(.19+i*.29,.19,.026),lens(.24+i*.29,.799,.026)],head?.012:.021)
+          for(let i=0;i<3;i++)onDoor(split&&i===0?'hatch':null,()=>
+            bead(optic,[lens(.19+i*.29,.19,.026),lens(.24+i*.29,.799,.026)],head?.012:.021))
         }else{
-          for(const f of [.33,.58,.793])rod(head?crystal:red,lens(f,.49,.02),lens(f,.49,.028),head?.022:.025,16)
+          for(const f of [.33,.58,.793])onDoor(split&&f<cut(.49)?'hatch':null,()=>
+            rod(head?crystal:red,lens(f,.49,.02),lens(f,.49,.028),head?.022:.025,16))
         }
         if(separate){
           patch(black,q*.812,q*.974,.284,.708,.014)

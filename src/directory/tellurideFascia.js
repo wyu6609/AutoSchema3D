@@ -47,7 +47,7 @@ export function tellurideRear({at,skin,trim,seal,red}){
   }
 }
 
-export function tellurideLamp({at,skin,q,head,black,crystal,red,x,belt,low,zSide}){
+export function tellurideLamp({at,skin,q,head,onDoor,edge,black,crystal,red,x,belt,low,zSide}){
   // Keep the lenses upright rather than following the fender crease.
   const band=(mat,a,b,bottom,top,d)=>skin(mat,seq(4,t=>
     seq(3,k=>{
@@ -73,13 +73,15 @@ export function tellurideLamp({at,skin,q,head,black,crystal,red,x,belt,low,zSide
     }
     skin(amber,seq(4,f=>[wing(.24+.53*f,.753,.01),wing(.24+.53*f,.794,.01)]))
   }else{
-    band(black,.588,.853,.766,top,.023)
+    onDoor('hatch',()=>band(black,.588,edge,.766,top,.023))
+    band(black,edge,.853,.766,top,.023)
     // Twin light pipes turn inwards onto the tailgate.
     for(const [u,h] of [[.862,.808],[.946,.881]]){
       band(red,u-.023,u+.023,.393,h-.022,.031)
-      band(red,.606,u+.023,h-.022,h+.022,.031)
+      onDoor('hatch',()=>band(red,.606,edge,h-.022,h+.022,.031))
+      band(red,edge,u+.023,h-.022,h+.022,.031)
     }
-    band(crystal,.634,.786,.832,.857,.032)
+    onDoor('hatch',()=>band(crystal,.634,.786,.832,.857,.032))
     skin(red,seq(6,f=>[wing(.05+.85*f,.418+.253*f,.01),wing(.05+.85*f,.879,.01)]))
   }
 }
