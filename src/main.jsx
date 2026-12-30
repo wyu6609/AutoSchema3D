@@ -662,7 +662,7 @@ function App(){
     {mobile&&sheet==='more'&&<ViewerMenu {...{car,v,open,close}}/>}
     {sheet==='cars'&&<VehiclePicker car={car} choose={c=>navigate({car:c})} close={close}/>}
     {sheet==='language'&&<LanguageSheet lang={lang} select={code=>navigate({lang:code})} close={close}/>}
-    {sheet==='settings'&&<Settings close={close} showAbout={!mobile} beforeReload={savePlayback}>
+    {sheet==='settings'&&<Settings close={close} showAbout={!mobile} showWelcome={()=>open('welcome')} beforeReload={savePlayback}>
       <div className="vehicleVolume">
         <label className="row" htmlFor="vehicleVolume">{t('Vehicle sounds')}<span>{v.effects}%</span></label>
         <input type="range" id="vehicleVolume" value={v.effects} aria-valuetext={v.effects+'%'}
