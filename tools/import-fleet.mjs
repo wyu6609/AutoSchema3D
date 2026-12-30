@@ -106,6 +106,10 @@ for(const [i,m] of d.materials.entries()){
     desc.map=source
     mapped.set(i,t.extensions?.KHR_texture_transform||{})
   }
+  // The Porsche light mask uses a second UV set. Retain the unlit reflector
+  // texture instead of applying its full white multiplier to the entire lens.
+  if(id==='gt3rs'&&m.emissiveTexture?.texCoord===1)delete desc.emission
+  if(id==='gt3rs'&&name==='Light_Glass')desc.color=[.015,.021,.028,.21]
   if(id==='is350'){
     const rgb=/CHROME|chrome|METAL|MIRROR|FSPORT/.test(name)?.5:.019
     desc.color=[rgb,rgb,rgb,1];desc.metal=rgb>.4?.85:.28;desc.rough=.3
