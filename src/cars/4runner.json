@@ -49,9 +49,9 @@
   },
   "running": {
     "rim": 18,
-    "rimWidth": 7.5,
+    "rimWidth": 8.5,
     "width": 0.265,
-    "spokes": 6,
+    "spokes": 8,
     "lugs": 6,
     "pattern": "split",
     "terrain": true,

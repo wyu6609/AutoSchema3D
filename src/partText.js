@@ -342,6 +342,7 @@ const names={
   // Dual-motor EVs. Keep the schematic qualifiers on cell groups.
   "air spring":["空气弹簧","एयर स्प्रिंग","এয়ার স্প্রিং"],
   "alloy wheel":["铝合金轮毂","अलॉय व्हील","অ্যালয় হুইল"],
+  "photon wheel cover":["光子轮毂盖","फ़ोटॉन व्हील कवर","ফোটন হুইল কভার"],
   "angular side glass":["多边形侧窗玻璃","कोणीय साइड ग्लास","কৌণিক পাশের কাচ"],
   "battery bus bars and disconnect":["电池汇流排和隔离开关","बैटरी बसबार और डिस्कनेक्ट स्विच","ব্যাটারির বাসবার ও বিচ্ছিন্নকরণ সুইচ"],
   "battery bus bars and high voltage disconnect":["电池汇流排和高压隔离开关","बैटरी बसबार और हाई वोल्टेज डिस्कनेक्ट स्विच","ব্যাটারির বাসবার ও উচ্চ ভোল্টেজ বিচ্ছিন্নকরণ সুইচ"],

@@ -8,6 +8,7 @@ import * as T from 'three'
 import {sealRoof} from './sealRoof.js'
 import {wheelhouses} from './fleetWells.js'
 import {alignWinding,hatchLights,moveIslands,transfer} from './fleetFit.js'
+import {fitLights} from './fleetLights.js'
 import {fitLids} from './fleetLids.js'
 import {fitDoors} from './fleetDoors.js'
 import {decodeBody} from './importedBody.js'
@@ -433,6 +434,7 @@ export async function loadFleet(id){
     }
     fitDoors(id,groups,materials)
     fitLids(id,groups,materials)
+    fitLights(id,groups,names,materials,finishes)
     fitDoorCards(id,groups)
     fitSensorMount(id,groups.get('windshield'))
     if(groups.has('hatchTrim')){

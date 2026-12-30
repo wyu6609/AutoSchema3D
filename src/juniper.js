@@ -1,5 +1,8 @@
+import {explodedPitch} from './explodedPitch.js'
 import {refinePaint} from './model/panelNormals.js'
 import {brakeHydraulics} from './cars/brakeHydraulics.js'
+import {teslaAero} from './cars/teslaAero.js'
+import {factoryFitments} from './cars/factoryFitments.js'
 export {createTeslaVision,createParkedCabin} from './animation/teslaVision.js'
 import {detailSurface,selectionFinishes} from './model/surfaceDetail.js'
 import {fitJuniperSection,fitJuniperSkin} from './juniperExterior.js'
@@ -297,10 +300,18 @@ export function separationFor({key,id},amount) {
   if(key==='steering_column')return 1-(1-s)**5
   if(key==='rearCam')return 1-(1-s)**4
   if(key==='shell_roof_front')return s
-  if(/^(shell_|aiCover|aiComputer)/.test(key))return 1-(1-s)**3
-  if(id==='cabin'||id==='body'||id==='sensors'||(id==='wheels'&&!key.endsWith('_hub')))
-    return .12*s+.88*(1-(1-s)**5)
+  // Lead with outer closures, follow with glazing and lamps, then expose
+  // the inner structure. Leave useful travel in the second half of the dial.
+  if(/^(hood|sunroof|deck|frontDoor[LR]|rearDoor[LR])$/.test(key))return 1-(1-s)**2
+  if(id==='body'||(id==='wheels'&&!key.endsWith('_hub')))return s+.55*s*(1-s)
+  if(id==='cabin'||id==='sensors')return s+.24*s*(1-s)
   return s
+}
+
+// The side glass shares one pick target per flank. Lift the two movable
+// panes clear of the surround, leaving the fixed quarter in its own frame.
+function paneOffset(out,hinge,spread) {
+  return out.set(hinge.startsWith('front')?-.21:.21,.47,0).multiplyScalar(spread)
 }
 
 // Carpet wraps the rear dampers and charging loom, then turns out under the
@@ -387,14 +398,18 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     detailSurface(materials[name],name==='rubber'?'rubber':/paint|surround/.test(name)?'pearl':'hide',profile)
   }
   const trim=[]
+  // Keep the original wheel part keys, offsets and labels, but replace the
+  // oversized donor faces with three batches for the 19-inch Crossflow.
+  const roadPart=s=>s.id==='wheels' && /_(rim|cover|tire)$/.test(s.key)
+  const sections=data.sections.filter(s=>!roadPart(s))
   // The decoder holds the entire decompressed export. Its lifetime must
   // end with this iterator instead of being captured by the draw closure.
   function* assemble(unpack) {
     progress(.62,'Assembling vehicle')
-    const batches=planBatches(data.sections,materials)
+    const batches=planBatches(sections,materials)
     const glazing={}
     let next=0
-    for(const s of data.sections) {
+    for(const s of sections) {
       const raw=unpack(s)
       // The imported liftgate combines two badges. The US car keeps only
       // MODEL Y below the 791 mm gap. Filter complete faces before batching.
@@ -410,6 +425,10 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
       }
       if(s.imported || s.key==='chargeDoor')fitJuniperSkin(s,raw)
       else fitJuniperSection(s,raw)
+      // The imported rotors and fixed calipers were 10.8 mm above the hub.
+      if(s.imported && /_(rotor|caliper)$/.test(s.key) && s.id==='wheels'){
+        for(let i=1;i<raw.position.length;i+=3)raw.position[i]-=.01083
+      }
       const finish=surface(s)
       let fitted
       if(finish==='frit') fitted=fitSeal(s.key,raw,glazing[s.key])
@@ -451,7 +470,29 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
         const band=r.region==='frit'
         trim.push([band?s.key:r.region,border,band?'frit':'surround'])
       }
-      if(++next%32===0)progress(.62+.32*next/data.sections.length)
+      if(++next%32===0)progress(.62+.32*next/sections.length)
+      yield
+    }
+    const crossflow=teslaAero('juniper',profile)
+    const wheelBatches={}
+    for(const s of data.sections){
+      if(!roadPart(s)||parts.has(s.key))continue
+      const kind=s.key.slice(3),finish='crossflow_'+kind
+      const {geometry,material}=crossflow[kind]
+      material.userData.base=material.color
+      materials[finish]=material
+      const batch=wheelBatches[kind]??={count:4,vertices:geometry.attributes.position.count*4,indices:geometry.index.count*4}
+      // 1,636 mm track at wheel centre for both axles on 19-inch wheels.
+      // https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-0F747E8A-CCE5-4788-9F14-5008EC8FD846.html
+      const sign=s.key[1]==='l'?1:-1
+      const g=geometry.clone()
+      if(sign<0)g.rotateY(Math.PI)
+      g.translate(s.key[0]==='f'?-1.445:1.445,factoryFitments.juniper.front.R,sign*.818)
+      g.computeBoundingBox()
+      const part={...s,finish,node:new T.Group(),instances:[],bounds:g.boundingBox,offset:new T.Vector3(...s.offset).multiplyScalar(.001)}
+      parts.set(s.key,part)
+      root.add(part.node)
+      addSection(root,batch,part,g,material,finish)
       yield
     }
     matchGlassEdges(glazing.screenFront,glazing.sunroof)
@@ -468,7 +509,7 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     for(const i of geometry.index.array)part.bounds.expandByPoint(extremum.fromBufferAttribute(geometry.attributes.position,i))
     addSection(root,null,part,geometry,materials[finish],finish)
   }
-  // Preserve every imported wheel component and attach the missing
+  // Attach the missing
   // pressure circuit using the fitted caliper centres, before pivot setup.
   const corners=['fl','fr','rl','rr'].map(prefix=>{
     const center=key=>parts.get(prefix+'_'+key).bounds.getCenter(new T.Vector3())
@@ -552,7 +593,8 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     const highlight=(!film && state.highlight) ? mode : undefined
     let regroup=lastXray!==xray || lastHighlight!==highlight
     const yaw=(orbit.yaw+(azimuth??pose.yaw??0))*rad
-    const pitch=T.MathUtils.clamp(orbit.pitch+(elevation??pose.pitch??0),-82,82)*rad
+    const tilt=mode==='all'&&amount&&!state.vision?explodedPitch(orbit.pitch,amount):orbit.pitch
+    const pitch=T.MathUtils.clamp(tilt+(elevation??pose.pitch??0),-82,82)*rad
     // The inspector already eases its 970 ms transition. Keep the film's
     // original motion curve, and follow the slider directly in the inspector.
     const spread=film ? T.MathUtils.smoothstep(amount,0,1) : amount
@@ -596,10 +638,13 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
       const steering=p.key==='steerWheel' ? state.steer||0 : 0
       const hinge=panels?.panel(p.key)
       const activeDoor=p.splitDoor && !!panels?.extension
-      const moved=p.lastSpread!==separation || p.lastSpin!==rotation || p.lastSteer!==steering ||
+      const panes=p.splitDoor && p.key.startsWith('window') && !film && mode==='all'
+        ? T.MathUtils.smoothstep(separation,.38,1) : 0
+      const moved=p.lastSpread!==separation || p.lastPanes!==panes || p.lastSpin!==rotation || p.lastSteer!==steering ||
         hinge || p.wasHinged || activeDoor || p.wasSplit
       if(moved) {
         p.lastSpread=separation
+        p.lastPanes=panes
         p.lastSpin=rotation
         p.lastSteer=steering
         p.wasHinged=!!hinge
@@ -620,7 +665,8 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
       for(const m of p.node.children) {
         if(moved && m.userData.hinge){
           const panel=panels?.panel(m.userData.hinge)
-          m.position.set(0,0,0)
+          if(panes)paneOffset(m.position,m.userData.hinge,panes)
+          else m.position.set(0,0,0)
           m.rotation.set(0,0,0)
           if(panel)m.applyMatrix4(panel)
           m.position.sub(p.center)
@@ -643,8 +689,15 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
         continue
       }
       if(film)delta.set(0,0,0)
-      box.expandByPoint(point.copy(p.bounds.min).add(delta))
-      box.expandByPoint(point.copy(p.bounds.max).add(delta))
+      if(panes){
+        const posed=p.posedBounds??=new T.Box3()
+        posed.copy(p.bounds)
+        for(const [name,bounds] of p.splitDoor)
+          posed.union(sectionBox.copy(bounds).translate(paneOffset(point,name,panes)))
+        p.framing=posed
+      }
+      box.expandByPoint(point.copy(p.framing.min).add(delta))
+      box.expandByPoint(point.copy(p.framing.max).add(delta))
     }
     if(regroup) {
       for(const update of contextBatches)update(xray,highlight)

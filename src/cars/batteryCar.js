@@ -1,33 +1,89 @@
-import {Matrix4} from 'three'
+import {Matrix4,Shape,Vector2,ExtrudeGeometry} from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {factoryFitments} from './factoryFitments.js'
+import {addFactoryTire} from './factoryTire.js'
+import {centerCap} from '../model/wheelCap.js'
+import {bydMark} from './sealEnds.js'
 import {mechanicalViewer} from './mechanicalViewer.js'
 import {teslaMotors,teslaChassis} from './tesla2026Systems.js'
-import {circle} from './castings.js'
+import {Casting,circle} from './castings.js'
 import {electricShell} from './electricShell.js'
 
 const metal=0xaeb4b9,dark=0x282b31,black=0x15171b,Z=[0,0,1]
-const wheelBuilder=(suv)=>(wheel,{hub,radius:r,tireW:w,s,profile})=>{
-  const [x,y,z]=hub,side=z+s*(w*.5-.009),rim=suv?.254:.2413
-  const n=profile?.tier==='Low'?40:72
-  const shoulder=[[rim,w*.35],[rim+.009,w*.48],[rim+.039,w*.51],[r-.038,w*.49],[r-.01,w*.428],[r,w*.341]]
-  const grooves=[-.25,-.075,.075,.25].flatMap(k=>[[r,w*k-.008],[r-.006,w*k-.005],[r-.006,w*k+.005],[r,w*k+.008]])
-  wheel.lathe(0x272729,hub,Z,[...shoulder.map(([q,t])=>[q,-t]),...grooves,...shoulder.reverse(),[rim,-w*.35]],n)
-  wheel.lathe(dark,hub,Z,[[rim-.028,-.1],[rim,-.1],[rim,.109],[rim-.028,.109],[rim-.028,-.1]],n)
-  wheel.lathe(metal,[x,y,side],Z,[[rim-.01,-.004],[rim-.003,.006],[rim,.005]],n)
-  const point=(q,a,h=0)=>[x+q*Math.cos(a),y+q*Math.sin(a),side+s*h]
-  circle(5,a=>{
-    for(const sign of [-1,1]){
-      const curve=a+sign*(suv?.22:.184),tip=a+sign*(suv?.415:.217)
-      wheel.bar(dark,point(.055,a,-.018),point(.159,curve,-.014),.053,.035)
-      wheel.bar(dark,point(.15,curve,-.014),point(rim-.013,tip,-.014),.061,.035)
-      wheel.bar(metal,point(.073,a,.001),point(.158,curve,.004),.014,.005)
-      wheel.bar(metal,point(.15,curve,.004),point(rim-.01,tip,.004),.019,.005)
+// Build one outboard face in the XY plane. Profiles use bead-radius units,
+// with a recessed casting under the raised machined edges.
+function wheelFace(fit,toyota,low){
+  const wheel=new Casting(),{B,lip}=fit.front,face=lip+.009
+  const n=low?44:88,bright=0xd4d8dc
+  const center=[0,0,0],at=d=>[0,0,face+d]
+  wheel.lathe(dark,center,Z,[[B-.014,-lip-.008],[B+.004,-lip-.008],[B+.004,-lip],
+    [B,-lip],[B,lip],[B+.004,lip],[B+.005,face],[B-.012,face],[B-.016,lip],[B-.014,-lip-.008]],n)
+  wheel.lathe(metal,at(0),Z,[[B+.004,0],[B+.003,.001],[B+.001,.001],[B,0]],n)
+  wheel.disk(dark,at(-.029),Z,.074,.058,32)
+  const plates=[]
+  const plate=(color,outline,z,depth)=>{
+    const shape=new Shape(outline.map(([u,v])=>new Vector2(u*B,v*B)))
+    const bevel=depth>.01&&!low
+    const geo=new ExtrudeGeometry(shape,{depth,bevelEnabled:bevel,bevelSegments:1,
+      bevelSize:.001,bevelThickness:.001}).translate(0,0,face+z-depth)
+    plates.push([geo,color])
+  }
+  if(toyota){
+    // Limited: five split spokes with a black well inside each machined fork.
+    for(const s of [-1,1]){
+      const mirror=points=>points.map(([u,v])=>[u,s*v])
+      plate(black,mirror([[.18,0],[.34,.052],[.88,.083],[.96,.074],[.945,.32],
+        [.845,.314],[.498,.173],[.2,.104]]),0,.02)
+      plate(bright,mirror([[.18,.066],[.853,.21],[.918,.226],[.948,.31],
+        [.848,.326],[.774,.281],[.42,.149],[.18,.088]]),.002,.0014)
+      plate(metal,mirror([[.175,.061],[.89,.17],[.916,.193],[.172,.079]]),.0025,.001)
     }
-    wheel.disk(black,point(.044,a),Z,.012,.017,12)
-    wheel.disk(metal,point(.044,a,.008),Z,.006,.008,6)
+    plate(dark,[[.845,-.14],[.982,-.15],[.982,.15],[.845,.14]],-.004,.015)
+  }else{
+    // Seal Excellence: one swept arm per sector with a ribbed aero insert.
+    const blade=[[.14,-.072],[.64,-.092],[.681,-.041],[.989,-.041],[.974,.205],
+      [.898,.419],[.77,.627],[.258,.627],[.238,.485],[.566,.37],[.633,.092],[.14,.064]]
+    plate(black,blade,0,.022)
+    plate(bright,[[.141,-.045],[.641,-.058],[.69,-.012],[.977,-.012],[.957,.2],
+      [.884,.415],[.753,.597],[.268,.597],[.269,.535],[.692,.53],[.755,.399],
+      [.814,.077],[.648,.058],[.141,.033]],.002,.0014)
+    plate(dark,[[.714,.034],[.944,.034],[.923,.202],[.845,.399],[.731,.55],[.34,.55],
+      [.59,.418],[.69,.101]],.003,.0013)
+    if(!low)for(let j=0;j<9;j++){
+      const v=.087+j*.05,u=.716-.31*Math.pow(j/8,3),end=Math.sqrt(.922**2-v*v)
+      plate(0x454951,[[u,v],[end,v],[end,v+.011],[u,v+.011]],.0036,.0007)
+    }
+  }
+  circle(fit.count,a=>{
+    const angle=a+(toyota?Math.PI/2:0)
+    for(const [geo,color] of plates)wheel.put(geo.clone().rotateZ(angle),color)
+    const d=toyota?.05715:.060,t=angle+(toyota?0:Math.PI/5)
+    const boltAt=h=>[d*Math.cos(t),d*Math.sin(t),face+h]
+    wheel.disk(black,boltAt(.001),Z,.014,.006,14)
+    wheel.disk(0x575b62,boltAt(.004),Z,.009,.006,6)
   })
-  wheel.disk(dark,point(0,0,-.014),Z,.067,.034,30)
-  wheel.disk(metal,point(0,0,.005),Z,.028,.006,24)
-  wheel.disk(black,point(0,0,.009),Z,.022,.004,24)
+  wheel.disk(black,at(.002),Z,.03,.007,32)
+  if(toyota){
+    wheel.put(centerCap().translate(0,0,-96).scale(.00096,.00096,.00096),bright,at(.0055))
+  }else{
+    wheel.lathe(metal,at(.005),Z,[[.029,0],[.028,.001],[.027,0]],32)
+    const bead=(c,points,r)=>wheel.path(c,points,r,points.length*2,5)
+    bydMark({bead},bright,(u,v)=>[u,v,face+.006],.0038)
+  }
+  return mergeGeometries(wheel.parts)
+}
+
+function wheelBuilder(id){
+  const fit=factoryFitments[id]
+  let face
+  return (wheel,{hub,s,profile})=>{
+    const low=profile?.tier==='Low'
+    addFactoryTire(wheel,hub,s,fit.front,fit.tread,low)
+    face??=wheelFace(fit,id==='bz4x',low)
+    const casting=face.clone()
+    if(s<0)casting.rotateY(Math.PI)
+    wheel.parts.push(casting.translate(...hub))
+  }
 }
 
 function brakes(disc,clamp,{hub,s,front}){
@@ -76,7 +132,7 @@ export function batteryCar(studio,id,dimensions,ends,buildMotor=teslaMotors){
   return mechanicalViewer(studio,{
     id,chapters:['all','battery','hybrid','gearbox','drive','suspension','brakes','charging','all'],
     motor:p=>buildMotor({...p,dimensions}),
-    chassis:p=>teslaChassis({...p,dimensions,wheelBuilder:wheelBuilder(dimensions.suv),brakeBuilder:brakes,chargeBuilder:charging(dimensions,id)}),
+    chassis:p=>teslaChassis({...p,dimensions,wheelBuilder:wheelBuilder(id),brakeBuilder:brakes,chargeBuilder:charging(dimensions,id)}),
     exterior:p=>electricShell(p,dimensions,ends),
     tourSpans:{battery:3.31,hybrid:4.17,gearbox:4.14,drive:4.14,charging:1.521},
   })

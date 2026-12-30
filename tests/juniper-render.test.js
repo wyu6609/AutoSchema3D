@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Box3, Color, Group, Matrix4, PerspectiveCamera, Raycaster, Vector3} from 'three'
+import {teslaAero} from '../src/cars/teslaAero.js'
 import {driverSeat} from '../src/driverSeats.js'
 import {loadCar,separationFor} from '../src/juniper.js'
 import {renderProfile, resolution} from '../src/renderQuality.js'
@@ -37,6 +38,12 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
     badgeFaces+=count/3
   })
   assert.equal(badgeFaces,475)
+  const archived=data.sections.filter(s=>s.id==='wheels'&&/_(rim|cover|tire)$/.test(s.key))
+    .reduce((sum,s)=>sum+s.count,0)
+  const assembly=teslaAero('juniper')
+  const fitted=4*Object.values(assembly).reduce((sum,m)=>sum+m.geometry.index.count,0)
+  for(const mesh of Object.values(assembly)){mesh.geometry.dispose();mesh.material.dispose()}
+  assert.ok(fitted<archived)
   const buffers=batches.map(m=>m.geometry.index.array)
   const transform=new Matrix4(), point=new Vector3()
   const draw=(amount,mode='all',selected=null,highlight=false,context=false,xray=false)=>{
@@ -86,8 +93,48 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
     })
     assert.equal(hydraulicCount,8)
     const hidden=data.sections.filter(s=>s.key.startsWith('shell_') && amount<=.23)
-    assert.equal(triangles,linerTriangles+(data.indices-2667-hidden.reduce((n,s)=>n+s.count,0))/3)
+    assert.equal(triangles,linerTriangles+(data.indices-archived+fitted-2667-hidden.reduce((n,s)=>n+s.count,0))/3)
   }
+  // Use both opaque instances and transparent surfaces when checking
+  // actual clearances. The rear lamp used to cut through the cargo liner.
+  draw(1)
+  function envelope(key){
+    const result=new Box3(), box=new Box3()
+    scene.traverseVisible(m=>{
+      if(m.isBatchedMesh)m.userData.keys.forEach((k,id)=>{
+        if(k!==key||!m.getVisibleAt(id))return
+        m.getBoundingBoxAt(m.getGeometryIdAt(id),box)
+        result.union(box.applyMatrix4(m.getMatrixAt(id,transform)).applyMatrix4(m.matrixWorld))
+      })
+      else if(m.userData.key===key)result.expandByObject(m,true)
+    })
+    assert.ok(!result.isEmpty(),key)
+    return result
+  }
+  draw(0)
+  for(const prefix of ['fl','fr','rl','rr']){
+    const tire=envelope(prefix+'_tire'),rim=envelope(prefix+'_rim')
+    const hub=envelope(prefix+'_hub').getCenter(new Vector3())
+    const center=tire.getCenter(new Vector3())
+    assert.ok(Math.abs(tire.min.y)<.0005 && Math.abs(tire.max.y-.7121)<.0005)
+    assert.ok(Math.abs(tire.max.z-tire.min.z-.255)<.001)
+    assert.ok(Math.abs(Math.abs(center.z)-.818)<.001)
+    assert.ok(Math.hypot(center.x-hub.x,center.y-hub.y)<.0005)
+    assert.ok(Math.abs(rim.max.x-rim.min.x-(.4826+.01))<.001)
+    assert.ok(envelope(prefix+'_cover').intersectsBox(rim))
+  }
+  draw(1)
+  const cargoTop=envelope('cargo').max.y
+  assert.ok(envelope('rearBar').min.y>cargoTop+.08)
+  assert.ok(envelope('deck').min.y>cargoTop+.05)
+  assert.ok(envelope('screenRear').min.y>envelope('deck').max.y+.15)
+  assert.ok(envelope('hood').max.x<envelope('screenFront').min.x-.2)
+  for(const side of ['L','R']){
+    assert.ok(!envelope('headlight'+side).intersectsBox(envelope('nose')))
+    assert.ok(!envelope('rearLight'+side).intersectsBox(envelope('deck')))
+    assert.ok(!envelope('frontDoor'+side).intersectsBox(envelope('rearDoor'+side)))
+  }
+
   // Imported headlights use separate projector emitters and curved lenses.
   const panels=[]
   scene.traverse(m=>{if(m.userData.finish==='lens'&&/^headlight[LR]$/.test(m.userData.key))panels.push(m)})
@@ -227,6 +274,20 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   const windowPanes=[]
   scene.traverse(m=>{if(m.userData.hinge)windowPanes.push(m)})
   assert.equal(windowPanes.length,4)
+  for(const amount of [1,.5,0,1]){
+    draw(amount)
+    for(const m of windowPanes){
+      const section=data.sections.find(s=>s.key===m.userData.key)
+      const base=new Vector3(...section.offset).multiplyScalar(.001*separationFor(section,amount))
+      const relative=new Vector3().setFromMatrixPosition(m.matrixWorld).sub(base)
+      const direction=m.userData.hinge.startsWith('front')?-1:1
+      if(!amount)assert.ok(relative.length()<1e-6)
+      else {
+        assert.ok(relative.x*direction>0 && relative.y>0 && Math.abs(relative.z)<1e-6)
+        if(amount===1)assert.ok(relative.y>.4 && relative.x*direction>.2)
+      }
+    }
+  }
   // Interactive controls share the documentary pivots, but each row moves
   // independently. Frame the actual opened panels, even on a narrow phone.
   assert.deepEqual(car.doorKeys,['front','rear','hatch','hood'])
@@ -390,6 +451,9 @@ test('short motion reacts to sustained slow frames and restores full High detail
 test('Juniper exterior clears the chassis first and all paths finish at the exported offsets',()=>{
   const panels={key:'frontDoorL',id:'body'},frame={key:'packTray',id:'pack'}
   assert.ok(separationFor(panels,.2)>separationFor(frame,.2))
+  const glass=separationFor({id:'body',key:'screenFront'},.5)
+  assert.ok(glass>separationFor(frame,.5) && glass<separationFor(panels,.5))
+  assert.ok(separationFor(panels,.5)<.9)
   for(const part of [panels,frame,{key:'undertray'},{key:'shell_cowl'},{key:'shell_roof_front'}]){
     let prior=0
     assert.equal(separationFor(part,0),0)

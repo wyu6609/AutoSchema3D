@@ -1,10 +1,8 @@
 export {createTeslaVision,createParkedCabin} from './animation/teslaVision.js'
 import {mechanicalViewer} from './cars/mechanicalViewer.js'
 import {teslaMotors,teslaChassis} from './cars/tesla2026Systems.js'
-import {plaidWheel} from './cars/plaidWheels.js'
 import {loadModelSBody} from './cars/modelSImported.js'
 
-const arachnid=(wheel,options)=>plaidWheel(wheel,{...options,inches:21})
 function charger(item){
   // The inlet face comes from the body. Keep the charger and high voltage
   // run behind it, without the generic socket projecting through the lamp.
@@ -24,14 +22,14 @@ export async function loadCar(studio){
     body={cabin:modelSCabin,exterior:modelSBody,panels:modelSPanels}
   }
   function chassis(options){
-    if(body.cabin)return teslaChassis({...options,wheelBuilder:arachnid})
+    if(body.cabin)return teslaChassis(options)
     const part=(name,system,offset)=>{
       const group=options.part(name,system,offset)
       // Mount the radiator and heat pump below the donor luggage tub.
       if(system==='cooling'&&name.includes('radiator'))group.scale.y=.835
       return group
     }
-    return teslaChassis({...options,part,wheelBuilder:arachnid,chargeBuilder:charger})
+    return teslaChassis({...options,part,chargeBuilder:charger})
   }
   return mechanicalViewer(studio,{
     id:'models',motor:teslaMotors,chassis,...body,

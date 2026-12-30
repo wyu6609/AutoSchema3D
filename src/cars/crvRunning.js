@@ -1,32 +1,16 @@
 import * as T from 'three'
+import {factoryTire} from './factoryTire.js'
 import {Casting, X, Y, Z, rot, add, radial, circle} from './castings.js'
 
 // MY26 US Sport Touring Hybrid, see docs/references/14-crv.md. Unless
 // specified by Honda, fastener dimensions and underfloor routing are estimates.
-const rubber=0x181a1e, black=0x111419, carbon=0x25292e, iron=0x414951
+const black=0x111419, carbon=0x25292e, iron=0x414951
 const steel=0x818b94, alloy=0xc7d0d4, gloss=0x1b2028
 
-export function sportTouringWheel({radius,low}) {
-  const wheel=new T.Group(), tire=new Casting(), rim=new Casting()
-  const seat=.2413, half=.09525, offset=.045, n=low ? 52 : 88
-  // 235/55 R19. The crown ribs reach nominal diameter. Shoulders taper
-  // back inboard of the sidewall bulge.
-  const wall=[[seat,-half],[.251,-.108],[.276,-.115],[.292,-.1175],
-    [.326,-.116],[.344,-.11],[.354,-.101],[.361,-.086],[radius-.008,0]]
-  tire.lathe(rubber,[0,0,0],Z,[...wall,...wall.slice(0,-1).reverse().map(([r,z])=>[r,-z])],n)
-  for(const z of [-.043,0,.043]) {
-    tire.lathe(0x25272a,[0,0,z],Z,[[radius-.01,-.019],[radius,-.017],[radius,.017],[radius-.01,.019]],n)
-  }
-  for(const side of [-1,1]) {
-    for(const r of [.267,.333])tire.lathe(0x27292d,[0,0,side*.114],Z,
-      [[r,-.002],[r+.001,-.003],[r+.002,.002],[r-.001,.002],[r,-.002]],n)
-    circle(low?44:72,(a,i)=>{
-      const b=a+side*.016
-      tire.box(i%2?0x24262a:0x292b2e,radial(radius-.010,b,.084*side),
-        [.014,low ? .044:.026,.041],0,rot(Z,b).multiply(rot(X,side*.24)))
-    })
-  }
-  tire.bake(wheel,new T.MeshStandardMaterial({vertexColors:true,roughness:.89}))
+export function sportTouringWheel({fitment,low}) {
+  const wheel=new T.Group(), rim=new Casting()
+  const {B:seat,lip:half}=fitment, offset=.045, n=low ? 52 : 88
+  wheel.add(factoryTire({...fitment,low}))
 
   // 19 x 7.5J barrel, +45 mm pad. Five pairs of sculpted blades with
   // a peaked ridge, angular return at the rim and a recessed outer facet.

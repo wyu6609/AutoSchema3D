@@ -203,6 +203,8 @@ function upperBody(c){
     const line=curveSteps.map(t=>hood(t,s*edge(t)))
     skin(paint,[line,line.map(([x,y,z])=>[x,y-.024,z])])
     bead(seal,line,.0029)
+  }
+  for(const s of [-1,1]){
     begin(label(s)+' upper fender shoulder',[-.461,.637,s*.917])
     skin(paint,curveSteps.map(t=>run(edge(t),1,24).map(v=>hood(t,v*s))))
   }

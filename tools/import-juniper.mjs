@@ -131,9 +131,9 @@ append({...metadata.get('nose'),imported:true,finish:'intake'},{
 // Let the outer shell clear the new, deeper inner door skins, with the
 // wheel faces spaced beyond the arches at full separation.
 const travel={
-  hood:[-710,1020,0],deck:[960,980,0],screenFront:[-430,1230,0],
-  sunroof:[0,2100,0],screenRear:[770,1380,0],frontLightbar:[-1280,620,0],
-  rearBar:[1410,460,0],nose:[-1150,-65,0],bumperRear:[1210,-70,0],
+  hood:[-1210,1440,0],deck:[960,1150,0],screenFront:[-430,1390,0],
+  sunroof:[0,2100,0],screenRear:[840,1650,0],frontLightbar:[-1370,730,0],
+  rearBar:[1760,820,0],nose:[-1150,-65,0],bumperRear:[1210,-70,0],
   plate:[1420,-355,0],undertray:[0,-940,0],rearCam:[1850,0,0],
   noseCam:[-1510,0,0],chargeDoor:[740,260,1180],seatRear:[800,1540,0],
   carpet:[0,540,0],steering_column:[-470,90,120],shell_dash_beam:[-560,320,0],
@@ -147,7 +147,7 @@ for(const side of ['L','R']){
    frontDoor:[-210,80,1730],rearDoor:[210,80,1730],window:[0,595,1520],
    fender:[-430,115,1150],quarter:[490,115,1150],rail:[0,835,700],
    sill:[0,-240,850],mirror:[-490,390,1775],innerDoor:[0,260,1100],
-   headlight:[-1130,280,660],rearLight:[1080,305,670],curtain:[-1080,0,760],
+   headlight:[-2810,1230,460],rearLight:[1970,770,530],curtain:[-1080,0,760],
    repeater:[-440,115,1250],seatFront:[0,1460,80],
  }))travel[key+side]=[x,y,z*sign]
  travel['f'+side.toLowerCase()+'_caliper']=[60,146,535*sign]

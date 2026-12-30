@@ -238,7 +238,10 @@ function fascia(c,s){
     bead(nose?led:red,[[.046,.043],[.047,-.019],[.026,-.042],[-.021,-.042],[-.05,-.022],[-.05,.022]].map(([u,t])=>lamp(u,t)),.008)
     bead(nose?led:red,[lamp(-.065,.009),lamp(-.069,-.026),lamp(-.105,-.032),lamp(a-center+.019,.005)],.005)
     if(nose)mesh(silver,24,5,(u,t)=>at(k*mix(.46+.067*u,.481+.153*u,t),mix(.594,.765,u),.022))
-    else bead(red,range(.592,.758,17).map(z=>at(k*z,.452+.11*(z-.592),.018)),.013)
+    else{
+      begin(sideName(k)+' rear reflector',[1.27,.24,k*.72])
+      bead(red,range(.592,.758,17).map(z=>at(k*z,.452+.11*(z-.592),.018)),.013)
+    }
   }
 }
 export function cx5Body(args){

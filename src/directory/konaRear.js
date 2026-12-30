@@ -193,8 +193,9 @@ export function konaRear(c){
     skin(paint,seq(7,t=>span(gate(.577),1,n+9)
       .map(a=>tail(s*a,mix(cap(a),.577,t)))))
 
-    begin(label(s)+' tail lamp',[.894,.411,s*.923])
+    begin(label(s)+' rear combination lamp return',[1.13,.71,s*.86])
     ribbon(span(.655*s,s,n+4),.5)
+    begin(label(s)+' tail lamp',[.894,.411,s*.923])
     // Black flares sweep into the bumper pod, then taper to the flank.
     // Model the arrowhead in unwrapped corner space to follow its two
     // radii rather than projecting a flat triangle across the bend.

@@ -1,9 +1,7 @@
-import {raptor} from './superCrew.js'
-
 // US 2020 SuperCrew. Use the same coordinate system as the larger-trim
 // SuperCrew modules. Fit the driver, controls, mounts and 10R80 together.
 // The 315/70R17 tires have their own radius, not the cab's height scale.
-const scale=[145/145.4,78.5/80.7,86.3/86.6],radius=.4364
+const scale=[145/145.4,78.5/80.7,86.3/86.6]
 
 function extractor({sides,skin,seq,gun,black,trim,bead},hoodAt){
   const at=(u,v,h=0)=>hoodAt(.271+.552*u,(.354+.12*u)*v,.006+h+.023*Math.sin(u*Math.PI))
@@ -120,23 +118,16 @@ function sync3({box,ring,disk,hose}){
   }
 }
 
-const gen2={extractor,graphics,bumper,signature,leaves,cooler,sync3}
-export const superCrew2020=build=>p=>{
-  const wheels=[]
-  const animate=build({...p,gen2,part(name,system,offset){
-    const label=name.replace('37-inch','35-inch').replace('FOX 3.1 dual live valve','FOX 3.0 Live Valve')
-      .replace('active valve and black tip','silencer and outlet tip').replace('Digital gauges','Twin gauges')
-    const group=p.part(label,system,offset)
+const gen2={extractor,graphics,bumper,signature,leaves,cooler,sync3,scale,
+  track:x=>(x<0?73.9:73.6)*.0127}
+export const superCrew2020=build=>p=>build({...p,gen2,part(name,system,offset){
+  const label=name.replace('FOX 3.1 dual live valve','FOX 3.0 Live Valve')
+    .replace('active valve and black tip','silencer and outlet tip').replace('Digital gauges','Twin gauges')
+  const group=p.part(label,system,offset)
+  // Applying the cab scale to the rolling gear distorts the discs and
+  // shrinks both 17-inch rims. These assemblies use absolute hub datums.
+  if(system!=='wheels'&&system!=='brakes'&&name!=='Under-bed spare tire and cast wheel'){
     group.scale.set(...scale)
-    if(system==='wheels')wheels.push(group)
-    return group
-  }})
-  for(const group of wheels){
-    const spindle=group.children[0],t=radius/raptor.tire
-    const track=(spindle.position.x<0?73.9:73.6)*.0127
-    spindle.position.y=radius/scale[1]
-    spindle.position.z=Math.sign(spindle.position.z)*track/scale[2]
-    spindle.scale.set(t/scale[0],t/scale[1],.315/.343)
   }
-  return animate
-}
+  return group
+}})

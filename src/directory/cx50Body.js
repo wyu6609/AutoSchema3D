@@ -159,6 +159,8 @@ function ends(c,e){
  mesh(paint,60,5,(u,t)=>line(deck(x,2*u-1),p((2*u-1)*va(x)[2],belt(x)),t))
  for(const s of sides){
    mesh(clad,21,8,(u,t)=>wall(s,mix(x,e*1.841,u),mix(.284,border(.855),t),.008))
+ }
+ for(const s of sides){
    begin(tag(s)+(f?' front air curtain':' rear vertical recess'),[e*1.174,.146,.834*s])
    const z0=f?.65:.718,z1=f?.853:.841,y0=f?.326:.474,y1=f?.69:.815
    const at=(u,t,d)=>p(s*mix(z0+.038*(1-t),z1-.051*t*t,u),mix(y0+.019*u,y1-.042*(1-u)**4,t),d)

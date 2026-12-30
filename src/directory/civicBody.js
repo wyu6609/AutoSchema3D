@@ -189,6 +189,8 @@ function upperBody(c){
     const line=seq(steps,t=>hood(t,s*groove(t)))
     bead(seal,line,.0027)
     skin(paint,[line,line.map(([x,y,z])=>[x,y-.024,z-.002*s])])
+  }
+  for(const s of [-1,1]){
     begin(label(s)+' fender crown',[-.53,.634,.788*s])
     skin(paint,s>0?sweep(groove,()=>1,16):sweep(()=>-1,t=>-groove(t),16))
   }

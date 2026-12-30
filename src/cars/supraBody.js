@@ -1,6 +1,7 @@
 import {refinePaint} from '../model/panelNormals.js'
 import * as T from 'three'
 import {importedLiner} from './cockpitLiners.js'
+import {moveIslands} from './fleetFit.js'
 
 // Each assembly uses vehicle-space coordinates. The door, mirror, card
 // and glass share a hinge in the tour but separate independently in Explode.
@@ -129,7 +130,8 @@ export async function supraBody({part}){
       const [x,y,z]=offsets[key]
       const system=/seat|dashboard|console|steering|cabin/i.test(name)?'cab':'body'
       const sign=name.startsWith('Right ')?-1:1
-      groups[name]=part(name,system,[x,y,sign*z])
+      const label=name==='Windshield and quarter glass'?'Windshield':name
+      groups[name]=part(label,system,[x,y,sign*z])
       // The mirror base is part of the skin mesh. Place the hinge inside
       // the front seam rather than deriving its width from the mirror.
       if(key==='door')groups[name].userData.doorHinge=new T.Vector3(-.49,0,sign*.886)
@@ -143,6 +145,31 @@ export async function supraBody({part}){
     materials[mat]??=finish(mat,textures[map],textures[normal],textures[metal])
     refinePaint(geo,materials[mat])
     groups[name].add(new T.Mesh(geo,materials[mat]))
+  }
+  // The archive combines the windshield with both fixed quarter panes.
+  // Move the disconnected side panes intact, leaving the screen on centre.
+  const screen=groups['Windshield and quarter glass']
+  for(const [side,s] of [['Left',1],['Right',-1]]){
+    const pane=part(side+' quarter glass','body',[.49,1.68,1.21*s])
+    moveIslands(screen,pane,materials[0],({min,max})=>s>0?min.z>0:max.z<0)
+  }
+  // The centre reverse lamp has its housing in the bumper and its LEDs
+  // split down the middle between the left and right tail light batches.
+  const reverse=part('Rear bumper lamp','body',[1.13,.39,0])
+  const plate=part('Rear plate lamp','body',[1.09,.86,0])
+  moveIslands(groups['Body shell and bumpers'],reverse,materials[1],
+    ({min,max})=>min.x>2.13&&max.y<.44&&min.z>-.11&&max.z<.11)
+  for(const [side,s] of [['Left',1],['Right',-1]]){
+    const head=groups[side+' headlight'],tail=groups[side+' tail light']
+    moveIslands(tail,reverse,null,({min,max})=>min.z>-.07&&max.z<.07)
+    moveIslands(tail,plate,null,({min,max})=>min.z>-.17&&max.z<.17)
+    const frontMarker=part(side+' front side reflector','body',[-.72,.84,1.09*s])
+    const rearMarker=part(side+' rear side reflector','body',[.78,.81,1.09*s])
+    const reflector=part(side+' rear reflector','body',[1.12,.52,.61*s])
+    const outboard=({min,max})=>min.z>.86||max.z<-.86
+    moveIslands(head,frontMarker,null,outboard)
+    moveIslands(tail,rearMarker,null,outboard)
+    moveIslands(tail,reflector,null,({max})=>max.y<.45)
   }
   importedLiner(groups['Cabin lining and luggage compartment'],'supra')
   if(typeof document!=='undefined')sportDisplay(groups['Dashboard and instruments'])

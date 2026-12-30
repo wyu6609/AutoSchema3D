@@ -1,7 +1,7 @@
 import {grFourManual} from './toyotaManual.js'
 import {rearFascia} from './grHatch.js'
 import {seq,material,mix,curve,perimeter} from './bodyKit.js'
-import {wheel,transfer,auxiliaries} from './grcorollaChassis.js'
+import {transfer,auxiliaries} from './grcorollaChassis.js'
 import {interior} from './grcorollaCabin.js'
 
 const sides=[-1,1]
@@ -282,7 +282,7 @@ export const design={
   haunch:{front:.51,rear:.606,power:4.2,flute:[.155,.261]},
   bonnet:{dome:.076,wing:.022,ridge:.021,skin:bonnetSkin},
   sideStamp,endStamp,rearFascia,
-  details,interior,wheel,transfer,auxiliaries,smoke:true,darkRoof:true,lightPillars:true,
+  details,interior,transfer,auxiliaries,smoke:true,darkRoof:true,lightPillars:true,
   mirrorHalfSpan:1.027,manual:true,hoodCreases:true,roofStart:-.219,roofFinish:1.309,
   deck:1.79,division:.126,sideEnd:1.388,firstDoor:-.91,gap:.043,lip:.044,sill:.157,
   flare:.053,crease:.032,rake:.287,noseRake:.043,noseHeight:.533,hoodHeight:.584,cowlHeight:.634,

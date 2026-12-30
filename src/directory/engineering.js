@@ -166,7 +166,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
   }
   if(id==='corolla'||id==='corollahatch'){
     design.wheel=args=>corollaWheel({...args,hatch:id==='corollahatch'})
-    running.spokes=10
+    running.spokes=id==='corolla'?8:12
     running.tip=[rear-.166,clearance+.084,width*.284]
   }
   if(id==='explorer'){

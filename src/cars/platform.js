@@ -1,3 +1,5 @@
+import {factoryFitments} from './factoryFitments.js'
+import {factoryTire} from './factoryTire.js'
 import {crvBattery} from './crvBattery.js'
 import {crvRatio,crvMotorRate} from './hybridFlow.js'
 import * as T from 'three'
@@ -10,55 +12,65 @@ import { castingKit, Casting, tau, X, Y, Z, vec, axis, rot, add, lerp, radial, c
 // https://hondanews.com/en-US/releases/release-f09141ba9e0061c24e5e5b0bb317a176-the-best-keeps-getting-better-award-winning-honda-cr-v-adds-more-standard-tech-and-new-trailsport-hybrid-trim
 // https://pressroom.toyota.com/2024-toyota-camry-style-and-performance-in-americas-best-selling-midsize-sedan/
 const dimensions = {
-  crv: {axle:1.35001, track:[.80391,.81153], radius:.37055, floor:.37, tower:.925, seat:.665, tip:[2.158,.345,.692]},
-  camry2020: {xle:true, axle:1.412, track:[.79,.8], radius:.334, floor:.25, tower:.826, seat:.617, tip:[2.342,.269,.616]},
-  camry: {axle:1.412, track:[.79,.8], radius:.335, floor:.24, tower:.816, seat:.607, tip:[2.475,.191,.662]},
+  crv: {axle:1.35001, track:[.80391,.81153], floor:.37, tower:.925, seat:.665, tip:[2.158,.345,.692]},
+  camry2020: {xle:true, axle:1.412, track:[.79,.8], floor:.25, tower:.826, seat:.617, tip:[2.342,.269,.616]},
+  camry: {axle:1.412, track:[.79,.8], floor:.24, tower:.816, seat:.607, tip:[2.475,.191,.662]},
 }
 const black=0x131619, carbon=0x25292e, iron=0x414951, steel=0x818b94, alloy=0xc7d0d4
 const bronze=0xae8455, red=0xd51a27
-function camryWheel({radius,low,xle}) {
-  const root=new T.Group(), tire=new Casting(), rim=new Casting()
-  const half=.108
-  const shoulder=[[.237,-half],[.248,-half-.003],[.262,-.113],[.271,-.115],
-    [.274,-.117],[.278,-.115],[radius-.043,-.117],[radius-.027,-.113],
-    [radius-.016,-.103],[radius-.009,-.088],[radius-.007,0]]
-  if(xle)for(const point of shoulder.slice(0,3))point[0]*=18/19
-  tire.lathe(0x1a1c20,[0,0,0],Z,[...shoulder,...shoulder.slice(0,-1).reverse().map(([r,z])=>[r,-z])],low?48 : 80)
-  // Continuous ribs with drainage channels, staggered shoulder sipes.
-  for(const s of [-1,1]) {
-    for(const z of [.004,.045]) {
-      tire.lathe(0x25282a,[0,0,s*(z+.017)],Z,[[radius-.009,-.017],[radius,-.015],[radius,.015],[radius-.009,.017]],low?44 : 72)
-    }
-    circle(low?38 : 64,(a,i)=>{
-      const angle=a+s*.016
-      tire.box(i%2?0x23262a:0x282b2e,radial(radius-(low ? .009 : .008),angle,.086*s),
-        [.014,(low ? .15 : .083)*radius,.049],0,rot(Z,angle).multiply(rot(X,s*.27)))
-    })
-  }
-  tire.bake(root,new T.MeshStandardMaterial({vertexColors:true,roughness:.88}))
-  const paint=xle?0x89939c:0x282a2f
-  rim.lathe(xle?iron:paint,[0,0,0],Z,[[.232,-half],[.244,-half],[.244,-half+.009],[.24,-half+.015],
-    [.24,half-.015],[.245,half-.009],[.245,half],[.237,half+.002],[.228,half-.012],[.229,-half+.011],[.232,-half]],56)
-  rim.disk(paint,[0,0,.062],Z,.077,.035,32)
-  rim.disk(black,[0,0,.085],Z,.036,.013,24)
+function camryWheel({fitment,low,xle}) {
+  const root=new T.Group(), rim=new Casting()
+  root.add(factoryTire({...fitment,low}))
+  const {B,lip}=fitment, paint=xle?0xb9c1c9:0x27292d
+  // Keep the five 114.3 mm studs in hub coordinates on both wheel sizes.
+  // The barrel seats and spoke tips change independently of that bolt circle.
+  rim.lathe(paint,[0,0,0],Z,[[B-.009,-lip-.006],[B+.006,-lip-.006],[B+.006,-lip],[B,-lip],
+    [B-.008,-lip+.04],[B-.012,.019],[B,lip-.021],[B,lip],[B+.006,lip],[B+.006,lip+.006],
+    [B-.006,lip+.006],[B-.018,.022],[B-.015,-lip+.041],[B-.009,-lip-.006]],low?48:80)
+  rim.disk(paint,[0,0,.062],Z,.077,.035,40)
+  rim.disk(black,[0,0,.085],Z,.036,.013,32)
   circle(5,a=>{
-    rim.disk(black,radial(.05715,a,.077),Z,.017,.016)
+    rim.disk(black,radial(.05715,a,.077),Z,.017,.016,16)
     rim.disk(alloy,radial(.05715,a,.087),Z,.011,.019,6)
-    for(const s of [-1,1]) {
-      const points=[[.057,.013],[.108,.017],[.235,.062],[.235,.075],[.109,.032],[.057,.033]]
-      const shape=new T.Shape(points.map(([x,y])=>new T.Vector2(x,s*y)))
-      const g=new T.ExtrudeGeometry(shape,{depth:.017,bevelSegments:1,bevelThickness:.002,bevelSize:.002})
-      const pos=g.attributes.position
-      for(let i=0;i<pos.count;i++) {
-        const t=(pos.getX(i)-.057)/.178
-        pos.setZ(i,pos.getZ(i)+.055+t*(half-.082)+.011*Math.sin(t*Math.PI))
-      }
-      g.computeVertexNormals()
-      rim.put(g,paint,null,rot(Z,a))
-    }
-    rim.box(paint,radial(.071,a,.067),[.026,.063,.021],0,rot(Z,a))
   })
-  if(!xle){
+
+  // Shape the arms before extruding so beveled edges follow each fork.
+  const tip=B-.005
+  function spoke(points) {
+    const shape=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)))
+    const rib=new T.ExtrudeGeometry(shape,{depth:.017,bevelSegments:1,bevelThickness:.0018,bevelSize:.0016})
+    const pos=rib.attributes.position
+    for(let i=0;i<pos.count;i++) {
+      const t=(Math.hypot(pos.getX(i),pos.getY(i))-.064)/(tip-.064)
+      pos.setZ(i,pos.getZ(i)+.057+t*(lip-.075)+.011*Math.sin(t*Math.PI))
+    }
+    rib.computeVertexNormals()
+    return rib
+  }
+  if(xle){
+    // Ten narrow pairs with machined silver faces and a chrome oval cap.
+    const rib=spoke([[.064,-.009],[.112,-.006],[tip,-.009],[tip,.009],[.112,.006],[.064,.009]])
+    circle(10,a=>{
+      for(const side of [-1,1])rim.put(rib.clone(),paint,null,rot(Z,a+side*.078))
+    })
+    rib.dispose()
+    for(const [w,h,y] of [[.026,.017,0],[.008,.016,0],[.019,.006,.007]]){
+      rim.put(new T.TorusGeometry(.017,.0018,5,28).scale(w/.017,h/.017,1),alloy,[0,y,.093])
+    }
+  }else{
+    // PT758-03200-02. Fourteen arms branch around five small hub openings.
+    circle(5,a=>{
+      const b=a+Math.PI/5
+      rim.box(paint,radial(.109,b,.082),[.011,.056,.016],.002,rot(Z,b))
+    })
+    for(const [tipDeg,footDeg] of [[11,18],[34,25],[58,48],[82,91],[106,96],[143,120],[168,168]]){
+      for(const side of [-1,1]){
+        const a=side*(tipDeg-footDeg)*Math.PI/180
+        const end=w=>[tip*Math.cos(a)-w*Math.sin(a),tip*Math.sin(a)+w*Math.cos(a)]
+        const arm=spoke([[.07,-.009],[.105,-.008],end(-.0055),end(.0055),[.105,.008],[.07,.009]])
+        rim.put(arm,paint,null,rot(Z,side*footDeg*Math.PI/180))
+      }
+    }
     // Small red three-letter centre cap inlay.
     for(const [x,y,w,h] of [[-.016,.006,.013,.003],[-.016,0,.003,.014],[-.006,0,.003,.014],
       [-.001,.006,.011,.003],[-.001,0,.011,.003],[.004,.003,.003,.007],[.003,-.004,.003,.007],
@@ -66,9 +78,7 @@ function camryWheel({radius,low,xle}) {
       rim.box(red,[x,y,.093],[w,h,.003])
     }
   }
-  const wheel=rim.bake(root,new T.MeshStandardMaterial({vertexColors:true,metalness:.64,roughness:.44}))
-  // The XLE has an 18-inch alloy with a taller 235/45 sidewall.
-  if(xle)wheel.scale.set(18/19,18/19,1)
+  rim.bake(root,new T.MeshStandardMaterial({vertexColors:true,metalness:xle ? .7:.48,roughness:xle ? .31:.49}))
   return root
 }
 
@@ -412,7 +422,8 @@ function camryExhaust({item,tip,xle,trdBody}) {
 export function platform({part,profile,id,trdBody=false,collectExhaust}) {
   if(!Object.hasOwn(dimensions,id))throw new Error('Unknown vehicle platform '+id)
   const {item,rotate,finish,spin}=castingKit(part)
-  const c={...dimensions[id],part,item,rotate,honda:id==='crv',low:profile?.tier==='Low'}
+  const {front,tread}=factoryFitments[id]
+  const c={...dimensions[id],fitment:{...front,tread},radius:front.R,part,item,rotate,honda:id==='crv',low:profile?.tier==='Low'}
   // The imported TRD has higher recesses and a deeper center diffuser.
   // Keep the live exhaust on the chassis even when the bumper separates.
   if(id==='camry'&&trdBody)Object.assign(c,{trdBody,tip:[2.382,.271,.637]})

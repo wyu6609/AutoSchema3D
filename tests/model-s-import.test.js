@@ -19,7 +19,7 @@ async function sedan(){
 
 test('Imported Model S retains the Plaid shell, instruments, paint and socket without static wheels',async()=>{
   const {root,parts,node}=await sedan()
-  assert.equal(parts.length,50)
+  assert.equal(parts.length,56)
   const box=new Box3().setFromObject(root)
   assert.ok(box.min.distanceTo(new Vector3(-2.441,.143,-1.094))<.001)
   assert.ok(box.max.distanceTo(new Vector3(2.58,1.43,1.094))<.001)
@@ -82,7 +82,8 @@ test('Imported Model S keeps panels registered across film, manual opening and e
   motion.set({hatch:1,hood:1,port:1})
   const hatch=node('Liftgate panel')
   assert.ok(hatch.rotation.z>.9)
-  for(const name of ['tail light','carbon spoiler','rear glass','Plaid badge']){
+  for(const side of ['Driver','Passenger'])assert.ok(hatch.matrix.equals(node(side+' liftgate tail light').matrix))
+  for(const name of ['high-mounted rear light','carbon spoiler','rear glass','Plaid badge']){
     assert.ok(hatch.matrix.equals(node('Liftgate '+name).matrix))
   }
   assert.ok(node('Sculpted hood and leading edge').rotation.z<-.9)

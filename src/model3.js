@@ -5,6 +5,7 @@ import * as T from 'three'
 import {mechanicalViewer} from './cars/mechanicalViewer.js'
 import {addWindowPanes} from './cars/panelMotionGlass.js'
 import {moveIslands} from './cars/fleetFit.js'
+import {teslaAero} from './cars/teslaAero.js'
 import {highland,highlandMotor,highlandChassis,highlandBrakes} from './cars/model3Systems.js'
 
 // Generated from the credited RBLXSupercars geometry by tools/import-model3.mjs.
@@ -43,7 +44,8 @@ const groups={
   lower:['Underbody aero shields','body',[0,-.92,0]],
   pillar:['B-pillar and trim','body',[0,.44,.66]],
   tire:['tire','wheels',[0,-.18,1.62]],
-  wheel:['alloy wheel','wheels',[0,-.18,.89]]
+  wheel:['alloy wheel','wheels',[0,-.18,.89]],
+  cover:['Photon wheel cover','wheels',[0,-.18,1.95]]
 }
 const colors={
   paint:[0xb0b6bf,.43,.215],screen:[0x13283b,.18,.19,1,0x10192a],
@@ -73,7 +75,19 @@ async function archive(){
   if(!response.ok)throw Error('Cannot load Model 3 geometry')
   return response
 }
-export async function highlandBody({part,rotating=[]}){
+export async function highlandBody({part,profile,rotating=[]}){
+  const wheels=teslaAero('model3',profile)
+  for(const k of [-1,1])for(const s of [1,-1]){
+    const prefix=(k<0?'Front ':'Rear ')+(s>0?'Left ':'Right ')
+    for(const [type,source] of [['tire',wheels.tire],['wheel',wheels.rim],['cover',wheels.cover]]){
+      const [label,system,[x,y,z]]=groups[type]
+      const mesh=source.clone()
+      mesh.position.set(k*highland.axle,highland.radius,s*highland.track)
+      mesh.rotation.set(0,s<0?Math.PI:0,0,'ZYX')
+      part(prefix+label,system,[x,y,z*s]).add(mesh)
+      rotating.push(mesh)
+    }
+  }
   const response=await archive()
   const bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   const len=new DataView(bytes).getUint32(0,true)
@@ -90,9 +104,13 @@ export async function highlandBody({part,rotating=[]}){
     const type=key.replace(/[FR]?[LR]$/,'')
     const [label,system,offset]=groups[type]
     const sign=key.endsWith('R')?-1:1
-    const wheels=system==='wheels'
+    // Skip every archived rim and tire section without allocating its buffers.
+    if(system==='wheels'){
+      cursor+=(n*6+count)*2
+      continue
+    }
     if(!parts.has(key)){
-      const prefix=type===key?'':(wheels?key.at(-2)==='F'?'Front ':'Rear ':'')+(sign===1?'Left ':'Right ')
+      const prefix=type===key?'':sign===1?'Left ':'Right '
       parts.set(key,part(prefix+label,system,[offset[0],offset[1],offset[2]*sign]))
     }
     const geometry=new T.BufferGeometry()
@@ -103,12 +121,7 @@ export async function highlandBody({part,rotating=[]}){
     if(!materials.has(finish))materials.set(finish,material(finish))
     refinePaint(geometry,materials.get(finish))
     const mesh=new T.Mesh(geometry,materials.get(finish))
-    if(wheels){
-      const x=highland.axle*(key.at(-2)==='F'?-1:1)
-      geometry.translate(-x,-highland.radius,0)
-      mesh.position.set(x,highland.radius,0)
-      rotating.push(mesh)
-    }
+
     if(type==='sideGlass')addWindowPanes(parts.get(key),mesh,.367,'front','rear')
     else parts.get(key).add(mesh)
   }

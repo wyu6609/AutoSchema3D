@@ -209,16 +209,16 @@ function endcaps(c,e){
     skin(front?led:red,[ring(.041,.024),ring(.035,.026)])
     skin(front?black:red,[ring(.035,.026),ring(.001,.029)])
     bead(front?satin:red,span(inner,.608,19).map(z=>lamp(z,mid(z)-half(z)+.008,.027)),front?.008:.006)
-    if(front){
-      bead(led,span(.527,.605,9).map(z=>lamp(z,.808,.026)),.005)
-      bead(led,span(.504,.715,18).map(z=>lamp(z,.397,.014)),.008)
-    }else bead(red,span(.471,.721,17).map(z=>lamp(z,.425,.011)),.012)
+    if(front)bead(led,span(.527,.605,9).map(z=>lamp(z,.808,.026)),.005)
     const sideTip=front?-1.701:1.59
     const wrap=seq(28,t=>{
       const a=mix(x,sideTip,t),b=h+(front?.092:.041)*t
       return [-1,1].map(k=>wall(s,a,b+k*(1-t)*.049,.007))
     })
     skin(front?black:red,[[-1,1].map(k=>lamp(outer,mid(outer)+k*half(outer),.019)),...wrap])
+    begin(label(s)+(front?' front lower lamp':' rear reflector'),[e*1.28,.23,s*.72])
+    if(front)bead(led,span(.504,.715,18).map(z=>lamp(z,.397,.014)),.008)
+    else bead(red,span(.471,.721,17).map(z=>lamp(z,.425,.011)),.012)
   }
 }
 

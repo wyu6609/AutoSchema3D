@@ -190,6 +190,7 @@ export function g90Front(c,badge){
       [.017,[[887,770],[922,778],[1058,813],[1140,842]]])
     shell(glass,lamp,.025)
     const wing=(x,y,d)=>flank(s,x,y,d)
+    begin((s>0?'Driver':'Passenger')+' front side reflector',[-.72,.29,1.02*s])
     patch(trim,wing,[[fx+.112,.304],[fx+.132,.304],[fx+.15,.493],[fx+.13,.493]],.005,.006)
     patch(amber,wing,[[fx+.116,.31],[fx+.128,.31],[fx+.146,.487],[fx+.134,.487]],.008,.004)
   }

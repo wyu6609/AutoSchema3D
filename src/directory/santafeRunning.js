@@ -22,7 +22,7 @@ export function santafeHardware(motor,running,design,a,tire,clearance){
     finalDrive:reductions[shaft[selected-1]],wheelRate:1/(ratios[selected-1]*reductions[shaft[selected-1]])})
   Object.assign(running,{rimWidth:7.5,lugs:5,lugRadius:.05715,wheelOffset:.0495,
     pattern:'straight',spokes:5,finish:0x131519,edge:0x292b2e,cap:0x111316,
-    sillCenter:.731,sillLength:1.813,rail:.45,tower:.833,seat:.655,frontCoilRadius:.055,frontPivot:.435,
+    sillCenter:.731,sillLength:1.813,rail:.45,tower:.833,seat:.655,frontCoilRadius:.050,frontPivot:.435,
     rotor:.1625,rotorRear:.1525,rotorThickness:.03,rotorRearThickness:.011,
     pistons:1,pistonsRear:1,ventedRear:false,groundClearance:clearance,tankFront:.322,
     radiatorX:-2.026,radiatorY:.651,radiatorWidth:.77,

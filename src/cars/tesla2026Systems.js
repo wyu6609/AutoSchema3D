@@ -1,7 +1,11 @@
 import {tractionAssembly} from './teslaTraction.js'
 import {teslaDiscs} from './teslaDiscs.js'
 import * as T from 'three'
-import {castingKit,rot,Y,circle} from './castings.js'
+import {Casting,castingKit,rot,Y,Z,circle} from './castings.js'
+import {factoryTire} from './factoryTire.js'
+import {factoryFitments} from './factoryFitments.js'
+import {cybertruckWheel} from './cybertruckAero.js'
+import {plaidWheel} from './plaidWheels.js'
 import {builder,material,seq,mix,curve} from './bodyKit.js'
 import {cybertruckCockpit} from './cybertruckCockpit.js'
 import {plaidBrakes} from './plaidBrakes.js'
@@ -79,25 +83,32 @@ export function teslaMotors(options){
 
 export function teslaChassis({part,id,profile,wheelBuilder,brakeBuilder,chargeBuilder,dimensions:d=teslaDimensions[id]}){
   const truck=isTruck(id),a=d.wheelbase/2
-  const {item,finish,spin}=castingKit(part)
+  const {item,finish,spin,rotate}=castingKit(part)
+  const wheels=teslaDimensions[id] && factoryFitments[id]
+  const tires=new Map()
+  const metal=wheels && new T.MeshStandardMaterial({vertexColors:true,metalness:.64,roughness:.35})
   const f=-a-d.front,r=a+d.rear
   const cradle=item(truck?'Structural underbody and front/rear castings':'Aluminium underbody and crash rails','frame',[0,-.45,0])
   const low=d.clearance+.08
+  // Stop the sills between the tire envelopes. Tie their ends together
+  // behind the wheel wells, then run the crash rails inboard of the rims.
+  const start=-a+d.tire[0]+.145,end=a-d.tire[1]-.145
+  const ties=[start+.08,end-.08]
   for(const s of S){
-    cradle.box(cast,[0,low+.11,s*.805],[d.wheelbase+.45,.16,.10],.017)
+    cradle.box(cast,[(start+end)/2,low+.11,s*.805],[end-start,.16,.10],.017)
     for(const ax of [-a,a]){
       const i=ax<0?0:1,y=d.tire[i]
-      cradle.bar(cast,[ax+(ax<0?.38:-.38),low+.06,s*.76],[ax,y+.035,s*.45],.116,.115)
+      cradle.bar(cast,[ties[i],low+.08,s*.55],[ax,y+.035,s*.45],.116,.115)
       cradle.bar(cast,[ax,y+.035,s*.45],[ax+(ax<0?-.39:.39),y-.02,s*.53],.096,.115)
       cradle.box(steel,[ax+(ax<0?-.36:.36),y-.036,s*.44],[.31,.109,.19],.024)
     }
   }
-  for(const x of [-a+.21,0,a-.21]){
-    // Fit the centre brace below the Model S donor's 325 mm carpet.
-    const y=id==='models'&&x===0?low+.061:low+.1
+  for(const x of [ties[0],0,ties[1]]){
+    // Fit the braces below the Model S donor's 325 mm carpet.
+    const y=id==='models'?low+.061:low+.1
     cradle.box(cast,[x,y,0],[.133,.112,1.63],.014)
   }
-  for(const x of [f+.47,r-.43])cradle.box(cast,[x,low+.17,0],[.115,.12,1.36],.018)
+  for(const x of [f+.47,r-.43])cradle.box(cast,[x,low+.17,0],[.115,.12,1.28],.018)
   for(const k of [-1,1]){
     const ax=k*a,y=d.tire[k<0?0:1],x=ax-k*.19
     const bar=item((k<0?'Front':'Rear')+' anti-roll bar and end links','suspension',[k*.18,-.22,0])
@@ -113,7 +124,8 @@ export function teslaChassis({part,id,profile,wheelBuilder,brakeBuilder,chargeBu
   const n=profile?.tier==='Low'?40:56
   for(let i=0;i<2;i++)for(const s of S){
     const ax=(i?1:-1)*a,y=d.tire[i],z=s*d.track[i]/2,tireW=d.tread[i],
-       radius=y,hub=[ax,y,z],rim=.254,name=side(s)+(i?' rear':' front')
+       radius=y,hub=[ax,y,z],name=side(s)+(i?' rear':' front')
+    const fit=factoryFitments[id][i?'rear':'front']
     const axle=item(name+' CV half shaft','drive',[i?.32:-.32,-.1,s*.65],
       {pivot:[ax,y,0],dir:[0,0,1],speed:1})
     const inner=(truck||d.dual||!i)?s*.28:s*.58
@@ -131,7 +143,11 @@ export function teslaChassis({part,id,profile,wheelBuilder,brakeBuilder,chargeBu
     upper.bar(cast,[ax,y-.11,z-s*.091],[ax,y+.125,z-s*.091],.065,.052)
     upper.bar(steel,[ax+.09,y,s*.49],[ax+.065,y,z-s*.09],.024,.026)
     const spring=item(name+(d.coils?' damper and coil spring':' air spring and adaptive damper'),'suspension',[i?.15:-.15,.47,s*.43])
-    const bot=[ax+.04,y-.08,z-s*.107],top=[ax-.067,y+.374,z-s*.215]
+    // The spring must be inboard by the time it passes the inner rim lip.
+    // Allow the air bellows more room than the narrower coil.
+    const reach=(fit.B-.028+.08)/.454
+    const topInset=.107+(fit.W/2+(d.coils?.087:.103)-.107)/reach
+    const bot=[ax+.04,y-.08,z-s*.107],top=[ax-.067,y+.374,z-s*topInset]
     spring.rod(steel,bot,top,.025,.025,14)
     const p=t=>bot.map((v,j)=>mix(v,top[j],t))
     spring.rod(cast,p(.08),p(.55),.046,.046,16)
@@ -158,46 +174,22 @@ export function teslaChassis({part,id,profile,wheelBuilder,brakeBuilder,chargeBu
         caliper.box(red,[ax-.136,y+.069,z+s*.018],[.112,.162,.078],.028)
       }
     }
-    const wheel=item(name+(id==='models'?' 21':id==='seal'?' 19':' 20')+'-inch wheel and tire','wheels',[0,0,s*1.11],{pivot:hub,dir:[0,0,1],speed:1})
-    if(wheelBuilder){
+    const label=name+' '+fit.rim+'-inch wheel and tire'
+    if(!wheels){
+      // The BYD Seal and Toyota bZ4X supply their own wheel assemblies.
+      const wheel=item(label,'wheels',[0,0,s*1.11],{pivot:hub,dir:Z,speed:1})
       wheelBuilder(wheel,{hub,radius,tireW,s,profile})
       continue
     }
-    wheel.lathe(0x25272a,hub,[0,0,1],
-      [[rim-.004,-tireW*.44],[rim+.013,-tireW*.50],[radius*.92,-tireW*.51],[radius*.986,-tireW*.40],
-        [radius,-tireW*.24],[radius,tireW*.24],[radius*.986,tireW*.40],[radius*.92,tireW*.51],
-        [rim+.013,tireW*.50],[rim-.004,tireW*.44],[rim-.004,-tireW*.44]],n)
-    const zf=z+s*(tireW/2-.02),zb=z-s*tireW*.31
-    wheel.lathe(charcoal,[ax,y,zf],[0,0,1],[[.227,-s*.025],[.25,-s*.025],[.251,s*.007],[.227,s*.007],[.227,-s*.025]],n)
-    wheel.lathe(charcoal,[ax,y,zb],[0,0,1],[[.23,-.013],[.249,-.013],[.249,.013],[.23,.013],[.23,-.013]],n)
-    wheel.disk(charcoal,[ax,y,zf-s*.007],[0,0,1],truck?.079:.066,.043,24)
-    // Seven-facet dark aero covers on Cybertruck; open Helix spokes on Model X.
-    if(truck){
-      wheel.disk(0x292d32,[ax,y,zf+s*.019],[0,0,1],.318,.025,42)
-      const coverFace=(points,color,angle)=>{
-        const shape=new T.Shape()
-        points.forEach(([r,t],j)=>{const x=r*Math.cos(t+angle),y=r*Math.sin(t+angle);j?shape.lineTo(x,y):shape.moveTo(x,y)})
-        shape.closePath()
-        wheel.put(new T.ExtrudeGeometry(shape,{depth:.008,bevelEnabled:false}),color,[ax,y,zf+s*.033],s<0?rot([0,1,0],Math.PI):undefined)
-      }
-      circle(7,t=>{
-        coverFace([[.078,-.37],[.21,-.35],[.31,-.205],[.31,.245],[.21,.38],[.078,.37]],0x363a3f,t)
-        coverFace([[.09,-.37],[.21,-.35],[.31,-.205],[.29,-.12],[.17,-.17]],0x42464a,t)
-      })
-      wheel.disk(0x2a2d31,[ax,y,zf+s*.043],[0,0,1],.079,.018,7)
-    }else{
-      circle(5,t=>{for(const k of [-1,1]){
-        const inner=t+k*.045,outer=t+k*.225
-        wheel.bar(0x424950,[ax+.068*Math.cos(inner),y+.068*Math.sin(inner),zf-s*.016],
-          [ax+.231*Math.cos(outer),y+.231*Math.sin(outer),zf],.032,.032)
-      }})
-      circle(5,t=>wheel.disk(steel,[ax+.046*Math.cos(t),y+.046*Math.sin(t),zf+s*.024],[0,0,1],.01,.009,8))
-    }
-    if(truck){
-      circle(48,t=>{for(const k of [-1,1])wheel.box(0x35373a,
-        [ax+(radius-.003)*Math.cos(t+k*.021),y+(radius-.003)*Math.sin(t+k*.021),z+k*tireW*.25],
-        [.014,.038,tireW*.35],.003,rot([0,0,1],t+k*.021))})
-    }else for(const zz of [-.28,0,.28])wheel.lathe(0x151719,[ax,y,z+zz*tireW],[0,0,1],[[radius+.0001,-.0035],[radius+.0001,.0035]],n)
+    const rim=new Casting()
+    const build=wheelBuilder??(truck?cybertruckWheel:plaidWheel)
+    build(rim,{hub,s,profile,fit})
+    const assembly=rim.bake(part(label,'wheels',[0,0,s*1.11]),metal,hub)
+    if(!tires.has(fit))tires.set(fit,factoryTire({...fit,tread:wheels.tread,low:profile?.tier==='Low'}))
+    const tire=tires.get(fit).clone()
+    if(s<0)tire.rotation.y=Math.PI
+    assembly.add(tire)
+    rotate(assembly,Z,1)
   }
   const cool=item('Liquid cooling radiator and heat pump','cooling',[-.75,.1,0])
   cool.box(charcoal,[f+.47,.55,0],[.13,.29,1.02],.018)
@@ -206,7 +198,7 @@ export function teslaChassis({part,id,profile,wheelBuilder,brakeBuilder,chargeBu
   cool.disk(steel,[f+.44,.59,.41],[1,0,0],.10,.19,20)
   for(const s of S){
     const circuit=item(side(s)+' glycol cooling pipes','cooling',[0,-.33,s*.43])
-    circuit.path(blue,[[f+.44,.52,s*.34],[-a+.28,low+.14,s*.64],[a-.35,low+.14,s*.64],[a,.45,s*.29]],.015,24,8)
+    circuit.path(blue,[[f+.44,.52,s*.34],[-a+.28,low+.14,s*.52],[a-.35,low+.14,s*.52],[a,.45,s*.29]],.015,24,8)
   }
   if(chargeBuilder)chargeBuilder(item)
   else{

@@ -202,6 +202,7 @@ export function m3Front(c,badge){
     fill(cover,lamp,.029)
     const wing=(x,y,d)=>flank(s,x,y,d)
     // US amber reflector sits ahead of the wheel, below the lamp.
+    begin((s>0?'Driver':'Passenger')+' front side reflector',[-.69,.24,.98*s])
     const marker=[[fx+.105,.247],[fx+.124,.247],[fx+.137,.421],[fx+.118,.419]]
     patch(trim,wing,marker,.006,.007)
     patch(amber,wing,[[fx+.109,.252],[fx+.12,.252],[fx+.133,.416],[fx+.122,.414]],.008,.003)

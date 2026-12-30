@@ -419,6 +419,8 @@ function hood(c){
       skin(paint,seq(39,t=>[[-.023,.004],[-.016,.016],[.016,.016],[.023,.004]]
         .map(([du,h])=>hoodAt(.09+.764*t,s*(mix(u0,u1,t)+du),h))))
     }
+  }
+  for(const s of sides){
     begin(label(s)+' upper fender shoulder',[-.473,.682,s*.968])
     skin(paint,times.map(t=>run(shut(t),1,short?19:35).map(u=>panelAt(t,s*u))))
   }

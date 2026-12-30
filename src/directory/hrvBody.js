@@ -231,6 +231,8 @@ function hood(c){
     const edge=steps.map(t=>patch(t,s*seam(t)))
     bead(seal,edge,.0026)
     skin(paint,[edge,edge.map(([x,y,z])=>[x,y-.023,z-.006*s])])
+  }
+  for(const s of [-1,1]){
     begin(label(s)+' fender shoulder',[-.463,.617,s*.865])
     skin(paint,steps.map(t=>span(s<0?-1:seam(t),s<0?-seam(t):1,short?17:26).map(v=>patch(t,v))))
   }

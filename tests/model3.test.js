@@ -40,6 +40,27 @@ test('Highland calibrated envelope, rotating wheels, selectable panels and elect
       if(m.material.userData.bodyPaint)assert.equal(m.material.color.getHex(),0x126fa4)
     })
   }
+  const tires=all.filter(g=>g.name.endsWith(' tire'))
+  const rims=all.filter(g=>g.name.endsWith(' alloy wheel'))
+  const covers=all.filter(g=>g.name.endsWith(' Photon wheel cover'))
+  for(const groups of [tires,rims,covers]){
+    assert.equal(groups.length,4)
+    assert.equal(new Set(groups.map(g=>g.children[0].geometry)).size,1)
+  }
+  for(const tire of tires){
+    const size=new Box3().setFromObject(tire,true).getSize(new Vector3())
+    assert.ok(Math.abs(size.y-.6687)<.0005 && Math.abs(size.z-.235)<.0005)
+  }
+  for(const rim of rims){
+    const size=new Box3().setFromObject(rim,true).getSize(new Vector3())
+    assert.ok(Math.abs(size.x-(.4572+.01))<.0005)
+    assert.ok(Math.abs(size.z-(.2159+.008))<.0005)
+  }
+  draw('wheels',1)
+  for(const cover of covers){
+    const bounds=new Box3().setFromObject(cover,true)
+    assert.ok(!tires.some(tire=>bounds.intersectsBox(new Box3().setFromObject(tire,true))))
+  }
   for(const t of [0,.63]){
     for(const group of draw('wheels',0,t).filter(g=>g.name.endsWith('tire'))){
       const box=new Box3().setFromObject(group,true),center=box.getCenter(new Vector3())

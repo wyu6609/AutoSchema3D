@@ -96,6 +96,8 @@ function nose(c){
     fill(trim,p,s)
     track(black,loop(p),.014,s)
     for(let j=0;j<4;j++)track(black,[[.659+j*.036,.634-j*.074],[.842,.642-j*.074]],.018,s,.027)
+  }
+  for(const s of both){
     begin(name(s)+' headlamp',[-1.16,.734,.828*s])
     const lens=[[.512,.961],[.763,.981],[.852,1.023],[.865,.893],[.831,.814],[.731,.817],[.668,.759],[.561,.747],[.59,.899]]
     fill(black,lens,s,.017)

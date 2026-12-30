@@ -1,5 +1,7 @@
 import {bydMotors} from './bydDrive.js'
 import {u9Alloy} from './u9Alloy.js'
+import {factoryFitments} from './factoryFitments.js'
+import {addFactoryTire} from './factoryTire.js'
 import {castingKit,rot,circle,X,Y,Z,lerp} from './castings.js'
 
 // The four e4 motors have separate outputs. Each reduction pair drives just
@@ -7,7 +9,7 @@ import {castingKit,rot,circle,X,Y,Z,lerp} from './castings.js'
 const sides=[1,-1],side=s=>s>0?'Driver':'Passenger'
 const grey=0x919ca4,silver=0xd0d7dd,iron=0x49535b,dark=0x23272c,
   copper=0xb86227,orange=0xfe7213,cyan=0x197486,caliperBlue=0x42546b
-const wheelY=.364
+const fit=factoryFitments.u9
 export function u9Motors(options){
   return bydMotors({...options,id:'u9'})
 }
@@ -45,8 +47,9 @@ export function u9Chassis({part,profile}){
     charge.path(orange,[[1.203,.81,s*.809],[.976,.662,s*.644],[.98,.243,s*.631]],.017)
   }
   for(const a of sides)for(const s of sides){
-    const name=side(s)+(a<0?' front':' rear'),x=a*1.45,y=wheelY
-    const w=a<0?.1375:.1625,z=a<0?.848:.835,wire=[0,0,s]
+    const axle=a<0?fit.front:fit.rear
+    const name=side(s)+(a<0?' front':' rear'),x=a*1.45,y=axle.R
+    const w=axle.W/2,z=a<0?.848:.835,wire=[0,0,s]
     const center=[x,y,s*z],point=(d,b=0,r=0)=>[x+r*Math.cos(b),y+r*Math.sin(b),s*(z+d)]
     const spinning={pivot:center,dir:Z}
     const shaft=item(name+' CV half shaft','drive',[a*.178,-.13,s*.628],spinning)
@@ -85,11 +88,13 @@ export function u9Chassis({part,profile}){
       }
     }
     const wheel=item(name+' 21-inch wheel and tire','wheels',[a*.133,-.053,s*1.452],spinning)
-    const samples=profile?.low?36:64
-    const profilePoints=[[.267,-w+.014],[.313,-w],[.346,-w+.009],[.361,-w+.032]]
-    for(const d of [-.48,-.16,.16,.48])profilePoints.push([y,w*d-.005],[y-.007,w*d],[y,w*d+.005])
-    wheel.lathe(0x17191c,center,wire,[...profilePoints,[.361,w-.032],[.346,w-.009],[.313,w],[.267,w-.014],[.267,-w+.014]],samples)
-    wheel.lathe(dark,center,wire,[[.249,w-.009],[.249,-w+.02],[.269,-w+.02],[.269,w-.009],[.249,w-.009]],samples)
+    const low=profile?.tier==='Low'||profile?.low
+    addFactoryTire(wheel,center,s,axle,fit.tread,low)
+    const {B,lip}=axle
+    wheel.lathe(dark,center,wire,[
+      [B-.018,w-.009],[B-.018,-lip],[B-.01,-lip-.009],[B+.004,-lip-.009],
+      [B+.004,-lip],[B,-lip],[B,lip],[B+.004,lip],[B+.004,w-.009],[B-.018,w-.009],
+    ],low?40:80)
     u9Alloy(wheel,center,w,s)
   }
   finish()

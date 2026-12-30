@@ -2,7 +2,7 @@ import test from 'node:test'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {readFileSync,statSync} from 'node:fs'
-import {Scene, Group, PerspectiveCamera, DoubleSide, Raycaster, Vector3} from 'three'
+import {Box3, Scene, Group, PerspectiveCamera, DoubleSide, Raycaster, Vector3} from 'three'
 import {loaders} from '../src/vehicleLoaders.js'
 import {ids,models} from '../src/cars/models.js'
 import {renderProfile} from '../src/renderQuality.js'
@@ -326,6 +326,40 @@ for(const [id,model] of Object.entries(models)) {
     car.draw({mode:'all',amount:0,doors,xray:true},orbit)
     assert.ok([...fronts,...rears].every(g=>g.quaternion.w===1),id+' X-ray resets doors')
     draw('all',false)
+    // The full-car slider must not inherit the hinged door or liftgate
+    // transforms. Regression: Plaid lights and glass rose with the cage.
+    const heads=installedParts.filter(g=>/head(lamp|light)$/i.test(g.name))
+    const tails=installedParts.filter(g=>/(tail|rear) (lamp|light)$/i.test(g.name))
+    const screen=installedParts.find(g=>/^(laminated |panoramic )?wind(shield|screen)( and |$)/i.test(g.name))
+    const hood=installedParts.find(g=>/\b(hood|bonnet)( and |$)/i.test(g.name))
+    const gate=installedParts.find(g=>/^(liftgate( lower)? panel|liftgate$|rear liftgate|trunk (lid|outer)|.*tailgate( and | outer|$)|hatch and|liftback|.*decklid|rear clamshell)/i.test(g.name))
+    assert.ok(heads.length>=2&&tails.length>=2&&screen&&hood&&gate,id+' complete exterior')
+    const panels=[...fronts,...rears,...heads,...tails,screen,hood,gate]
+    const panes=installedParts.filter(g=>/side glass and pillars|side windows|roof panel and side frames|liftback and rear glass| door$/i.test(g.name))
+      .flatMap(g=>g.children).filter(m=>m.userData.door==='front'||m.userData.door==='rear'||
+        (m.material?.transparent&&m.material.opacity<.95))
+    const installed=panes.map(m=>m.position.clone())
+    draw('all',false,.5)
+    const half=panels.map(g=>g.position.clone())
+    draw('all',false,1)
+    for(const [i,g] of panels.entries()){
+      const to=g.position
+      assert.ok(half[i].length()>0&&to.length()>half[i].length(),id+' travel '+g.name)
+      for(const other of panels.slice(0,i))
+        assert.ok(to.distanceTo(other.position)>.1,id+' '+g.name+' stuck to '+other.name)
+    }
+    // Compare the actual heights. The screen starts above the bonnet,
+    // so a long-travel bonnet can move farther and still sit below it.
+    const height=g=>new Box3().setFromObject(g).getCenter(new Vector3()).y
+    assert.ok(hood.position.x<0&&gate.position.x>0,id+' hood and hatch face opposite directions')
+    assert.ok(height(screen)>height(hood)+.25,id+' windshield clears the hood')
+    if(['supra','corolla','model3','f150','f90','k5','rs3','rs5'].includes(id))
+      assert.ok(panes.some((m,i)=>m.position.distanceTo(installed[i])>.25),id+' glass leaves its frame')
+    draw('all',false,.5)
+    panels.forEach((g,i)=>assert.ok(g.position.equals(half[i]),id+' scrub '+g.name))
+    draw('all',false)
+    panels.forEach(g=>assert.equal(g.position.length(),0,id+' closed '+g.name))
+    panes.forEach((m,i)=>assert.ok(m.position.equals(installed[i]),id+' restored pane'))
     const fixed=installedParts.filter(g=>/^(roof panel|windshield$|rear windshield|rear glass$|roof aerial|bonnet$|hood$|trunk lid|liftgate lower panel|panoramic windshield)/i.test(g.name))
     const render=renderer.render
     for(const time of [86,4.2,10,88,0]){

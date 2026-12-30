@@ -15,7 +15,10 @@ export function fixedMount(section, name, offset) {
 
 export function assemblyKey(section, { name, offset, onGate }) {
   if (fixedMount(section, name, offset)) return 'mount'
-  if (onGate || section === 'backupCamera') return 'liftgate'
+  if (onGate) return section + 'Gate'
+  if (section === 'backupCamera') return 'liftgate'
+  if (section === 'liftgate' && name === 'Liftgate glass and defogger') return 'liftgateGlass'
+  if (doors.has(section) && /(?:Sliding window glass|Fixed door glass)$/.test(name)) return section + 'Glass'
   if (section === 'shell') {
     if (name === 'Hood and insulation') return 'hood'
     if (name === 'Rear seat') return 'rearSeat'
@@ -27,6 +30,8 @@ export function assemblyKey(section, { name, offset, onGate }) {
 
 export function moviePanel(key) {
   if (roof.has(key)) return 'roof'
+  if (key === 'liftgateGlass' || key.endsWith('Gate')) return 'liftgate'
+  if (key.endsWith('Glass') && doors.has(key.slice(0, -5))) return key.slice(0, -5)
   if (doors.has(key) || key === 'hood' || key === 'liftgate' || key === 'rearSeat') return key
 }
 
@@ -41,7 +46,8 @@ const path = (start, guide, full, detail = 0, mount = zero) => ({
 })
 const fixed = path(0, zero, zero)
 const canopy = path(0, [0, 0.48, 0], [0, 1.06, 0])
-const glass = path(0.14, [-0.04, 0.08, 0], [-0.18, 0.44, 0])
+const glass = path(0.09, [-0.1, 0.28, 0], [-0.39, 1.23, 0])
+const gateGuide = [0.39, 0.24, 0]
 const nose = path(0.06, [-0.38, 0, 0], [-0.86, 0, 0], 0.24, [-1.05, 0.73, 0])
 const tail = path(0.06, [0.38, 0, 0], [0.86, 0, 0], 0.24, [0.92, 0.62, 0])
 const motor = path(0.23, [-0.03, 0.15, 0], [-0.12, 0.54, -0.07], 0.16, [-0.1, -0.64, -0.44])
@@ -50,12 +56,13 @@ const rail = path(0, [0, 0.48, 0], [0, 1.38, 0])
 const kit = path(0, [0, 0.48, 0], [0, 1.61, 0])
 const paths = {
   shell: fixed, mount: fixed, chassis: fixed, distribution: fixed,
-  hood: path(0, [-0.12, 0.48, 0], [-0.31, 1.19, 0]),
+  hood: path(0, [-0.26, 0.59, 0], [-1.09, 1.51, 0]),
   roofSkin: canopy, moonroof: path(0, [0, 0.48, 0], [0, 1.28, 0]),
   windscreen: glass, forwardCamera: glass,
   rearSeat: path(0.2, [0, 0.14, 0], [0, 0.52, 0]),
   frontSeat: path(0.2, [0, 0.09, 0], [0, 0.38, 0]),
-  liftgate: path(0, [0.39, 0.24, 0], [0.89, 0.64, 0], 0.19, [1.2, 1.55, 0]),
+  liftgate: path(0, gateGuide, [0.89, 0.64, 0], 0.26, [1.2, 1.55, 0]),
+  liftgateGlass: path(0, gateGuide, [0.96, 1.1, 0]),
   frontBumper: nose, frontRadar: nose, sportFront: nose, trailGrille: nose, trailGuard: nose,
   rearBumper: tail, leftRadar: tail, rightRadar: tail, sportRear: tail,
   engine: motor, engineWiring: motor, engineHardware: motor, bay: motor,
@@ -76,12 +83,15 @@ const paths = {
 for (const [side, sign] of [['Left', 1], ['Right', -1]]) {
   for (const end of ['front', 'rear']) {
     const x = end === 'front' ? -1 : 1
-    paths[end + side] = path(0.04, [0.04 * x, 0.09, 0.45 * sign],
-      [0.12 * x, 0.39, 0.93 * sign], 0.22, [x < 0 ? -0.26 : 0.31, 1.02, 1.1 * sign])
+    const guide = [0.09 * x, 0.09, 0.53 * sign]
+    const mount = [x < 0 ? -0.26 : 0.31, 1.02, 1.1 * sign]
+    paths[end + side] = path(0.04, guide, [0.39 * x, 0.45, 1.17 * sign], 0.3, mount)
+    paths[end + side + 'Glass'] = path(0.04, guide, [0.41 * x, 1.14, 1.2 * sign])
   }
   paths['roofRail' + side] = path(0, [0, 0.48, 0], [0, 1.21, 0.1 * sign], 0.4, [0, 2.16, 0.3 * sign])
-  paths['lamp' + side] = path(0.06, [-0.38, 0, 0], [-0.63, 0.23, 0.24 * sign])
-  paths['rearLamp' + side] = path(0.06, [0.38, 0, 0], [0.61, 0.28, 0.27 * sign])
+  paths['lamp' + side] = path(0.06, [-0.33, 0.1, 0.15 * sign], [-2.78, 1.51, 0.44 * sign])
+  paths['rearLamp' + side] = path(0.06, [0.33, 0.1, 0.15 * sign], [1.76, 0.66, 0.55 * sign])
+  paths['rearLamp' + side + 'Gate'] = path(0, gateGuide, [1.60, 1.03, 0.22 * sign])
   paths[side.toLowerCase() + 'Trim'] = path(0.12, [0, 0, 0.07 * sign], [0, 0, 0.22 * sign])
   // Keep each tire, rim and lug set coaxial with its rotor and hub.
   paths['strut' + side] = path(0.16, [0, -0.09, 0], [0, -0.27, 0.09 * sign])

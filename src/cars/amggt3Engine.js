@@ -135,16 +135,16 @@ export function transmission({make,surface,crankEnd,output,moving}){
   })
 }
 
-export function wheel({wheel,B,lip,hub,radial,color,edge}){
-  // Ten swept spokes meet a single captive lock nut on each wheel.
-  for(let j=0;j<10;j++){
-    const a=(j+.5)*Math.PI/5
-    const foot=radial(.061,a,hub+.01)
-    const elbow=radial(.119,a+.034,hub+.031)
-    const tip=radial(B-.004,a+.107,lip-.011)
-    wheel.bar(color,foot,elbow,.028,.023)
-    wheel.bar(color,elbow,tip,.021,.018)
-    wheel.bar(edge,radial(.118,a+.034,hub+.041),radial(B-.004,a+.107,lip-.002),.006,.002)
+export function wheel({wheel,B,lip,hub,radial,color,edge,fit}){
+  // Ten pairs of spokes converge on the single captive lock.
+  for(let j=0;j<fit.count;j++)for(const s of [-1,1]){
+    const a=(j+.5)*Math.PI*2/fit.count
+    const foot=radial(.061,a+s*.073,hub+.01)
+    const elbow=radial(.119,a+s*.091,hub+.031)
+    const tip=radial(B-.004,a+s*.12,lip-.011)
+    wheel.bar(color,foot,elbow,.013,.023)
+    wheel.bar(color,elbow,tip,.012,.018)
+    wheel.bar(edge,radial(.118,a+s*.091,hub+.041),radial(B-.004,a+s*.12,lip-.002),.003,.002)
   }
   wheel.disk(iron,[0,0,hub+.038],Z,.055,.019,30)
   wheel.disk(gold,[0,0,hub+.051],Z,.046,.027,6)

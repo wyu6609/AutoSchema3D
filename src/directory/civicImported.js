@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {importedLiner} from '../cars/cockpitLiners.js'
 import {loadBody} from '../cars/importedBody.js'
+import {moveIslands} from '../cars/fleetFit.js'
 
 // ItsDiyor's Civic sedan, adapted for the LX. See public/civic/CREDITS.txt.
 // Preserve the catalog car's existing engine, chassis, suspension and wheels.
@@ -77,6 +78,9 @@ export async function importedCivic(){
   const {groups,dispose}=await loadBody('civic/civic-v1.bin',{
     doors:'doors.png',lights:'lights.png',cockpit:'cockpit.png',seats:'seats.png'
   },finishes)
+  // The seal at the base of the rear glass was packed with the right
+  // quarter window. Only the seal extends across the centreline.
+  moveIslands(groups.get('quarterR'),groups.get('rearGlass'),null,({min,max})=>min.z<0&&max.z>0)
   importedLiner(groups.get('liner'),'civic')
   return {dispose,exterior({part}){
     for(const [key,assembly] of groups){

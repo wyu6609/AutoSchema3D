@@ -1,3 +1,4 @@
+import { explodedPitch } from './explodedPitch.js'
 import { loadHybridBody, retainHybridPart, seatHybridHardware } from './model/rav4HybridBody.js'
 import { assemblePearl } from './model/body.js'
 import { indexParts } from './model/indexedParts.js'
@@ -74,7 +75,8 @@ export async function loadCar(studio) {
       if(model.root.parent!==scene)scene.add(model.root)
       model.root.visible=true
       if(xray||highlight||context)studio.shadow.visible=false
-      const radius=model.frame(camera,yaw*rad,pitch*rad,zoom,{mode,amount,xray,highlight,context,mobile,transparency,doors,part:selected?.name})
+      const tilt=mode==='all'&&amount?explodedPitch(pitch,amount):pitch
+      const radius=model.frame(camera,yaw*rad,tilt*rad,zoom,{mode,amount,xray,highlight,context,mobile,transparency,doors,part:selected?.name})
       if(moving)for(const mesh of internals){
         if(!mesh.visible || mesh.userData.pickThrough || mesh.material.isShaderMaterial)continue
         // The engine rig leaves the adjacent transaxle and inverter installed.

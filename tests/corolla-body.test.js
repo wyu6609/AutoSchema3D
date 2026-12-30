@@ -69,7 +69,7 @@ for(const id of ['corolla','corollahatch'])for(const tier of ['Low','Medium','Hi
     near(shell.max.y,config.height)
     near(shell.max.z-shell.min.z,config.width)
     assert.equal(config.running.rim,16)
-    assert.equal(config.running.spokes,10)
+    assert.equal(config.running.spokes,id==='corolla'?8:12)
     assert.equal(config.running.tips,1)
     assert.ok(bounds(get('Exhaust outlet trim')).max.x<config.rear-.08)
     for(const side of ['Left','Right']){

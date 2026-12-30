@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { factoryFitments } from './cars/factoryFitments.js'
+import { factoryTire } from './cars/factoryTire.js'
 import { centerCap } from './model/wheelCap.js'
 import { rearSuspension } from './model/rearSuspension.js'
 
@@ -20,117 +22,6 @@ function facets(vertices) {
 function lathe(profile, sides = 64) {
   const curve = profile.map(([r, z]) => new THREE.Vector2(r, z))
   return new THREE.LatheGeometry(curve, sides).rotateX(Math.PI / 2)
-}
-
-// The tread and sidewall share one rubber finish. Bake the shadows inside
-// the channels into the vertices once so they follow the rolling tire.
-function rubber(geometry, shade) {
-  const p = geometry.getAttribute('position')
-  const colors = new Uint8Array(3 * p.count)
-  for (let i = 0; i < p.count; i++) {
-    const strength = shade(i, p)
-    colors.fill(Math.round(255 * strength), 3 * i, 3 * i + 3)
-  }
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3, true))
-  return geometry
-}
-
-function tireCasing() {
-  const shell = lathe([
-    [224, -96],
-    [244, -101],
-    [282, -111],
-    [309, -110],
-    [330, -105],
-    [348, -96],
-    [354, -83],
-    [354, 83],
-    [349, 96],
-    [340, 103],
-    [324, 109],
-    [316, 111],
-    [313, 112],
-    [310, 111.6],
-    [305, 112.8],
-    [280, 112.8],
-    [267, 111],
-    [264, 112],
-    [261, 111],
-    [250, 107],
-    [243, 102],
-    [230, 99],
-    [224, 96],
-  ])
-  return rubber(shell, (i, p) => {
-    const r = Math.hypot(p.getX(i), p.getY(i))
-    return 0.72 - 0.62 * THREE.MathUtils.smoothstep(r, 310, 334)
-  })
-}
-
-// Staggered chevrons down the centre. The long and short shoulder blocks
-// take turns wrapping down the sidewall, with a step at the outer edge.
-function tread() {
-  const vertices = []
-  const shades = []
-  const count = 48
-  const pitch = turn / count
-  function face(value, a, b, c, d) {
-    quad(vertices, a, b, c, d)
-    shades.push(value, value, value, value, value, value)
-  }
-  function lug(a, stations) {
-    let last
-    for (const [z, r, skew, width] of stations) {
-      const angle = a + skew * pitch
-      const half = (width * pitch) / 2
-      const base = Math.min(349, r - 6)
-      const next = [
-        polar(base, angle - half - 0.004, z * 0.93),
-        polar(r, angle - half, z),
-        polar(r, angle + half, z),
-        polar(base, angle + half + 0.004, z * 0.93),
-      ]
-      if (last) {
-        face(0.23, last[0], last[1], next[1], next[0])
-        face(1, last[1], last[2], next[2], next[1])
-        face(0.23, last[2], last[3], next[3], next[2])
-      } else {
-        face(0.22, ...next.slice().reverse())
-      }
-      last = next
-    }
-    face(0.22, ...last)
-  }
-  for (let i = 0; i < count; i++) {
-    for (const side of [-1, 1]) {
-      const long = side > 0 ? i % 2 === 0 : i % 2 === 1
-      const block = (phase, rows) => {
-        if (side < 0) rows.reverse()
-        lug(
-          pitch * (i + phase + side * 0.15),
-          rows.map(([z, ...rest]) => [z * side, ...rest]),
-        )
-      }
-      block(0, [
-        [3, 364, 0, 0.76],
-        [15, 364, 0.2, 0.85],
-        [28, 364, 0.1, 0.71],
-      ])
-      block(0.48, [
-        [34, 364, 0.12, 0.79],
-        [54, 363, -0.1, 0.74],
-      ])
-      block(0.1, [
-        [long ? 59 : 62, 363, -0.04, 0.7],
-        [86, 362, 0.19, 0.82],
-        [104, 355, 0.1, 0.78],
-        [112, 343, -0.06, 0.69],
-        [115, 334, long ? 0.06 : -0.16, 0.57],
-        [114, long ? 318 : 326, long ? 0.14 : -0.05, 0.43],
-      ])
-    }
-  }
-  return rubber(facets(vertices), (i) => shades[i])
 }
 
 // Ten blades cast in five pairs. Each section gives the radial distance,
@@ -260,56 +151,6 @@ function wheelHub() {
     contour.holes.push(hole)
   }
   return [new THREE.ShapeGeometry(contour, 16).translate(0, 0, 82), facets(walls)]
-}
-
-// Small raised lettering follows the curvature of each sidewall.
-function sidewallType() {
-  const strokes = {
-    A: ['062046', '1434'],
-    D: ['06003041453606'],
-    E: ['40000646', '0333'],
-    F: ['400006', '0333'],
-    I: ['2026'],
-    K: ['0006', '400346'],
-    L: ['000646'],
-    N: ['06004640'],
-    P: ['06003041423303'],
-    R: ['06003041423303', '2346'],
-    W: ['0016233640'],
-    '/': ['0640'],
-    T: ['0040', '2026'],
-  }
-  const vertices = []
-  function arc(text, side, unit) {
-    function point(x, y) {
-      const a = side * (Math.PI / 2 - x / 292)
-      return polar(292 - side * y, a, 113.3)
-    }
-    for (let i = 0; i < text.length; i++) {
-      const start = ((i - (text.length - 1) / 2) * 6 - 2) * unit
-      for (const path of strokes[text[i]] || []) {
-        for (let j = 2; j < path.length; j += 2) {
-          const x = start + path[j - 2] * unit,
-            y = (path[j - 1] - 3) * unit
-          const dx = (path[j] - path[j - 2]) * unit,
-            dy = (path[j + 1] - path[j - 1]) * unit
-          const scale = (0.47 * unit) / Math.hypot(dx, dy)
-          const a = scale * dx,
-            b = scale * dy
-          quad(
-            vertices,
-            point(x - b - a, y + a - b),
-            point(x + dx - b + a, y + dy + a + b),
-            point(x + dx + b + a, y + dy - a + b),
-            point(x + b - a, y - a - b),
-          )
-        }
-      }
-    }
-  }
-  arc('FALKEN', 1, 3.7)
-  arc('WILDPEAK A/T TRAIL', -1, 2.8)
-  return facets(vertices)
 }
 
 // One draw per finish. Cloned wheel and suspension assemblies share buffers.
@@ -728,11 +569,9 @@ function buildWheel() {
   const wheel = new THREE.Group()
   const add = partBuilder(wheel)
 
-  add('All-terrain tread and casing', 0x333335, 0.91, 0, [tireCasing(), tread()], {
-    vertexColors: true,
-    envMapIntensity: 0.48,
-  })
-  add('Molded tire lettering', 0x343436, 0.8, 0, [sidewallType()])
+  // Keep the SE casting, five split spokes and Toyota cap. The road tire
+  // is already in metres and separates from the rim as a single part.
+  wheel.add(factoryTire({ ...factoryFitments.rav4.front, tread: factoryFitments.rav4.tread }))
 
   const alloy = [
     // Rolled rim flange, inner barrel and step down to the spoke windows.
@@ -906,7 +745,7 @@ function rollFromPose(rolling, radius, last, car) {
 export function makeWheels() {
   const group = new THREE.Group()
   group.name = '18-inch SE wheels'
-  const radius = 0.364
+  const radius = factoryFitments.rav4.front.R
   const wheelbase = 2.69
   const halfTrack = 0.805
   const wheel = buildWheel()

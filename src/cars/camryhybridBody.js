@@ -59,7 +59,7 @@ function finishes({decals=null}){
     23:material(0xc3ced7,.96,.08),
     32:material(0xba100c,.1,.28,{emissive:0xac0705}),
     33:material(0xf0f4f8,.74,.22),
-    68:material(0x24272b,0,.87),
+    68:material(0x24272b,0,.87,{name:'Donor tire'}),
   }
   special[0].userData.bodyPaint=true
   special[27]=special[0]
@@ -84,8 +84,16 @@ function finishes({decals=null}){
 export async function camryBody(){
   const {groups,dispose}=await loadBody('camryhybrid/camry-v1.bin',{decals:'decals.png'},finishes)
   importedLiner(groups.get('floor'),'camryhybrid')
+  // Keep the original XSE face, valve and barrel, mounted on the stock
+  // 235-section tire. Normalize the imported flange width about the hub.
+  const wheel=new T.Group()
+  for(const mesh of groups.get('wheel').children)
+    if(mesh.material.name!=='Donor tire')wheel.add(mesh.clone())
+  const box=new T.Box3().setFromObject(wheel,true)
+  wheel.scale.z=(8*.0254+.014)/(box.max.z-box.min.z)
+  wheel.position.z=-.5*(box.max.z+box.min.z)*wheel.scale.z
   return {
-    wheel:groups.get('wheel'),
+    wheel,
     exterior({part}){
       for(const [key,assembly] of groups){
         if(key==='wheel')continue

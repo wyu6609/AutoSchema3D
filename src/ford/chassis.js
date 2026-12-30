@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {factoryFitments} from '../cars/factoryFitments.js'
 import {fitSuperCrew,raptor} from './superCrew.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -79,7 +80,7 @@ function batch() {
 
 // A six-sided strip of rubber wraps around the tire rather than hovering at
 // a tangent. Sloped edges catch highlights, with a darker recessed channel.
-function tread() {
+function tread(radius) {
   const faces = []
   function quad(a, b, c, d) { faces.push(...a, ...b, ...c, ...a, ...c, ...d) }
   function block(angle, z, r, shape, depth = .023) {
@@ -97,9 +98,9 @@ function tread() {
       const shift = s > 0 ? tau / 88 : 0
       const lug = a + shift
       const zig = (i % 2 ? 1 : -1) * s
-      block(lug, s * .103, hubY-.004, [[-.023,-.033],[.011,-.033],[.024,-.017],[.023,.03],[-.018,.03],[-.025,.016]])
-      block(lug + .052, s * .036, hubY, [[-.021,-.03],[.014,-.03],[.022,-.012],[.016,.028],[-.009,.03],[-.023,.009]].map(([u,v]) => [u + v * .36 * zig, v]))
-      block(lug, s * .136, hubY-(i % 2 ? .02 : .028), [[-.019,-.014],[.02,-.014],[.018,.014],[-.014,.014]], .043)
+      block(lug, s * .103, radius-.004, [[-.023,-.033],[.011,-.033],[.024,-.017],[.023,.03],[-.018,.03],[-.025,.016]])
+      block(lug + .052, s * .036, radius, [[-.021,-.03],[.014,-.03],[.022,-.012],[.016,.028],[-.009,.03],[-.023,.009]].map(([u,v]) => [u + v * .36 * zig, v]))
+      block(lug, s * .136, radius-(i % 2 ? .02 : .028), [[-.019,-.014],[.02,-.014],[.018,.014],[-.014,.014]], .043)
     }
   })
   const geo = new T.BufferGeometry()
@@ -108,32 +109,81 @@ function tread() {
   return geo
 }
 
-function wheelTemplate(rubber, metal) {
+// KL3V-1007-AA, 2019-20 standard cast wheel. Six machined shoulders
+// run either side of each dark recessed lug channel. The outer ends of
+// the channels break through the face, alternating with larger openings.
+function castRaptorFace(rim) {
+  const face=new T.Shape()
+  face.absarc(0,0,.221,0,tau,false)
+  // The hub is recessed. Cut the center before dishing the face so no
+  // triangles can bridge over the cap or over the six lug pockets.
+  const bore=new T.Path()
+  bore.absarc(0,0,.077,0,tau,true)
+  face.holes.push(bore)
+  around(6,a=>{
+    const opening=(points,angle)=>face.holes.push(new T.Path(points.map(([x,y])=>
+      new T.Vector2(x,y).rotateAround(new T.Vector2(),angle))))
+    opening([[.082,-.016],[.171,-.03],[.196,-.03],[.201,-.023],
+      [.201,.023],[.196,.03],[.171,.03],[.082,.016]],a)
+    opening([[.091,-.006],[.177,-.047],[.187,-.042],[.19,-.028],
+      [.19,.028],[.187,.042],[.177,.047],[.091,.006]],a+tau/12)
+    // Recessed pocket floor and raised central rib, open near the rim.
+    const q=turn(Z,a)
+    rim.box(paint,polar(.109,a,.079),[.082,.052,.023],q)
+    rim.box(iron,polar(.115,a,.092),[.055,.008,.005],q)
+    rim.disk(black,polar(.0675,a,.083),Z,.019,.013,16)
+    rim.disk(silver,polar(.0675,a,.091),Z,.012,.016,6)
+  })
+  const g=new T.ExtrudeGeometry(face,{depth:.024,bevelThickness:.0018,
+    bevelSize:.0018,bevelSegments:1,curveSegments:24})
+  const p=g.attributes.position
+  for(let i=0;i<p.count;i++){
+    const t=T.MathUtils.clamp((Math.hypot(p.getX(i),p.getY(i))-.055)/.15,0,1)
+    p.setZ(i,p.getZ(i)+.051+.044*(2*t-t*t))
+  }
+  g.computeVertexNormals()
+  rim.add(g,alloy)
+  rim.disk(iron,[0,0,.053],Z,.080,.042,36)
+  rim.disk(black,[0,0,.078],Z,.045,.014,32)
+  rim.ring(steel,[0,0,.085],Z,.041,.0018,32)
+  rim.add(new T.TorusGeometry(.027,.002,5,24).scale(1,.44,1),silver,[0,0,.086])
+}
+
+function wheelTemplate(rubber, metal, fit, gen2) {
+  // Keep the R's measured KO2 casing on its 8.5J rim. The 2020 has
+  // less sidewall, but the same bead seats and a distinct wheel face.
+  const {lip,B:bead,size}=fit, radius=gen2?fit.R:hubY, half=gen2?fit.W/2:halfSection
+  const wall=(radius-bead)/(hubY-bead)
   const wheel = new T.Group(), t = batch(), rim = batch()
   // Roll the bead ribs into the casing profile to avoid extra torus meshes.
   const profile = [[.215,-.111],[.227,-.125],[.245,-.132],[.247,-.136],[.249,-.134],
     [.279,-.15],[.303,-.155],[.305,-.158],[.307,-.156],[.322,-.158],[.36,-.157],
     [.367,-.156],[.369,-.159],[.371,-.155],[.388,-.152],[.418,-.142],[.434,-.126],
-    [.442,-.1],[hubY-.017,0]].map(([r,z])=>[r,z*halfSection/.159])
+    [.442,-.1],[hubY-.017,0]].map(([r,z])=>[bead+(r-bead)*wall,z*half/.159])
   t.lathe(0x191c20, [0,0,0], Z, [...profile, ...profile.slice(0,-1).reverse().map(([r,z]) => [r,-z])], 64)
-  t.add(tread(), 0x25292e)
+  t.add(tread(radius), 0x25292e)
   for (const s of [-1, 1]) {
     // Sidewall protectors extend down from the alternating shoulder blocks.
     around(44, (a,i) => {
       const angle = a + (s > 0 ? tau / 88 : 0)
-      t.box(0x24282c, polar(.402,angle,s*(halfSection-.007)), [i % 2 ? .046 : .033,.025,.012], turn(Z,angle+.18))
+      t.box(0x24282c, polar(bead+.186*wall,angle,s*(half-.007)), [i % 2 ? .046 : .033,.025,.012], turn(Z,angle+.18))
     })
   }
-  t.finish(wheel, rubber)
+  t.finish(wheel, rubber).name=size+' KO2 tire'
 
-  // 17 x 8.5-inch bead seats. Six lobes surround the lugs and bridge
-  // paired forked ribs. The outer plate has a second set of six windows
-  // and twelve little reliefs, unlike the seven-hole 802A casting.
-  // Dimensions beyond the catalog data are traced from the 803A face.
-  const lip = .10795, bead = .2159
+  // 17 x 8.5-inch shared barrel. Both lug patterns are 6 x 135 mm.
   rim.lathe(iron,[0,0,0],Z,[[.211,-.113],[.224,-.113],[.224,-lip],[bead,-lip],
     [bead,lip],[.224,lip],[.224,.119],[.214,.12],[.205,.102],[.205,-.101],[.211,-.113]],72)
+  const valve=polar(.2,Math.PI/12,.108)
+  rim.disk(black,valve,Z,.005,.026,10)
+  rim.disk(steel,move(valve,Z,.013),Z,.0045,.005,10)
+  if(gen2){
+    castRaptorFace(rim)
+    rim.finish(wheel,metal)
+    return wheel
+  }
   rim.lathe(black,[0,0,0],Z,[[.193,.093],[.208,.093],[.208,.113],[.199,.113],[.193,.093]],72)
+  // 803A forged forked ribs, six windows and twelve beadlock reliefs.
   const plate = new T.Shape()
   plate.absarc(0,0,.22,0,tau,false)
   const cut = points => plate.holes.push(new T.Path(points.map(([x,y])=>new T.Vector2(x,y))))
@@ -150,7 +200,7 @@ function wheelTemplate(rubber, metal) {
   })
   cut(inner)
   rim.add(new T.ExtrudeGeometry(plate,{depth:.011,bevelThickness:.0012,
-    bevelSize:.0012,bevelSegments:1,curveSegments:36}),0x454950,[0,0,.115])
+    bevelSize:.0012,bevelSegments:1,curveSegments:36}),0x737983,[0,0,.115])
   rim.ring(graphite,[0,0,.126],Z,.219,.0014,72)
 
   // Extrude locally and dish each spoke outward from the mounting face.
@@ -172,7 +222,7 @@ function wheelTemplate(rubber, metal) {
   rim.disk(iron,[0,0,.052],Z,.078,.04,36)
   rim.disk(black,[0,0,.075],Z,.046,.016,36)
   rim.ring(graphite,[0,0,.084],Z,.039,.002,36)
-  rim.box(graphite,[0,0,.085],[.061,.016,.003],null,.001)
+  rim.add(new T.TorusGeometry(.027,.002,5,24).scale(1,.44,1),steel,[0,0,.084])
   around(6,a=>{
     const mid=a+tau/12
     rim.add(fork.clone(),paint,null,turn(Z,a))
@@ -581,15 +631,18 @@ function transmission({item}) {
   }
 }
 
-function axles({item}) {
+function axles({item,gen2}) {
+  // The axle group still lives in the cab frame. Convert the 2020 hub
+  // datums back into that space so studs meet the unscaled rolling gear.
+  const centerY=gen2?factoryFitments.raptor.front.R/gen2.scale[1]:hubY
   // Pinion inputs are offset on the front differential. The rear beam and
   // axle tubes stay fixed while both shafts drive the wheel hubs.
   for (const isFront of [true,false]) {
     const x=isFront?front:rear, z=isFront ? .236:0, sign=isFront?-1:1
-    const label=isFront?'Front ':'Rear ', point=(dx,y,w)=>[x+dx,hubY+y,z+w]
+    const label=isFront?'Front ':'Rear ', point=(dx,y,w)=>[x+dx,centerY+y,z+w]
     // The low point is the underside of the live rear differential.
     const center=point(0,0,0), size=isFront ? .113 : hubY-raptor.clearance
-    const track=trackAt(x)
+    const track=gen2?gen2.track(x)/gen2.scale[2]:trackAt(x)
     const housing=item(label+(isFront?'limited-slip differential case':'locking differential and solid axle tubes'),'drive',
       [sign*.312,-.151,0],true)
     housing.ball(iron,center,[size,size,size*1.18],24)
@@ -624,7 +677,7 @@ function axles({item}) {
       shaft.disk(steel,p,Y,.017,.125)
     }
     for (const s of [-1,1]) {
-      const side=s>0?'left ':'right ', out=w=>[x,hubY,s*w]
+      const side=s>0?'left ':'right ', out=w=>[x,centerY,s*w]
       const end=isFront ? .412 : .825
       housing.rod(iron,center,out(end),.054,.045)
       housing.disk(graphite,out(end),Z,.066,.038)
@@ -647,29 +700,29 @@ function axles({item}) {
       }
       rotating.disk(graphite,out(track-.056),Z,.081,.054,24)
       rotating.disk(steel,out(track-.026),Z,.069,.016,24)
-      around(6,a=>rotating.disk(alloy,[x+.0675*Math.cos(a),hubY+.0675*Math.sin(a),s*(track+.023)],Z,.007,.127,8))
+      around(6,a=>rotating.disk(alloy,[x+.0675*Math.cos(a),centerY+.0675*Math.sin(a),s*(track+.023)],Z,.007,.127,8))
     }
   }
 }
 
-function corners({part,item,rotate,rubber,metal}) {
-  const template=wheelTemplate(rubber,metal)
-  // The service spare is carried face-down. Reuse the same casing and tread,
-  // but fit a plain steel wheel and cable retainer, independent of axle motion.
-  const spare=part('Under-bed spare tire and steel wheel','frame',[.47,-.71,0])
-  const tire=template.children[0].clone()
-  // Center the spare in the gap between the Panhard and the receiver.
-  // Leave 8 mm over the static clearance plane and clear the frame kick-ups.
-  const center=[rear+.637,raptor.clearance+halfSection+.008,0]
+function corners({part,item,rotate,rubber,metal,gen2}) {
+  const fit=factoryFitments[gen2?'raptor':'f150'].front
+  const template=wheelTemplate(rubber,metal,fit,gen2)
+  // Full-size, face-down spare. The 2020 cast spare shares both meshes.
+  const spare=part(gen2?'Under-bed spare tire and cast wheel':'Under-bed spare tire and steel wheel','frame',[.47,-.71,0])
+  const tire=gen2?template.clone():template.children[0].clone()
+  const center=gen2?[(rear+.637)*gen2.scale[0],.48,0]:[rear+.637,raptor.clearance+halfSection+.008,0]
   tire.rotation.x=Math.PI/2
   tire.position.set(...center)
   spare.add(tire)
-  const rim=batch()
-  rim.lathe(iron,center,Y,[[.06,-.04],[.109,-.071],[.155,-.071],[.195,-.047],
-    [.209,-.115],[.225,-.115],[.218,.114],[.211,.114],[.201,-.024],[.06,-.017],[.06,-.04]],48)
-  rim.ring(graphite,move(center,Y,-.11),Y,.215,.005,48)
-  around(10,a=>rim.disk(black,[center[0]+.136*Math.cos(a),.401,.136*Math.sin(a)],Y,.023,.009))
-  rim.finish(spare,metal)
+  if(!gen2){
+    const rim=batch()
+    rim.lathe(iron,center,Y,[[.06,-.04],[.109,-.071],[.155,-.071],[.195,-.047],
+      [.209,-.115],[.225,-.115],[.218,.114],[.211,.114],[.201,-.024],[.06,-.017],[.06,-.04]],48)
+    rim.ring(graphite,move(center,Y,-.11),Y,.215,.005,48)
+    around(10,a=>rim.disk(black,[center[0]+.136*Math.cos(a),.401,.136*Math.sin(a)],Y,.023,.009))
+    rim.finish(spare,metal)
+  }
   const hoist=item('Spare carrier winch, cable and retainer','frame',[.31,-.08,.45])
   hoist.keepDimensions=true
   hoist.box(iron,[center[0]-.1,.712,0],[.284,.041,.161],null,.012)
@@ -677,12 +730,15 @@ function corners({part,item,rotate,rubber,metal}) {
   hoist.disk(steel,[center[0],.52,0],Y,.006,.258)
   hoist.box(graphite,[center[0],.391,0],[.225,.026,.056],null,.01)
   hoist.disk(silver,[center[0],.378,0],Y,.017,.019,6)
-  for (const x of [front,rear]) {
+  for (const datum of [front,rear]) {
+    const sign=datum===front?-1:1
+    const x=gen2?datum*gen2.scale[0]:datum, y=gen2?fit.R:hubY
+    const track=gen2?gen2.track(datum):trackAt(datum)
     for (const s of [-1,1]) {
-      const sign=x===front?-1:1, track=trackAt(x)
       const name=(sign<0?'Front ':'Rear ')+(s>0?'left ':'right ')
-      const p=(z,dx=0,y=0)=>[x+dx,hubY+y,z*s]
-      const tire=part(name+'37-inch all-terrain tire and forged wheel','wheels',[sign*.417,.053,s*1.42])
+      const p=(z,dx=0,dy=0)=>[x+dx,y+dy,z*s]
+      const label=gen2?'35-inch all-terrain tire and cast wheel':'37-inch all-terrain tire and forged wheel'
+      const tire=part(name+label,'wheels',[sign*.417,.053,s*1.42])
       const spindle=new T.Group()
       spindle.position.set(...p(track))
       tire.add(spindle)

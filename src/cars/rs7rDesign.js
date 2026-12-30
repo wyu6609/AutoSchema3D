@@ -7,7 +7,7 @@ import {beltAlternator} from './germanElectrification.js'
 // Match the broad C8 shoulders, low rear glass and carbon returns of the
 // supplied RS7-R reference. Keep the driveline and wheel centres independent.
 export const design={
-  ...audi,seatLogos,sections:undefined,register:registerTrim,details,
+  ...audi,wheel:undefined,seatLogos,sections:undefined,register:registerTrim,details,
   transmission(rig){
     zfAutomatic(rig)
     beltAlternator(rig)

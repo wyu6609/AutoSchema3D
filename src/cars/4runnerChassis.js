@@ -4,28 +4,6 @@ import {tractionPack} from './toyotaHybridPack.js'
 const black=0x17191c,slate=0x373d47,iron=0x5e6266,silver=0xb3bdc3,steel=0x868e95
 const brass=0xcb954d,red=0xc51b27,sides=[-1,1]
 
-// Six bifurcated spokes. Each outer bridge leaves two rectangular windows.
-export function wheel({wheel:w,B,lip,color}){
-  circle(6,a=>{
-    const u=a+Math.PI/6
-    const pt=(r,d,h)=>[r*Math.cos(u)-d*Math.sin(u),r*Math.sin(u)+d*Math.cos(u),lip*h]
-    for(const s of sides){
-      w.bar(color,pt(.072,.028*s,.618),pt(.104,.032*s,.77),.029,.027)
-      w.bar(color,pt(.098,.032*s,.75),pt(.153,.034*s,.964),.024,.023)
-      w.bar(color,pt(.15,.034*s,.958),pt(B-.011,.041*s,.96),.022,.021)
-    }
-    w.box(color,pt(.089,0,.685),[.041,.074,.027],0,rot(Z,u))
-    w.box(color,pt(.151,0,.953),[.024,.077,.022],0,rot(Z,u))
-    w.box(0x856446,pt(B-.007,0,1.02),[.006,.033,.004],0,rot(Z,a))
-  })
-  const z=lip*.53+.032
-  for(const [rx,ry,dy] of [[.026,.017,0],[.008,.017,0],[.019,.006,.007]]){
-    const p=t=>[rx*Math.cos(t),dy+ry*Math.sin(t),z]
-    circle(20,(t,i)=>w.rod(silver,p(t),p((i+1)*Math.PI/10),.0014,.0014,5))
-  }
-
-}
-
 // Demonstration in high range with the front output engaged. The reduction
 // carrier is visible beside the dog collar. Both sprockets share shaft speed.
 export function transfer({item},center,ratio){

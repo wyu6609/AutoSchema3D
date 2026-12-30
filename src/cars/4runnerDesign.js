@@ -2,7 +2,7 @@ import {seq,mix,material} from './bodyKit.js'
 import {registerTrim} from './panelTools.js'
 import {lettering} from './4runnerType.js'
 import {interior} from './4runnerInterior.js'
-import {wheel,auxiliaries,transfer,exhaust,fuelTank,cooling} from './4runnerChassis.js'
+import {auxiliaries,transfer,exhaust,fuelTank,cooling} from './4runnerChassis.js'
 
 // Sixth generation, US i-FORCE MAX, 265/70R18 fitment. The reference
 // combines an oval grille, painted arches and bronze wheels. It does not
@@ -12,7 +12,7 @@ export const design={
   roofProfile:{frontDrop:.032,peak:.439,rearDrop:.011,glassDrop:.33},
   haunch:{front:.62,rear:.676,power:4.5,flute:[.184,.221]},
   archPower:3.41,bonnet:{dome:.017,wing:.033},
-  register:registerTrim,interior,details,wheel,auxiliaries,transfer,exhaust,fuelTank,cooling,rearFascia,
+  register:registerTrim,interior,details,auxiliaries,transfer,exhaust,fuelTank,cooling,rearFascia,
   smoke:true,lightPillars:true,noRearWiper:true,fuelSide:1,quarterDivider:false,mirrorHalfSpan:1.103,
   sill:.434,gap:.085,lip:.059,crease:.013,flare:.041,paintedMirrors:true,
   firstDoor:-.895,division:.23,roofStart:-.291,roofFinish:2.086,deck:2.299,

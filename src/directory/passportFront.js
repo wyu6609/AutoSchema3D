@@ -215,6 +215,7 @@ export function passportFront(c){
 
     // Horizontal front turn signal only. The EX-L cladding below it
     // has no fog lamp, and the vertical channel remains open above.
+    begin((s===1?'Left':'Right')+' front lower lamp',[-1.28,.23,.78*s])
     const signal=(t,v,d)=>p(mix(.737,.883,t),.442+v*(.044-.004*t),d)
     skin(optic,[[0,-.032],[0,-.006],[.122,-.004],[.482,-.022],[.87,-.004],[1,-.009],[1,-.031]]
       .map(([v,d])=>seq(m,t=>signal(t,v,d))))

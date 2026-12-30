@@ -120,6 +120,8 @@ function top(c){
   skin(paint,xs(-.26,1.92,52).map(x=>xs(-1,1,42).map(u=>lid(x,u))))
   for(const s of [-1,1]){
     bead(seal,xs(-.252,1.913,51).map(x=>lid(x,.938*s)),.006)
+  }
+  for(const s of [-1,1]){
     begin(name(s)+' raised carrier rail',[.12,1.793,s*.38])
     const foot=[-.106,.826,1.67]
     for(const x of foot)box(trim,x,(roof(x)+1.796)/2,s*.619,.179,1.803-roof(x),.062,.019)

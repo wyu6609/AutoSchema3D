@@ -262,6 +262,17 @@ export function passportRear(c){
     const cheek=(a,y,d=0)=>shell(s*a,y,d)
     const arch=span(.63,.813,30).map(a=>cheek(a,floor(a)+.004,.002))
     bead(shadow,arch,.005,6)
+    const edge=span(.605,.874,19).map(a=>cheek(a,top(a)-.018,.005))
+    bead(graphite,edge,.006,6)
+    for(const [a,y] of [[.357,.579],[.866,.455]]){
+      rod(shadow,cheek(a,y),cheek(a,y,.0035),.015,14)
+      rod(graphite,cheek(a,y,.0035),cheek(a,y,.0047),.011,14)
+      rod(trim,cheek(a,y,.0047),cheek(a,y,.005),.009,14)
+    }
+  }
+  for(const s of sides){
+    const cheek=(a,y,d=0)=>shell(s*a,y,d)
+    begin(label(s)+' rear bumper lamp',[1.36,.28,.79*s])
     // Bumper-mounted reversing lamps, each with a separate outboard
     // reflector, in a recessed bucket below the painted corners.
     band(graphite,cheek,[[.451,.656,.828,.002],[.467,.64,.88,.004],
@@ -277,13 +288,6 @@ export function passportRear(c){
       [.605,.818,.827,.013]],7)
     band(red,cheek,[[.512,.784,.816,.018],[.582,.787,.822,.018],
       [.598,.814,.819,.015]],7)
-    const edge=span(.605,.874,19).map(a=>cheek(a,top(a)-.018,.005))
-    bead(graphite,edge,.006,6)
-    for(const [a,y] of [[.357,.579],[.866,.455]]){
-      rod(shadow,cheek(a,y),cheek(a,y,.0035),.015,14)
-      rod(graphite,cheek(a,y,.0035),cheek(a,y,.0047),.011,14)
-      rod(trim,cheek(a,y,.0047),cheek(a,y,.005),.009,14)
-    }
   }
   // Removable hitch cover and four raised tabs on the molded skid
   // garnish. The EX-L has no exposed receiver in its standard trim.

@@ -1,4 +1,7 @@
 import * as T from 'three'
+import {factoryFitments} from './factoryFitments.js'
+import {factoryFace,factoryFinish} from './factoryAlloy.js'
+import {factoryTire} from './factoryTire.js'
 import {nissanDrums,rearDrum} from './nissanDrum.js'
 import {bmwAlloy} from './bmwAlloy.js'
 import {lexusExhaustOutlets} from './lexusExhaust.js'
@@ -8,11 +11,10 @@ import {castingKit, Casting, mountingFace, tau, X, Y, Z, vec, axis, rot, add, le
 // Common hard points come from the body and powertrain. Vehicle-specific
 // wheel, suspension, brake and exhaust options live under config.running.
 // Lengths are metres, with the exception of rim diameter (inches).
-const black=0x131519, rubber=0x1c1f22, slate=0x343940, iron=0x515961
+const black=0x131519, slate=0x343940, iron=0x515961
 const steel=0x929ea6, silver=0xd8dddf, copper=0xb17b4e, gold=0xdca657
 const sides=[1,-1]
 const side=s=>s>0?'Left ':'Right '
-const tireMaterial=()=>new T.MeshStandardMaterial({vertexColors:true,roughness:.9})
 const metalMaterial=()=>new T.MeshStandardMaterial({vertexColors:true,metalness:.71,roughness:.345})
 
 function axleSpec(c,front) {
@@ -33,95 +35,38 @@ function axleSpec(c,front) {
 
 // Wheel geometry is shared across each axle. The outer face is local +Z.
 // Shape the tread right up to the rolling radius, even at low resolution.
-function roadWheel({running:r,low,design},{radius:R,rim:B,width:W,rimWidth}) {
-  const root=new T.Group(), tire=new Casting(), wheel=new Casting()
-  const half=W*.5, lip=rimWidth?rimWidth*.0127:half*.843, H=R-B
-  const profile=[[B,-lip],[B+.065*H,-lip-.006],[B+.24*H,-.967*half],
-    [B+.39*H,-half],[B+.45*H,-.987*half],[B+.51*H,-half],
-    [B+.67*H,-half*.987],[B+.81*H,-half*.964],[R-.012,-half*.855],[R-.009,0]]
-  tire.lathe(rubber,[0,0,0],Z,[...profile,...profile.slice(0,-1).reverse().map(([x,y])=>[x,-y])],low?44 : 72)
-  const tread=r.terrain?'blocks':'ribs'
-  function strip(z,w,depth) {
-    tire.lathe(0x222529,[0,0,z],Z,[[R-.011,-w],[R-depth,-w+.003],
-      [R-depth,w-.003],[R-.011,w]],low?44 : 72)
+function roadWheel({id,running:r,low,design,fit},{front,radius:R,rim:B,width:W,rimWidth}) {
+  const lip=rimWidth?rimWidth*.0127:W*.42
+  const size=(front?fit.front:fit.rear)?.size
+  const root=new T.Group(), wheel=new Casting()
+  root.add(factoryTire({R,B,W,lip,size,low,tread:fit.tread}))
+  if(design?.alloy){
+    root.add(design.alloy.clone())
+    return root
   }
-  if(r.slick)strip(0,half*.855,0)
-  else strip(0,half*.137,0)
-  for(const s of r.slick?[]:sides) {
-    strip(s*half*.308,half*.149,0)
-    if(tread==='ribs')strip(s*half*.553,half*.093,.001)
-    const count=low?36 : 62, aWidth=tau*R/count
-    const depth=tread==='blocks' ? .023 : .014
-    circle(count,(a,i)=>{
-      const angle=a+s*.019
-      const width=tread==='blocks'?W*.218:W*.12
-      const q=rot(Z,angle).multiply(rot(X,s*(tread==='blocks' ? .21 : .364)))
-      tire.box(0x25282c,radial(R-depth*.5-.0026,angle,s*W*(tread==='blocks' ? .336 : .381)),
-        [depth,aWidth*.786,width],0,q)
-      if(tread==='blocks') {
-        tire.box(0x2a2d31,radial(R-.029,angle,s*W*.452),[i%2 ? .038 : .029,aWidth*.631,.026],0,rot(Z,angle))
-      }
-    })
-  }
-  tire.bake(root,tireMaterial())
-
-  const color=r.finish, edge=r.edge??color
+  const bmw=r.style==='951M'||r.style==='740M'
+  const bespoke=!!design?.wheel||bmw
+  const [wall,paint,highlight]=factoryFinish(fit)
+  const color=bespoke?r.finish:wall, edge=bespoke?r.edge??color:highlight
   wheel.lathe(color,[0,0,0],Z,[[B-.01,-lip],[B+.005,-lip],[B+.005,-lip+.008],[B,-lip+.016],
     [B,lip-.013],[B+.007,lip-.007],[B+.007,lip],[B-.012,lip],[B-.016,lip-.017],[B-.016,-lip+.017],[B-.01,-lip]],56)
   wheel.lathe(edge,[0,0,lip],Z,[[B-.007,-.002],[B+.003,-.002],[B+.003,.002],[B-.007,.002]],56)
   const hub=r.wheelOffset===undefined?lip*.53:r.wheelOffset+.0205
-  wheel.disk(color,[0,0,hub],Z,.078,.041,24)
+  wheel.disk(bespoke?color:paint,[0,0,hub],Z,r.lugs===6 ? .087:.078,.041,36)
   wheel.disk(black,[0,0,hub+.023],Z,.038,.008,24)
   wheel.disk(r.cap??iron,[0,0,hub+.029],Z,.032,.005,24)
   const lugCircle=r.lugRadius??(r.lugs===6 ? .069 : .056)
-  circle(r.lugs,a=>{
+  if(r.lugs>1)circle(r.lugs,a=>{
     wheel.disk(black,radial(lugCircle,a,hub+.017),Z,.015,.014,12)
     wheel.disk(silver,radial(lugCircle,a,hub+.026),Z,.01,.018,6)
   })
 
-  // Extrude a dished, variable-section spoke. The paired patterns fork at
-  // different points. Connect the outer branches on the woven pattern.
-  const forked=r.pattern==='split'||r.pattern==='mesh'
-  const angle=tau/r.spokes
-  const thickness=Math.min(.018,lip*.205)
-  function blade(a,s) {
-    const start=.068, end=B-.008
-    const span=end-start
-    const outer=r.pattern==='blade' ? .144:r.pattern==='straight' ? .056 : .045
-    const fork=r.pattern==='mesh' ? .37 : .248
-    const outline=[[0,-.008],[.36,-.012],[1,-B*outer],[1,B*outer],[.36,.012],[0,.008]]
-    const shape=new T.Shape(outline.map(([u,w])=>{
-      const sweep=(r.pattern==='blade'?Math.sin(u*1.5)*.038 : 0)
-      const arc=forked?s*(.007+Math.max(0,u-.24)*angle*B*fork):0
-      return new T.Vector2(start+span*u,w+sweep+arc)
-    }))
-    const geo=new T.ExtrudeGeometry(shape,{depth:thickness,bevelSegments:1,bevelSize:.0017,bevelThickness:.002})
-    const pos=geo.attributes.position
-    for(let i=0;i<pos.count;i++) {
-      const f=(pos.getX(i)-start)/span
-      pos.setZ(i,pos.getZ(i)+.52*lip+(.46*lip-thickness)*f+.011*Math.sin(f*Math.PI))
-    }
-    geo.computeVertexNormals()
-    wheel.put(geo,color,null,rot(Z,a))
-    if(edge!==color) {
-      const startP=radial(start+.012,a+s*.115,lip*.55+thickness+.002)
-      const tipP=radial(B-.01,a+s*(forked?angle*fork*.81 : 0),lip*.989)
-      const mid=add(lerp(startP,tipP,.5),Z,.01)
-      wheel.path(edge,[startP,mid,tipP],.0026,6,5)
-    }
-  }
-  if(design?.wheel)design.wheel({wheel,low,R,B,W,lip,hub,color,edge,radial,rot,Z})
-  else if(r.style==='951M'||r.style==='740M')bmwAlloy({wheel,B,lip,color,style:r.style})
-  else circle(r.spokes,a=>{
-    const orientation=a+angle/2
-    if(forked)for(const sign of sides)blade(orientation,sign)
-    else blade(orientation,0)
-    if(r.pattern==='mesh') {
-      const p=radial(B*.695,orientation,lip*.855)
-      for(const sign of sides)wheel.bar(color,p,radial(B-.013,orientation+sign*angle*.5,lip-.017),.009,.016)
-    }
-  })
-  wheel.disk(black,radial(B-.017,angle*.163,lip-.007),Z,.005,.025,8)
+  if(design?.wheel)design.wheel({wheel,low,R,B,W,lip,hub,color,edge,radial,rot,Z,fit})
+  else if(bmw)bmwAlloy({wheel,B,lip,color,style:r.style})
+  else factoryFace({wheel,id,fit,low,B,lip,hub})
+  const valve=radial(B-.017,tau/fit.count*.163,lip-.007)
+  wheel.disk(black,valve,Z,.005,.025,8)
+  wheel.disk(iron,add(valve,Z,.013),Z,.0045,.006,8)
   wheel.bake(root,metalMaterial())
   return root
 }
@@ -142,7 +87,7 @@ function brakes({item,running:r,low},{front,x,z,radius:y,brake:R,pistons,sign:d}
   const half=front?(r.rotorThickness??.03)/2:vented?(r.ventedRearThickness??r.rotorRearThickness??.03)/2:.006
   for(const k of vented?[-1,1]:[0]) {
     const w=vented ? half*4/15 : .006
-    disc.lathe(r.discFinish??silver,point(0,0,k*(half-w)),Z,[[R*.463,-w],[R,-w],[R,w],[R*.463,w],[R*.463,-w]],n)
+    disc.lathe(r.discFinish??0x8b9197,point(0,0,k*(half-w)),Z,[[R*.463,-w],[R,-w],[R,w],[R*.463,w],[R*.463,-w]],n)
   }
   if(vented)circle(low?18 : 34,a=>{
     disc.box(iron,point(.73*R*Math.cos(a),.73*R*Math.sin(a),0),[.51*R,.004,half],0,rot(Z,a+.142))
@@ -919,12 +864,23 @@ function settings(id,config) {
   const drive=(config.drive??'rwd').toLowerCase()
   const motor={...config.motor}
   const running={
-    rim:19,width:.245,spokes:5,lugs:5,pattern:'split',finish:slate,
+    rim:19,width:.245,lugs:5,spokes:5,pattern:'split',finish:slate,
     caliper:0x315595,rotor:.171,rotorRear:.154,pistons:4,pistonsRear:1,ventedRear:true,
     frontSuspension:'strut',rearSuspension:'multi',rail:.436,damper:iron,spring:slate,
     tips:2,tip:[rear-.012,Math.max(.184,floor-.022),width*.323],tipRadius:.045,tipColor:silver,
     ...config.running,
   }
+  // Also support stand-alone chassis builds that supply their own spec.
+  const fit=factoryFitments[id]??{
+    pattern:running.pattern,count:running.spokes,finish:'silver',lugs:running.lugs,
+    tread:running.slick?'slick':running.terrain?'terrain':'touring'
+  }
+  if(fit.front)Object.assign(running,{
+    rim:fit.front.rim,rimRear:fit.rear.rim,width:fit.front.W,widthRear:fit.rear.W,
+    rimWidth:fit.front.rimWidth,rimWidthRear:fit.rear.rimWidth,
+    // Race castings can own their center lock instead of using hub studs.
+    lugs:running.lugs===0?0:fit.lugs,
+  })
   const validPoint=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)
   if(![front,rear,a,width,height,tire,trackFront,trackRear,floor,base].every(Number.isFinite)||
     front>=-a||rear<=a||!['rwd','awd','fwd','4wd'].includes(drive)||
@@ -937,7 +893,7 @@ function settings(id,config) {
   Object.assign(motor,motorMounts(motor))
   if(!validPoint(motor.output)||motor.coolant.length!==2||!motor.coolant.every(validPoint)||
     ![1,2].includes(motor.exhaust.length)||!motor.exhaust.every(validPoint))throw new Error('Invalid chassis connection for '+id)
-  return {...config,id,drive,motor,running,activeM:['f90','g90','x6','m3','m2'].includes(id),sport:id==='x6'}
+  return {...config,id,drive,motor,running,fit,tire:fit.front?.R??tire,tireRear:fit.rear?.R??config.tireRear??tire,activeM:['f90','g90','x6','m3','m2'].includes(id),sport:id==='x6'}
 }
 
 export function performanceChassis({part,profile,id,config,collectExhaust}) {

@@ -1,3 +1,5 @@
+import {explodedPitch} from '../explodedPitch.js'
+import {prepareExterior,placeExterior} from './exteriorSpread.js'
 import {installBrakeCircuit} from './brakeHydraulics.js'
 import {vehicleActivity} from '../audio/activity.js'
 import {createIdle,exhaustPorts} from '../animation/idle.js'
@@ -120,6 +122,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   const right=new T.Vector3(),up=new T.Vector3(),delta=new T.Vector3(),ray=new T.Raycaster()
   const visible=[]
   const current=flow?.(scene)
+  const positionWindows=prepareExterior(parts,id==='modelx'||id==='models')
   // Paint is opaque, while the tour's glass shader sits behind the active
   // mechanism. Ease the actual finishes out before bringing up the glass
   // rims. Copies share textures and never mutate the original materials.
@@ -154,8 +157,9 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     if(system==='cab'||system==='frame'||group.userData.housing)return structure
     return hardware
   }
-  function layout(mode,amount,{xray=false,selected,highlight=false,inCar=false,context=false,frameBody=false,focusBrake=false}) {
+  function layout(mode,amount,{xray=false,selected,highlight=false,inCar=false,context=false,frameBody=false,focusBrake=false,spread=false}) {
     panels.restore()
+    positionWindows(spread?amount:0)
     visible.length=hits.length=0
     box.makeEmpty()
     const mix=painted && glassTour && handoff?.active && (inCar||handoff.filmWeight>0) ? handoff.filmWeight : null
@@ -164,7 +168,8 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     const opacity=mix===null || mix>=.82 ? 0 : .045+.955*(1-T.MathUtils.smoothstep(mix,0,.82))**2
     if(mix!==null && !inCar)glassFade.set(tourGlass)
     for(const p of parts) {
-      const {group,system,meshes,bounds}=p
+      const {group,system,meshes}=p
+      const bounds=(spread&&p.windowBounds)||p.bounds
       // Keep the far caliper and rotor in X-ray during the guided detail
       // shot. The free camera and exploded view still show all four brakes.
       const match=visibleIn(p,mode)&&(!focusBrake||frontLeft.test(p.name))
@@ -239,6 +244,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
         continue
       }
       if(mode==='lift')group.position.set(0,shell.has(system)?2.2*amount:0,0)
+      else if(spread && p.spread)placeExterior(p,amount)
       else if(amount && mode==='all' && panels.separate)panels.separate(group,system,p.offset,amount)
       else group.position.copy(p.offset).multiplyScalar(amount)
       visible.push(p)
@@ -264,7 +270,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     box.getCenter(center)
   }
   // Fit projected corners of each assembly, even as pieces separate.
-  function pose(yaw,pitch,zoom,aspect,fill=.9,posed=false) {
+  function pose(yaw,pitch,zoom,aspect,fill=.9,posed=false,spread=false) {
     yaw*=rad
     pitch=T.MathUtils.clamp(pitch,-86,86)*rad
     out.set(-Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch),Math.sin(yaw)*Math.cos(pitch))
@@ -273,7 +279,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     let radius=.15
     const scale=fill*Math.tan(camera.fov*.5*rad)
     for(const p of visible) {
-      const {min,max}=posed?p.posed:p.bounds
+      const {min,max}=posed?p.posed:(spread&&p.windowBounds)||p.bounds
       if(posed)delta.copy(center).negate()
       else delta.copy(p.group.position).sub(center)
       for(let i=0;i<8;i++) {
@@ -311,15 +317,17 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     const frameBody=mobile && context && mode==='drive' && !thumbnail
     // The AI board belongs to the survey overlay. During that cutaway
     // everything in this model, including the battery, is context.
+    const spread=mode==='all'&&amount>0&&!state.film&&!state.vision&&!state.compute
     layout(state.compute?'computer':mode,amount,
-      {xray,selected,highlight,context,frameBody,inCar:state.vision&&xray})
+      {xray,selected,highlight,context,frameBody,spread,inCar:state.vision&&xray})
     if(xray||highlight||context)shadow.visible=false
     const doors=panels.set && painted && !amount && !state.vision && state.doors
     if(doors)posedBounds(doors)
     const fill=thumbnail ? .965 : frameBody || (mobile && mode==='all'&&!state.vision) ? .98 : .90
     // A steeper three-quarter view gives the shaft and rear axle room on phones.
     const angle=frameBody && camera.aspect<1.5
-    const radius=pose(orbit.yaw-(angle?8:0),orbit.pitch+(angle?14:0),orbit.zoom,camera.aspect,fill,!!doors)
+    const pitch=spread?explodedPitch(orbit.pitch,amount):orbit.pitch
+    const radius=pose(orbit.yaw-(angle?8:0),pitch+(angle?14:0),orbit.zoom,camera.aspect,fill,!!doors,spread)
     frameCamera?.(camera,radius)
     const live=(xray||parked)&&!amount&&!state.transition&&!thumbnail&&!state.reducedMotion?.matches
     idlePose(engineTime,live?state.activity:null,mode==='all'||mode==='exhaust')

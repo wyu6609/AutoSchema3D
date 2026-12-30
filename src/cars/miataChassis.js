@@ -3,11 +3,11 @@ import {X,Y,Z} from './castings.js'
 const alloy=0xc3c8d0,iron=0x636975,black=0x1b1d21,copper=0xbb8252
 const sides=[1,-1]
 
-export function wheel({wheel,B,lip,color,edge,radial,low}){
+export function wheel({wheel,B,lip,color,edge,radial,low,fit}){
   // ND3 black metallic wheel. Paired spokes fan outward from a four-lug hub.
   const ring=lip*.53
-  for(let i=0;i<8;i++){
-    const a=(i+.5)*Math.PI/4
+  for(let i=0;i<fit.count;i++){
+    const a=(i+.5)*2*Math.PI/fit.count
     for(const s of sides){
       const p=radial(.065,a+s*.048,ring+.013)
       const q=radial(.11,a+s*.119,lip-.014)

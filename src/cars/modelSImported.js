@@ -4,6 +4,7 @@ import * as T from 'three'
 import {moveIslands} from './fleetFit.js'
 import {modelSTimeline} from './modelSPanels.js'
 import {separatePart} from './plaidMotion.js'
+import {separatePlaidLights} from './plaidLights.js'
 
 function finish(id,map){
   const solid=(color,roughness=.48,metalness=.12,options={})=>new T.MeshStandardMaterial({
@@ -109,7 +110,8 @@ export async function loadModelSBody(){
       const groups=new Map()
       for(const {index,side,id,map,geometry} of decoded){
         const [label,system,[x,y,z],joint]=parts[index]
-        const name=side?(side>0?'Driver ':'Passenger ')+label:label
+        const title=label==='Liftgate tail light'?'Liftgate high-mounted rear light':label
+        const name=side?(side>0?'Driver ':'Passenger ')+title:title
         if(!groups.has(name)){
           const group=part(name,system,[x,y,side?side*z:z])
           group.userData.hinge=joint
@@ -126,6 +128,7 @@ export async function loadModelSBody(){
         }
         groups.get(name).add(new T.Mesh(geometry,materials.get(id)))
       }
+      separatePlaidLights(part,groups,false)
       // The donor shares a baked door-card texture with the demister pad,
       // producing repeated bright scallops across the base of the glass.
       // Isolate the pad without touching the glass, doors or floor carpet.

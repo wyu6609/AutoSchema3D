@@ -1,7 +1,7 @@
 const X=[1,0,0],Z=[0,0,1]
 const steel=0x78858f,dark=0x222832,bronze=0xd68945,bright=0xc4ced5
 
-// The Circuit Edition has ten slim forged spokes that curve out of the hub.
+// The GR Yaris RZ has ten slim forged spokes that curve out of the hub.
 export function wheel({wheel,B,lip,color,edge,radial,low}){
   for(let i=0;i<10;i++){
     const a=Math.PI*i/5

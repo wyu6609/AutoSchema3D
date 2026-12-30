@@ -8,7 +8,7 @@ export const config={
   tire:.3186,tireRear:.3186,trackFront:.7675,trackRear:.7825,floor:.233,
   cargoInset:.133,base:-.884,style:'hatch',drive:'awd',
   motor:{...gr.motor,origin:[-1.493,.3746,-.142],output:[-1.28,.3186,.135]},
-  running:{...gr.running,width:.225,rimWidth:8,rotor:.178,rotorRear:.1485,
+  running:{...gr.running,style:'Forged ten-spoke',spokes:10,width:.225,rimWidth:8,rotor:.178,rotorRear:.1485,
     tip:[1.808,.277,.47],tipRadius:.046,finish:0x23252b},
 }
 export const loadCar=studio=>touringCar(studio,'gryaris',config,design,

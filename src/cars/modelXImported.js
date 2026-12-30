@@ -4,16 +4,17 @@ import {builder,curve,material,seq} from './bodyKit.js'
 import {importedPanels} from './importedPanels.js'
 import {plaidCabin} from './plaidCabin.js'
 import {plaidPanels} from './plaidMotion.js'
+import {separatePlaidLights} from './plaidLights.js'
 
 const parts={
   shell:['Body shell and wheel arches',[0,.36,0]],
-  screen:['Panoramic windshield and roof glass',[-.21,.94,0]],
+  screen:['Panoramic windshield',[-.21,.94,0]],
   hood:['Sculpted hood and leading edge',[-.62,.89,0]],
   frunk:['Moulded front luggage tub',[-.52,.28,0]],
   nose:['Front fascia emblem',[-.75,.17,0]],
   hatch:['Rear liftgate and swept deck',[.67,.99,0]],
   plate:['Liftgate trim and license plate',[.78,.61,0]],
-  hatchLamp:['Liftgate LED tail light',[.94,.52,0]],
+  hatchLamp:['Liftgate high-mounted rear light',[.94,.52,0]],
   backlight:['Liftgate rear glass',[.58,1.08,0]],
   port:['Left charge door',[.47,.55,.97]],
   inlet:['Rear left charging socket',[.51,.35,.64]],
@@ -143,11 +144,19 @@ export async function loadModelXBody(){
   if(!install)return
   function exterior({part}){
     wheelhouses(part)
+    const groups=new Map()
     install({part(name,system,offset){
       if(/door card|luggage tub/.test(name))system='cab'
       if(name==='Rear left charging socket')system='charging'
-      return part(name,system,offset)
+      const group=part(name,system,offset)
+      groups.set(name,group)
+      return group
     }})
+    separatePlaidLights(part,groups,true)
+    const screen=groups.get('Panoramic windshield')
+    const roof=screen.children.find(mesh=>mesh.material.name==='Panoramic glass')
+    roof.name='Roof glass'
+    part(roof.name,'body',[.18,1.22,0]).add(roof)
   }
   return {cabin,exterior,panels}
 }
