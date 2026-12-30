@@ -853,7 +853,7 @@ function exhaust({id,item,floor,axis:a,running:r,motor,drive,design}) {
     rear.path(slate,[end,add(end,X,.041),add(anchor,X,-.029),anchor],.035)
     const n=dual?count/2:count
     for(let i=0;i<n;i++) {
-      const rimRadius=r.tipRadius*(n===3&&i===1?1.15 : 1)
+      const rimRadius=r.tipRadius*(n===3&&i===1?(r.centerTipScale??1.15):1)
       const offset=(i-(n-1)*.5)*(r.tipPitch??r.tipRadius*2.25)
       const center=r.tipStack?add(add(anchor,Y,offset*.92),Z,-s*offset*.36):add(anchor,Z,offset)
       if(n>1)tips.rod(iron,anchor,add(center,X,.034),rimRadius*.727)

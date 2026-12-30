@@ -18,7 +18,7 @@ const config={
     finish:0x1c1e22, edge:0xcc1526, cap:0xc41224, rotor:.17526, rotorRear:.1524,
     pistons:4, pistonsRear:1, caliper:0xd61726, ventedRear:false, groundClearance:.132,
     frontSuspension:'strut', rearSuspension:'multi', tips:3,
-    tip:[2.206,.31,0], tipRadius:.047, tipPitch:.107, tipColor:0xb4b5ba,
+    tip:[2.206,.312,0], tipRadius:.047, centerTipScale:.82, tipPitch:.112, tipColor:0xb4b5ba,
   },
 }
 

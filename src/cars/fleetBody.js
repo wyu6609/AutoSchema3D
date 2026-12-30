@@ -167,6 +167,21 @@ export async function loadFleet(id){
       // The rear light bar travels with the hatch. Outer crescents stay on the quarters.
       hatchLights(groups,null,null,b=>b.min.x>1.92&&b.min.y>.8)
     }
+    if(id==='fk8'){
+      move('lid','bumper',17,b=>b.min.y<.5)
+      const clear=materials.get(13),red=clear.clone()
+      clear.color.setHex(0x304157)
+      clear.opacity=.34
+      red.color.setHex(0xb20718)
+      red.opacity=.74
+      materials.get(0).color.setHex(0xa30d1b)
+      for(const side of ['L','R']){
+        for(const row of ['front','rear'])move(row+side,'shell',7,b=>b.max.y<.41)
+        for(const mesh of groups.get('tail'+side).children){
+          if(mesh.material===clear)mesh.material=red
+        }
+      }
+    }
     if(groups.has('hatchTrim')){
       names.lid[0]='Liftgate'
       names.bumper[0]='Rear bumper fascia'
@@ -187,6 +202,7 @@ export async function loadFleet(id){
         if(id==='is350'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.92,1.058,0)
         if(id==='ls500h'&&key==='lid')target.userData.doorHinge=new T.Vector3(2.155,1.094,0)
         if(id==='nx350h'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.49,1.58,0)
+        if(id==='fk8'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.216,1.353,0)
         if(/^(front|rear)[LR]$/.test(key)){
           const x=key.startsWith('rear')?division:first
           target.userData.doorHinge=new T.Vector3(x,0,(key.endsWith('L')?1:-1)*(width/2-.08))
