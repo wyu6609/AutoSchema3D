@@ -1,3 +1,4 @@
+import {secondPairAt} from './divoBoost.js'
 import * as T from 'three'
 import {castingKit,Casting,X,Y,Z,add,rot,circle,tau} from './castings.js'
 import {iceDrive} from './iceDrive.js'
@@ -189,10 +190,13 @@ function breathing({config,id,part},kit){
   secondary.finish()
   // Integrate a smoothstep for continuous shaft speed. The interval is
   // slowed for inspection and deterministic when the timeline is scrubbed.
-  return (angle,key)=>{
-    const time=angle/tau
+  return (angle,key,age)=>{
+    // The guided close-up opens the inlet valves at the second cue.
+    // Integrate the same ramp as launch so reverse seeks reproduce the pose.
+    const lesson=Number.isFinite(age)
+    const time=lesson?age-secondPairAt+.75:angle/tau
     const u=Math.min(1,Math.max(0,(time-.75)/.6))
-    const launch=key==='launch'
+    const launch=lesson||key==='launch'
     const running=!key||launch
     const opening=launch?u*u*(3-2*u):running?1:0
     const travel=.6*u**3*(1-u/2)+Math.max(0,time-1.35)
@@ -267,12 +271,12 @@ export function supercarEngine(args){
   const stage=breathing(args,kit)
   const gearbox=dualClutch(args,part)
   kit.finish()
-  const animate=(t,spread,phase,running,op)=>{
+  const animate=(t,spread,phase,running,op,age)=>{
     const drive=iceDrive(id,t,op?.key,config.motor)??t*tau*config.motor.wheelRate
     const angle=running===false&&!op?.overrun?0:t*tau
     kit.spin(angle)
     move(angle)
-    stage?.(angle,op?.key)
+    stage?.(angle,op?.key,phase==='boost'?age:undefined)
     gearbox(angle,drive,op?.key)
   }
   animate(0)
