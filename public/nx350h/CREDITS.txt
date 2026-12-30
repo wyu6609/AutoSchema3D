@@ -1,0 +1,7 @@
+2025 Lexus NX 350h Sports Luxury by Ddiaz Design (https://sketchfab.com/ddiaz-design)
+https://sketchfab.com/3d-models/2025-lexus-nx-350h-sports-luxury-6ec3585436b8434a89e0023d30b877d1
+CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+
+AutoSchema3D adaptations include scaling, remapping surfaces, removing duplicate parts,
+separating and compressing panels, and integrating illustrative mechanical assemblies.
+Adapted surfaces and maps carry the same license as the source.

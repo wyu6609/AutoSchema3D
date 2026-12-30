@@ -101,6 +101,7 @@ export function electricControls({begin,box,rod,bead,skin,black,seal,trim,floor,
     knob(x,-side*.063,.041,black,.312,.315)
   }
   cab('Rear luggage floor and cargo trim',.34,.36,0)
-  box(fabric,van?2.127:1.718,van?.493:.715,0,van?.659:1,.058,1.28,.012)
-  for(const s of [-1,1])box(black,van?2.012:1.651,.823,s*(van?.777:.687),van?.791:.997,.29,.114,.011)
+  const compact=lexus&&suv
+  box(fabric,van?2.127:compact?1.596:1.718,van?.493:.715,0,van?.659:compact?.875:1,.058,1.28,.012)
+  for(const s of [-1,1])box(black,van?2.012:compact?1.551:1.651,.823,s*(van?.777:compact?.603:.687),van?.791:compact?.75:.997,.29,.114,.011)
 }

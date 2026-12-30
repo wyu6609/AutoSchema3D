@@ -12,7 +12,7 @@ const motor={
 const running={
   rim:20,width:.235,pattern:'split',spokes:5,rotor:.164,rotorRear:.158,
   pistons:1,pistonsRear:1,ventedRear:true,frontSuspension:'strut',rearSuspension:'multi',
-  tower:.782,seat:.731,tips:1,tip:[2.215,.226,.546],tipRadius:.034,
+  tower:.782,seat:.731,tips:1,tip:[2.07,.29,.546],tipRadius:.034,
 }
 // A mechanical front transaxle and independent rear e-axle. No propshaft.
 export const loadCar=studio=>lexusCar(studio,'nx350h',dimensions,motor,running,{
