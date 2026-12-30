@@ -108,6 +108,10 @@ export async function loadFleet(id){
       }
       hatchLights(groups,(x,y,z)=>y>1.15||y>.76&&Math.abs(z)<.54)
     }
+    if(id==='gryaris'){
+      materials.get(26).opacity=.78
+      hatchLights(groups,(x,y,z)=>y>1.24||y>.85&&Math.abs(z)<.52)
+    }
     if(groups.has('hatchTrim')){
       names.lid[0]='Liftgate'
       names.bumper[0]='Rear bumper fascia'
