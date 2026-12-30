@@ -670,7 +670,7 @@ function corners({part,item,rotate,rubber,metal}) {
   }
 }
 
-function exhaust({item}) {
+function exhaust({item,gen2}) {
   for (const s of [-1,1]) {
     const label=s>0?'Left ':'Right ', z=s>0?-.153 : -.316
     const inlet=item(label+'downpipe and catalytic converter','exhaust',[-.164,-.18,s*.618])
@@ -689,7 +689,7 @@ function exhaust({item}) {
     const outlet=item(label+'over-axle exhaust, active valve and black tip','exhaust',[.327,-.343,s*.811])
     outlet.keepDimensions=true
     // The twin black lips are tucked inboard of the rear bumper corners.
-    const tip=[raptor.rear-.04566,.56,s*.775],p=(dx,dy=0)=>move(move(tip,X,dx),Y,dy)
+    const tip=gen2?[3.014,.56,s*.775]:[raptor.rear-.04566,.56,s*.775],p=(dx,dy=0)=>move(move(tip,X,dx),Y,dy)
     outlet.pipe(steel,[[.961,.467,z],[1.198,.471,z],[1.436,.611,s*.232],[rear-.034,.708,s*.273],
       [rear+.245,.695,s*.342],[rear+.446,.584,s*.541],[2.56,.547,s*.694],p(-.306),p(-.191)],.036,42,12)
     outlet.disk(graphite,p(-.237),X,.054,.096,24)

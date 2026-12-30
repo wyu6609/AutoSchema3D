@@ -191,6 +191,12 @@ export async function loadFleet(id){
       }
       hatchLights(groups,(x,y,z)=>y>.9&&Math.abs(z)<.68)
     }
+    if(id==='raptor'){
+      move('hood','nose',19,b=>b.min.y<1)
+      for(const side of ['L','R']){
+        for(const row of ['front','rear'])move(row+side,'shell',36,b=>b.max.y<.55)
+      }
+    }
     if(groups.has('hatchTrim')){
       names.lid[0]='Liftgate'
       names.bumper[0]='Rear bumper fascia'

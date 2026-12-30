@@ -90,6 +90,9 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
       const gate=new Box3().setFromObject(root.children.find(g=>g.name.startsWith('Liftgate')))
       assert.ok(hood.min.y>0.98&&gate.min.y>0.68)
     }
+    if(id==='raptor'){
+      assert.ok(new Box3().setFromObject(root.getObjectByName('Hood')).min.y>1.2)
+    }
     if(id==='amggt3'){
       assert.equal(showroomColors[id],0xbfc8cf)
       assert.match(config.name,/metallic_silver/)
