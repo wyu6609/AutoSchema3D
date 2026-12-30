@@ -54,6 +54,17 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
       const gate=new Box3().setFromObject(root.getObjectByName('Liftgate'))
       assert.ok(gate.min.z>-.66&&gate.max.z<.66)
     }
+    if(id==='gryaris'){
+      for(const side of ['Driver','Passenger']){
+        const door=new Box3().setFromObject(root.getObjectByName(side+' front door'))
+        assert.ok(door.max.x<.65&&door.min.y>.22)
+      }
+      const gate=root.getObjectByName('Liftgate')
+      const lid=new Box3().setFromObject(gate)
+      assert.ok(lid.min.y>.62&&lid.min.z>-.71&&lid.max.z<.71)
+      assert.ok(Math.abs(lid.min.x-gate.userData.doorHinge.x)<.025)
+      assert.ok(Math.abs(lid.max.y-gate.userData.doorHinge.y)<.01)
+    }
     if(id==='gx550'){
       const gate=new Box3().setFromObject(root.getObjectByName('Liftgate lower panel'))
       assert.ok(gate.min.y>.69&&gate.max.z<.72&&gate.min.z>-.72)

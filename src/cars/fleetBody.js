@@ -131,6 +131,13 @@ export async function loadFleet(id){
       hatchLights(groups,(x,y,z)=>y>1.15||y>.76&&Math.abs(z)<.54)
     }
     if(id==='gryaris'){
+      for(const side of ['L','R']){
+        move('front'+side,'shell',20,b=>b.max.x>.7)
+        move('front'+side,'shell',6,b=>b.max.y<.24)
+      }
+      // Leave the bumper, parking sensors and parcel shelf on the car.
+      for(const k of [6,20])move('lid','bumper',k,b=>b.min.y<.6)
+      move('lid','shell',6,b=>b.max.y<1.07&&b.min.y>1.05||Math.max(b.max.z,-b.min.z)>.7)
       materials.get(26).opacity=.78
       hatchLights(groups,(x,y,z)=>y>1.24||y>.85&&Math.abs(z)<.52)
     }
@@ -309,6 +316,8 @@ export async function loadFleet(id){
         target.add(...group.children)
         // The 4Runner's roll-down glass stops below the roof spoiler.
         if(id==='4runner'&&key==='lid')target.userData.doorHinge=new T.Vector3(2.204,1.788,0)
+        // The Yaris roof seam sits forward of the visible rear glass.
+        if(id==='gryaris'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.17,1.35,0)
         if(id==='is350'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.92,1.058,0)
         if(id==='ls500h'&&key==='lid')target.userData.doorHinge=new T.Vector3(2.155,1.094,0)
         if(id==='nx350h'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.49,1.58,0)
