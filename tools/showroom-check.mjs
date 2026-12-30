@@ -21,13 +21,11 @@ try{
   await page.goto(root.href)
   const rail=page.locator('.vehicleStrip')
   await rail.waitFor()
-  // A fresh desktop profile sees the beta notice before keyboard navigation.
-  const enter=page.locator('.betaNotice button')
-  await enter.click()
-  await page.locator('.betaNotice').waitFor({state:'detached'})
+  // First visits now open directly on the featured vehicle.
+  assert.equal(await page.locator('.betaNotice').count(),0)
   await page.reload()
   await rail.waitFor()
-  assert.equal(await page.locator('.betaNotice').count(),0,'Remember the desktop dismissal')
+  assert.equal(await page.locator('.betaNotice').count(),0,'Returning visits open the showroom')
   const browse=page.locator('.wideBrowse')
   assert.equal(await browse.evaluate(a=>a.hash),'#vehicles')
   assert.ok(await browse.isVisible())
