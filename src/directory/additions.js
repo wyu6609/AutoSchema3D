@@ -434,7 +434,7 @@ export const additions={
     spokes: 5, style: [0xa8a9ab,.305,.456,.552,.743,.798,.669,.912,.675,.84,"shield","hook",.216,.055,.048,.44,1,.017],
   },
   is350: {
-    make: "Lexus", name: "Lexus IS 350", year: 2026, trim: "F SPORT", kind: "sedan",
+    make: "Lexus", name: "Lexus IS 350", year: 2025, trim: "F SPORT", kind: "sedan",
     length: 4720, width: 1840, height: 1435, wheelbase: 2800, frontTrack: 1580, rearTrack: 1605, clearance: 140, frontOverhang: 885,
     tire: "235/40R19", rearTire: "265/35R19", drive: "RWD", engine: "3.5L V6", cc: 3456, bore: 94, stroke: 83, hp: 311, torque: 280,
     transmission: "8-speed automatic", frontSuspension: "Double wishbone", rearSuspension: "Multi-link", seats: 5, mpg: [19,27,22],

@@ -6,6 +6,7 @@ import narration from './animation/narration.json' with {type:'json'}
 export function playbackFile(path) {
   const file=path.replace(/^\.\//,'')
   if (!file.startsWith('media/') || !file.endsWith('.mp3') || file.startsWith('media/rav4-')) return path
+  if (file==='media/is350-en.mp3') return path+'?v=pearl2-2025'
   if (file.startsWith('media/rs5-')) return path+'?v=pearl2-coupe'
   const track=/^media\/([^-]+)-(.+)\.mp3$/.exec(file)
   if (track && narration.breaks[track[1]]?.[track[2]]) return path+'?v=read-1'
