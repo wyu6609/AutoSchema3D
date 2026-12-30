@@ -197,6 +197,18 @@ export async function loadFleet(id){
         for(const row of ['front','rear'])move(row+side,'shell',36,b=>b.max.y<.55)
       }
     }
+    if(id==='zr1'){
+      for(const side of ['L','R']){
+        const left=side==='L'
+        move('shell','panefront'+side,5,b=>b.min.x>-.3&&(left?b.min.z>.55:b.max.z<-.55))
+        move('backlight','quarter'+side,5,b=>left?b.min.z>0:b.max.z<0)
+      }
+      // Keep the chassis-mounted ZTK wing, its uprights and tail fascia fixed.
+      move('lid','backlight',5,b=>b.max.y>1)
+      for(const k of [0,1,2,4,5,9,12]){
+        move('lid','bumper',k,b=>b.min.y<.915||b.min.x>1.85||k===4)
+      }
+    }
     if(groups.has('hatchTrim')){
       names.lid[0]='Liftgate'
       names.bumper[0]='Rear bumper fascia'
@@ -219,6 +231,7 @@ export async function loadFleet(id){
         if(id==='nx350h'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.49,1.58,0)
         if(id==='fk8'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.216,1.353,0)
         if(id==='everest'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.998,1.638,0)
+        if(id==='zr1'&&key==='lid')target.userData.doorHinge=new T.Vector3(0.91,1.197,0)
         if(/^(front|rear)[LR]$/.test(key)){
           const x=key.startsWith('rear')?division:first
           target.userData.doorHinge=new T.Vector3(x,0,(key.endsWith('L')?1:-1)*(width/2-.08))

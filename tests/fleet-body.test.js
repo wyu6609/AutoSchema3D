@@ -93,6 +93,13 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
     if(id==='raptor'){
       assert.ok(new Box3().setFromObject(root.getObjectByName('Hood')).min.y>1.2)
     }
+    if(id==='zr1'){
+      for(const side of ['Driver','Passenger']){
+        const pane=root.getObjectByName(side+' front door glass')
+        assert.ok(new Box3().setFromObject(pane).min.x>-.3)
+      }
+      assert.ok(new Box3().setFromObject(root.getObjectByName('Rear glass')).min.x>1.09)
+    }
     if(id==='amggt3'){
       assert.equal(showroomColors[id],0xbfc8cf)
       assert.match(config.name,/metallic_silver/)

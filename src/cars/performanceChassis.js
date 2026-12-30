@@ -370,7 +370,7 @@ function structure(c) {
   const railY=floor-beamHeight*.55
   for(const s of sides) {
     const z=s*r.rail
-    const stations=[[front+.176,c.tire+.124],[-a+.121,c.tire+.125],[-a+.487,railY],
+    const stations=[[r.railFrontX??front+.176,c.tire+.124],[-a+.121,c.tire+.125],[-a+.487,railY],
       [a-.52,railY],[a-.151,(c.tireRear??c.tire)+.129],[(c.rearBumper??rear)-.176,(c.tireRear??c.tire)+.129]]
     for(let i=1;i<stations.length;i++) {
       const p=[...stations[i-1],z], q=[...stations[i],z]

@@ -139,13 +139,13 @@ function details(c){
   tailDetails(c)
 }
 
-function silencer({item,join}){
+function silencer({item,join,running}){
   for(const s of sides){
     const can=item(label(s)+' rear silencer and tailpipe','exhaust',[.446,-.119,.403*s])
     can.path(0x717883,[join,[1.327,.45,.236*s],[1.582,.421,.388*s],[1.739,.301,.422*s]],.031)
     can.box(0x939ea9,[1.817,.283,.422*s],[.288,.161,.296],.041)
     for(const i of [0,1]){
-      const outlet=[2.092,.30,(.06+i*.12)*s]
+      const outlet=[running.tip[0],running.tip[1],(.059+i*.118)*s]
       can.path(0x828893,[[1.927,.27,.415*s],[1.917,.278,.291*s],add(outlet,X,-.154)],.034)
       can.lathe(0xc5c9cb,outlet,X,[[.033,-.159],[.052,-.091],[.052,0],[.046,0],[.046,-.121],[.033,-.159]],24)
       can.disk(0x0b0e10,add(outlet,X,-.031),X,.046,.004,24)
