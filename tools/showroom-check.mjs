@@ -36,6 +36,7 @@ try{
   const checkCutaway=async id=>{
     const art=active.locator('.cutaway')
     await art.evaluate(img=>img.decode())
+    await active.locator('.cutaway[data-ready]').waitFor()
     await active.locator('.draftCutaway').waitFor({state:'detached'})
     assert.equal(await art.evaluate(img=>img.src),new URL('showroom/hero/'+id+'.webp',root).href)
     // Check the neighbouring slides as well, so a drag cannot reveal overlays.
@@ -47,7 +48,25 @@ try{
   assert.deepEqual(slides.map(s=>s.id).sort(),[...ids].sort())
   assert.equal(await rail.getByRole('button').count(),ids.length)
   assert.equal(await current(),slides[initial].id)
-  // No initial click or thumbnail focus should be necessary.
+  // Hold both sizes of an unvisited car. An immediate jump must still show
+  // its correct preview, even on a cold connection, until the full car decodes.
+  await rail.locator('.quickPreview').first().waitFor({state:'attached'})
+  const first=slides[0].id
+  let release
+  const delayed=new Promise(resolve=>{release=resolve})
+  const pattern='**/showroom/hero/'+first+'*.webp'
+  await page.route(pattern,async route=>{await delayed;await route.continue()})
+  try{
+    await selected.press('Home')
+    await active.locator('.quickPreview').waitFor({state:'visible'})
+    assert.equal(await current(),first)
+    assert.equal(await active.locator('.cutaway[data-ready]').count(),0)
+  }finally{release()}
+  await checkCutaway(first)
+  await page.unroute(pattern)
+  await rail.locator('button').nth(initial).press('Enter')
+  await page.locator('.exploreLink').focus()
+  // No thumbnail focus should be necessary.
   await page.keyboard.press('ArrowLeft')
   assert.equal(await current(),slides[initial-1].id)
   await page.keyboard.press('ArrowRight')
@@ -268,10 +287,10 @@ try{
     await page.locator('.chapterRail button').nth(4).click()
     await page.waitForSelector('.chapterRail button:nth-child(5)[aria-current=step]')
     await page.click('.modeToggle')
-    await page.waitForSelector('.components:not([inert])')
-    await page.locator('.bar input[type=range]').focus()
+    await page.waitForSelector('.studio360 .scParts:enabled')
+    await page.locator('.scSpread input[type=range]').focus()
     await page.keyboard.press('End')
-    await page.waitForFunction(()=>document.querySelector('.bar input[type=range]').value==='100')
+    await page.waitForFunction(()=>document.querySelector('.scSpread input[type=range]').value==='100')
   }
   await page.locator('h1 button[aria-haspopup=dialog]').click()
   // The picker initially searches for the current make. Clear it to audit every thumbnail.

@@ -73,6 +73,9 @@
   content:'';position:absolute;inset:76% 1% 4% 4%;transform:rotate(-5deg);z-index:-1;
   background:radial-gradient(ellipse,#23262f52,transparent 71%);filter:blur(5px);
 }
+.stripPreview{position:relative;display:block;width:100%;aspect-ratio:2;pointer-events:none}
+.quickPreview{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat}
+.cutaway:not([data-ready]){opacity:0}
 .draftCutaway{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:-1}
 .cutaway{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
 @media(min-width:831px){

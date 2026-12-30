@@ -1,4 +1,5 @@
 import {vehiclePreview} from '../src/vehiclePreview.js'
+import atlas from '../src/showroomAtlas.json' with {type:'json'}
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -18,6 +19,15 @@ test('first showroom visit features the Tesla Model Y and returning visitors res
   assert.equal(slides[resolveFeaturedIndex('m3')].id,'m3')
   assert.equal(slides[resolveFeaturedIndex('cybertruck')].id,'cybertruck')
   assert.equal(slides[resolveFeaturedIndex('missing-vehicle')].id,'juniper')
+})
+
+test('the fast swipe sheet pairs a cutaway and exterior for every vehicle',()=>{
+  const path=new URL('../public/showroom/'+atlas.file,import.meta.url)
+  const data=readFileSync(path)
+  assert.equal(data.toString('ascii',8,12),'WEBP')
+  assert.ok(data.length<200*1024,'Keep the combined previews under 200 KiB')
+  assert.deepEqual(atlas.ids,slides.map(s=>s.id).sort(),'Run node tools/showroom-atlas.mjs after updating the fleet')
+  assert.equal(atlas.rows,Math.ceil(2*slides.length/atlas.columns))
 })
 
 test('strip and vehicle picker use small exteriors with a full exterior fallback',()=>{

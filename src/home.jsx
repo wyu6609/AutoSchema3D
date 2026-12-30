@@ -1,3 +1,4 @@
+import atlas from './showroomAtlas.json'
 import {vehiclePreview} from './vehiclePreview.js'
 import {durationStamp,tourDuration} from './tourTiming.js'
 import React,{useEffect,useState,useLayoutEffect} from 'react'
@@ -41,8 +42,60 @@ function launch(event,car,film,t,rememberFeatured=false){
   }catch{}
 }
 
+// One small decoded sheet covers every jump, including Home/End and direction
+// changes. Fetch the normal pictures for the visible window only after settling.
+function useShowroomImages(index){
+  const [settled,setSettled]=useState(index)
+  const [sheet,setSheet]=useState(null)
+  const saver=!!navigator.connection?.saveData
+  const limited=saver||['slow-2g','2g','3g'].includes(navigator.connection?.effectiveType)
+  const [requestSheet,enableSheet]=useState(!saver)
+  useEffect(()=>{
+    if(index===settled)return
+    enableSheet(true)
+    const timer=setTimeout(()=>setSettled(index),130)
+    return ()=>clearTimeout(timer)
+  },[index,settled])
+  useEffect(()=>{
+    if(!requestSheet)return
+    let disposed=false
+    const image=new Image()
+    image.decoding='async'
+    image.fetchPriority='auto'
+    image.src='./showroom/'+atlas.file
+    // A failed preview must never block the individual images.
+    image.decode().then(()=>{if(!disposed)setSheet(image)}).catch(()=>{})
+    return ()=>{disposed=true}
+  },[requestSheet])
+  return {settled,sheet,limited}
+}
+
+const tiles=new Map(atlas.ids.map((id,i)=>[id,i*2]))
+function QuickPreview({id,sheet,strip=false}){
+  if(!sheet||!tiles.has(id))return null
+  const tile=tiles.get(id)+(strip?1:0)
+  const {columns,rows}=atlas
+  const Element=strip?'span':'div'
+  return <Element className="quickPreview" aria-hidden="true" data-ready="true" style={{
+    backgroundImage:'url("'+sheet.src+'")',
+    backgroundSize:columns*100+'% '+rows*100+'%',
+    backgroundPosition:(tile%columns)*100/(columns-1)+'% '+Math.floor(tile/columns)*100/(rows-1)+'%',
+  }}/>
+}
+
+const StripPreview=React.memo(function StripPreview({id,near,sheet}){
+  const [ready,setReady]=useState(false)
+  return <span className="stripPreview">
+    {!ready&&<QuickPreview id={id} sheet={sheet} strip/>}
+    {(near||ready)&&<img alt="" width="240" height="120" draggable="false" decoding="async" fetchPriority="low"
+      data-ready={ready||undefined} onLoad={()=>setReady(true)} {...vehiclePreview(id)}/>}
+  </span>
+})
+
 // The selected thumbnail is the only tab stop in the strip.
-function VehicleStrip({slides,index,setIndex,rail,handlers}){
+function VehicleStrip({slides,index,setIndex,rail,handlers,settled,sheet,limited}){
+  const count=matchMedia('(max-width:830px)').matches?(limited?5:7):9
+  const start=Math.max(0,Math.min(slides.length-count,settled-Math.floor(count/2)))
   const t=useText(homeText)
   function onKey(e){
     const count=slides.length
@@ -57,30 +110,38 @@ function VehicleStrip({slides,index,setIndex,rail,handlers}){
   return <div ref={rail} className="vehicleStrip" role="group" aria-label={t('Choose vehicle')} onKeyDown={onKey} {...handlers}>
     {slides.map(({id},i)=><button key={id} aria-label={t('Show {name}',{name:cars[id].name})} title={cars[id].name}
       tabIndex={i===index?0:-1} aria-current={i===index||undefined} onClick={()=>setIndex(i)}>
-      <img alt="" width="240" height="120" draggable="false" loading={Math.abs(i-index)<=3?'eager':'lazy'} fetchPriority={i===index?'auto':'low'}
-        onLoad={e=>{e.currentTarget.dataset.ready='true'}}
-        {...vehiclePreview(id)}/>
+      <StripPreview id={id} near={i>=start&&i<start+count} sheet={sheet}/>
     </button>)}
   </div>
 }
 
 const nameOf=car=>car.id==='m3'?'BMW M3':car.id==='f90'?'BMW M5':car.name
 
-// Warm just the two neighbors at low priority. Conserve data on metered
-// connections and keep outgoing artwork mounted during the slide.
-function Artwork({slide,offset}){
+// Keep the last successfully decoded layer visible until its replacement is
+// ready. Outgoing cars can keep their image, but never start a large download.
+function Artwork({slide,offset,settled,sheet,limited}){
   const t=useText(homeText)
   const car=cars[slide.id],active=offset===0
   const [loaded,setLoaded]=useState('')
-  const preload=!navigator.connection?.saveData&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+  const [draft,setDraft]=useState(false)
+  const loadDraft=draft||(active&&(!limited||!sheet))||(settled&&(active||!limited))
+  async function reveal(event){
+    const img=event.currentTarget
+    const url=img.src
+    try{await img.decode()}catch{if(!img.naturalWidth)return}
+    if(img.isConnected&&img.src===url)setLoaded(url.includes('/hero/')?'hero':'fallback')
+  }
   return <div className="carPage" style={{transform:'translateX('+offset*100+'%)','--page-offset':offset}}>
     <div className="displayArt" data-car={car.id} aria-hidden={!active||undefined}>
-      {!loaded&&<img alt="" className="draftCutaway" fetchPriority={active?'auto':'low'}
-        src={'./showroom/hero/'+car.id+'-small.webp'} onError={e=>{e.currentTarget.hidden=true}}/>}
-      {(active||loaded||preload)&&<img className="cutaway" width="1600" height="800" fetchPriority={active?'high':'low'}
+      {!loaded&&!draft&&<QuickPreview id={car.id} sheet={sheet}/>}
+      {!loaded&&loadDraft&&<img alt="" className="draftCutaway" decoding="async" fetchPriority={active&&!sheet?'high':'low'}
+        src={'./showroom/hero/'+car.id+'-small.webp'} onLoad={()=>setDraft(true)}
+        onError={e=>{e.currentTarget.hidden=true}}/>}
+      {(!!loaded||active&&settled)&&<img className="cutaway" width="1600" height="800" decoding="async"
+        data-ready={loaded||undefined} fetchPriority={active?'high':'low'}
         alt={loaded==='fallback'?car.name:t('{name} engineering cutaway',{name:car.name})}
         src={'./showroom/hero/'+car.id+'.webp'}
-        onLoad={e=>setLoaded(e.currentTarget.src.includes('/hero/')?'hero':'fallback')}
+        onLoad={reveal}
         onError={e=>{
           const img=e.currentTarget
           if(img.src.includes('/hero/'))img.src=vehiclePreview(car.id,true).src
@@ -93,6 +154,7 @@ function Artwork({slide,offset}){
 function Hero({lang,index,setIndex,navigate}){
   const t=useText(homeText)
   const car=cars[slides[index].id]
+  const {settled,sheet,limited}=useShowroomImages(index)
   const {rail,track,slots,handlers,move,select}=useCarousel(index,setIndex,slides.length)
   return <section className="hero" aria-label={t('Featured vehicles')} aria-roledescription={t('carousel')} data-car={car.id}>
     <div className="heroLayout">
@@ -111,7 +173,7 @@ function Hero({lang,index,setIndex,navigate}){
       </div>
       <div className="displayCar" {...handlers}>
         <div className="carTrack" ref={track}>
-          {slots.map(({at,offset})=><Artwork key={slides[at].id} slide={slides[at]} offset={offset}/>)}
+          {slots.map(({at,offset})=><Artwork key={slides[at].id} slide={slides[at]} offset={offset} sheet={sheet} limited={limited} settled={index===settled}/>)}
         </div>
       </div>
       <div className="heroFooter">
@@ -129,7 +191,7 @@ function Hero({lang,index,setIndex,navigate}){
           <Icon label={t('Next featured vehicle')} icon={ChevronRight} aria-keyshortcuts="ArrowRight" disabled={index===slides.length-1} onClick={()=>move(1)}/>
         </div>
       </div>
-      <VehicleStrip rail={rail} handlers={handlers} slides={slides} index={index} setIndex={select}/>
+      <VehicleStrip settled={settled} sheet={sheet} limited={limited} rail={rail} handlers={handlers} slides={slides} index={index} setIndex={select}/>
     </div>
   </section>
 }
