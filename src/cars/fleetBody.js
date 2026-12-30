@@ -195,9 +195,16 @@ export async function loadFleet(id){
       move('lid','bumper',3,b=>b.min.y<.68)
       for(const side of ['L','R']){
         // The grille and side inlets were batched with the headlight lenses.
-        moveIslands(groups.get('head'+side),groups.get('nose'),null,b=>b.min.y<.72)
+        moveIslands(groups.get('head'+side),groups.get('nose'),null,
+          b=>b.min.y<.72||Math.max(b.max.z,-b.min.z)<.38)
         move('front'+side,'shell',9,b=>b.max.x>.6&&b.max.y<.34)
-        for(const k of [3,14])move('lid','tail'+side,k,b=>side==='L'?b.min.z>.595:b.max.z<-.595)
+        const tail='tail'+side
+        move('lid','shell',3,b=>side==='L'?b.min.z>.595:b.max.z<-.595)
+        move('lid',tail,14,b=>side==='L'?b.min.z>.595:b.max.z<-.595)
+        // The bumper vents, reflectors and cargo trim stay on the car.
+        moveIslands(groups.get(tail),groups.get('bumper'),null,b=>b.min.y<.65)
+        moveIslands(groups.get(tail),groups.get('shell'),null,b=>b.min.y<.95)
+        transfer(groups.get('lid'),groups.get(tail),(x,y,z)=>y<1.14&&(side==='L'?z>0:z<0),materials.get(17))
       }
       const rear=materials.get(16).clone()
       rear.emissive.setHex(0x990410)
@@ -205,7 +212,7 @@ export async function loadFleet(id){
       for(const side of ['L','R'])for(const m of groups.get('tail'+side).children){
         if(m.material===materials.get(16))m.material=rear
       }
-      hatchLights(groups,(x,y,z)=>y>1&&Math.abs(z)<.603)
+      hatchLights(groups,null,null,b=>Math.max(b.max.z,-b.min.z)<.612)
     }
     if(id==='civictyper'){
       for(const side of ['L','R']){

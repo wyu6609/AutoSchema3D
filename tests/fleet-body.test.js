@@ -116,7 +116,15 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
       const gate=new Box3().setFromObject(root.children.find(g=>g.name.startsWith('Liftgate')))
       assert.ok(hood.min.y>0.85&&gate.min.y>0.65)
       for(const side of ['Driver','Passenger']){
-        assert.ok(new Box3().setFromObject(root.getObjectByName(side+' LED headlight')).min.y>.72)
+        const lamp=new Box3().setFromObject(root.getObjectByName(side+' LED headlight'))
+        assert.ok(lamp.min.y>.8)
+        assert.ok((side==='Driver'?lamp.min.z:-lamp.max.z)>.36)
+        assert.ok(lamp.getSize(new Vector3()).z>.4)
+        const tail=root.getObjectByName(side+' rear lamp')
+        const bounds=new Box3().setFromObject(tail)
+        assert.ok(bounds.min.y>.95&&bounds.max.y<1.16)
+        assert.ok(tail.children.some(m=>m.userData.door==='hatch'))
+        assert.ok(tail.children.some(m=>!m.userData.door))
       }
     }
     if(id==='civictyper'){
