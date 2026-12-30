@@ -13,7 +13,7 @@ const config={
     rim:20, rimRear:21, rimWidth:9.5, rimWidthRear:12.5, width:.265, widthRear:.325,
     lugs:1, lugRadius:0, spokes:10, pattern:'straight', finish:0x9c8056,
     rotor:.205, rotorRear:.195, pistons:6, pistonsRear:4, caliper:0xf2c223,
-    tips:2, tip:[2.28,.226,0], groundClearance:.1125,
+    radiatorX:-1.902, radiatorY:.38, tips:2, tip:[2.265,.299,0], groundClearance:.1125,
   },
 }
 
@@ -42,13 +42,16 @@ function plumbing({make,mounts,local,surface,deck,journals}){
   }
 }
 
-function exhaust({item,motor}){
+function exhaust({item,motor,running}){
   const muffler=item('Titanium silencer and twin centre outlets','exhaust',[.47,.16,0])
-  muffler.box(0x737983,[2.119,.279,0],[.189,.157,.748],.058)
+  muffler.box(0x737983,[2.089,.326,0],[.17,.143,.662],.058)
   for(const s of [1,-1]){
     muffler.path(0x8d949b,[motor.exhaust[s>0?0:1],[2.03,.25,s*.267],[2.092,.271,s*.205]],.032)
-    muffler.disk(0xbcc4cd,[2.209,.231,s*.061],[1,0,0],.053,.15)
-    muffler.disk(0x17191b,[2.284,.231,s*.061],[1,0,0],.045,.003)
+    const [x,y]=running.tip
+    muffler.lathe(0xbcc4cd,[x,y,s*.061],[1,0,0],[
+      [.044,-.14],[.053,-.083],[.053,-.003],[.05,0],[.046,0],[.046,-.08],[.044,-.14],
+    ],32)
+    muffler.disk(0x17191b,[x-.04,y,s*.061],[1,0,0],.046,.003)
   }
 }
 

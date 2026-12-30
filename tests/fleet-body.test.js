@@ -113,6 +113,11 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
       assert.ok(new Box3().setFromObject(gate).max.z<.75)
       assert.ok(new Box3().setFromObject(root.getObjectByName('Rear glass')).min.x>1.4)
     }
+    if(id==='gt3rs'){
+      const hood=new Box3().setFromObject(root.getObjectByName('Hood'))
+      assert.ok(hood.min.x< -2&&hood.min.y>.54&&hood.max.z<.71)
+      assert.ok(new Box3().setFromObject(root.getObjectByName('Rear bumper')).max.y<1.07)
+    }
     if(id==='amggt3'){
       assert.equal(showroomColors[id],0xbfc8cf)
       assert.match(config.name,/metallic_silver/)
