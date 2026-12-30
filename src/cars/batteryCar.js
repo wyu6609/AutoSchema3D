@@ -1,3 +1,4 @@
+import {Matrix4} from 'three'
 import {mechanicalViewer} from './mechanicalViewer.js'
 import {teslaMotors,teslaChassis} from './tesla2026Systems.js'
 import {circle} from './castings.js'
@@ -45,13 +46,19 @@ function brakes(disc,clamp,{hub,s,front}){
   }
 }
 
-const charging=({port:[x,y,z],suv})=>item=>{
+const charging=({port:[x,y,z],portSlope,suv})=>item=>{
   const s=Math.sign(z)
   const socket=item((suv?'Front left':'Rear right')+' charging socket','charging',[x*.28,.27,s*.49])
   socket.box(black,[x,y,z-s*.026],[.139,.137,.061],.017)
   socket.disk(0x444850,[x,y+.017,z+s*.005],Z,.047,.016,24)
   for(const q of [-1,1])socket.disk(dark,[x+.023*q,y-.039,z+s*.008],Z,.015,.012,14)
   circle(5,t=>socket.disk(metal,[x+.031*Math.cos(t),y+.017+.031*Math.sin(t),z+s*.013],Z,.007,.008,10))
+  if(portSlope){
+    // Fit housing, inlet and contacts to the same tangent as the cover.
+    const [u,v]=portSlope
+    const fit=new Matrix4().set(1,0,0,0, 0,1,0,0, u,v,.42,.58*z-u*x-v*y-.003, 0,0,0,1)
+    for(const geometry of socket.parts)geometry.applyMatrix4(fit)
+  }
   const ac=item('Onboard charger and high voltage link','charging',[x*.25,.39,s*.29])
   ac.box(0x69747c,[x,.67,.298*s],[.295,.11,.33],.023)
   for(let j=0;j<14;j++)ac.box(metal,[x-.132+j*.02,.73,.298*s],[.01,.013,.292])

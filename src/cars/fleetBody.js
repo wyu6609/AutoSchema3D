@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {sealRoof} from './sealRoof.js'
 import {wheelhouses} from './fleetWells.js'
 import {alignWinding,hatchLights,moveIslands,transfer} from './fleetFit.js'
 import {decodeBody} from './importedBody.js'
@@ -268,6 +269,11 @@ export async function loadFleet(id){
         if(mesh.material===materials.get(24))mesh.material=lens
       }
     }
+    if(id==='seal'){
+      for(const k of [1,6,11,16])move('lid','backlight',k,b=>b.max.x<2.05)
+      for(const side of ['L','R'])move('lid','tail'+side,1,b=>side==='L'?b.min.z>.61:b.max.z<-.61)
+      hatchLights(groups,null,null,b=>b.min.y>.84&&b.max.z<.63&&b.min.z>-.63)
+    }
     if(groups.has('hatchTrim')){
       names.lid[0]='Liftgate'
       names.bumper[0]='Rear bumper fascia'
@@ -279,6 +285,7 @@ export async function loadFleet(id){
     for(const key of groups.keys())if(!names[key])throw Error('Unknown assembly '+key)
     return {dispose,install(part){
       wheelhouses(id,part)
+      if(id==='seal')sealRoof(part)
       details?.bz4xWheelhouses(part)
       for(const [key,group] of groups){
         const [name,offset]=names[key],target=part(name,'body',offset)
@@ -295,6 +302,7 @@ export async function loadFleet(id){
         if(id==='rs7r'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.255,1.322,0)
         if(id==='gt3rs'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.569,1.004,0)
         if(id==='amggt3'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.771,0.91,0)
+        if(id==='seal'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.941,1.106,0)
         if(/^(front|rear)[LR]$/.test(key)){
           const x=key.startsWith('rear')?division:first
           target.userData.doorHinge=new T.Vector3(x,0,(key.endsWith('L')?1:-1)*(width/2-.08))

@@ -193,10 +193,23 @@ export function electricShell({part},d,ends){
   box(black,top+.104,rail(top)-.141,0,.039,.084,.261,.019)
   box(chrome,top+.126,rail(top)-.141,0,.006,.072,.237,.002)
   if(d.port){
-    begin((suv?'Left':'Right')+' charge door',[0,.26,suv?.83:-.83])
+    const door=begin((suv?'Left':'Right')+' charge door',[0,.26,suv?.83:-.83])
     const [cx,cy,cz]=d.port
-    box(gasket,cx,cy,cz,.172,.174,.014,.007)
-    box(suv?finish:paint,cx,cy,cz+Math.sign(cz)*.017,.168,.168,.016,.008)
+    if(d.portSlope){
+      const [u,v]=d.portSlope
+      const surface=(x,y,depth)=>[cx+x,cy+y,cz+u*x+v*y-depth]
+      // Follow the oval access opening moulded into the right quarter.
+      const outline=r=>[-1,1].flatMap(sign=>seq(18,t=>{
+        const a=(t-.5)*Math.PI
+        return [sign*(.043+r*Math.cos(a)),sign*r*Math.sin(a)]
+      }))
+      panel(gasket,outline(.076),(x,y,t)=>surface(x,y,.009-t),.009)
+      panel(paint,outline(.073),(x,y,t)=>surface(x,y,.014-t),.005)
+      door.userData.chargeHinge={point:surface(0,.076,.01),axis:[1,0,u]}
+    }else{
+      box(gasket,cx,cy,cz,.172,.174,.014,.007)
+      box(suv?finish:paint,cx,cy,cz+Math.sign(cz)*.017,.168,.168,.016,.008)
+    }
   }
   interior({...b,controls:o=>electricControls({...o,dash:base+.164,h:belt(base+.164)},d),black,seal:gasket,trim:chrome,
     ground:d.clearance+.033,base:base+.517,axis:van?a:a-.324,deck,belt,rail,v:{seats:van?7:5,make:lexus?'Lexus':null},suv,W:W/2,H})

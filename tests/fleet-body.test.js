@@ -118,6 +118,14 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
       assert.ok(hood.min.x< -2&&hood.min.y>.54&&hood.max.z<.71)
       assert.ok(new Box3().setFromObject(root.getObjectByName('Rear bumper')).max.y<1.07)
     }
+    if(id==='seal'){
+      const roof=root.getObjectByName('Panoramic roof glass')
+      for(const x of [.03,.5,1,1.25])for(const z of [-.42,0,.42]){
+        const ray=new Raycaster(new Vector3(x,2,z),new Vector3(0,-1,0))
+        assert.ok(ray.intersectObject(roof).length)
+      }
+      assert.ok(new Box3().setFromObject(root.getObjectByName('Rear windshield')).max.x>2)
+    }
     if(id==='amggt3'){
       assert.ok(new Box3().setFromObject(root.getObjectByName('Trunk lid')).max.y<1)
       assert.ok(new Box3().setFromObject(root.getObjectByName('Rear diffuser')).max.y<.36)

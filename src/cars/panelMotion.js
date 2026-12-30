@@ -106,7 +106,10 @@ export function createPanelMotion(parts,id,chapters=[]) {
   const flap=parts.find(p=>/charge door$/i.test(p.name))
   if(flap){
     const {min,max}=flap.bounds,side=Math.sign(min.z+max.z)||1
-    hinge('port',[flap.group],X,new Vector3(0,max.y,side>0?max.z:min.z),-1.35*side)
+    const fit=flap.group.userData.chargeHinge
+    const axis=fit?new Vector3(...fit.axis).normalize():X
+    const pivot=fit?new Vector3(...fit.point):new Vector3(0,max.y,side>0?max.z:min.z)
+    hinge('port',[flap.group],axis,pivot,-1.35*side)
   }
 
   const q=new Quaternion(), delta=new Vector3(), moved=new Box3()
