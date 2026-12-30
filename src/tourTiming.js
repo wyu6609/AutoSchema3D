@@ -14,3 +14,12 @@ export const durationStamp=duration=>clock(tourDuration(duration))
 export function tourStamp(mediaTime,duration){
   return mediaTime===duration?durationStamp(duration):clock(Math.floor(playbackSeconds(mediaTime)))
 }
+
+// The range input uses media seconds. Arrow steps refer to the displayed clock.
+export function timelineKey(key,shift,time,duration){
+  if(key==='Home')return 0
+  if(key==='End')return duration
+  if(key!=='ArrowRight'&&key!=='ArrowLeft')return null
+  const delta=(key==='ArrowRight'?1:-1)*(shift?1:5)*tourRate
+  return Math.min(duration,Math.max(0,Math.round((time+delta)*1e6)/1e6))
+}

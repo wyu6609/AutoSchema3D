@@ -1,3 +1,4 @@
+import {createDivoBoost,secondPairAt} from './divoBoost.js'
 import {explodedPitch} from '../explodedPitch.js'
 import {prepareExterior,placeExterior} from './exteriorSpread.js'
 import {operatingFlow} from './operatingFlow.js'
@@ -126,6 +127,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   const right=new T.Vector3(),up=new T.Vector3(),delta=new T.Vector3(),ray=new T.Raycaster()
   const visible=[]
   const current=flow?.(scene)
+  const turboLesson=id==='divo'?createDivoBoost(scene,parts):null
   const positionWindows=prepareExterior(parts,id==='modelx'||id==='models')
   const signals=operatingFlow(scene,parts)
   // Paint is opaque, while the tour's glass shader sits behind the active
@@ -325,14 +327,15 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     // Layout resets every group to its authored position before this pass.
     if(heave)for(const {group} of powerMounts)group.position.y+=heave
   }
-  function animate(t,spread,phase,combustion,parked=false,operation) {
+  function animate(t,spread,phase,combustion,parked=false,operation,age) {
     const wheelTime=parked||operation?.stationary?0:t
-    motor(id==='ioniq5n'?wheelTime:t,spread,phase,combustion,operation)
+    motor(id==='ioniq5n'?wheelTime:t,spread,phase,combustion,operation,age)
     runningGear?.(wheelTime,spread,phase,operation)
   }
   function draw(state,orbit) {
     const {mode,amount,selected,xray,highlight,context,engineTime=0,thumbnail,mobile}=state
     fadeCutaway(state)
+    turboLesson?.show(null)
     painted=mode==='all' && !xray && !highlight && !context && !selected
     const parked=(!xray&&!state.vision&&(painted||mode==='exhaust'))||(id==='ioniq5n'&&mode==='charging')
     const operation=thumbnail?null:state.operation
@@ -474,7 +477,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       const spin=plaid?T.MathUtils.clamp(time,10,80)-80:electricDrive?(time<88?time-89:-((90-time)**2)/4):time
       // Exterior shots are stationary. The cutaway still demonstrates the
       // driven wheels, axle shafts and brakes at the authored lesson speed.
-      animate(tourTime?.(mode,age)??spin,0,mode,combustion,mode==='all')
+      animate(tourTime?.(mode,age)??spin,0,mode,combustion,mode==='all',undefined,age)
       current?.show(mode,time)
       layout(mode,lift,glass ? {xray:true,inCar:true,focusBrake:follow&&plaid&&mode==='brakes'} : {})
       if(doors)posedBounds(doors)
@@ -488,6 +491,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       try{
         if(open&&!doors)panels.apply(time)
         if(glass)cutaway(mode,age)
+        turboLesson?.show(mode,age)
         idlePose(time,activity,true)
         renderer.render(scene.parent,camera)
       }finally{
@@ -518,7 +522,8 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       const view=doorLabel||(!open?'exterior':!glassTour?null:rs3BoostContext>.8?'boostCircuit':chapter)
       const opacity=chapters[neighbor]||doorLabel?T.MathUtils.smoothstep(edge,0,.7):1
       if(markers.style)markers.style.opacity=String(doorLabel?opacity:open?reveal*opacity:1)
-      annotate(markers,view,camera,w,h)
+      const second=turboLesson&&view==='boost'&&elapsed>=secondPairAt
+      annotate(markers,second?'secondaryBoost':view,camera,w,h)
     }
   }
   return {
@@ -537,6 +542,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       adapted?.dispose()
       dissolve?.dispose()
       current?.dispose()
+      turboLesson?.dispose()
       signals.dispose()
       for(const p of parts)for(const {mesh} of p.meshes)if(mesh.isInstancedMesh)mesh.dispose()
       finishes.dispose()

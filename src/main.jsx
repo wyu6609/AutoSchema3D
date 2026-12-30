@@ -7,7 +7,8 @@ import {DoorControls} from './DoorControls.jsx'
 import {PaintPicker} from './PaintPicker.jsx'
 import {DirectoryDownload} from './directory/Download.jsx'
 import {filmDownload} from './filmDownloads.js'
-import {durationStamp,playbackSeconds,tourStamp as stamp} from './tourTiming.js'
+import {TourDialogs,tourDialogs,saveTourBookmark,takeTourBookmark} from './tourPlayback.js'
+import {durationStamp,playbackSeconds,timelineKey,tourStamp as stamp} from './tourTiming.js'
 import {models} from './cars/models.js'
 import React,{useState,useEffect,useLayoutEffect,useRef} from 'react'
 import { createRoot } from 'react-dom/client'
@@ -163,7 +164,11 @@ function ChapterTrack({track,duration,index,time,seek,lang}){
   function keyDown(e){
     setHover(null)
     setKeyboard(e.key!=='Escape')
-    if(e.key==='PageUp'||e.key==='PageDown'){
+    const nextTime=timelineKey(e.key,e.shiftKey,time,duration)
+    if(nextTime!==null){
+      e.preventDefault()
+      seek(nextTime)
+    }else if(e.key==='PageUp'||e.key==='PageDown'){
       e.preventDefault()
       const next=Math.max(0,Math.min(chapters.length-1,index+(e.key==='PageUp'?1:-1)))
       seek(chapters[next][0])
@@ -264,14 +269,16 @@ function Transport({car,v,track,lang,index,film,cc,setCC}){
 function Chapters({v,track,lang,index,film,cc,focus}){
   const t=useText(viewerText)
   const rail=useRef()
+  const [browsing,setBrowsing]=useState(false)
   const cue=cc?track.captions.find(c=>v.time>=c.start&&v.time<c.end):null
   const move=d=>rail.current.scrollBy({left:d*rail.current.clientWidth*.8,behavior:'smooth'})
   useLayoutEffect(()=>{
     if(!film)return
     const list=rail.current
     const active=list.children[index]
-    if(!active || focus)return
+    if(!active || focus || browsing)return
     const reveal=()=>{
+      if(list.contains(document.activeElement)&&document.activeElement.matches(':focus-visible'))return
       const item=active.getBoundingClientRect(), box=list.getBoundingClientRect()
       if(item.left>=box.left && item.right<=box.right)return
       list.scrollBy({left:item.left-box.left+(item.width-box.width)/2,
@@ -280,7 +287,7 @@ function Chapters({v,track,lang,index,film,cc,focus}){
     const observer=new ResizeObserver(reveal)
     observer.observe(list)
     return ()=>observer.disconnect()
-  },[film,index,track,focus])
+  },[film,index,track,focus,browsing])
   const title=track.title(v.time)
   return <section className="player" aria-label={t('Animation chapters')} inert={!film}>
     <div className="row chapter">
@@ -291,7 +298,16 @@ function Chapters({v,track,lang,index,film,cc,focus}){
         <Icon label={t('More chapters')} icon={ChevronRight} onClick={()=>move(1)}/>
       </div>
     </div>
-    <div className="chapterRail" ref={rail}>
+    <div className="chapterRail" ref={rail}
+      onFocus={e=>{
+        if(!e.target.matches(':focus-visible'))return
+        setBrowsing(true)
+        // Cancel any automatic scroll still in flight before revealing focus.
+        const list=e.currentTarget
+        list.scrollTo({left:list.scrollLeft,behavior:'instant'})
+        e.target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
+      }}
+      onBlur={()=>setBrowsing(false)}>
       {track.chapters.map(([start,name],i)=><button key={start} aria-current={index===i?'step':undefined}
         title={chapterLabel(t,track,i,name)} onClick={()=>v.seek(start)}>
         <small>{index===i?<Play size={12} fill="currentColor"/>:String(i+1).padStart(2,'0')} <time>{stamp(start)}</time></small>
@@ -403,17 +419,19 @@ function App(){
   },[mobile,sheet])
   const [cc,setCC]=useState(true)
   const index=track.chapters.findLastIndex(([start])=>v.time>=start)
-  const resumeFilm=useRef(false)
-  function showSpecs(){
-    resumeFilm.current=film && v.playing
-    if(resumeFilm.current)v.audioProps.ref.current.pause()
-    open('specs')
+  const dialogs=React.useMemo(()=>film?tourDialogs(v.audioProps.ref):null,[film,lang,car.id])
+  useLayoutEffect(()=>dialogs?.mount(),[dialogs])
+  function savePlayback(){
+    if(dialogs&&!v.error)saveTourBookmark(car.id,lang,v.audioProps.ref.current.currentTime,cc,dialogs.wasPlaying())
   }
-  function closeSpecs(){
-    open(null)
-    if(resumeFilm.current && v.audioProps.ref.current.paused)v.play()
-    resumeFilm.current=false
-  }
+  useEffect(()=>{
+    if(v.loading||v.error||!film)return
+    const bookmark=takeTourBookmark(car.id,lang)
+    if(!bookmark)return
+    setCC(bookmark.cc)
+    v.seek(bookmark.time)
+    if(bookmark.playing&&v.audioProps.ref.current.paused)v.play()
+  },[v.loading,v.error,film,car.id,lang])
   function choosePart(name,keepOperation=false) {
     if(name==='all'||v.transparency===0)v.setTransparency(undefined)
     if(mobile||window.innerWidth<980)setDrawer(false)
@@ -493,6 +511,7 @@ function App(){
       && v.audioProps.ref.current?.paused)v.play()
   },[startup])
   return <LanguageContext.Provider value={lang}>
+    <TourDialogs.Provider value={dialogs}>
   <main inert={startup} aria-busy={startup} className={[inside?'seated':'',closing?'savings':'',mobile?'mobileViewer':'',film?'film':'studio360',drawer?'partsOpen':'',focus?'focus':'',v.switching?'switching':''].join(' ')}>
     <header>
       <Brand/>
@@ -523,7 +542,7 @@ function App(){
           <h1><button onClick={()=>open('cars')} aria-haspopup="dialog">{car.name}<ChevronDown/></button></h1>
           <div className="byline">
             <span className="spec">{car.spec}</span>
-            <button type="button" className="specButton" onClick={showSpecs} aria-haspopup="dialog"
+            <button type="button" className="specButton" onClick={()=>open('specs')} aria-haspopup="dialog"
               aria-label={t('Specs')} title={t('Specs')}>
               <Info size={21} aria-hidden="true"/>
             </button>
@@ -596,13 +615,13 @@ function App(){
       <Chapters {...{v,track,lang,index,film,cc,focus}}/>
     </div>
     <audio {...v.audioProps}/>
-    {sheet==='specs'&&<Sheet title={t('Vehicle specs')} close={closeSpecs}>
+    {sheet==='specs'&&<Sheet title={t('Vehicle specs')} close={close}>
       <Specs car={car} image={image(car.id)}/>
     </Sheet>}
     {mobile&&sheet==='more'&&<ViewerMenu {...{car,v,open,close}}/>}
     {sheet==='cars'&&<VehiclePicker car={car} choose={c=>navigate({car:c})} close={close}/>}
     {sheet==='language'&&<LanguageSheet lang={lang} select={code=>navigate({lang:code})} close={close}/>}
-    {sheet==='settings'&&<Settings close={close} showAbout={!mobile}>
+    {sheet==='settings'&&<Settings close={close} showAbout={!mobile} beforeReload={savePlayback}>
       <div className="vehicleVolume">
         <label className="row" htmlFor="vehicleVolume">{t('Vehicle sounds')}<span>{v.effects}%</span></label>
         <input type="range" id="vehicleVolume" value={v.effects} aria-valuetext={v.effects+'%'}
@@ -613,6 +632,7 @@ function App(){
     {sheet==='welcome'&&<Welcome close={close}/>}
     {sheet==='about'&&<About close={close}/>}
   </main>
+    </TourDialogs.Provider>
   </LanguageContext.Provider>
 }
 createRoot(document.getElementById('root')).render(<App/>)

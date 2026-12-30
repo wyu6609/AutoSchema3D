@@ -110,6 +110,7 @@ export function createMechanicalAnnotations(parts,rearSuspensionView=false,id) {
     engine:[piston,part('Crankshaft',/crankshaft/i)],
     valves:[part('Camshaft',/(?:intake|SOHC) camshaft/i),piston],
     boost:[part('Turbocharger',/turbine, shaft and compressor|primary turbocharger shaft/i)],
+    secondaryBoost:[part('Turbocharger',/secondary turbocharger shaft/i)],
     boostCircuit:[part('Turbocharger',/turbine, shaft and compressor/i),part('Intercooler',/^Front charge air cooler/i)],
     blower:[part('Rotor',/^(?:Drive four-lobe TVS rotor|Three-lobe supercharger rotor)/i)],
     air:[part('Intercooler',/liquid charge cooler|water-to-air charge cooler|compressor inlet and charge cooler|charge air (inter)?cooler/i)],

@@ -6,6 +6,7 @@ import {MessageSquare,ArrowRight,X,Check,CarFront,Github,UserRound,ArrowUpRight,
 import {presets,graphicsSettings,saveGraphics} from './renderQuality.js'
 import {languages,langCode} from './languageOptions.js'
 import {persist} from './storage.js'
+import {TourDialogs} from './tourPlayback.js'
 
 export function Brand(){
   const t=useText(commonText)
@@ -20,6 +21,8 @@ export function Icon({icon:Symbol,label,active=false,...props}){
 
 export function Sheet({title,close,children}){
   const t=useText(commonText)
+  const playback=React.useContext(TourDialogs)
+  React.useLayoutEffect(()=>playback?.hold(),[playback])
   const dialog=useRef()
   useEffect(()=>{
     const node=dialog.current
@@ -50,7 +53,7 @@ export function Welcome({close,startup=false}){
   </Sheet>
 }
 
-export function Settings({close,showAbout=true,showWelcome,children}) {
+export function Settings({close,showAbout=true,showWelcome,children,beforeReload}) {
   const t=useText(commonText)
   const current=graphicsSettings().preset
   const [quality,choose]=useState(current)
@@ -58,7 +61,7 @@ export function Settings({close,showAbout=true,showWelcome,children}) {
     <h3>{t('Graphics quality')}</h3>
     <div className="quality">{presets.map(q=><button key={q} aria-pressed={q===quality} onClick={()=>choose(q)}>{t(q)}</button>)}</div>
     <p>{t(({Auto:'Match resolution to this device.',Low:'Lower resolution for older phones.',Medium:'Smooth edges with moderate GPU use.',High:'Maximum detail with adaptive resolution up to 3×.'})[quality])}</p>
-    {current!==quality && <button className="primary apply" onClick={()=>{saveGraphics({preset:quality,adaptive:true}); location.reload()}}>{t('Apply and reload')}</button>}
+    {current!==quality && <button className="primary apply" onClick={()=>{saveGraphics({preset:quality,adaptive:true}); beforeReload?.(); location.reload()}}>{t('Apply and reload')}</button>}
     {children}
     {showAbout&&<section className="about" aria-labelledby="about-title">
       <h3 id="about-title">{t('About AutoSchema3D')}</h3>
