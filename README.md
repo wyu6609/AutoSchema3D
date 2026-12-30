@@ -4,6 +4,8 @@ Explore how **103 vehicles from 19 manufacturers** work in an interactive 3D vie
 
 **[Open the showroom](https://wyu6609.github.io/AutoSchema3D/) · [Watch the Tesla Model Y Juniper tour](https://wyu6609.github.io/AutoSchema3D/juniper/animation/en/)**
 
+**[Current roadmap · Stabilization phases 1–5](docs/stabilization.md)**. Phase 1 focuses on loading speed and reliability. New vehicles are on hold while we improve the existing catalog.
+
 ## Compare three powertrains
 
 | Open in 3D | What to look for |

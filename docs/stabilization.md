@@ -1,0 +1,79 @@
+# AutoSchema3D stabilization plan
+
+**Phase 1 is the current priority. New vehicles are on hold.** These five phases improve how people load, find, inspect and learn from vehicles already in the catalog. Corrections to existing models, artwork and tours remain in scope. Revisit catalog expansion after reviewing the results of Phase 5.
+
+## Work order
+
+| Phase | Focus | Outcome |
+| --- | --- | --- |
+| [1](#phase-1-performance-and-loading-reliability) | Performance and loading reliability | A fast swipe always has a visible result. Slow or failed loads explain what is happening. |
+| [2](#phase-2-mobile-layout-and-component-selection) | Mobile layout and component selection | All controls stay reachable and each operating step selects the intended part. |
+| [3](#phase-3-search-and-navigation) | Search and navigation | People can find a model, compare cars and return to their place. |
+| [4](#phase-4-component-explanations-and-chapter-links) | Component explanations and chapter links | People can locate a small part and jump to its explanation without losing their view. |
+| [5](#phase-5-animation-and-model-accuracy) | Animation and model accuracy | Tours, labels and existing assemblies tell the same mechanical story. |
+
+### How to use this checklist
+
+The [December 30, 2026 usability review](qa/AutoSchema3D-Usability-Review.html) records the original observations, reproduction steps and suggested fixes. Download the HTML file from GitHub and open it in a browser to filter the findings. The two-digit IDs below match that report. Use this checklist to track current work.
+
+- **P1** blocks or misrepresents a core interaction. **P2** interrupts a task or loses progress. **P3** covers polish and narrower cases.
+- Work in phase order, starting with the highest priority in each phase. Fix the zoom issue in Phase 2 so Phase 4 can build on it.
+- Reproduce each finding on the current build before changing it. Mark it complete after a passing retest and record the commit, device or viewport, and result in the change description. Keep the original report unchanged.
+
+## Phase 1. Performance and loading reliability
+
+- [ ] **01 · P1 · Empty showroom previews.** Start on a cold phone-sized page, swipe the large car right, then flick the thumbnail strip. Prioritize a matching low-resolution image and cancel or defer obsolete requests. Each settled selection must show the correct car or an explicit loading state, never a bare shadow or the previous model.
+- [ ] **06 · P2 · Slow 3D startup.** Keep a poster visible while the first frame loads. Show actual download progress where available and let the visitor return to the catalog. Repeat the cold-load measurements below and check that the RAV4 no longer appears stuck at 14%.
+- [ ] **16 · P2 · Failure recovery.** Disconnect before selecting an uncached vehicle, reconnect and retry. Separately test a missing module after a deployment and a graphics initialization failure. Each case should offer a useful recovery path without a reload loop.
+
+## Phase 2. Mobile layout and component selection
+
+- [ ] **02 · P1 · Landscape controls.** Keep the component wheel, pager, close button and sliders reachable. Use the scrollable list when the wheel cannot fit. At 667 × 375, verify that the bottom sector and Transparency are accessible on the RAV4, Legacy and Model X.
+- [ ] **03 · P1 · Shared component targets.** In Electric drive, select Inverter and then Motor on the Model X and CR-V. In Friction brakes, select Pedal and then Hydraulics. A distinct step must never clear the view just because two steps share a mesh. Give the active step its own identity or label a combined assembly clearly.
+- [ ] **04 · P1 · Zoom loses the selected part.** At 390 × 844, pause the Elantra N in three-quarter view and select Turbocharger. Preserve the camera on selection. Mark the part and offer an explicit **Focus on part** action. Zooming in five times should keep the target visible. Returning should restore the original view.
+- [ ] **11 · P2 · Moving X-ray control.** Anchor the toolbar when Transparency appears. Tapping the original center of X-ray twice should turn it on and off. At 0%, restore the chosen paint and make the way back to door controls clear.
+- [ ] **17 · P3 · Clipped content.** Reach the final RAV4 ABS mode in Hindi at 320 × 568. Check that the catalog hint clears the toolbar and that the Elantra N wheel does not wrap the last letter of Turbocharger onto its own line.
+- [ ] **19 · P3 · Camera presets.** Make Front, 3/4 view, Side and Rear distinguishable without reading the labels. Compare the RAV4 with the CR-V and Model X. Reuse lightweight icons or existing images.
+
+## Phase 3. Search and navigation
+
+- [ ] **07 · P2 · Search relevance.** Rank exact models first in both search surfaces. Check Elantra N, Tesla Model S, RS 3 and RS3. Support Chevy Corvette and use powertrain metadata for EV and Electric.
+- [ ] **08 · P2 · Localized queries.** Preserve Unicode and support localized make aliases. Compare 丰田 with Toyota, 特斯拉 and টেসলা with Tesla. 宝马3 should retain the make constraint.
+- [ ] **09 · P2 · Comparison history.** Filter to Toyota, search Corolla, open GR Corolla and go Back. Restore the query, make, visible card and focus even when the browser rebuilds the page. Verify reload separately.
+- [ ] **12 · P2 · First swipe.** In the audited build, a new visitor starts on Model Y at the end of the carousel. Make both initial directions useful and distinguish a tap to explore from a drag.
+- [ ] **15 · P2 · Keyboard focus.** Search for Juniper in the RAV4 picker. Enter should open the single match or focus the results. Escape from the picker, Specs and Viewer options should return focus to the opener.
+- [ ] **18 · P3 · Last vehicle.** Open the 4Runner, switch to RAV4 in the viewer and return via the logo. Remember the last successfully opened car on Home. Keep browser Back tied to its history entry.
+- [ ] **20 · P3 · First visit.** Lead with a localized instruction and an immediate way into 3D. Move development background to About while keeping accuracy and service guidance visible.
+
+## Phase 4. Component explanations and chapter links
+
+Build on **04** using the [Elantra N turbocharger](https://wyu6609.github.io/AutoSchema3D/elantran/exploded/) as the first end-to-end example.
+
+- [ ] Show the selected part's name and one sentence about what it does. Keep the chosen camera angle until the viewer asks to focus.
+- [ ] Offer **Watch chapter** only when there is a matching segment. Resolve the segment from tour metadata for the selected language. The English Turbocharger chapter starts at 0:16 in the audited build.
+- [ ] Return to the same component, camera, rotation preference and transparency. Keep the full tour available from the beginning.
+
+## Phase 5. Animation and model accuracy
+
+- [ ] **05 · P2 · Recording compatibility.** Retest the Legacy and Elantra N in normal desktop Chrome and Edge. Verify a nonempty, playable MP4 with synchronized audio. When the encoder rejects the configuration, explain the limitation and restore the previous playback state.
+- [ ] **10 · P2 · Blocking dialogs.** Open the vehicle picker, language selector and settings for ten seconds during a tour. Pause as Specs already does. Resume only if the same tour was playing before the dialog opened.
+- [ ] **13 · P2 · Timeline keys.** Use meaningful displayed-time increments for arrow keys while keeping pointer scrubbing precise. Verify the clock and accessible value move together.
+- [ ] **14 · P2 · Chapter focus.** Tab to Camera coverage in the Model X tour while chapter 1 plays. The focused card should remain visible as the playing chapter changes.
+- [ ] **21 · P3 · Quality changes.** Pause the Model Y tour, change quality and apply. Recover the language, timestamp, captions and pause state after reload.
+- [ ] **22 · P3 · Divo turbo sequence.** In Four turbos, distinguish the first and second rotor pairs as the captions describe them. Check the timing across languages.
+- [ ] **Existing-model review.** For each model touched, compare assembled, open, X-ray and exploded views with the available [modeling references](directory-references.md). Check panel gaps, windshield edges, cabin floors, wheel wells, independent part motion and label alignment. Verify the same assembly in its tour.
+
+## Retest baseline
+
+The 30-minute review covered the public site and local build [95c018e](https://github.com/wyu6609/AutoSchema3D/commit/95c018ec4cabf834c3c7a8feaf9e479ffcd9cf25). The live catalog grew from 95 to 103 vehicles during the session. Counts below describe the tested build, and interactive checks sampled individual vehicles.
+
+| Check | Before stabilization |
+| --- | --- |
+| First visit and fast swipe at 390 × 844, 3× CPU slowdown | At 165 kB/s and 210 ms latency, 2 of 3 trials had empty previews for about 1.2 and 2.6 seconds. At 490 kB/s and 150 ms, 0 of 3 did. |
+| Cold 3D loads at 490 kB/s, 150 ms latency and 3× CPU slowdown | Three runs per vehicle. Median readiness was 15.6 s for RAV4, 8.3 s for Model X and 7.1 s for GR Corolla. |
+| Operating paths | 287 of 484 paths reused at least one component target. All 95 vehicles shared the Pedal and Hydraulics target. Mapping overlap alone does not establish a visible bug. |
+| Vehicle switching | 15 consecutive local switches succeeded. The public site recovered from missing module files during one switch. Neither result establishes a memory leak. |
+
+Repeat the affected journeys in desktop Chrome, with keyboard navigation, and in portrait and landscape. Include 320 × 568, 390 × 844, 667 × 375 and 844 × 390. The original mobile checks used touch emulation. Physical iPhone Safari and ordinary desktop MP4 encoding still need verification.
+
+Preserve the behaviors that passed. Manual rotation should resume only when auto-rotation is enabled. Selecting another component should keep the current viewpoint. The turntable should remain clear, and returning to 0% transparency should restore paint. Check replay and language changes as well as first playback.
