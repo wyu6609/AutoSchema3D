@@ -68,7 +68,32 @@ for(const id of ['corolla','corollahatch'])for(const tier of ['Low','Medium','Hi
     near(shell.max.x,config.rear)
     near(shell.max.y,config.height)
     near(shell.max.z-shell.min.z,config.width)
-    assert.equal(config.running.rim,16)
+    if(!hatch){
+      const shelf=bounds(finish(get('Cabin carpet and rear shelf'),'Parcel shelf felt'))
+      for(const row of [1,2])for(let i=1;i<=row+1;i++){
+        const seat=get('Row '+row+' seat '+i)
+        assert.equal(seat.userData.system,'cab')
+        assert.ok(bounds(finish(seat,'Sport seat fabric')).max.y>1)
+        assert.ok(bounds(seat).max.y<1.28)
+        // The belt anchor reaches onto the shelf. Upholstery must clear it.
+        assert.ok(bounds(finish(seat,'XSE leather bolsters')).max.x<shelf.min.x)
+        for(const m of seat.children)assert.ok(m.geometry.attributes.position.array.every(Number.isFinite))
+      }
+      assert.ok(bounds(get('Row 1 seat 1')).max.x+.24<bounds(get('Row 2 seat 1')).min.x)
+      for(const [side,sign] of [['Driver',1],['Passenger',-1]])for(const row of ['front','rear']){
+        const card=get(side+' '+row+' door trim')
+        assert.equal(card.userData.door,row)
+        assert.equal(card.userData.doorSide,sign)
+      }
+      assert.equal(get('Coolant expansion tank and return hose').userData.system,'cooling')
+      assert.equal(get('12 V starter battery and hold-down').userData.system,'frame')
+      assert.equal(vehicles[id].year,2020)
+      assert.equal(vehicles[id].trim,'XSE')
+      assert.equal(vehicles[id].rearSuspension,'Multi-link')
+      assert.equal(config.running.rearSuspension,'beam')
+      assert.ok(config.running.tip[2]<0)
+    }
+    assert.equal(config.running.rim,hatch?16:18)
     assert.equal(config.running.spokes,10)
     assert.equal(config.running.tips,1)
     assert.ok(bounds(get('Exhaust outlet trim')).max.x<config.rear-.08)

@@ -127,7 +127,7 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     const pipes=turbo||coupeBoxer?[-1]:[-1,1]
     motor.exhaust=pipes.map(s=>[originX+.349,y-.1,.218*s])
   }
-  const beam=/torsion|twist/i.test(v.rearSuspension)
+  const beam=/torsion|twist/i.test(v.illustratedRearSuspension??v.rearSuspension)
   const rearSuspension=beam?'beam':/wishbone|short and long arm/i.test(v.rearSuspension)?'wishbone':'multi'
   const large=v.seats>5
   const twinTips=large||coupeBoxer||['cx5','cx50','cx30','cx9','mazda3','mazda3hatch','explorer','edge','murano'].includes(id)
@@ -165,9 +165,10 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
       finish:0xc3c6c8,edge:0xe1e4ea,cap:0x44484b,tips:1,tip:[rear-.273,.308,-.49],tipRadius:.03})
   }
   if(id==='corolla'||id==='corollahatch'){
-    design.wheel=args=>corollaWheel({...args,hatch:id==='corollahatch'})
+    design.wheel=corollaWheel
     running.spokes=10
-    running.tip=[rear-.166,clearance+.084,width*.284]
+    // The XSE body carries paired finishers on the passenger side.
+    running.tip=id==='corolla'?[2.068,.305,-.549]:[rear-.166,clearance+.084,width*.284]
   }
   if(id==='explorer'){
     Object.assign(motor,{finalDrive:3.58,wheelRate:1/3.58})

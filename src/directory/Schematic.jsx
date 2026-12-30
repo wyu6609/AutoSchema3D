@@ -36,7 +36,7 @@ export function Schematic({id}){
     ['Ground clearance',v.clearance?dim(v.clearance)+' '+unit:'Unverified'],
     ['Tires',v.tire],
     ['Front suspension',v.frontSuspension],
-    ['Rear suspension',v.rearSuspension],
+    ['Rear suspension',v.illustratedRearSuspension?v.rearSuspension+' (cutaway: '+v.illustratedRearSuspension+')':v.rearSuspension],
     [v.stroke?'Displacement':'Nominal displacement',v.cc.toLocaleString('en-US')+' cm³'],
     ['Bore × stroke',engineDim(v.bore)+' × '+(v.stroke?engineDim(v.stroke):t('{min} to {max}',{min:engineDim(88.9),max:engineDim(90.1)}))+' '+unit],
   ]

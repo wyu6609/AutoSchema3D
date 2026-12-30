@@ -73,7 +73,7 @@ export const links={
     "url": "https://www.subaruparts.com/v/2024/subaru/outback/suspension--rear-suspension"
   },
   "Toyota Corolla": {
-    "label": "LE axle beam and hub locations",
+    "label": "Illustrated LE rear beam (XSE uses multi-link)",
     "url": "https://parts.americantoyota.com/v-2024-toyota-corolla--le--2-0l-l4-gas/suspension--rear-suspension?assembly=1"
   },
   "Toyota Highlander": {

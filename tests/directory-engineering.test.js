@@ -99,7 +99,7 @@ test('all directory cars restore their real wheel stations, animate engine and s
     draw()
     assert.equal(all.filter(g=>/piston and rings/.test(g.name)).length,Number(c.motor.layout[1]),id)
     assert.equal(!!find(/Primary CVT/),c.motor.transmission==='cvt')
-    assert.equal(!!find(/Rear torsion beam/),v.rearSuspension==='Torsion beam')
+    assert.equal(!!find(/Rear torsion beam/),(v.illustratedRearSuspension??v.rearSuspension)==='Torsion beam')
     assert.equal(!!find(/Front left CV half/),v.drive!=='RWD')
     assert.equal(!!find(/Rear left CV half/),v.drive!=='FWD')
     assert.equal(!!find(/Rear propeller shaft/),v.drive!=='FWD')

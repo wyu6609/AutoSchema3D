@@ -1,3 +1,4 @@
+import {corollaXse} from './corollaXse.js'
 import {builder,material,mix,seq,curve,spline} from '../cars/bodyKit.js'
 import {continuousTrim} from './continuousTrim.js'
 import {interior} from './interior.js'
@@ -239,6 +240,7 @@ export function corollaBody({id,part,config,vehicle,profile}){
   }
   // The head restraints clear the hatch hinge and the inward curved C-pillar.
   const headroom=x=>rail(x)-(hatch?.122:.015)*curve(.81,1.25,x)
-  interior({...kit,black,seal,trim,ground,base,axis,deck,belt,rail:headroom,v:vehicle,suv:false,coupe:false,W,H})
+  if(hatch)interior({...kit,black,seal,trim,ground,base,axis,deck,belt,rail:headroom,v:vehicle,suv:false,coupe:false,W,H})
+  else corollaXse({...kit,black,seal,trim,reduced})
   kit.finish()
 }

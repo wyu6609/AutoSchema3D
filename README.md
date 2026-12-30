@@ -105,6 +105,7 @@ These Sketchfab models were adapted for AutoSchema3D. Changes include scaling, s
 | [Tesla Model S Plaid (2021)](https://sketchfab.com/3d-models/tesla-model-s-plaid-2021-1dc136976d8746deb1b90700bbd55232) | geyges | [Sketchfab Standard](public/models/CREDITS.txt) |
 | [Tesla Model X Plaid (2021)](https://sketchfab.com/3d-models/tesla-model-x-plaid-2021-10e3e02cb14e40419e54151d2144c01a) | geyges | [Sketchfab Standard](public/modelx/CREDITS.txt) |
 | [Honda Civic](https://sketchfab.com/3d-models/honda-civic-81317a396a1947d48fa17d1c1cb20108) | ItsDiyor | [CC BY 4.0](public/civic/CREDITS.txt) |
+| [Toyota Corolla 2020](https://sketchfab.com/3d-models/toyota-corolla-2020-6d7d34ee42734d1ab28a6b1f1c5fc4fc) | ItsDiyor | [CC BY 4.0](public/corolla/CREDITS.txt) |
 | [Toyota Camry 2020](https://sketchfab.com/3d-models/toyota-camry-2020-236a5a6e2fa6420fbdf641f4800cd544) | ItsDiyor | [CC BY 4.0](public/camry2020/CREDITS.txt) |
 | [GR Supra](https://sketchfab.com/3d-models/toyota-gr-supra-371c9c1ded6440699b7c261c0fb82a2c) | J5nnym1r™ | [CC BY-NC 4.0](public/supra/CREDITS.txt) |
 | [Tesla Model Y 2025](https://sketchfab.com/3d-models/tesla-model-y-2025-a66f7673a09d4fcb84d37111433f05a9) | joyemeng | [CC BY 4.0](public/juniper/CREDITS.txt) via [Visionless](https://vision-less.com/model-y?lang=en) |

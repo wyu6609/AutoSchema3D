@@ -126,6 +126,7 @@ for(const [i,m] of d.materials.entries()){
 const runner=is4 ? await (await import('./runner-atlas.mjs')).classifyRunner(raw,{
   matDesc,mapped,sharp,add,metal:view(d.images[1].bufferView),input:view(d.images[d.textures[d.materials[0].pbrMetallicRoughness.baseColorTexture.index].source].bufferView)
 }) : null
+const corolla=id==='corolla'?(await import('./bodies/corolla.mjs')).corollaSections(matDesc):null
 const camry=id==='camry2020'?(await import('./bodies/camry2020.mjs')).camrySections(matDesc):null
 const trd=id==='camry'?(await import('./bodies/camry.mjs')).camryTRD(d,matDesc):null
 const colors=new Set()
@@ -262,8 +263,8 @@ for(const p of raw){
       continue
     }
     const key=panel(x,y,z,dx,dy,dz,mat,mesh)
-    if(camry){
-      const [section,finish]=camry({x,y,z,dx,dy,dz,mat,key})
+    if(camry||corolla){
+      const [section,finish]=(camry||corolla)({x,y,z,dx,dy,dz,mat,key})
       if(section)for(const i of faces)add(section,finish,p,ix[i],ix[i+1],ix[i+2])
       continue
     }

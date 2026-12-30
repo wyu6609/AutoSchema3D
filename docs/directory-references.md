@@ -18,13 +18,11 @@ Petrol LX with 17-inch wheels and unladen clearance.
 - [hondanews.com](https://hondanews.com/en-US/honda-automobiles/releases/release-e888887b6471c0aba407829ba719f11e-2024-honda-accord-specifications-features)
 - [caranddriver.com](https://www.caranddriver.com/honda/accord/specs/2024/honda_accord_honda-accord_2024)
 
-## Toyota Corolla LE (FWD)
+## Toyota Corolla XSE (FWD)
 
-Gas LE sedan. Toyota lists a torsion beam for this trim and a multi-link rear on the other grades. The Dynamic-Shift CVT has a launch gear. The 2024 owner manual specifies the M20A-FKS bore, stroke and displacement.
+The 2020 XSE sedan uses a 2.0 L engine, Direct Shift CVT and 18-inch wheels. The cutaway retains the earlier LE mechanical assemblies and narrated rear beam demonstration. The production XSE uses a multi-link rear suspension.
 
-- [toyota.com PDF](https://www.toyota.com/content/dam/toyota/brochures/pdf/2024/corolla_ebrochure.pdf)
-- [edmunds.com](https://www.edmunds.com/toyota/corolla/2024/st-402009106/features-specs/)
-- [Toyota Corolla owner manual, page 387](https://www.manuals.ca/toyota/corolla-2024/manual?p=387)
+- [Toyota 2020 Corolla brochure](https://www.toyota.com/content/dam/toyota/brochures/pdf/2020/corolla_ebrochure.pdf)
 
 ## Nissan Altima S (FWD)
 
@@ -186,7 +184,7 @@ These parts catalogs show the arrangement of the rear suspension. Trim-specific 
 | Nissan Sentra | [S rear coil spring, damper and control-arm hardware](https://parts.nissanusa.com/v-2024-nissan-sentra--s--2-0l-l4-gas/suspension--rear-suspension) |
 | Subaru Forester | [Base rear coil springs and inner control-arm bushing](https://www.subarudirectwholesale.com/v-2024-subaru-forester--base--2-5l-h4-gas/suspension--rear-suspension?assembly=2) |
 | Subaru Outback | [Rear trailing arm, upper control arms and coil springs](https://www.subaruparts.com/v/2024/subaru/outback/suspension--rear-suspension) |
-| Toyota Corolla | [LE axle beam and hub locations](https://parts.americantoyota.com/v-2024-toyota-corolla--le--2-0l-l4-gas/suspension--rear-suspension?assembly=1) |
+| Toyota Corolla | [Retained LE cutaway reference](https://parts.americantoyota.com/v-2024-toyota-corolla--le--2-0l-l4-gas/suspension--rear-suspension?assembly=1) |
 | Toyota Highlander | [LE rear lower control arm and mounting hardware](https://toyota.oempartsonline.com/v-2024-toyota-highlander--le--2-4l-l4-gas/suspension--rear-suspension) |
 
 ## Extra US configurations

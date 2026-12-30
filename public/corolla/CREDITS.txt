@@ -1,0 +1,7 @@
+Toyota Corolla 2020 by ItsDiyor (https://sketchfab.com/ItsDiyor)
+https://sketchfab.com/3d-models/toyota-corolla-2020-6d7d34ee42734d1ab28a6b1f1c5fc4fc
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+AutoSchema3D adaptations include scaling, remapping surfaces, removing duplicate parts,
+separating and compressing panels, and integrating illustrative mechanical assemblies.
+Adapted surfaces and maps carry the same license as the source.

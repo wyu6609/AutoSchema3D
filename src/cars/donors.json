@@ -166,5 +166,12 @@
     "Toyota_Camry_TRD_full_model.blend",
     null,
     "Local"
+  ],
+  "corolla": [
+    "Toyota Corolla 2020",
+    "ItsDiyor",
+    "toyota-corolla-2020-6d7d34ee42734d1ab28a6b1f1c5fc4fc",
+    null,
+    "BY"
   ]
 }

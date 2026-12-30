@@ -26,15 +26,13 @@ export const vehicles = {
     ],
   },
   corolla: {
-    make: 'Toyota', name: 'Toyota Corolla', year: 2024, trim: 'LE', kind: 'sedan',
+    make: 'Toyota', name: 'Toyota Corolla', year: 2020, trim: 'XSE', kind: 'sedan',
     length: 4630, width: 1781, height: 1435, wheelbase: 2700, frontTrack: 1532, rearTrack: 1549, clearance: 135,
-    tire: '205/55R16', drive: 'FWD', engine: '2.0L I4', cc: 1987, bore: 80.5, stroke: 97.6, hp: 169, torque: 151,
-    transmission: 'CVT', frontSuspension: 'MacPherson', rearSuspension: 'Torsion beam', seats: 5, mpg: [32,41,35],
-    sources: [
-      'https://www.toyota.com/content/dam/toyota/brochures/pdf/2024/corolla_ebrochure.pdf',
-      'https://www.edmunds.com/toyota/corolla/2024/st-402009106/features-specs/',
-      'https://www.manuals.ca/toyota/corolla-2024/manual?p=387',
-    ],
+    tire: '225/40R18', drive: 'FWD', engine: '2.0L I4', cc: 1987, bore: 80.5, stroke: 97.6, hp: 169, torque: 151,
+    transmission: 'CVT', frontSuspension: 'MacPherson', rearSuspension: 'Multi-link', illustratedRearSuspension: 'Torsion beam', seats: 5, mpg: [31,38,34],
+    // Preserve the existing illustrated rear beam for the interactive cutaway.
+    sources: ['https://www.toyota.com/content/dam/toyota/brochures/pdf/2020/corolla_ebrochure.pdf',
+      'https://pressroom.toyota.com/?generate_pdf=65#page=7'],
   },
   altima: {
     make: 'Nissan', name: 'Nissan Altima', year: 2024, trim: 'S', kind: 'sedan',
