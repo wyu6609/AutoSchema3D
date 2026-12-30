@@ -75,6 +75,11 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
       assert.ok(new Box3().setFromObject(root.getObjectByName('Rear windshield')).min.x>1.4)
       assert.ok(new Box3().setFromObject(root.getObjectByName('Trunk lid')).max.y<1.16)
     }
+    if(id==='nx350h'){
+      const hood=new Box3().setFromObject(root.getObjectByName('Hood'))
+      const gate=new Box3().setFromObject(root.children.find(g=>g.name.startsWith('Liftgate')))
+      assert.ok(hood.min.y>0.85&&gate.min.y>0.65)
+    }
     if(id==='amggt3'){
       assert.equal(showroomColors[id],0xbfc8cf)
       assert.match(config.name,/metallic_silver/)

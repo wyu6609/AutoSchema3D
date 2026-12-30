@@ -144,6 +144,21 @@ export async function loadFleet(id){
       move('lid','tailR',2,b=>b.max.z<-.55)
       hatchLights(groups,(x,y,z)=>x>2.55&&y>.75&&Math.abs(z)<.576)
     }
+    if(id==='nx350h'){
+      move('hood','nose',3,b=>b.min.y<.5)
+      move('lid','bumper',3,b=>b.min.y<.68)
+      for(const side of ['L','R']){
+        move('front'+side,'shell',9,b=>b.max.x>.6&&b.max.y<.34)
+        for(const k of [3,14])move('lid','tail'+side,k,b=>side==='L'?b.min.z>.595:b.max.z<-.595)
+      }
+      const rear=materials.get(16).clone()
+      rear.emissive.setHex(0x990410)
+      rear.color.setHex(0x990410)
+      for(const side of ['L','R'])for(const m of groups.get('tail'+side).children){
+        if(m.material===materials.get(16))m.material=rear
+      }
+      hatchLights(groups,(x,y,z)=>y>1&&Math.abs(z)<.603)
+    }
     if(groups.has('hatchTrim')){
       names.lid[0]='Liftgate'
       names.bumper[0]='Rear bumper fascia'
@@ -163,6 +178,7 @@ export async function loadFleet(id){
         if(id==='4runner'&&key==='lid')target.userData.doorHinge=new T.Vector3(2.204,1.788,0)
         if(id==='is350'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.92,1.058,0)
         if(id==='ls500h'&&key==='lid')target.userData.doorHinge=new T.Vector3(2.155,1.094,0)
+        if(id==='nx350h'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.49,1.58,0)
         if(/^(front|rear)[LR]$/.test(key)){
           const x=key.startsWith('rear')?division:first
           target.userData.doorHinge=new T.Vector3(x,0,(key.endsWith('L')?1:-1)*(width/2-.08))
