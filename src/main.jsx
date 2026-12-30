@@ -430,8 +430,10 @@ function MobileControls({switchMode,staged,v,focus,setFocus,onStart,onEnd,fade,s
       <Icon icon={Minus} label={t('Zoom out')} disabled={disabled} onClick={()=>v.zoom(1/1.2)}/>
       <Icon icon={RotateCcw} label={t('Reset view')} disabled={disabled} onClick={v.reset}/>
     </div>
-    <button className="trayHandle" aria-expanded={!focus} aria-label={t(focus?'Expand controls':'Collapse controls')}
-      onTouchStart={onStart} onTouchEnd={onEnd} onClick={()=>setFocus(!focus)}><span/></button>
+    <button className="trayHandle" aria-expanded={!focus} aria-label={focus?undefined:t('Collapse controls')}
+      onTouchStart={onStart} onTouchEnd={onEnd} onClick={()=>setFocus(!focus)}>
+      {focus?<><Layers size={17} aria-hidden="true"/>{t(v.amount?'Assemble':'Explode')}<i aria-hidden="true"/>{t('Components')}<ChevronDown size={17} aria-hidden="true"/></>:<span/>}
+    </button>
     {!focus&&<div className="bar" onTouchStart={onStart} onTouchEnd={onEnd}>
       <button className="sliderLabel" disabled={disabled} onClick={fade?toggleFade:v.toggle}>
         {fade?<X size={17}/>:v.amount?<Combine size={18}/>:<Layers size={18}/>}
@@ -453,7 +455,7 @@ function App(){
   const mobile=phoneLayout&&!film
   const t=useText(viewerText,lang)
   const [sheet,open]=useState(null), [expanded,setExpanded]=useState(false), [labels,setLabels]=useState(true)
-  const [collapsed,setCollapsed]=useState(false)
+  const [collapsed,setCollapsed]=useState(true)
   const focus=mobile?collapsed:expanded
   const setFocus=mobile?setCollapsed:setExpanded
   const track=useSoundtrack(car.id,lang)
