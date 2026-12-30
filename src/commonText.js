@@ -30,6 +30,8 @@ export const commonText={
   'Smooth edges with moderate GPU use.':['平滑边缘，适度使用图形处理器。','GPU का सीमित उपयोग करके किनारों को चिकना दिखाएँ।','পরিমিত GPU ব্যবহারে মসৃণ প্রান্ত দেখুন।'],
   'Maximum detail with adaptive resolution up to 3×.':['显示最多细节，分辨率最高可自动调至 3 倍。','अधिकतम बारीकी के साथ 3 गुना तक अनुकूली रिज़ॉल्यूशन।','সর্বোচ্চ সূক্ষ্মতার জন্য রেজোলিউশন প্রয়োজনমতো ৩ গুণ পর্যন্ত বাড়ে।'],
   'Apply and reload':['应用并重新加载','लागू करके फिर लोड करें','প্রয়োগ করে আবার লোড করুন'],
+  'Model credits':["模型署名","मॉडल श्रेय","মডেল কৃতজ্ঞতা"],
+  'Adapted from Sketchfab for AutoSchema3D. Select a model to see the original or its license to see the changes.':["这些模型来自 Sketchfab，经调整后用于 AutoSchema3D。选择模型查看原作，或选择许可协议查看改动说明。","AutoSchema3D के लिए Sketchfab के मॉडल बदले गए हैं। मूल मॉडल देखने के लिए उसका नाम और बदलाव देखने के लिए उसका लाइसेंस चुनें।","AutoSchema3D-এর জন্য Sketchfab-এর মডেলগুলো পরিবর্তন করা হয়েছে। মূল মডেল দেখতে নাম এবং পরিবর্তনগুলো দেখতে লাইসেন্স বেছে নিন।"],
   'About AutoSchema3D':['关于 AutoSchema3D','AutoSchema3D के बारे में','AutoSchema3D সম্পর্কে'],
   'Created by William Yu':['作者 William Yu','निर्माता William Yu','নির্মাতা William Yu'],
   'Opens in a new tab':['在新标签页打开','नए टैब में खुलेगा','নতুন ট্যাবে খুলবে'],

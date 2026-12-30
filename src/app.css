@@ -128,6 +128,17 @@ dialog::backdrop{background:#0b12243d;backdrop-filter:blur(5px)}
 .setting,h3{font-size:16px;font-weight:600;margin:20px 0 12px}
 .quality button{padding:0 8px;flex:1}
 .sheet p{margin:14px 0;color:var(--muted)}
+.modelCredits summary{display:flex;align-items:center;gap:12px;min-height:46px;list-style:none;font-weight:600;cursor:pointer}
+.modelCredits summary::-webkit-details-marker{display:none}
+.modelCredits summary:focus-visible{outline:2px solid var(--red);outline-offset:2px;border-radius:8px}
+.modelCredits[open] summary svg:last-child{transform:rotate(180deg)}
+.modelCredits summary:hover{color:var(--red)}
+.sheet .modelCredits p{font-size:13px;line-height:1.5;margin:0 0 12px}
+.modelCredits ul{padding:0;list-style:none;margin:0}
+.modelCredits li{border-top:1px solid var(--line);padding:6px 0}
+.modelCredits .modelSource{font-size:14px;line-height:1.35;overflow-wrap:anywhere;padding:7px 0;margin:0}
+.modelCredits li div{display:flex;flex-wrap:wrap;gap:0 16px}
+.modelCredits li div a{color:var(--red);font-size:12px;padding:8px 0;margin:0;min-height:32px}
 section.about{margin-top:20px;border-top:1px solid var(--line)}
 .about h3{margin:18px 0 6px}
 .about a{display:flex;align-items:center;gap:12px;padding:10px;margin-inline:-10px;border-radius:12px;text-decoration:none;color:var(--ink);font-weight:600}

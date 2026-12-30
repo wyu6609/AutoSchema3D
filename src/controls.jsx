@@ -1,7 +1,8 @@
 import {useText} from './uiText.js'
+import {modelCredits} from './modelCredits.js'
 import {commonText} from './commonText.js'
 import React,{useState,useEffect,useRef} from 'react'
-import {MessageSquare,ArrowRight,X,Check,CarFront,Github,UserRound,ArrowUpRight} from 'lucide-react'
+import {MessageSquare,ArrowRight,X,Check,CarFront,Github,UserRound,ArrowUpRight,Box,ChevronDown} from 'lucide-react'
 import {presets,graphicsSettings,saveGraphics} from './renderQuality.js'
 import {languages,langCode} from './languageOptions.js'
 import {persist} from './storage.js'
@@ -81,6 +82,23 @@ function AboutLinks(){
       <span>{t('GitHub repository')}<small>wyu6609/AutoSchema3D</small></span>
       <ArrowUpRight size={17} aria-label={t('Opens in a new tab')}/>
     </a>
+    <details className="modelCredits">
+      <summary><Box size={19} aria-hidden="true"/>{t('Model credits')}<ChevronDown size={17} aria-hidden="true"/></summary>
+      <p>{t('Adapted from Sketchfab for AutoSchema3D. Select a model to see the original or its license to see the changes.')}</p>
+      <ul>
+        {modelCredits.map(({id,title,author,source,terms,notice,via})=>
+          <li key={id}>
+            <a className="modelSource" href={source} target="_blank" rel="noopener noreferrer">
+              <span>{title}<small>{author}</small></span>
+              <ArrowUpRight size={15} aria-label={t('Opens in a new tab')}/>
+            </a>
+            <div>
+              <a href={'./'+notice} target="_blank" rel="noopener noreferrer">{terms}</a>
+              {via&&<a href={via} target="_blank" rel="noopener noreferrer">Visionless</a>}
+            </div>
+          </li>)}
+      </ul>
+    </details>
   </>
 }
 
