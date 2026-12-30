@@ -1,0 +1,26 @@
+{
+  "coverage": {
+    "en": [
+      "Cameras look through the windshield, along both sides, and out behind the car.",
+      "The onboard computer combines those views to work out where other vehicles are.",
+      "See that tiny lens above the mirror? It helps check that you’re paying attention.",
+      "On the road, the system can plan a path, steer, and brake.",
+      "It can still make mistakes, so you need to stay alert and be ready to take over."
+    ]
+  },
+  "breaks": {
+    "model3": {
+      "en": [
+        5.15,
+        15.77,
+        23.6,
+        34.58,
+        45.31,
+        53.04,
+        66.61,
+        74.62,
+        85.29
+      ]
+    }
+  }
+}

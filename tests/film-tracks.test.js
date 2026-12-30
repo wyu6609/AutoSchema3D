@@ -13,6 +13,7 @@ test('film exports pair every narration with complete timed scripts before rende
   const {filmTracks,soundtrack}=await vite.ssrLoadModule('/src/languages.js')
   const {cars}=await vite.ssrLoadModule('/src/catalog.js')
   const outros=JSON.parse(readFileSync('src/animation/teslaOutro.json','utf8'))
+  const reads=JSON.parse(readFileSync('src/animation/narration.json','utf8'))
   for(const id of ids){
     const tracks=await filmTracks(id)
     assert.deepEqual(Object.keys(tracks),Object.keys(languages),id)
@@ -51,10 +52,22 @@ test('film exports pair every narration with complete timed scripts before rende
         const extended=['cybertruck','model3','models','modelx'].includes(id)
         assert.equal(chapters.length,extended?15:9,label)
         assert.equal(captions.length,extended?25:18,label)
+        const breaks=reads.breaks[id]?.[lang]
+        if(breaks){
+          assert.equal(breaks.length,9)
+          breaks.forEach((at,i)=>{
+            assert.ok(at>10*i+2&&at<10*i+8,label)
+            assert.equal(captions[i*2].end,at,label)
+            assert.equal(captions[i*2+1].start,at,label)
+          })
+        }
         if(extended){
           const reference=(await filmTracks('juniper'))[lang]
           assert.deepEqual(chapters.slice(9,14),reference.chapters.slice(8,13).map(([at,title])=>[at-54,title]))
-          assert.deepEqual(captions.slice(18,23),reference.captions.slice(24,29).map(({start,end,text})=>({start:start-54,end:end-54,text})))
+          if(breaks)assert.equal(reads.coverage[lang].length,5)
+          assert.deepEqual(captions.slice(18,23),reference.captions.slice(24,29).map(({start,end,text},i)=>({
+            start:start-54,end:end-54,text:breaks?reads.coverage[lang][i]:text
+          })))
         }
         assert.deepEqual(chapters.slice(0,9),script[lang].map(([name],i)=>[10*i,name]),label)
         assert.deepEqual(captions.slice(0,18).map(c=>c.text),script[lang].flatMap(row=>row.slice(1)),label)

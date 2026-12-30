@@ -2,13 +2,28 @@
 
 The five RAV4 files retain [the project's original Pearl mix](https://github.com/wyu6609/pearl-garage/blob/dffe21d/public/audio/CREDITS.txt#L55-L61). Most other tours use the same music edit, including English Model Y. The 90-second `pearl.flac` uses the two isolated Pearl music recordings from the original edit session. The opening 17 seconds overlap the 76-second main cue by three seconds. This keeps the RAV4's dialogue and mechanical sounds out of other cars.
 
-- The voice-only tours listed in `mix_score.py` use the tag `AutoSchema3D-Voice-1`. Their 18 mechanical cues follow five-second intervals. The Model S continues at 90 seconds with five camera and supervision cues from the translated Model Y scripts, then two cost and ownership cues at 120 and 127.5 seconds. Its complete tour lasts 135 seconds.
+- The voice-only tours listed in `mix_score.py` use the tag `AutoSchema3D-Voice-1`. Their 18 mechanical cues normally follow five-second intervals. The Model S continues at 90 seconds with five camera and supervision cues, then two cost and ownership cues at 120 and 127.5 seconds. Its complete tour lasts 135 seconds.
 - Regenerate voice-only tracks with `python tools/directory_narration.py --cache ../speech-cache 4runner sienna`, replacing those IDs as needed. The historical archive contains a V6 4Runner, so the score mixer skips that recording. The 2025 hybrid has its own five voice tracks.
 - The scored recordings carry the music at 16 dB below the narration by track RMS. A fade at each boundary lets the 180-second Model Y use the same cue twice. Each tour plays one audio stream so playback, seeking, mute, offline playback and recording share a clock.
 - The original 65-car catalog has 319 dry voice inputs at commit `0635dc3`. Newer cars, including the Model X, Cybertruck, IS 350 and IS 500, were mixed separately. The original English Model Y MP3 already had a separate score, so do not feed that MP3 back into a mixer. Use `juniper-en.flac` here. Its first 18 seconds come from the current English introduction, with the original music attenuated using the separate project score and the stereo difference. Faint ambience can remain in the intro. The next nine 18-second clips are the original voice recordings. Their peaks in cross-correlation against the existing tour land at zero offset in all nine chapters. Voice levels have been balanced between chapters. Retain the original voice, pauses and chapter timings.
 - `AutoSchema3D-Pearl-2` identifies these mixes. The score mixer rejects earlier and current tagged files as inputs. The player and offline build use `src/playbackFile.js` to version requests. The default is `?v=pearl2`. The MP4 muxer still reads the plain local paths.
-- Model 3, Model X, Cybertruck and Model Y use `?v=pearl2-savings` in all five languages. Their original 120 or 180 seconds of audio remain sample-identical. Model X keeps its door narration at 0-10 and 80-90 seconds. The shorter films keep their camera segment from the matching Model Y recording at 144-174 seconds. The fade ends at 173.70 seconds, before the closing sentence about the Model Y. The score check compares that segment with seconds 54 to 84 of the Pearl edit.
+- Earlier Tesla tracks use `?v=pearl2-savings`. Their shorter films use the corresponding Model Y camera narration at 144-174 seconds. The score check compares that segment with seconds 54 to 84 of the Pearl edit.
 - The 15-second Tesla closing chapter has two voice-only cues. The first compares annual energy costs using the displayed example for that model. The second covers oil changes, regenerative braking and tailpipe emissions. Update the dollar amounts in every language of `src/animation/teslaOutro.json` if the comparison assumptions change. Regenerate the audio and bump the Tesla cache key when changing the script.
+
+## Continuous English narration
+
+The tracks listed under `breaks` in `src/animation/narration.json` use `?v=read-1`. Each ten-second chapter keeps the narrator's original pause between captions. The nine numbers give those pauses in seconds from the start of the film. All other tracks retain their existing caption times and cache keys.
+
+For the new Tesla tracks, install Python 3.11+, NumPy, edge-tts 7.4.3 and FFmpeg with libmp3lame. Run from the project root, using a fresh review directory.
+
+```sh
+python -m pip install numpy edge-tts==7.4.3
+python -B tools/audio/tesla_narration.py model3 ../review --cache ../speech-cache
+```
+
+Use the vehicle ID from the timing file. Only the English script goes to the speech service. The generator reads three chapters together, then records the camera and closing passages with the same voice. It checks the sentence text, finds actual pauses, fits complete phrases and verifies the decoded MP3. The Model S remains voice-only. Other Tesla reads use the existing Pearl edit through 120 seconds.
+
+Review the resulting MP3 alongside the matching JSON timestamps. Copy the MP3 to `public/media` and update the matching `breaks` entry together. An uncached speech service run can have different timing. Bump the cache version in `src/playbackFile.js` after changing a released read. The older extension and outro steps below apply only to the original recordings.
 
 ## Verifying the score
 

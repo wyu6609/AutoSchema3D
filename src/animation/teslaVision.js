@@ -3,6 +3,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {createDissolve} from './rav4Dissolve.js'
 import {createTeslaCompute} from './teslaCompute.js'
 import {chaseLens,computerReveal,juniperReveal} from './teslaSequence.js'
+import {drawSavingsCar} from './teslaSavings.js'
 import {createLabelLayout} from './labels.js'
 import {createTeslaRoad,teslaDrive} from './teslaRoad.js'
 import {createTeslaMirror} from './teslaMirror.js'
@@ -270,11 +271,13 @@ export function createTeslaVision(id,model,invalidate){
     }
     if(t<10.65)return auto ? blend('survey','computer',computerReveal(t)) : frame(args,'survey',true)
     if(t<11.7)return blend(auto?'computer':'survey',face,1-computerReveal(t))
+    if(id!=='juniper'&&t>28.85&&!state.reducedMotion?.matches)
+      return blend(face,'studio',smoothstep(t,28.85,30))
     if(!follow && t<=29.2)return frame(args,face,true)
     // A chapter jump to steering and braking should land on a clear road
     // shot, even when the player is paused at exactly 18 seconds.
-    if(t<18)return blend(face,'road',smoothstep(t,17.55,18))
-    if(t<22.55)return blend('road',face,smoothstep(t,21.65,22.55))
+    if(t<18)return blend(face,'road',smoothstep(t,17.2,18))
+    if(t<22.55)return blend('road',face,smoothstep(t,21.35,22.55))
     if(id==='juniper'&&t>29.2)return blend(face,'closing',juniperReveal(144+t))
     return frame(args,face,true)
   }
@@ -282,6 +285,10 @@ export function createTeslaVision(id,model,invalidate){
     const {orbit}=state
     const markers=annotate?state.markers:null
     if(markers)markers.style.opacity='1'
+    if(view==='studio'){
+      if(markers)for(const tag of markers.children)tag.hidden=true
+      return drawSavingsCar({id,renderer,scene,car,camera:car.visionCamera,shadow,state},0)
+    }
     if(view==='closing'){
       car.draw({film:true,time:174,follow:state.follow,transparency:state.transparency,markers},orbit)
       renderer.render(scene,car.visionCamera)
@@ -363,7 +370,7 @@ export function createTeslaVision(id,model,invalidate){
         steering.position.copy(pivot).applyQuaternion(steering.quaternion).negate().add(pivot)
       }
     }else{
-      const push=tour&&state.follow!==false&&state.transparency===undefined ? smoothstep(t,7.3,9.78) : 0
+      const push=tour&&state.follow!==false&&state.transparency===undefined ? smoothstep(t,6.65,10.16) : 0
       const azimuth=tour ? 32+50*smoothstep(t,0,5)+100*smoothstep(t,4.85,10.45) : 149+21*smoothstep(seconds,0,5)
       const elevation=tour ? 26+38*smoothstep(t,1,6)+6*smoothstep(t,7.5,11.7) : 25-9*smoothstep(seconds,0,6)
       const a=(azimuth+(guided?clamp(yaw,-14,14):yaw))*rad

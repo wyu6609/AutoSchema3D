@@ -29,23 +29,29 @@ export function createTourCamera(chapters,rearSuspensionView,mount,id) {
   }
   // End on the exact explorer pose. On Teslas the camera survey picks
   // up here, on the same frame, before pulling back to show coverage.
-  if(id==='models')keys.push([82.5,128,22],[85,145,19],[87.5,131,14],[90,32,16])
-  else if(plaid)keys.push([82.5,119,14],[86.4,114,15],[88,90,18],[90,32,16])
+  if(id==='models')keys.push([82.5,140,22],[84.5,136,19],[87,95,14],[90,32,16])
+  else if(plaid)keys.push([82.5,120,14],[85.2,106,15],[87.6,68,18],[90,32,16])
   else keys.push([82.5,113,26],[86.3,63,21],[90,32,16])
   const angles=cameraCurve(keys)
   const point=new Vector3()
   function focus(camera,time) {
     // Interpolate in vehicle space, including on a reverse seek. Ease the
     // lens wider on long moves so the viewer sees how the parts connect.
-    const from=Math.max(0,Math.min(chapters.length-2,Math.floor((time-2)/10)))
+    const from=Math.max(0,Math.min(chapters.length-2,Math.floor((time-2.15)/10)))
     const age=time-from*10
     const a=mount(chapters[from],age), b=mount(chapters[from+1],age-10)
     if(!a && !b)return
-    const u=MathUtils.clamp((age-8.6)/3.4,0,1)
+    // The Plaid exterior takes over at 80.4 s. Finish pulling away from
+    // the charging port before that pass stops applying the focus mount.
+    const start=plaid&&from===0?8.2:plaid&&!b?6.4:7.85
+    const end=plaid&&!b?10.4:12.15
+    const u=MathUtils.clamp((age-start)/(end-start),0,1)
     if(!a)return focusMount(camera,b.target,b.span,u,1)
     if(!b)return focusMount(camera,a.target,a.span,1-u,1)
     const t=ease(u,0,1)
-    const span=MathUtils.lerp(a.span,b.span,t)+3*t*(1-t)*a.target.distanceTo(b.target)
+    // Interpolate magnification in stops so macro subjects don't whip
+    // past on the way to a wide shot. Open the lens during long pans.
+    const span=a.span*(b.span/a.span)**t+3*t*(1-t)*a.target.distanceTo(b.target)
     focusMount(camera,point.copy(a.target).lerp(b.target,t),span,1,1)
   }
   return {angles,focus}

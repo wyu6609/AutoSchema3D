@@ -5,6 +5,7 @@ This checks alignment with the existing mix. It does not synthesize music,
 compare voice timing with the dry masters or change any files.
 """
 from concurrent.futures import ThreadPoolExecutor
+import json
 from pathlib import Path
 import sys
 
@@ -16,6 +17,8 @@ from mix_score import SCORE, VOICE_ONLY, samples, voice_cuts
 RATE = 12000
 WINDOW = RATE * 30
 MEDIA = Path(__file__).resolve().parents[2] / "public" / "media"
+SCRIPT = MEDIA.parents[1] / 'src' / 'animation' / 'narration.json'
+BREAKS = json.loads(SCRIPT.read_text(encoding='utf-8'))['breaks']
 
 
 def correlation(x, y):
@@ -44,6 +47,12 @@ def windows(model, audio, score):
 
 def check_voice(path, audio, model):
     times = voice_cuts(model)
+    # The new reads keep each ten-second chapter intact. Check the silence
+    # around its recorded breath instead of assuming exactly five seconds.
+    lang = path.stem.split('-', 1)[1]
+    breaks = BREAKS.get(model, {}).get(lang)
+    if breaks is not None:
+        times[1:18:2] = breaks
     issues = []
     if len(audio) != times[-1] * RATE:
         issues.append(f'{path.name}: expected {times[-1]} seconds, got {len(audio)/RATE:.3f}')

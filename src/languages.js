@@ -2,6 +2,7 @@ import {useEffect,useMemo,useState} from 'react'
 import ford from './ford/tour.json'
 import {extendedTeslas,savingsDuration,savingsStart,visionStart,visionTitles} from './animation/teslaSequence.js'
 import teslaOutro from './animation/teslaOutro.json'
+import narration from './animation/narration.json'
 import { cars } from './catalog.js'
 import { parseCaptions, shotAt } from './animation/timeline.js'
 import { translations } from './animation/translations.js'
@@ -96,11 +97,14 @@ export function soundtrack(id, lang, data) {
   if(id!=='juniper') {
     // Numbered placeholders also let the viewer seek while a script loads.
     const tour=id==='f150'?ford:data
+    const breaks=narration.breaks[id]?.[lang]
     const lines=tour?.[lang]??tour?.en??Array.from({length:9},(_,i)=>['Chapter '+(i+1)])
     const chapters=lines.map(([name],i)=>[i*10,name])
     const captions=lines.flatMap((row,i)=>row.slice(1).map((text,j)=>{
-      const start=10*i+5*j
-      return {text,start,end:start+5}
+      // Some paired captions were recorded as one continuous thought.
+      // Switch at the actual breath, keeping the chapter seek points fixed.
+      const middle=breaks?.[i]??10*i+5
+      return {text,start:j?middle:10*i,end:j?10*i+10:middle}
     }))
     if(extendedTeslas.has(id)){
       const start=visionStart(id)
@@ -108,8 +112,8 @@ export function soundtrack(id, lang, data) {
       const cues=soundtrack('juniper',lang).captions.filter(c=>c.start>=start+offset && c.end<=savingsStart(id)+offset)
       chapters.push(...cameraChapters(id,lang,cues))
       if(tour){
-        for(const {start:a,end:b,text} of cues){
-          captions.push({start:a-offset,end:b-offset,text})
+        for(const [index,{start:a,end:b,text}] of cues.entries()){
+          captions.push({start:a-offset,end:b-offset,text:breaks?narration.coverage[lang][index]:text})
         }
       }
       addSavings(id,lang,chapters,captions)

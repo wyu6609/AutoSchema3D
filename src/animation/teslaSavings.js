@@ -42,6 +42,21 @@ export function savingsFrame(w,h){
   return {left,bottom,span,height,x,y,width:w-x-(side?w*.02:0),h:h-y}
 }
 
+// The cabin dissolves to this same full-width shot before the comparison
+// slides in. Recompute it from film time so a seek needs no previous frame.
+export function drawSavingsCar({id,renderer,scene,car,camera,shadow,state},time){
+  const {orbit,transparency}=state
+  const turn=state.reducedMotion?.matches ? .42 : smoothstep(time,0,savingsDuration)
+  const yaw=id==='juniper'?147+34*turn:33+28*turn
+  const pitch=id==='juniper'?12+turn:13
+  const xray=transparency>0
+  car.draw({mode:'all',amount:0,xray,transparency},
+    {yaw:yaw+orbit.yaw,pitch:pitch+orbit.pitch,zoom:orbit.zoom})
+  shadow.visible=!xray
+  shadow.material.opacity=1
+  renderer.render(scene,camera)
+}
+
 // Draw the information directly into the film so sharing, offline playback
 // and exports use the same localised, seekable composition as the viewer.
 export function createSavingsScene(){
@@ -76,7 +91,7 @@ export function createSavingsScene(){
     ctx.fill()
   }
   function paint(id,lang,t){
-    const progress=smoothstep(t,0,1.28)
+    const progress=smoothstep(t,.6,1.9)
     const swap=smoothstep(t,7.22,7.78)
     const beat=smoothstep(t,7.45,12.9)
     const key=[id,lang,progress,swap,beat].join(':')
@@ -119,22 +134,20 @@ export function createSavingsScene(){
     texture.needsUpdate=true
   }
   return ({id,renderer,scene,car,camera,shadow,state,time,w,h})=>{
-    const {markers,orbit}=state
+    const {markers}=state
     if(markers)for(const tag of markers.children)tag.hidden=true
     const layout=savingsFrame(w,h)
     const still=state.reducedMotion?.matches
-    const turn=still?.42:smoothstep(time,0,savingsDuration)
-    const yaw=id==='juniper'?147+34*turn:33+28*turn
+    const settle=still?1:T.MathUtils.smootherstep(time,0,1.2)
+    const width=T.MathUtils.lerp(w,layout.width,settle)
+    const height=T.MathUtils.lerp(h,layout.h,settle)
     const restore=renderer.autoClear
     try{
-      camera.aspect=layout.width/layout.h
-      renderer.setViewport(layout.x,layout.y,layout.width,layout.h)
-      const xray=state.transparency>0
-      car.draw({mode:'all',amount:0,xray,transparency:state.transparency},
-        {yaw:yaw+orbit.yaw,pitch:13+orbit.pitch,zoom:orbit.zoom})
-      shadow.visible=!xray
-      shadow.material.opacity=1
-      renderer.render(scene,camera)
+      camera.aspect=width/height
+      renderer.setViewport(layout.x*settle,layout.y*settle,width,height)
+      drawSavingsCar({id,renderer,scene,car,camera,shadow,state},time)
+      card.material.opacity=still?1:smoothstep(time,.81,1.35)
+      if(!card.material.opacity)return
       paint(id,state.lang,still?(time<7.5?4:14):time)
       renderer.autoClear=false
       renderer.setViewport(layout.left,layout.bottom,layout.span,layout.height)

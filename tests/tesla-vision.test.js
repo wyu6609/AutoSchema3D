@@ -7,6 +7,7 @@ import {automaticTransparency} from '../src/animation/transparency.js'
 import {chaseLens,savingsDuration,savingsStart,visionStart,visionTime} from '../src/animation/teslaSequence.js'
 import {createTeslaRoad,teslaDrive} from '../src/animation/teslaRoad.js'
 import {playbackFile} from '../src/playbackFile.js'
+import narration from '../src/animation/narration.json' with {type:'json'}
 
 const teslas=['juniper',...Object.keys(models).filter(id=>models[id].make==='Tesla')]
 
@@ -32,7 +33,7 @@ test('Tesla camera views dissolve to onboard compute before returning to driving
     }
     for(const lang of ['en','zh','cmn','bn-BD','hi']){
       const path='./media/'+id+'-'+lang+'.mp3'
-      const version='pearl2-savings'
+      const version=narration.breaks[id]?.[lang]?'read-1':'pearl2-savings'
       assert.equal(playbackFile(path),path+'?v='+version)
       assert.equal(playbackFile(path.slice(2)),path.slice(2)+'?v='+version)
     }
@@ -96,6 +97,7 @@ test('guided cabin shots keep the label on the lens above the mirror until the r
     const markers={style:{},dataset:{language:'en'},children:[tag]}
     let target=null,lens,mirror,road,forward
     const renderer={
+      domElement:{width:390,height:520},copyFramebufferToTexture(){},
       getRenderTarget:()=>target,
       setRenderTarget:value=>{target=value},
       render(root,camera){
