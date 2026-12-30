@@ -1,155 +1,200 @@
-import {useLayoutEffect,useMemo,useRef} from 'react'
-import {nearestIndex,wheelPixels} from './carousel.js'
-import {pickerFeedback} from './pickerFeedback.js'
+import {useLayoutEffect,useRef} from 'react'
+import {flushSync} from 'react-dom'
+import {wheelPixels,wheelGoal} from './carousel.js'
+import {advance,bound,clamp,release,resist,sample,unresist,velocity} from './scrollPhysics.js'
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 
+// The controller owns a continuous position, selection only changes at half
+// steps. Per-frame paint never renders the catalog or rebuilds the carousel.
 function controller(rail,track,initial,setIndex,count){
-  const last=count-1,feedback=pickerFeedback(window)
-  const surfaces=[rail,track],pitch=new Map()
-  let current=initial,frame=0,source,command=null,mouse,ignoreClick=false
-  let wheelDelta=0,lastWheel=0
-  const spacing=el=>(el.scrollWidth-el.clientWidth)/last||1
-  const position=el=>el.scrollLeft/pitch.get(el)
-  function center(el,index,behavior='instant'){
-    el.scrollTo({left:pitch.get(el)*index,behavior})
-  }
+  const viewport=track.parentElement,last=count-1
+  const label=viewport.parentElement.querySelector('.modelLabel')
+  let current=initial,p=initial,metrics,gesture,wheel,motion,raf=0,time=0
+  let ignoreClick=false,command=null
   function measure(){
-    // Average across the whole track to avoid accumulating subpixel rounding.
-    for(const el of surfaces)pitch.set(el,spacing(el))
-    command=null
-    for(const el of surfaces)center(el,current)
+    const a=rail.children[0].getBoundingClientRect(),b=rail.children[1].getBoundingClientRect()
+    const box=rail.getBoundingClientRect()
+    metrics={pitch:b.left-a.left,width:track.getBoundingClientRect().width,
+      start:rail.scrollLeft+(a.left+a.right-box.left-box.right)/2}
+    render(p)
   }
-  function activate(next){
-    if(next===current)return
-    current=next
-    setIndex(next)
-    feedback.detent()
-  }
-  function sample(){
-    frame=0
-    // A resize can enqueue a scroll before ResizeObserver has run.
-    if(spacing(source)!==pitch.get(source)){measure();return}
-    const p=position(source),next=nearestIndex(p,last)
-    if(command!==null&&Math.abs(p-command)<.02)command=null
-    if(next===current)return
-    activate(next)
-    center(source===rail?track:rail,next)
-  }
-  function scroll(e){
-    // The other surface echoes our center() write. Never let that rounded
-    // position interrupt the user's native touch or trackpad momentum.
-    const el=e.currentTarget
-    if(el!==source&&Math.abs(position(el)-current)<.02)return
-    source=el
-    if(!frame)frame=requestAnimationFrame(sample)
-  }
-  function select(index){
-    if(mouse?.dragging)return
-    const next=nearestIndex(index,last)
-    if(reduced()||Math.abs(next-current)>4){
-      command=null
-      for(const el of surfaces)center(el,next)
-      activate(next)
-      return
+  function render(value){
+    p=value
+    const nearest=bound(Math.round(p),last)
+    if(nearest!==current){
+      current=nearest
+      // Commit the three adjacent artwork slots before changing origin.
+      flushSync(()=>setIndex(nearest))
     }
-    command=next
-    source=rail
-    center(track,current)
-    center(rail,next,'smooth')
+    const offset=reduced()?0:nearest-p
+    track.style.transform='translate3d('+offset*100+'%,0,0)'
+    track.style.setProperty('--slide-offset',String(offset))
+    rail.scrollLeft=metrics.start+metrics.pitch*p
   }
-  function move(by){select((command??current)+by)}
+  function busy(value){
+    for(const el of [rail,viewport])el.toggleAttribute('data-motion',value)
+    label.setAttribute('aria-busy',String(value))
+  }
+  function halt(){
+    cancelAnimationFrame(raf)
+    raf=0
+    wheel=motion=command=null
+    busy(false)
+  }
+  function animate(){
+    if(raf)return
+    time=performance.now()
+    busy(true)
+    raf=requestAnimationFrame(tick)
+  }
+  function tick(now){
+    raf=0
+    const dt=clamp((now-time)/1000,0,.06)
+    time=now
+    if(wheel){
+      // A trackpad already sends a decaying stream. Follow that stream,
+      // then spring the remaining fraction without applying inertia twice.
+      const goal=resist(wheel.goal,last)
+      const next=p+(goal-p)*(1-Math.exp(-dt*wheel.response))
+      render(next)
+      if(now-wheel.last>=78){
+        const target=bound(Math.round(wheel.goal),last)
+        motion={p,v:clamp((goal-p)*wheel.response,-11,11),target,coast:false}
+        wheel=null
+      }
+    }else if(motion){
+      motion=advance(motion,dt,last)
+      render(motion.p)
+      if(motion.done){halt();return}
+    }
+    if(motion||wheel)raf=requestAnimationFrame(tick)
+  }
+  function finishAt(dest){
+    halt()
+    render(bound(dest,last))
+  }
+  function snap(dest){
+    if(gesture?.active)return
+    const target=bound(dest,last)
+    if(reduced()||Math.abs(target-p)>4.6||p===target){finishAt(target);return}
+    const v=motion?.v||0
+    halt()
+    command=target
+    motion={p,target,v:v*(target-p)>0?clamp(v,-9,9):0,coast:false}
+    animate()
+  }
+  function move(by){snap((command??current)+by)}
   function key(e){
     if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return
-    if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||mouse)return
+    if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||gesture)return
     if(e.target.isContentEditable||e.target.closest?.('input,textarea,select,dialog,[role="textbox"]'))return
     e.preventDefault()
     move(e.key==='ArrowLeft'?-1:1)
   }
-  function wheel(e){
+  function scroll(e){
     const px=wheelPixels(e,e.currentTarget.clientWidth)
-    if(!px){command=null;return}
-    if(mouse)return
-    if(e.timeStamp-lastWheel>150||px*wheelDelta<0)wheelDelta=0
-    lastWheel=e.timeStamp
-    wheelDelta+=px
-    if(Math.abs(wheelDelta)>=50){
-      move(Math.sign(wheelDelta))
-      wheelDelta=0
+    if(!px||gesture)return
+    if(e.cancelable)e.preventDefault()
+    const horizontal=Math.abs(e.deltaX)>Math.abs(e.deltaY)
+    const unit=horizontal?(e.currentTarget===rail?metrics.pitch:Math.max(210,metrics.width*.57)):100
+    const amount=clamp(px/unit,-2.2,2.2)
+    if(!wheel||(reduced()&&performance.now()-wheel.last>150)){
+      halt()
+      wheel={goal:unresist(p,last),last:0,dir:0,response:0}
     }
+    wheel.goal=wheelGoal(wheel,amount,p,last)
+    wheel.dir=Math.sign(amount)
+    wheel.last=performance.now()
+    wheel.response=horizontal?32:14
+    if(reduced()){
+      render(bound(Math.round(wheel.goal),last))
+      return
+    }
+    animate()
   }
-  // Touch and pen panning stay native. Supply direct grab-to-scroll only
-  // for a primary mouse drag, then give snap alignment back to the browser.
   function down(e){
-    ignoreClick=false
-    command=null
-    if(e.pointerType!=='mouse'||e.button!==0||!e.isPrimary)return
-    mouse={id:e.pointerId,node:e.currentTarget,x:e.clientX,y:e.clientY,left:e.currentTarget.scrollLeft}
+    if(!e.isPrimary||e.button!==0||gesture)return
+    const strip=e.currentTarget===rail
+    const tap=strip&&e.pointerType==='touch'?Array.prototype.indexOf.call(rail.children,e.target.closest('button')):-1
+    ignoreClick=!!raf&&Math.abs((motion?.target??wheel?.goal??p)-p)>.075
+    halt()
+    gesture={id:e.pointerId,node:e.currentTarget,strip,tap,unit:strip?metrics.pitch:metrics.width,
+      base:unresist(p,last),x:e.clientX,y:e.clientY,last:e.clientX,lastMotion:e.timeStamp,
+      samples:[],active:false}
+    sample(gesture,e.clientX,e.timeStamp)
   }
   function drag(e){
-    if(!mouse||mouse.id!==e.pointerId)return
-    const dx=mouse.x-e.clientX
-    if(!mouse.dragging){
-      if(Math.abs(dx)<5)return
-      if(Math.abs(dx)<Math.abs(mouse.y-e.clientY)){mouse=null;return}
-      mouse.node.setPointerCapture(e.pointerId)
-      mouse.node.dataset.dragging='true'
-      mouse.dragging=ignoreClick=true
+    const d=gesture
+    if(!d||d.id!==e.pointerId)return
+    const dx=d.x-e.clientX,dy=d.y-e.clientY
+    if(!d.active){
+      if(Math.max(Math.abs(dx),Math.abs(dy))<5)return
+      if(Math.abs(dx)<=Math.abs(dy)){ignoreClick=true;finish(e);return}
+      d.node.setPointerCapture(e.pointerId)
+      d.node.dataset.dragging='true'
+      d.active=ignoreClick=true
+      busy(true)
     }
-    mouse.node.scrollLeft=mouse.left+dx
+    if(e.clientX!==d.last){d.lastMotion=e.timeStamp;d.last=e.clientX}
+    sample(d,e.clientX,e.timeStamp)
+    const raw=d.base+dx/d.unit
+    render(reduced()?bound(raw,last):resist(raw,last))
   }
   function finish(e){
-    if(!mouse||mouse.id!==e.pointerId)return
-    if(mouse.dragging){
-      const el=mouse.node,next=nearestIndex(position(el),last)
-      delete el.dataset.dragging
-      center(el,next,reduced()?'instant':'smooth')
+    if(e.type==='lostpointercapture'&&e.target!==e.currentTarget)return
+    const d=gesture
+    if(!d||d.id!==e.pointerId)return
+    gesture=null
+    delete d.node.dataset.dragging
+    const up=e.type==='pointerup'
+    if(!up||Math.hypot(e.clientX-d.x,e.clientY-d.y)>=6)ignoreClick=true
+    // A flick can suppress the next compatibility click. Activate the
+    // actual link on a stationary touch and consume its duplicate click.
+    if(up&&!d.active&&!ignoreClick&&e.pointerType==='touch'){
+      if(!d.strip)d.node.click()
+      else if(d.tap>=0)snap(d.tap)
+      ignoreClick=true
+      return
     }
-    mouse=null
+    if(!d.active&&!ignoreClick&&p===current){halt();return}
+    if(d.active&&up)sample(d,e.clientX,e.timeStamp)
+    const v=d.active&&up?velocity(d):0
+    if(reduced()){finishAt(current);return}
+    const edge=bound(p,last)
+    motion=p===edge?release(p,v,last):{p,v:clamp(v*.22,-2,2),target:edge,coast:false}
+    animate()
   }
-  function leave(e){if(!mouse?.dragging)finish(e)}
+  function leave(e){if(gesture&&!gesture.active)finish(e)}
   function click(e){
     if(ignoreClick&&e.detail>0){e.preventDefault();e.stopPropagation()}
     ignoreClick=false
   }
-  // On the unmute gesture the React click has not updated the setting yet.
-  const prime=e=>feedback.prime(!!e.target.closest?.('[data-picker-sound][aria-pressed="false"]'))
   measure()
   const observer=new ResizeObserver(measure)
   observer.observe(rail)
-  observer.observe(rail.firstElementChild)
+  observer.observe(rail.children[0])
   observer.observe(track)
   window.addEventListener('keydown',key)
-  for(const event of ['pointerdown','touchstart'])window.addEventListener(event,prime,{passive:true,capture:true})
-  for(const el of surfaces){
-    el.addEventListener('scroll',scroll,{passive:true})
-    el.addEventListener('wheel',wheel,{passive:true})
-  }
-  return {move,select,down,drag,finish,leave,click,setSound:feedback.setSound,destroy(){
+  for(const el of [rail,viewport])el.addEventListener('wheel',scroll,{passive:false})
+  return {move,select:snap,down,drag,finish,leave,click,destroy(){
     observer.disconnect()
-    cancelAnimationFrame(frame)
     window.removeEventListener('keydown',key)
-    for(const event of ['pointerdown','touchstart'])window.removeEventListener(event,prime,true)
-    for(const el of surfaces){
-      el.removeEventListener('scroll',scroll)
-      el.removeEventListener('wheel',wheel)
-    }
-    feedback.destroy()
+    for(const el of [rail,viewport])el.removeEventListener('wheel',scroll)
+    halt()
   }}
 }
 
-export function useCarousel(index,setIndex,count,sound){
+export function useCarousel(index,setIndex,count){
   const rail=useRef(null),track=useRef(null),api=useRef(null),initial=useRef(index)
   useLayoutEffect(()=>{
     api.current=controller(rail.current,track.current,initial.current,setIndex,count)
     return ()=>api.current.destroy()
   },[count,setIndex])
-  useLayoutEffect(()=>api.current.setSound(sound),[sound,count,setIndex])
-  return useMemo(()=>{
-    const call=method=>value=>api.current[method](value)
-    const handlers={onPointerDown:call('down'),onPointerMove:call('drag'),onPointerUp:call('finish'),
-      onLostPointerCapture:call('finish'),onPointerCancel:call('finish'),onPointerLeave:call('leave'),
-      onClickCapture:call('click')}
-    return {rail,track,handlers,move:call('move'),select:call('select')}
-  },[])
+  const slots=[-1,0,1].map(offset=>({at:index+offset,offset})).filter(s=>s.at>=0&&s.at<count)
+  const call=method=>value=>api.current[method](value)
+  const handlers={onPointerDown:call('down'),onPointerMove:call('drag'),onPointerUp:call('finish'),
+    onLostPointerCapture:call('finish'),onPointerCancel:call('finish'),onPointerLeave:call('leave'),
+    onClickCapture:call('click')}
+  return {rail,track,slots,handlers,move:call('move'),select:call('select')}
 }

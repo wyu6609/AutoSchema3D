@@ -1,16 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {wheelPixels,nearestIndex} from '../src/carousel.js'
+import {wheelPixels,wheelGoal} from '../src/carousel.js'
 import {featured,slides} from '../src/showroom.js'
 
-test('vertical wheel shortcuts leave native horizontal input and zoom alone',()=>{
+test('wheel uses the dominant axis, normalizes line/page units and permits zoom',()=>{
   const e={deltaX:-8,deltaY:2,deltaMode:0}
-  assert.equal(wheelPixels(e,390),0)
-  const vertical={...e,deltaY:10}
-  assert.equal(wheelPixels(vertical,390),10)
-  for(const key of ['ctrlKey','metaKey','shiftKey'])assert.equal(wheelPixels({...vertical,[key]:true},390),0)
-  assert.equal(wheelPixels({...vertical,deltaMode:1},390),240)
-  assert.equal(wheelPixels({...vertical,deltaMode:2},390),3900)
+  assert.equal(wheelPixels(e,390),-8)
+  assert.equal(wheelPixels({...e,deltaY:10},390),10)
+  assert.equal(wheelPixels({...e,ctrlKey:true},390),0)
+  assert.equal(wheelPixels({...e,metaKey:true},390),0)
+  assert.equal(wheelPixels({...e,deltaMode:1},390),-192)
+  assert.equal(wheelPixels({...e,deltaMode:2},390),-3120)
 })
 
 test('showroom centers the first catalog car with real neighbors and no duplicate buttons',()=>{
@@ -20,10 +20,12 @@ test('showroom centers the first catalog car with real neighbors and no duplicat
   assert.equal(new Set(ids).size,ids.length)
 })
 
-test('the nearest centered item changes only at a half step, bounded at both ends',()=>{
-  assert.equal(nearestIndex(-1.1,103),0)
-  assert.equal(nearestIndex(2.49,103),2)
-  assert.equal(nearestIndex(2.5,103),3)
-  assert.equal(nearestIndex(2.51,103),3)
-  assert.equal(nearestIndex(104,103),103)
+test('trackpad input accumulates, reversing discards the old target, and overscroll is bounded',()=>{
+  let goal=14
+  for(let i=0;i<10;i++)goal=wheelGoal({goal,dir:1},.1,14,69)
+  assert.ok(Math.abs(goal-15)<1e-8)
+  assert.equal(wheelGoal({goal,dir:1},-.25,14.5,69),14.25)
+  assert.equal(wheelGoal({goal:0,dir:-1},-8,0,69),-1.6)
+  assert.equal(wheelGoal({goal:69,dir:1},8,69,69),70.6)
+  assert.equal(wheelGoal({goal:14,dir:1},12,14,69),18.5)
 })
