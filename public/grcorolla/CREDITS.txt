@@ -1,0 +1,7 @@
+2023 Toyota GR Corolla by XENVOR creations (https://sketchfab.com/srineshchethiya)
+https://sketchfab.com/3d-models/2023-toyota-gr-corolla-204283fa663d4ccea7f3bdfd1ba6680e
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+AutoSchema3D adaptations include scaling, remapping surfaces, removing duplicate parts,
+separating and compressing panels, and integrating illustrative mechanical assemblies.
+Adapted surfaces and maps carry the same license as the source.

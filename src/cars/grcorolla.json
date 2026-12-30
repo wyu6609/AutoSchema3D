@@ -59,11 +59,11 @@
     "rearSuspension": "wishbone",
     "tips": 2,
     "tip": [
-      2.126,
-      0.228,
-      0.419
+      2.082,
+      0.3,
+      0.47
     ],
-    "tipRadius": 0.051,
+    "tipRadius": 0.048,
     "tipColor": 11386564,
     "pistons": 4,
     "pistonsRear": 2,
