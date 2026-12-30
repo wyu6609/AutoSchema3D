@@ -58,6 +58,29 @@ function classify(i,m){
   if(i===113)return ['chassisThreshold']
   if(i>=116&&i<=125)return [m===5?'gateGlass':i===120?'gateLiner':i===122?'gateRoofCap':'gateSkin','hatch']
 }
+// The source combines both rails and their flush covers with the roof
+// weatherstrips and antenna. Split connected islands before quantization,
+// keeping each rail's sealing lip and removable covers on the same side.
+function roofRails(position,index){
+  const parent=Uint16Array.from({length:position.count},(_,i)=>i)
+  function find(i){
+    while(i!==parent[i])i=parent[i]=parent[parent[i]]
+    return i
+  }
+  for(let i=0;i<index.length;i+=3){
+    const root=find(index[i])
+    parent[find(index[i+1])]=root
+    parent[find(index[i+2])]=root
+  }
+  const rails=new Map()
+  for(let i=0;i<position.count;i++){
+    // Only the rail and its two cover pieces run above the roof crown.
+    if(position.getY(i)>1.66)rails.set(find(i),position.getZ(i)>0?1:2)
+  }
+  assert.equal(rails.size,6)
+  return i=>rails.get(find(i))||0
+}
+
 function visit(i,matrix){
   const node=data.nodes[i], local=new Object3D()
   if(node.matrix)local.matrix.fromArray(node.matrix)
@@ -78,14 +101,22 @@ function visit(i,matrix){
   // Split mirrored lamp clusters and left/right arch trim before measuring the service parts.
   const groups=[[]]
   const split=(id>=93&&id<=97)||id===87||id===88||id===113
-  if(split)groups.push([])
+  const rail=id===98?roofRails(position,index):null
+  const lamp=id===117||id===118
+  if(rail)groups.push([],[])
+  else if(split||lamp)groups.push([])
   for(let k=0;k<index.length;k+=3){
     const a=index[k],b=index[k+1],c=index[k+2]
     const negative=split&&position.getZ(a)+position.getZ(b)+position.getZ(c)<0
-    if(world.determinant()<0)groups[+negative].push(a,c,b)
-    else groups[+negative].push(a,b,c)
+    // The high-mounted lamp lens and reflector are separate islands in
+    // the same two materials as the tail lamps, well above the belt line.
+    const group=rail?rail(a):lamp?Number(position.getY(a)>1.45):Number(negative)
+    if(world.determinant()<0)groups[group].push(a,c,b)
+    else groups[group].push(a,b,c)
   }
-  for(const faces of groups){
+  for(const [group,faces] of groups.entries()){
+    const part=group&&rail?[group===1?'roofRailLeft':'roofRailRight']
+      :group&&lamp?['gateStopLamp','hatch']:kind
     if(!faces.length)continue
     const remap=new Map(),pos=[],norm=[],tex=[]
     const idx=Uint16Array.from(faces,j=>{
@@ -100,7 +131,7 @@ function visit(i,matrix){
       return remap.get(j)
     })
     assert(remap.size<65536&&pos.every(v=>Math.abs(v)<=32767))
-    parts.push({id,kind,m:p.material,n:remap.size,count:idx.length,p:push(new Int16Array(pos)),
+    parts.push({id,kind:part,m:p.material,n:remap.size,count:idx.length,p:push(new Int16Array(pos)),
       v:push(new Int16Array(norm)),uv:maps[p.material]!=null?push(new Float32Array(tex)):undefined,i:push(idx)})
   }
 }
@@ -111,5 +142,5 @@ const meta=Buffer.from(JSON.stringify({images,parts,credit:data.asset.extras}))
 const head=Buffer.alloc(4+meta.length+((-meta.length)&3),32)
 head.writeUInt32LE(head.length);meta.copy(head,4)
 const packed=gzipSync(Buffer.concat([head,...buffers]),{level:9})
-writeFileSync(out+'hybrid-v1.dat',packed)
+writeFileSync(out+'hybrid-v2.dat',packed)
 console.log(parts.length,'batches',parts.reduce((a,b)=>a+b.count/3,0),'triangles',packed.length,'bytes')

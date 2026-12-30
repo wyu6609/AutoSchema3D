@@ -3,4 +3,4 @@ https://sketchfab.com/3d-models/2023-toyota-rav4-hybrid-ed155ad0cb7d447085a519ea
 https://sketchfab.com/ddiaz-design
 Exterior adaptation under CC BY-NC-SA 4.0
 https://creativecommons.org/licenses/by-nc-sa/4.0/
-Changes by AutoSchema3D: registered to the existing hybrid chassis, extracted the shell and glazing, separated lamp clusters, grouped moving panels, adapted finishes and packed geometry for WebGL. The donor engine, suspension and wheels are omitted.
+Changes by AutoSchema3D: registered to the existing hybrid chassis, extracted the shell and glazing, separated the flush roof rails, spoiler and lamp clusters, grouped moving panels, adapted finishes and packed geometry for WebGL. The donor engine, suspension and wheels are omitted.

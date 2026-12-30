@@ -2,15 +2,22 @@
 // Keep the original engine, underbody, wheel wells, hitch, cabin and mechanisms.
 import * as T from 'three'
 const retained = new Set(['bay','wheelLiner','chassisLiner','trim','dash','seats','foldedBackrest',
-  'outlet','gateCamera','pillarLiner','doorLatch','roofRailLeft','roofRailRight'])
+  'outlet','gateCamera','pillarLiner','doorLatch'])
 export function retainHybridPart(part) {
   const { assembly } = part.userData
   return part.name === 'engine-bay' || retained.has(assembly) || /^(curt|doorHingeBase:|doorStriker:)/.test(assembly)
 }
 
-function finish(id, m, map) {
+function finish(id, m, map, assembly) {
   let mat
-  if (m === 8 || m === 14) {
+  if (assembly === 'gateStopLamp') {
+    const lens = m === 5
+    mat = new T.MeshStandardMaterial({
+      color: lens ? 0xc61624 : 0xff4932, roughness: .19, metalness: .16,
+      map: lens ? null : map, emissive: lens ? 0x5c0207 : 0xe01914,
+      emissiveMap: lens ? null : map, transparent: lens, opacity: lens ? .56 : 1, depthWrite: !lens,
+    })
+  } else if (m === 8 || m === 14) {
     mat = new T.MeshPhysicalMaterial({color:0xebebea,roughness:.25,metalness:.26,clearcoat:.58,clearcoatRoughness:.19})
     mat.name = 'pearl-paint'
     mat.userData.bodyPaint = true
@@ -41,8 +48,8 @@ function finish(id, m, map) {
 export async function loadHybridBody() {
   const local = typeof document === 'undefined'
   const res = local
-    ? new Response(process.getBuiltinModule('fs').readFileSync('public/rav4/hybrid-v1.dat'))
-    : await fetch('./rav4/hybrid-v1.dat')
+    ? new Response(process.getBuiltinModule('fs').readFileSync('public/rav4/hybrid-v2.dat'))
+    : await fetch('./rav4/hybrid-v2.dat')
   if (!res.ok) throw new Error('Unable to load RAV4 body '+res.status)
   const buf = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   const head = new DataView(buf).getUint32(0,true)
@@ -62,8 +69,8 @@ export async function loadHybridBody() {
     } finally { URL.revokeObjectURL(url) }
   }))
   return parts.map(({id,kind,m,n,count,p,v,uv,i})=>{
-    const key = [5,15,16].includes(m) ? m+'/'+id : m
-    if (!materials.has(key)) materials.set(key,finish(id,m,maps.get(images[m]?.[0])))
+    const key = kind[0] === 'gateStopLamp' ? 'stop/'+m : [5,15,16].includes(m) ? m+'/'+id : m
+    if (!materials.has(key)) materials.set(key,finish(id,m,maps.get(images[m]?.[0]) ?? null,kind[0]))
     const g = new T.BufferGeometry()
     const decode = (offset,scale)=>new T.BufferAttribute(Float32Array.from(new Int16Array(buf,head+offset,n*3),a=>a/scale),3)
     g.setAttribute('position',decode(p,10000))
@@ -82,14 +89,27 @@ export async function loadHybridBody() {
 // Seat the original retainers inside the replacement stampings. Offsets are
 // in metres. Keep the cached worker arrays untouched and move the picking
 // bounds along with each part. Relative explosion vectors remain unchanged.
+// The four existing fastener stacks sit under the donor rail's removable
+// covers. Insets are measured from the original roof kit at the same X.
+const roofMounts = {
+  'Front': [-.041, -.055],
+  'Centre front': [-.030, -.072],
+  'Centre rear': [-.026, -.088],
+  'Rear': [-.033, -.103],
+}
 function fitOffset(section, name) {
   if (name === 'Vapour return' || name === 'Fuel filler neck') return [0,0,-.032]
   if (name === 'Center pillar flange' || name === 'Center pillar reinforcement') return [0,0,-.037]
   if (name === 'Engine bay structure') return [0,-.05,0]
   if (name === 'Radiator support') return [0,-.075,0]
+  if (name === 'A-pillar trim') return [.042,-.043,-.037]
   if ((name === 'Rear seat' || name === 'Front seat') && section === 'shell') return [0,0,-.056]
   if (name === 'Front Wheelhouse liner' || name === 'Rear Wheelhouse liner') return [0,0,-.023]
-  if (/^roofRail/.test(section) || name.includes('roof rail · ')) return [0,-.045,0]
+  if (name.includes('roof rail · ')) {
+    const station = name.split(' · ')[1].replace(/ (seal|insert|washer|socket screw)$/, '')
+    const [height, inset] = roofMounts[station]
+    return [0, height - (section === 'roofSkin' ? 0 : .021), inset]
+  }
   if (section === 'forwardCamera') return [.086,-.051,0]
   if (section === 'frontRadar') return [.022,-.072,0]
   if (section === 'frontBumper') {
@@ -105,15 +125,28 @@ function fitOffset(section, name) {
     if (/Rocker|Underbody/.test(name)) return [0,.034,-.039]
   }
   if (section === 'liftgate') {
-    if (/hinge|Roof cap/i.test(name)) return [-.032,-.054,0]
-    if (/Defogger|Glass bonding/.test(name)) return [-.05,-.035,0]
-    if (/Stamped inner|mounting flange|Garnish retain|Window reinforcement|weatherstrip|Weatherstrip|retainer/.test(name)) return [-.056,-.02,0]
+    // Only move the retained mount hardware. Translating the factory
+    // spoiler itself would sink its top skin through the hatch and lamp.
+    if (/hinge/i.test(name)) return [-.032,-.054,0]
+    if (name.startsWith('Roof cap ')) return [-.086,-.033,-.048]
+    // The replacement glass is narrower and its lower edge sits below
+    // the old beltline. Fit the retained aperture behind the black frit.
+    if (name === 'Window reinforcement') return [-.131,-.044,0,.824]
+    if (name === 'Garnish mounting flange' || name === 'Stamped inner panel') return [-.072,-.094,0,.94]
+    if (name === 'Pressed aperture flange') return [-.072,-.094,-.028]
+    if (name === 'Liftgate harness') return [-.097,-.035,-.048]
+    if (name === 'Roof harness boot') return [-.06,-.032,0]
+    if (/^Wiper /.test(name)) return [-.031,-.086,0]
+    if (/^Support |^Liftgate support barrel|^Upper ball socket/.test(name)) return [-.114,-.027,-.048]
+    if (/Defogger|Glass bonding/.test(name)) return [-.059,-.045,0,.882]
+    if (/Garnish retain|weatherstrip|Weatherstrip|retainer/.test(name)) return [-.056,-.02,0]
   }
   if (/Garnish retainer/.test(name)) return [0,.014,-.044]
-  if (/Side roof inner rail|Rear inner quarter pillar/.test(name)) return [0,-.027,-.049]
+  if (name === 'Hinge pillar' || name === 'Side roof inner rail') return [0,-.027,-.049]
+  if (name === 'Rear inner quarter pillar') return [0,-.027,-.099]
 }
 export function seatHybridHardware(root) {
-  const delta = new T.Vector3()
+  const delta = new T.Vector3(), point = new T.Vector3()
   for (const mesh of root.children) {
     const g = mesh.geometry
     let pos
@@ -131,9 +164,21 @@ export function seatHybridHardware(root) {
         if (part.bounds.max.y < 1.35 || Math.max(-part.bounds.min.z,part.bounds.max.z) < .645) continue
       }
       delta.z *= side
-      part.bounds.translate(delta)
+      const width = offset[3] ?? 1
+      // Only shorten the final return. The earlier stations also form
+      // the A and B pillar joints and must keep their existing positions.
+      const rail = part.name === 'Side roof inner rail'
+      part.bounds.makeEmpty()
       for (let i=part.first;i<part.end;i++) {
-        pos.setXYZ(i,pos.getX(i)+delta.x,pos.getY(i)+delta.y,pos.getZ(i)+delta.z)
+        point.fromBufferAttribute(pos,i)
+        point.z *= width
+        point.add(delta)
+        if (rail && point.x > 1.58) {
+          point.x = 1.58
+          point.z -= .040 * side
+        }
+        pos.setXYZ(i,point.x,point.y,point.z)
+        part.bounds.expandByPoint(point)
       }
     }
     if (pos) g.computeBoundingSphere()
