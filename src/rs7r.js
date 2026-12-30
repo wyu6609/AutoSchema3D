@@ -17,7 +17,7 @@ const config={
     style:'ABT High Performance',rim:22,rimWidth:10,width:.285,spokes:10,
     pattern:'straight',finish:0x21252b,edge:0x666c71,caliper:0xc12029,
     rotor:.21,rotorRear:.185,rail:.505,frontSuspension:'multi',rearSuspension:'multi',
-    rearFlange:.264,quattroCenter:true,tips:4,tip:[2.6,.287,.625],
+    rearFlange:.264,quattroCenter:true,tips:4,tip:[2.506,.317,.623],tipPitch:.119,outerTipInset:.03,
     tipRadius:.051,tipColor:0x262929,pistons:10,pistonsRear:1,drilled:true,
   },
 }

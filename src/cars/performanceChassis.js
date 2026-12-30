@@ -856,6 +856,7 @@ function exhaust({id,item,floor,axis:a,running:r,motor,drive,design}) {
       const rimRadius=r.tipRadius*(n===3&&i===1?(r.centerTipScale??1.15):1)
       const offset=(i-(n-1)*.5)*(r.tipPitch??r.tipRadius*2.25)
       const center=r.tipStack?add(add(anchor,Y,offset*.92),Z,-s*offset*.36):add(anchor,Z,offset)
+      if(n===2&&offset*s>0)center[0]-=r.outerTipInset??0
       if(n>1)tips.rod(iron,anchor,add(center,X,.034),rimRadius*.727)
       tips.lathe(r.tipColor,center,X,[[rimRadius*.69,.01],[rimRadius,.027],[rimRadius,.104],[rimRadius-.003,.109],
         [rimRadius-.007,.109],[rimRadius-.007,.054],[rimRadius*.69,.01]],26)

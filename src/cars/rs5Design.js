@@ -154,6 +154,7 @@ function auxiliaries({item,axis,tireRear,running}){
     ram.disk(iron,[axis,tireRear,s*.256],Z,.057,.014,24)
     ram.path(steel,[[axis+.144,tireRear,s*.066],[axis+.113,tireRear+.045,s*.162],
       [axis+.065,tireRear+.03,s*.256],[axis+.046,tireRear+.023,s*.256]],.005)
+    if(running.tips===4)continue // ABT uses four individual round finishers.
     // The flared oval finisher surrounds the central circular tailpipe.
     const outlet=item(side(s)+'RS oval exhaust finisher','exhaust',[.607,-.068,s*.538])
     const oval=(r,t=0)=>seq(36,u=>[x+.016+t,y+.06*r*Math.cos(Math.PI*2*u),s*z+.121*r*Math.sin(Math.PI*2*u)])

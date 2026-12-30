@@ -224,6 +224,16 @@ export async function loadFleet(id){
         move('hood','fender'+side,18,b=>side==='L'?b.min.z>.48:b.max.z<-.48)
       }
     }
+    if(id==='rs7r'){
+      move('lid','shell',23,b=>b.min.z>.43||b.max.z<-.43)
+      move('lid','shell',3,b=>b.max.y<.74)
+      move('lid','backlight',17,b=>b.max.y>1.1)
+      for(const side of ['L','R']){
+        move('front'+side,'shell',12,b=>b.max.y<.23&&b.max.x>.6)
+        move('hood','fender'+side,23,b=>side==='L'?b.min.z>.37:b.max.z<-.37)
+      }
+      hatchLights(groups,null,null,b=>b.min.x>2.34&&b.min.y>.74&&b.max.z<.6&&b.min.z>-.6)
+    }
     if(groups.has('hatchTrim')){
       names.lid[0]='Liftgate'
       names.bumper[0]='Rear bumper fascia'
@@ -248,6 +258,7 @@ export async function loadFleet(id){
         if(id==='everest'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.998,1.638,0)
         if(id==='zr1'&&key==='lid')target.userData.doorHinge=new T.Vector3(0.91,1.197,0)
         if(id==='m2'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.673,1.078,0)
+        if(id==='rs7r'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.255,1.322,0)
         if(/^(front|rear)[LR]$/.test(key)){
           const x=key.startsWith('rear')?division:first
           target.userData.doorHinge=new T.Vector3(x,0,(key.endsWith('L')?1:-1)*(width/2-.08))

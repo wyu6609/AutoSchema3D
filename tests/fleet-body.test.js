@@ -108,6 +108,11 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
     if(id==='m2'){
       assert.ok(new Box3().setFromObject(root.getObjectByName('Trunk lid')).min.x>1.62)
     }
+    if(id==='rs7r'){
+      const gate=root.children.find(g=>g.name.startsWith('Liftgate'))
+      assert.ok(new Box3().setFromObject(gate).max.z<.75)
+      assert.ok(new Box3().setFromObject(root.getObjectByName('Rear glass')).min.x>1.4)
+    }
     if(id==='amggt3'){
       assert.equal(showroomColors[id],0xbfc8cf)
       assert.match(config.name,/metallic_silver/)
