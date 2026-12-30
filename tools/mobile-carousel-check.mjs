@@ -2,7 +2,7 @@
 // node tools/mobile-carousel-check.mjs http://127.0.0.1:53973/
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
-import {slides} from '../src/showroom.js'
+import {defaultFeaturedId,slides} from '../src/showroom.js'
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||'playwright')
 const root=process.argv[2]||'http://127.0.0.1:53973/'
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true,args:['--enable-unsafe-swiftshader']})
@@ -58,7 +58,7 @@ try{
       return during
     }
     const initial=await settled()
-    assert.equal(initial.active,'rs3')
+    assert.equal(initial.active,defaultFeaturedId)
     const stripLayout=await rail.evaluate(node=>{
       const current=node.querySelector('[aria-current]').getBoundingClientRect()
       const actions=document.querySelector('.heroActions').getBoundingClientRect()
