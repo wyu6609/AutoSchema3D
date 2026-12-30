@@ -26,7 +26,7 @@ export function santafeHardware(motor,running,design,a,tire,clearance){
     rotor:.1625,rotorRear:.1525,rotorThickness:.03,rotorRearThickness:.011,
     pistons:1,pistonsRear:1,ventedRear:false,groundClearance:clearance,tankFront:.322,
     radiatorX:-2.026,radiatorY:.651,radiatorWidth:.77,
-    tips:1,tip:[2.431,.263,-.729],tipRadius:.043})
+    tips:1,tip:[2.389,.308,-.688],tipRadius:.043})
   Object.assign(design,{wheel,brakes,cradle,rearSuspension,stabilizer,steering,
     fuelTank,transmission,plumbing,cooling,exhaust,auxiliaries})
 }
@@ -541,13 +541,13 @@ function fuelTank({item}){
   tank.disk(black,[.627,.41,.261],Y,.046,.013,18)
   const neck=item('Fuel filler neck, vent and cap','frame',[.161,.075,.319])
   const path=[[.894,.309,.371],[.906,.25,.511],[.943,.261,.62],[1.021,.412,.65],
-    [1.089,.568,.639],[1.199,.754,.633],[1.344,.865,.682],[1.487,.927,.838],
-    [1.553,1.003,.854],[1.58,1.028,.859]]
+    [1.089,.568,.639],[1.199,.754,.633],[1.344,.865,.682],[1.487,.927,.808],
+    [1.553,1.003,.819],[1.58,1.028,.824]]
   neck.path(grey,path,.019,36,10)
   neck.path(black,path.map(v=>add(v,X,-.026)),.005,33,8)
-  neck.disk(grey,[1.58,1.028,.843],Z,.025,.051,20)
-  neck.disk(matte,[1.58,1.028,.876],Z,.038,.018,24)
-  neck.box(black,[1.58,1.028,.885],[.059,.013,.004],.002)
+  neck.disk(grey,[1.58,1.028,.808],Z,.025,.051,20)
+  neck.disk(matte,[1.58,1.028,.841],Z,.038,.018,24)
+  neck.box(black,[1.58,1.028,.850],[.059,.013,.004],.002)
 }
 
 // Single RH rolled trapezoid. The lower half narrows towards the road.
@@ -567,11 +567,15 @@ function outlet(part,x,y,z){
       }
     }
   }
-  const g=new BufferGeometry()
-  g.setAttribute('position',new Float32BufferAttribute(positions,3))
-  g.setIndex(indices)
-  g.computeVertexNormals()
-  part.put(g,silver)
+  // Separate the rolled chrome lip from the recessed, soot-dark inner
+  // surface so a rear three-quarter view still reads as an open outlet.
+  for(const [start,stop,color] of [[0,4,silver],[4,sections.length-1,matte]]){
+    const g=new BufferGeometry()
+    g.setAttribute('position',new Float32BufferAttribute(positions.slice(start*n*3,(stop+1)*n*3),3))
+    g.setIndex(indices.slice(start*n*6,stop*n*6).map(i=>i-start*n))
+    g.computeVertexNormals()
+    part.put(g,color)
+  }
   // The dark backing follows the tapered inner wall, including from
   // shallow side angles where a rectangular stop protrudes below it.
   const end=positions.slice(-3*n)
@@ -620,7 +624,7 @@ function exhaust({item,motor,running:r,low}){
   for(const x of [1.892,2.139])shields.rod(cast,[x,.444,-.59],[x,.478,-.484],.009)
   const tip=item('Right trapezoidal exhaust tip','exhaust',[.473,-.059,-.632])
   const [x,y,z]=r.tip
-  tip.path(grey,[[2.202,.337,-.586],[2.244,.329,-.623],[2.289,.289,-.694],[x-.108,y,z]],.031,17,12)
+  tip.path(grey,[[2.202,.337,-.586],[2.225,.324,-.629],[2.252,.31,-.671],[x-.108,y,z]],.031,17,12)
   outlet(tip,x,y,z)
 }
 
@@ -748,6 +752,9 @@ function auxiliaries(c){
   const y=r.groundClearance
   tray.box(matte,[-1.446,y+.016,0],[1.016,.016,.854],.006)
   tray.bar(black,[-2.066,.239,0],[-1.954,y+.016,0],.013,.848)
+  // The imported lower grille ends ahead of the cooler. Bridge its lower
+  // lip to the splash shield so the ground isn't visible through the gap.
+  tray.bar(black,[-2.248,.324,0],[-2.064,.239,0],.014,.854)
   tray.box(black,[-1.576,y+.009,-.106],[.219,.009,.211],.004)
   for(const s of sides){
     for(let i=0;i<3;i++)tray.box(grey,[-1.517,y+.005,s*(.184+i*.094)],[.763,.01,.018],.004)

@@ -1,0 +1,9 @@
+2024 Hyundai Santa Fe by KOElkast1007 (https://sketchfab.com/koelkastasbers)
+https://sketchfab.com/3d-models/2024-hyundai-santa-fe-a1ee29b80c844b13ba56ac7e28971a53
+Sketchfab Standard License (https://sketchfab.com/licenses)
+
+AutoSchema3D fitted the supplied shell to the SE wheelbase, adapted the
+roof and seating, rebuilt the glass and grille inserts and separated the
+doors, hood, liftgate, cabin and lights for the interactive viewer.
+The engine, front-wheel drivetrain, brakes and suspension are educational
+models. The third row is shown folded.

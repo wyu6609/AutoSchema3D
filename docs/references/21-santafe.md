@@ -1,5 +1,19 @@
 # 21 · 2024 Hyundai Santa Fe SE FWD · US MX5a
 
+## Interactive model
+
+The viewer uses the [supplied Santa Fe model](../../public/santafe/CREDITS.txt).
+Run `node tools/import-santafe.mjs path/to/2024_hyundai_santa_fe.glb` with
+the meshoptimizer setup described in the importer to rebuild its 45 groups.
+The SE adaptation includes a solid roof, light gray cloth, a three-place
+second row and a folded third row. The mechanical model supplies the FWD
+running gear, wheels, brakes and single right-hand outlet.
+
+The measurements below guided the fit. The original panel traces and
+clearance scan describe the procedural body. For the imported body,
+`tests/santafe-import.test.js` checks the envelope, filler and exhaust
+clearance, brake line height, hinges and lighting.
+
 ## Reference configuration
 
 Target the seven-seat 2.5T with 18-inch alloys, front drive, a painted steel roof and light gray cloth. Compare the [US brochure][brochure], [equipment matrix][trim] and [SE FWD factory sticker][sticker] against [silver SE 5NMP14GL2RH026468][vin] and [gray SE 5NMP14GL1RH013274][dark]. Keep the showroom paint. Exclude HTRAC, the hybrid battery, XRT lift, roof rails, sunroofs, roof-access pull, mirror repeaters, wireless pads and second-row captain's chairs.

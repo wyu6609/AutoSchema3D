@@ -91,6 +91,7 @@ These Sketchfab models were adapted for AutoSchema3D. Changes include scaling, s
 | [Ford Everest Sport 2023](https://sketchfab.com/3d-models/ford-everest-sport-2023-c37bec0353a94f90a3acbe09ceb3aecf) | Asadawut.Kaewma | [CC BY 4.0](public/everest/CREDITS.txt) |
 | [2019 Chevrolet Corvette ZR1](https://sketchfab.com/3d-models/2019-chevrolet-corvette-zr1-92b1b185b0d44847b0d099a787f8ed12) | Ddiaz Design | [CC BY 4.0](public/zr1/CREDITS.txt) |
 | [2020 Mercedes-Benz G-Class AMG G 63](https://sketchfab.com/3d-models/2020-mercedes-benz-g-class-amg-g-63-64db1862be754722bbf4f23695bf06a5) | Ddiaz Design | [CC BY-NC-SA 4.0](public/g700/CREDITS.txt) |
+| [2024 Hyundai Santa Fe](https://sketchfab.com/3d-models/2024-hyundai-santa-fe-a1ee29b80c844b13ba56ac7e28971a53) | KOElkast1007 | [Sketchfab Standard](public/santafe/CREDITS.txt) |
 | [2019 Porsche 911 (991.2) GT3 RS Weissach Package](https://sketchfab.com/3d-models/2019-porsche-911-9912-gt3-rs-weissach-package-1ab438e7fc444fedb6f1ee255f21902a) | Ddiaz Design | [CC BY-NC-SA 4.0](public/gt3rs/CREDITS.txt) |
 | [2021 Toyota GR Yaris](https://sketchfab.com/3d-models/2021-toyota-gr-yaris-98e6611ad034451982b6a9908c63fc47) | Ddiaz Design | [CC BY-NC-SA 4.0](public/gryaris/CREDITS.txt) |
 | [2022 ABT Audi RS7-R](https://sketchfab.com/3d-models/2022-abt-audi-rs7-r-4d9818abd05e4d1aa0115c546a489340) | Ddiaz Design | [CC BY-NC-SA 4.0](public/rs7r/CREDITS.txt) |

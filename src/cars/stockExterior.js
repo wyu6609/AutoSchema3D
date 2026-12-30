@@ -4,12 +4,13 @@ import {decodeBody,loadBody} from './importedBody.js'
 import {showroomColors} from '../paint.js'
 
 // All offsets and hinges are in the same axle-centred frame as the powertrain.
-const liftbacks=new Set(['durango','ioniq5n','velostern','gt63','grgt'])
+const liftbacks=new Set(['durango','ioniq5n','velostern','gt63','grgt','santafe'])
 const accents={divo:0x00b8ce,sto:0xff6709,velostern:0xc81b31,ioniq5n:0xee3724}
 // Bolsters, cushion inserts and seams from the distinct upholstery panels.
 // Keep upholstery independent of exterior repainting.
 const upholstery={
   g700:     [0x48251a,0x945033,0xc59670],
+  santafe:  [0xc1c0bb,0xd6d3cc,0x96938c],
   chiron:   [0x273342,0x384757,0x3faff2],
   divo:     [0x292e35,0x454d58,0x00c5dc],
   durango:  [0x272932,0x55545a,0xc42d37],
@@ -25,7 +26,7 @@ const g63Maps=['badges','palette','engineDetails','grille','speaker','interior',
 function materials(id,textures={}){
   const cache=new Map()
   const [bolster,insert,thread]=upholstery[id]
-  const cloth=id==='wrx'||id==='velostern'
+  const cloth=id==='wrx'||id==='velostern'||id==='santafe'
   const finishes={
     bolster:[bolster,.015,cloth?.83:.5,cloth?'Woven fabric bolster':'Leather bolster'],
     insert:[insert,.01,.87,cloth?'Woven fabric insert':'Suede fabric insert'],
@@ -45,8 +46,10 @@ function materials(id,textures={}){
     paint:[showroomColors[id],.47,id==='g700'?.19:.28,'Metallic pearl'],
     accent:[accents[id]??0x444a50,.34,.32,'Contrast trim'],
     window:[0x455c6c,.06,.13,'Tinted window',id==='g700'?.38:.21],
+    privacy:[0x1c2835,.06,.16,'Rear privacy glass',.66],
     optic:[0xa5bace,.14,.13,'Clear lens',.14],
     projector:[0xc3cbd3,.87,.2,'Projection optic'],
+    amber:[0xe58420,.32,.2,'Amber marker'],
     chrome:[0xc3cbd3,.87,.2,'Bright trim'],
     alloy:[0x889199,.61,.33,'Aluminium'],
     trim:[0x25282d,.12,.54,'Moulded trim'],
@@ -55,6 +58,7 @@ function materials(id,textures={}){
     rubber:[0x101215,.04,.87,'Rubber'],
     led:[0xdbe6f1,.5,.18,'LED light guide'],
     red:[0xac0f18,.32,.22,'Red tail lamp'],
+    smoked:[0x360b11,.32,.19,'Smoked rear reflector'],
     badge:[0xc91925,.28,.23,'Bugatti badge'],
     badges:[0xffffff,.42,.26,'Exterior lettering'],
     palette:[0xffffff,.37,.34,'Metal trim'],
@@ -70,6 +74,7 @@ function materials(id,textures={}){
   return (kind,key)=>{
     // The original Chiron pack labels the rear panels and door inserts separately.
     if(id==='chiron'&&kind==='twoTone')kind='paint'
+    if(id==='santafe'&&kind==='window'&&/^(rearPane|quarter|backlight)/.test(key))kind='privacy'
     if(kind==='chrome'&&/^head[LR]$/.test(key))kind='projector'
     if(id==='divo'&&key==='seatL'){
       if(kind==='bolster')kind='driver'
@@ -157,12 +162,13 @@ function labels(id){
     shelf:['Rear parcel shelf',[1.28,.88,0],'cab'],
     rearBench:[id==='gt63'?'Rear seats and center armrest':
       id==='gt86'||id==='velostern'?'Rear seat pair':'Three-place rear bench seat',[.86,.84,0],'cab'],
-    thirdRow:['Third-row bench seat',[1.22,1.05,0],'cab'],
+    thirdRow:[id==='santafe'?'Folded third-row bench seat':'Third-row bench seat',[1.22,1.05,0],'cab'],
   }
   for(const [suffix,label,s] of [['L','Left ',1],['R','Right ',-1]]){
     const set=(key,name,x,y,z,system)=>{map[key+suffix]=[label+name,[x,y,z*s],system]}
     set('head','LED headlight',-1.37,.51,1.14)
     set('tail','rear lamp',1.45,.61,1.12)
+    set('gateTail','liftgate rear lamp',1.77,.62,.56)
     set('mirror','side mirror',-.37,.96,1.94)
     set('quarter','quarter glass',.84,1.45,1.26)
     set('seat','front seat',-.23,.73,.61,'cab')
@@ -194,6 +200,7 @@ export async function stockExterior({part,id}){
   for(const [key,g] of groups){
     const [name,offset,system='body']=lookup[key]
     const root=part(name,system,offset)
+    if(id==='santafe'&&key==='lid')root.userData.doorHinge=new T.Vector3(2.034,1.65,0)
     if(id==='g700'){
       if(key==='lid')root.userData.sideHinge=new T.Vector3(2.201,1.07,.60)
       if(key==='backlight'||key==='spare')root.userData.door='hatch'
@@ -211,8 +218,9 @@ export async function stockExterior({part,id}){
       const {instrument}=mesh.material.userData
       if(instrument)instrumentFinish(mesh,id,instrument)
     }
-    if(key==='stop'&&liftbacks.has(id))root.userData.door='hatch'
-    if(key.startsWith('head')||key.startsWith('tail')){
+    const movingLamp=key.startsWith('gateTail')
+    if(movingLamp||(key==='stop'&&liftbacks.has(id)))root.userData.door='hatch'
+    if(movingLamp||key.startsWith('head')||key.startsWith('tail')){
       for(const mesh of g.children)mesh.userData.key=name
     }
     root.add(...g.children.slice())

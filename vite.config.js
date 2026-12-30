@@ -90,7 +90,7 @@ export function offlineChunks(bundle) {
       }
       files.add(donor+'/body.bin')
     }
-    if (Object.hasOwn(collectionModels,name)||name==='wrx') files.add(name+'/body.bin')
+    if (Object.hasOwn(collectionModels,name)||name==='wrx'||name==='santafe') files.add(name+'/body.bin')
     if(name==='g700'){
       for(const file of readdirSync('public/g700'))if(/\.(bin|webp)$/.test(file))files.add(name+'/'+file)
     }

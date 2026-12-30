@@ -220,17 +220,17 @@ for(const tier of ['Low','High'])test(tier+' Santa Fe FWD packaging, moving part
     checkClear(get('Fuel filler neck, vent and cap'),get(name))
   checkClear(get('Coolant expansion tank and washer reservoir'),get('Front right suspension tower and top mount'))
   const outlets=tips.children[0].geometry.attributes.position
-  near(bounds(tips).max.x,2.431)
+  near(bounds(tips).max.x,2.389)
   assert.ok(bounds(tips).max.z<-.54)
   const lip=new Box3()
   for(let i=0;i<outlets.count;i++){
     const q=new Vector3().fromBufferAttribute(outlets,i)
-    if(q.x>2.42)lip.expandByPoint(q)
+    if(q.x>2.378)lip.expandByPoint(q)
   }
   near(lip.max.z-lip.min.z,.159)
   near(lip.max.y-lip.min.y,.086)
-  near(lip.getCenter(new Vector3()).z,-.729)
-  near(lip.getCenter(new Vector3()).y,.263)
+  near(lip.getCenter(new Vector3()).z,-.688)
+  near(lip.getCenter(new Vector3()).y,.308)
   for(const side of ['left','right']){
     const s=side==='left'?1:-1
     const pan=get((s>0?'Left':'Right')+' pressed floor pan and reinforcement')

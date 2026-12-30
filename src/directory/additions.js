@@ -365,7 +365,7 @@ export const additions={
       "https://www.koeppelhyundai.com/new-hyundai/santa-fe-long-island-city-ny.htm",
     ],
     spokes: 5,
-    style: [0x777f7f,0.244,0.395,0.535,0.764,0.959,0.944,0.985,0.614,0.706,"square","blade",0.081,0.03,0.012,0.18,0.694,0.064],
+    style: [0xa8acb5,0.244,0.395,0.535,0.764,0.959,0.944,0.985,0.614,0.706,"square","blade",0.081,0.03,0.012,0.18,0.694,0.064],
   },
   sonata: {
     cockpit: true, make: "Hyundai", name: "Hyundai Sonata", year: 2024, trim: "SEL", kind: "sedan",
