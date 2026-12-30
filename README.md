@@ -2,7 +2,7 @@
 
 Explore how **104 vehicles from 19 manufacturers** work in an interactive 3D viewer. See through the bodywork, separate mechanical assemblies, and follow the flow of power from an engine or battery to the wheels. AutoSchema3D runs in a desktop or mobile browser.
 
-**[Open the showroom](https://wyu6609.github.io/AutoSchema3D/) · [Watch the Tesla Model Y Juniper tour](https://wyu6609.github.io/AutoSchema3D/juniper/animation/en/)**
+**[Open the showroom](https://wyu6609.github.io/AutoSchema3D/) · [Watch the Tesla Model S Plaid tour](https://wyu6609.github.io/AutoSchema3D/models/animation/en/)**
 
 **[Current roadmap · Stabilization phases 1–5](docs/stabilization.md)**. Phase 1 focuses on loading speed and reliability. New vehicles are on hold while we improve the existing catalog.
 
@@ -16,7 +16,7 @@ Explore how **104 vehicles from 19 manufacturers** work in an interactive 3D vie
 
 ## Explore the viewer
 
-- **Find a vehicle.** The showroom starts with the Model Y and remembers your last featured vehicle in that browser. Open **Vehicles** to search the catalog, filter by manufacturer and compare specifications.
+- **Find a vehicle.** The showroom starts with the red Tesla Model S Plaid and remembers your last featured vehicle in that browser. Open **Vehicles** to search the catalog, filter by manufacturer and compare specifications.
 - **Run a demonstration.** Open [Operating modes](docs/operating-modes.md) in 3D Explorer. Select a step in the power path to inspect its assembly, pause the motion, or replay the sequence.
 - **Inspect an assembly.** Rotate and zoom, adjust **X-ray** transparency, or drag **Explode** to separate parts. Select a component to isolate it. Choose **Full car** to return to the complete vehicle. On mobile, collapse the controls to give the model more room.
 - **Try the exterior controls.** Change the paint or open **Doors and lights** on an assembled vehicle. **Driving lights** switches on the headlights and taillights. **High beams** extends the front beams while the taillights stay on. Available panels and controls vary by model.

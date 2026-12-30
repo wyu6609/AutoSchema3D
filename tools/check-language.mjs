@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {languages} from '../src/languageOptions.js'
-import {featured} from '../src/showroom.js'
+import {featured,slides} from '../src/showroom.js'
 import {homeText} from '../src/homeText.js'
 import {translator,uiLocale} from '../src/uiText.js'
 
@@ -25,7 +25,8 @@ try{
     await one('dialog').waitFor({state:'hidden'})
   }
   await one('.betaNotice button').click()
-  await one('.vehicleStrip button:has(img[src$="/k4.webp"])').click()
+  // Distant cars only load an exterior image after selection.
+  await one('.vehicleStrip button').nth(slides.findIndex(s=>s.id==='k4')).press('Enter')
   for(const [i,code] of Object.keys(languages).entries()){
     const t=translator(homeText,code)
     await choose(i)

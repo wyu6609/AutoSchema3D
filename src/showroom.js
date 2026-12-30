@@ -1,17 +1,16 @@
 import {alphabeticalIds,modelName,models} from './cars/models.js'
 
 export const featured=alphabeticalIds.map(id=>({id}))
+export const defaultFeaturedId='models'
 
-// Center the first catalog car between real neighbors. Bring at least
-// four cars forward for the nine-wide rail, keeping each make together.
+// Keep four real neighbors on each side of the first visit's nine-wide
+// strip. Rotate at a make boundary without changing the directory order.
 const makeOf=({id})=>models[id]?.make??modelName(id).split(' ')[0]
-const firstMake=makeOf(featured.at(-4))
+const initial=featured.findIndex(car=>car.id===defaultFeaturedId)
+const firstMake=makeOf(featured.at(initial-4))
 const start=featured.findIndex(car=>makeOf(car)===firstMake)
 export const slides=[...featured.slice(start),...featured.slice(0,start)]
 
-// First-time visitors see the Tesla Model Y. Returning visitors resume their
-// last featured vehicle without changing the library's alphabetical order.
-export const defaultFeaturedId='juniper'
 export function resolveFeaturedIndex(id=defaultFeaturedId){
   const saved=slides.findIndex(car=>car.id===id)
   return saved>=0?saved:slides.findIndex(car=>car.id===defaultFeaturedId)
