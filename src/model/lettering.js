@@ -156,6 +156,9 @@ export function addLettering(kit, rear) {
     castLetters(kit, glyphs, scale, point, 0.008)
   }
   word(rav4, 0.561, 0.872, 0.164, 697, 120)
-  word(se, -0.599, 0.913, 0.073, 292, 100)
-  word(hybrid, -0.566, 0.872, 0.138, 706, 100)
+  const hybridCenter = -0.566, hybridWidth = 0.138
+  // The B spans units 265 to 375 in the 706-unit HYBRID outline.
+  const bCenter = hybridCenter - (320 - 353) * hybridWidth / 706
+  word(se, bCenter, 0.913, 0.073, 292, 100)
+  word(hybrid, hybridCenter, 0.872, hybridWidth, 706, 100)
 }

@@ -46,7 +46,7 @@ function surround(chrome,side,rear){
 }
 
 // Use the relief and italic outlines of the SE grade, seated against the
-// curved tailgate. The right edge lines up with the blue end of HYBRID.
+// curved tailgate. Center the 292-unit SE over the B in HYBRID (531.3 to 549.4 mm).
 function grade(chrome,skin){
   const pieces=[],ray=new T.Raycaster(new T.Vector3(),new T.Vector3(-1,0,0))
   const mesh=(_,points,indices)=>{
@@ -63,7 +63,7 @@ function grade(chrome,skin){
   }
   const scale=.000205
   castSE({m:{badge:chrome},mesh,strip},scale,({x,y},depth=0)=>{
-    const z=-.615+(292-x)*scale,h=.8605+y*scale
+    const z=-.54035+(146-x)*scale,h=.8605+y*scale
     ray.ray.origin.set(2.4,h,z)
     const [hit]=ray.intersectObject(skin,false)
     return [hit.point.x+.0045+depth,h,z]
