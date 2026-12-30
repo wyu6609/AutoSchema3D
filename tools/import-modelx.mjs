@@ -136,6 +136,14 @@ const fit=new Matrix4().makeRotationY(Math.PI/2).setPosition(.1225,.0063,0)
 for(const i of doc.scenes[doc.scene].nodes)visit(i,fit)
 const table=[],images=[],blocks=[]
 for(const {part,mat,p,n,idx,uvs} of bins.values()){
+  // The donor has five mirrored passenger falcon-wing exterior primitives
+  // whose winding is reversed relative to the supplied outward normals.
+  // Correct winding, not normals: paint, trim and glass then shade like
+  // the driver-side leaf without altering positions, UVs or hinge points.
+  if((part==='rearR'&&['paint','trim','glass'].includes(mat))||
+     (part==='roofR'&&['trim','roofGlass'].includes(mat))){
+    for(let i=0;i<idx.length;i+=3)[idx[i+1],idx[i+2]]=[idx[i+2],idx[i+1]]
+  }
   const count=p.length/3
   assert.ok(count<=65535&&p.every(v=>Math.abs(v)<=32767)&&uvs.every(v=>Math.abs(v)<=32767))
   table.push([part,mat,count,idx.length,uvs.length?10000:0])
