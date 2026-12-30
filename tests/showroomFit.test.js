@@ -37,25 +37,25 @@ test('the entire rim stays in frame above and below the car on phones and deskto
   }
 })
 
-test('the platform blends to glass at the horizon and gets clearer underneath',()=>{
-  assert.equal(platformFinish(11.5,false).glass,0)
-  const mid=platformFinish(3,false)
-  assert.ok(mid.glass>0 && mid.glass<1)
-  assert.equal(platformFinish(-2,false).glass,1)
-  const low=platformFinish(-50,false)
-  assert.ok(low.strength>0 && low.strength<mid.strength)
+test('the clear turntable keeps the same tint throughout an orbit',()=>{
+  for(const pitch of [-76,-26,-1,0,3,7,11.5,35,78]){
+    const normal=platformFinish(pitch,false)
+    assert.equal(normal.strength,.44)
+    if(pitch<=0)assert.equal(normal.contact,0)
+    if(pitch>=8)assert.ok(normal.contact>0)
+  }
 })
 
-test('glass responds to X-ray and component inspection, with zero restoring silver only above',()=>{
+test('X-ray and component inspection lighten both faces together, zero restores clear glass',()=>{
   for(const state of [{xray:true},{context:true,mode:'suspension'}]){
     const finish=(pitch,transparency)=>{
       const applied=showroomFinish({...state,transparency})
       return platformFinish(pitch,applied.xray||applied.context,transparency)
     }
-    assert.equal(finish(12,75).glass,1)
+    assert.equal(finish(12,75).contact,0)
     assert.ok(finish(12,100).strength<finish(12,25).strength)
-    assert.ok(finish(-35,75).strength<finish(12,75).strength)
-    assert.equal(finish(12,0).glass,0)
-    assert.equal(finish(-35,0).glass,1)
+    assert.equal(finish(-35,75).strength,finish(12,75).strength)
+    assert.equal(finish(12,0).strength,.44)
+    assert.equal(finish(-35,0).strength,.44)
   }
 })

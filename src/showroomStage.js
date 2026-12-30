@@ -13,48 +13,8 @@ function makePlinth(){
   // The ghost car is composited at far depth. Render glass first in the
   // transparent pass so its tint never paints over the vehicle silhouette.
   group.renderOrder=-10
-  function add(geometry,material,y,flat=false){
-    const mesh=new T.Mesh(geometry,material)
-    if(flat)mesh.rotation.x=-Math.PI/2
-    mesh.position.y=y
-    mesh.layers.set(1)
-    mesh.renderOrder=-3
-    mesh.userData.opacity=material.opacity
-    group.add(mesh)
-    return mesh
-  }
-  function disc(radius,height,y,color,metalness,roughness){
-    add(new T.CylinderGeometry(radius,radius,height,192),
-      new T.MeshStandardMaterial({color,metalness,roughness}),y)
-  }
-  disc(2.735,.035,-.0285,0xe2e5e9,.12,.64)
-  disc(2.729,.014,-.053,0x92989f,.42,.46)
-  disc(2.675,.021,-.07,0x45494f,.53,.43)
-  function line(r,width,color,opacity){
-    add(new T.RingGeometry(r-width,r,192),
-      new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false}),-.010,true)
-  }
-  line(2.662,.005,0xa5acb5,.57)
-  line(2.732,.007,0xffffff,.90)
-
-  const surface=document.createElement('canvas')
-  surface.width=surface.height=512
-  const ctx=surface.getContext('2d')
-  const gradient=ctx.createRadialGradient(256,256,167,256,256,256)
-  for(const [t,a] of [[0,.37],[.12,.30],[.19,.14],[.42,.06],[.75,.013],[1,0]]){
-    gradient.addColorStop(t,'rgba(13,23,37,'+a+')')
-  }
-  ctx.fillStyle=gradient
-  ctx.fillRect(0,0,512,512)
-  const floor=add(new T.PlaneGeometry(7.42,7.42),new T.MeshBasicMaterial({
-    map:new T.CanvasTexture(surface),transparent:true,depthWrite:false,
-  }),-.083,true)
-  floor.renderOrder=-5
-  const solid=group.children.slice(0,-1)
-  // A single sealed cylinder presents one face from above or below, with
-  // a narrow polished bevel. Transparent stacked silver discs would darken
-  // the chassis three times and write through the X-ray shell.
-  const glass=add(new T.CylinderGeometry(1,1,.054,192),new T.ShaderMaterial({
+  // One polished glass surface stays in place through a complete orbit.
+  const glass=new T.Mesh(new T.CylinderGeometry(1,1,.054,192),new T.ShaderMaterial({
     transparent:true,depthWrite:false,depthTest:true,
     uniforms:{weight:{value:0},strength:{value:0}},
     vertexShader:`
@@ -84,15 +44,17 @@ function makePlinth(){
         gl_FragColor=vec4(mix(face,rim,edge),alpha*weight);
         #include <colorspace_fragment>
       }`,
-  }),-.038)
-  glass.scale.set(standardStage.radius,1,standardStage.radius)
+  }))
+  glass.position.y=-.038
+  glass.layers.set(1)
   glass.renderOrder=-4
+  group.add(glass)
   group.visible=false
-  return {group,solid,glass,floor}
+  return {group,glass}
 }
 
 export function createShowroomStage({scene,world=scene,renderer,shadow,grid,camera,key,rim,sky}){
-  const {group:plinth,solid,glass,floor}=makePlinth()
+  const {group:plinth,glass}=makePlinth()
   const center=new T.Vector3(),target=new T.Vector3()
   // Keep a stable light count to avoid recompiling the paint shaders on
   // each transition between the turntable and the component inspector.
@@ -161,31 +123,14 @@ export function createShowroomStage({scene,world=scene,renderer,shadow,grid,came
     else grid.material.uniforms.strength.value*=1-weight
 
     const finish=platformFinish(orbit.pitch,inspecting,transparency)
-    const silver=weight*(1-finish.glass)
-    const scale=fit.radius/standardStage.radius
     plinth.position.set(fit.x,fit.y-1.85*amount,fit.z)
-    plinth.scale.set(scale,1,scale)
+    plinth.scale.set(fit.radius,1,fit.radius)
     shadow.position.set(fit.x,fit.y-.004,fit.z)
     shadow.scale.set(fit.length/standardStage.length,fit.width/standardStage.width,1)
-    shadow.material.opacity*=1-finish.glass
-    if(!silver)shadow.visible=false
-    floor.visible=orbit.pitch>0
-    floor.material.opacity=lerp(silver,weight*.17,inspecting?1:0)*smoothstep(orbit.pitch,0,8)
-    glass.visible=finish.glass>0
-    glass.material.uniforms.weight.value=weight*finish.glass
+    shadow.material.opacity*=finish.contact
+    if(!finish.contact)shadow.visible=false
+    glass.material.uniforms.weight.value=weight
     glass.material.uniforms.strength.value=finish.strength
-    for(const mesh of solid){
-      mesh.visible=silver>0
-      if(!mesh.visible)continue
-      const {material}=mesh
-      material.opacity=mesh.userData.opacity*silver
-      const transparent=material.opacity<1
-      if(transparent!==material.transparent){
-        material.transparent=transparent
-        material.depthWrite=!transparent
-        material.needsUpdate=true
-      }
-    }
   }
 
   function dispose(){

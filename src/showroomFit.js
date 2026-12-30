@@ -45,13 +45,9 @@ export function stageCamera(fit,pitch,aspect,doors){
   return {d,focus,slope,s,c}
 }
 
-// UI zero transparency has already been routed to the painted shell.
-// Above the floor the glass follows X-ray, below it the chassis takes priority.
+// Use the original underside clarity on both faces. Only the tire contact
+// shadow fades near the horizon, so it cannot cover the chassis from below.
 export function platformFinish(pitch,inspection,transparency=75){
-  const under=1-smoothstep(pitch,-1.5,7)
-  const below=smoothstep(-pitch,0,26)
-  const glass=inspection?1:under
   const clarity=inspection?MathUtils.clamp(transparency/100,0,1):0
-  const strength=(1-.56*below)*(1-.58*clarity)
-  return {glass,strength}
+  return {strength:.44*(1-.58*clarity),contact:inspection?0:.45*smoothstep(pitch,0,8)}
 }
