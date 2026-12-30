@@ -102,6 +102,8 @@ export async function loadFleet(id){
       for(const [key,group] of groups){
         const [name,offset]=names[key],target=part(name,'body',offset)
         target.add(...group.children)
+        // The 4Runner's roll-down glass stops below the roof spoiler.
+        if(id==='4runner'&&key==='lid')target.userData.doorHinge=new T.Vector3(2.204,1.788,0)
         if(/^(front|rear)[LR]$/.test(key)){
           const x=key.startsWith('rear')?division:first
           target.userData.doorHinge=new T.Vector3(x,0,(key.endsWith('L')?1:-1)*(width/2-.08))

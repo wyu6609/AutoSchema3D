@@ -16,6 +16,7 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
       assert.ok(name&&!names.has(name)&&system==='body'&&offset.some(Boolean))
       names.add(name)
       const g=new Group()
+      g.name=name
       root.add(g)
       return g
     })
@@ -30,6 +31,13 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
     for(const type of ['headlight','rear lamp'])assert.equal([...names].filter(n=>n.endsWith(type)).length,2)
     assert.ok(bodyFinish(root,id).size>0)
     assert.ok(Number.isInteger(showroomColors[id]))
+    if(id==='4runner'){
+      const gate=root.getObjectByName('Liftgate lower panel')
+      const roof=new Box3().setFromObject(root.getObjectByName('Roof panel and side frames'))
+      const pivot=gate.userData.doorHinge
+      assert.ok(Math.abs(pivot.x-roof.max.x)<.02)
+      assert.ok(Math.abs(pivot.y-new Box3().setFromObject(gate).max.y)<.015)
+    }
     if(id==='amggt3'){
       assert.equal(showroomColors[id],0xbfc8cf)
       assert.match(config.name,/metallic_silver/)
