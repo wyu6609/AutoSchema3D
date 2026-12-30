@@ -141,6 +141,9 @@ function panel(x,y,z,dx,dy,dz,mat,mesh){
   }
   if(!paint&&!glass&&edge<.68&&x>first+.15&&x<last-.04&&dx<1.65&&dz<1.59&&h<.80&&h>.18)return
   if(x<first-.04&&h>.36&&edge<.88&&x>nose+.10&&dx<2.22&&(dz>.28||id==="seal")&&paint)return 'hood'
+  // Nameplate, garnish and plate insert are picked with the rear fascia
+  // but move with the hatch. Retain the original per-vehicle trim boundary.
+  if(id==='grcorolla'&&mat===22&&x>1.81&&h>.48&&edge<.46)return 'hatchTrim'
   if(x>deck-.08&&h>(cfg.lid==='lift'?.37:.49)&&edge<.82&&dx<1.92&&cfg.lid!=='pickup')return 'lid'
   if(h>.56&&edge>1&&x>first-.4&&x<first+.68&&dx<.61)return 'mirror'+side
   if(x>first-.046&&x<last+.035&&edge>.695&&h>.135&&h<.9&&dx<1.98&&dz<.72){

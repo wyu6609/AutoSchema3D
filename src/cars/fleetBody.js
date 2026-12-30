@@ -34,7 +34,7 @@ function finish(d,textures,id){
     m.color.setHex(0x203347)
     Object.assign(m,{metalness:.22,roughness:.14,transparent:true,opacity:.46,depthWrite:false})
   }else if(d.paint){
-    m.name='Metallic pearl'
+    m.name=id==='grcorolla'?'Pearl white':'Metallic pearl'
     m.userData.bodyPaint=true
     m.color.setHex(showroomColors[id])
     m.metalness=.53
@@ -86,6 +86,14 @@ export async function loadFleet(id){
       if(!materials.has(k))materials.set(k,finish(finishes[k],textures,id))
       return materials.get(k)
     },10000)
+    if(groups.has('hatchTrim')){
+      names.lid[0]='Liftgate'
+      names.bumper[0]='Rear bumper fascia'
+      const trim=groups.get('hatchTrim')
+      for(const mesh of trim.children)mesh.userData.door='hatch'
+      groups.get('bumper').add(...trim.children)
+      groups.delete('hatchTrim')
+    }
     for(const key of groups.keys())if(!names[key])throw Error('Unknown assembly '+key)
     return {dispose,install(part){
       for(const [key,group] of groups){
