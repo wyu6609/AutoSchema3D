@@ -1,0 +1,3 @@
+2024 Toyota Camry TRD
+Local Blender source: Toyota_Camry_TRD_full_model.blend
+Adapted for AutoSchema3D.

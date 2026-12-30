@@ -417,7 +417,7 @@ function cooling({honda,item,axle,low}) {
   bottle.path(black,[add(pos,Y,-.057),[x+.119,y+.025,.545],[x+.056,y,.541],[x+.012,y+.059,.518]],.008)
 }
 
-function camryExhaust({item,tip,xle}) {
+function camryExhaust({item,tip,xle,trdBody}) {
   const inlet=item('V6 Y-pipe and underfloor catalyst','exhaust',[-.112,-.118,-.321])
   const y=.181,z=0
   const rear=[-1.136,.255,-.126]
@@ -445,7 +445,7 @@ function camryExhaust({item,tip,xle}) {
   for(const s of [-1,1]) {
     const label=s>0?'Left ':'Right '
     const muffler=item(label+(xle?'rear silencer and tailpipe':'TRD cat-back muffler and polished tip'),'exhaust',[.375,-.099,s*.437])
-    const x=xle?1.987:2.08, h=xle?.351:.219, w=.553
+    const x=xle?1.987:trdBody?1.998:2.08, h=xle?.351:trdBody?.30:.219, w=.553
     const start=[x-.171,h,w*s], end=[x+.171,h,w*s]
     muffler.path(steel,[split,[1.766,h,s*.235],[x-.205,h,w*s*.853],start],.028,18,10)
     muffler.box(steel,[x,h,w*s],[.356,.147,.23],.049)
@@ -463,10 +463,13 @@ function camryExhaust({item,tip,xle}) {
   }
 }
 
-export function platform({part,profile,id}) {
+export function platform({part,profile,id,trdBody=false}) {
   if(!Object.hasOwn(dimensions,id))throw new Error('Unknown vehicle platform '+id)
   const {item,rotate,finish,spin}=castingKit(part)
   const c={...dimensions[id],part,item,rotate,honda:id==='crv',low:profile?.tier==='Low'}
+  // The imported TRD has higher recesses and a deeper center diffuser.
+  // Keep the live exhaust on the chassis even when the bumper separates.
+  if(id==='camry'&&trdBody)Object.assign(c,{trdBody,tip:[2.382,.271,.637]})
   const template=c.honda?sportTouringWheel(c):camryWheel(c)
   for(const front of [true,false])for(const s of [-1,1]) {
     corner(c,front,s,template)

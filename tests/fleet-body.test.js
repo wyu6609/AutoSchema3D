@@ -10,7 +10,7 @@ import {bodyFinish,showroomColors} from '../src/paint.js'
 for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
   test(id+' fitted body has working panels, paint, glazing and attribution',async()=>{
     const credits=fs.readFileSync('public/'+id+'/CREDITS.txt','utf8')
-    for(const field of [title,author,asset,license])assert.ok(field&&credits.includes(field),field)
+    for(const field of [title,author,asset,...(license==='Local'?[]:[license])])assert.ok(field&&credits.includes(field),field)
     const config=JSON.parse(fs.readFileSync('tools/bodies/'+id+'.json'))
     const body=await loadFleet(id),root=new Group(),names=new Set()
     body.install((name,system,offset)=>{

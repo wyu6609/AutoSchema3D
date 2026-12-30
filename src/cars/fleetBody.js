@@ -95,6 +95,27 @@ export async function loadFleet(id){
       if(!groups.has(to))groups.set(to,new T.Group())
       moveIslands(groups.get(from),groups.get(to),materials.get(k),select)
     }
+    if(id==='camry'){
+      names.wing=['Camry trunk trim and TRD wing',[1.12,.93,0]]
+      names.dash=['Dashboard and instruments',[-.36,.84,0],'cab']
+      names.steering=['Steering wheel and column',[-.15,.62,.52],'cab']
+      names.console=['Center console and selector',[.05,.54,0],'cab']
+      names.bench=['Rear bench seat',[.71,.62,0],'cab']
+      names.cabin=['Cabin floor and trim',[0,-.45,0],'cab']
+      for(const [side,label,s] of [['L','Driver',1],['R','Passenger',-1]]){
+        names['seat'+side]=[label+' front seat',[.13,.51,.43*s],'cab']
+        names['skirt'+side]=[label+' TRD side skirt',[0,-.24,1.22*s]]
+        for(const row of ['front','rear']){
+          names['card'+row+side]=[label+' '+row+' door card',[row==='front'?-.37:.5,.25,1.11*s],'cab']
+        }
+        // The inner lights travel with the lid but remain selectable with
+        // their stationary counterparts in the taillight view.
+        const inner=groups.get('lidLamp'+side)
+        for(const mesh of inner.children)mesh.userData.door='hatch'
+        groups.get('tail'+side).add(...inner.children)
+        groups.delete('lidLamp'+side)
+      }
+    }
     if(id==='sienna'){
       // The narrow sill strip runs across the seam between the two doors.
       for(const side of ['L','R']){
@@ -388,6 +409,8 @@ export async function loadFleet(id){
       for(const [key,group] of groups){
         const [name,offset,system='body']=names[key],target=part(name,system,offset)
         target.add(...group.children)
+        // The TRD's gooseneck arms extend into the trunk ahead of the deck seam.
+        if(id==='camry'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.957,1.083,0)
         // The 4Runner's roll-down glass stops below the roof spoiler.
         if(id==='4runner'&&key==='lid')target.userData.doorHinge=new T.Vector3(2.204,1.788,0)
         // The Yaris roof seam sits forward of the visible rear glass.

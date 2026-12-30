@@ -54,6 +54,9 @@ function visit(index,parent){
 const orient=new Matrix4().makeRotationY({'z+':-Math.PI/2,'z-':Math.PI/2,'x+':Math.PI,'x-':0}[cfg.axis])
 for(const root of d.scenes[d.scene||0].nodes)visit(root,orient)
 
+// The TRD Blender export has bare rims at unrelated locations. Register the
+// body to its measured arch centres and ground plane instead.
+if(id==='camry')bounds.min.y=cfg.ground
 // Contact patches are reliable registration landmarks even on unlabelled meshes.
 const {min:lo,max:hi}=bounds,L=hi.x-lo.x,H=hi.y-lo.y
 const mid=(hi.x+lo.x)/2,front=[],back=[],lateral=[]
@@ -65,7 +68,7 @@ for(const {pos} of raw)for(let i=0;i<pos.length;i+=3){
   }
 }
 const span=a=>{a.sort((x,y)=>x-y);return .5*(a[Math.floor(a.length*.02)]+a[Math.floor(a.length*.98)])}
-const fx=span(front),rx=span(back),cz=span(lateral)
+const [fx,rx,cz]=id==='camry'?cfg.archCenters:[span(front),span(back),span(lateral)]
 assert.ok((rx-fx)/L>.42&&(rx-fx)/L<.79,'Missing tire contacts for '+id+' '+[fx,rx,L])
 // A whip antenna can extend above the published roof height. Use the
 // painted cab for registration while retaining the complete antenna.
@@ -124,6 +127,7 @@ const runner=is4 ? await (await import('./runner-atlas.mjs')).classifyRunner(raw
   matDesc,mapped,sharp,add,metal:view(d.images[1].bufferView),input:view(d.images[d.textures[d.materials[0].pbrMetallicRoughness.baseColorTexture.index].source].bufferView)
 }) : null
 const camry=id==='camry2020'?(await import('./bodies/camry2020.mjs')).camrySections(matDesc):null
+const trd=id==='camry'?(await import('./bodies/camry.mjs')).camryTRD(d,matDesc):null
 const colors=new Set()
 function panel(x,y,z,dx,dy,dz,mat,mesh){
   const w=Math.abs(z),side=z>=0?'L':'R',glass=windows.has(mat),paint=painted.has(mat)
@@ -226,6 +230,12 @@ for(const p of raw){
     }
     continue
   }
+  if(trd){
+    // The Blender file has individual objects for the closures and trim.
+    // Use these seams before any position-based shell splitting.
+    trd(p,add)
+    continue
+  }
   const count=ix.length/3,root=new Int32Array(count),edges=new Map()
   function find(x){while(root[x]!==x){root[x]=root[root[x]];x=root[x]}return x}
   const groups=new Map()
@@ -325,9 +335,11 @@ for(const [k,bytes] of maps)if(used.has(k)){images.push([k,bytes.length]);blobs.
 const header=Buffer.from(JSON.stringify({id,sections,images,finishes:matDesc,lid:cfg.lid,first,division,width}))
 const size=Buffer.alloc(4);size.writeUInt32LE(header.length)
 const model=Buffer.concat([size,header,...blobs])
-const {title,author,license,source,originalTitle}=d.asset.extras
+const {title,author,license,source,originalTitle}=d.asset.extras||{}
+const localCredit=id==='camry'?['2024 Toyota Camry TRD','Local Blender source','Toyota_Camry_TRD_full_model.blend',null,'Local']:null
 fs.writeFileSync(out+'body.bin',model)
-fs.writeFileSync(out+'CREDITS.txt',[
+fs.writeFileSync(out+'CREDITS.txt',localCredit?
+  localCredit[0]+'\n'+localCredit[1]+': '+localCredit[2]+'\nAdapted for AutoSchema3D.\n':[
   (originalTitle||title)+' by '+author,source,license,'',
   'AutoSchema3D adaptations include scaling, remapping surfaces, removing duplicate parts,',
   'separating and compressing panels, and integrating illustrative mechanical assemblies.',
@@ -338,6 +350,6 @@ fs.writeFileSync(out+'CREDITS.txt',[
 console.log(id,model.length,sections.reduce((n,s)=>n+s[4]/3,0),[...groups].sort().join(' '),[sx,sy,sz].map(n=>n.toFixed(2)).join('/'))
 const registry='src/cars/donors.json'
 const credits=fs.existsSync(registry)?JSON.parse(fs.readFileSync(registry,'utf8')):{}
-credits[id]=[originalTitle||title,author.split(' (')[0],source.split('/').at(-1),null,
+credits[id]=localCredit||[originalTitle||title,author.split(' (')[0],source.split('/').at(-1),null,
   license.split(' ')[0].replace(/^CC-/,'').replace(/-4.0$/,'')]
 fs.writeFileSync(registry,JSON.stringify(credits,null,2)+'\n')
