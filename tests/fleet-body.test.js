@@ -168,6 +168,9 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
     if(id==='amggt3'){
       assert.ok(new Box3().setFromObject(root.getObjectByName('Trunk lid')).max.y<1)
       assert.ok(new Box3().setFromObject(root.getObjectByName('Rear diffuser')).max.y<.36)
+      for(const side of ['Driver','Passenger']){
+        assert.ok(new Box3().setFromObject(root.getObjectByName(side+' LED headlight')).min.y>.2)
+      }
       assert.ok(new Box3().setFromObject(root.getObjectByName('Hood')).max.z<.76)
       assert.equal(showroomColors[id],0xbfc8cf)
       assert.match(config.name,/metallic_silver/)

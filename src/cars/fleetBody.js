@@ -303,6 +303,10 @@ export async function loadFleet(id){
       move('lid','shell',32,b=>b.min.x<1.75)
       for(const side of ['L','R']){
         move('hood','fender'+side,25,b=>side==='L'?b.min.z>.57:b.max.z<-.57)
+        const head='head'+side
+        // Keep intake ducts, hood backing and splitter out of the lighting view.
+        move(head,'hood',8,b=>b.min.y>.57&&b.max.x<-.5)
+        for(const k of [8,16])move(head,'nose',k,()=>true)
         const lamp='tail'+side
         move(lamp,'diffuser',8,b=>b.max.y<.36)
         move(lamp,'wing',16,b=>b.max.y>1)
