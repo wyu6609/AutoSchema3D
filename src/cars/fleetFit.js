@@ -71,10 +71,10 @@ export function transfer(from,to,select,material,island){
 
 // Keep the hatch-mounted sections selectable as taillights. Panel motion
 // binds these children to the lid, leaving the quarter lamps stationary.
-export function hatchLights(groups,select,material){
+export function hatchLights(groups,select,material,island){
   for(const side of ['L','R']){
     const lamp=groups.get('tail'+side),moving=new Group()
-    transfer(lamp,moving,select,material)
+    transfer(lamp,moving,select,material,island)
     for(const mesh of moving.children)mesh.userData.door='hatch'
     lamp.add(...moving.children)
   }

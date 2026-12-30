@@ -50,9 +50,9 @@
     "rearSuspension": "multi",
     "groundClearance": 0.12192,
     "tips": 3,
-    "tip": [2.262,0.235,0],
+    "tip": [2.204,0.272,0],
     "tipRadius": 0.047,
-    "tipPitch": 0.107,
+    "tipPitch": 0.119,
     "tipColor": 11842740
   }
 }

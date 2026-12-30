@@ -159,6 +159,14 @@ export async function loadFleet(id){
       }
       hatchLights(groups,(x,y,z)=>y>1&&Math.abs(z)<.603)
     }
+    if(id==='civictyper'){
+      for(const side of ['L','R']){
+        move('front'+side,'shell',3,b=>b.max.x>.6&&b.max.y<.31)
+        move('front'+side,'shell',24,b=>b.max.x>.6)
+      }
+      // The rear light bar travels with the hatch. Outer crescents stay on the quarters.
+      hatchLights(groups,null,null,b=>b.min.x>1.92&&b.min.y>.8)
+    }
     if(groups.has('hatchTrim')){
       names.lid[0]='Liftgate'
       names.bumper[0]='Rear bumper fascia'

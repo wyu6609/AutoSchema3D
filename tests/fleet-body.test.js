@@ -80,6 +80,11 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
       const gate=new Box3().setFromObject(root.children.find(g=>g.name.startsWith('Liftgate')))
       assert.ok(hood.min.y>0.85&&gate.min.y>0.65)
     }
+    if(id==='civictyper'){
+      for(const side of ['Driver','Passenger']){
+        assert.ok(new Box3().setFromObject(root.getObjectByName(side+' front door')).max.x<.6)
+      }
+    }
     if(id==='amggt3'){
       assert.equal(showroomColors[id],0xbfc8cf)
       assert.match(config.name,/metallic_silver/)
