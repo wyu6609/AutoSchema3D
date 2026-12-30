@@ -46,8 +46,8 @@ export function stroke(crank,cylinders){
   return Math.floor(crank*cylinders/(4*Math.PI))
 }
 
-// The Plaid motors turn together at the same reduction. One coherent
-// winding sound avoids beating between three copies of the same tone.
+// All Tesla cutaways share the same drive sounds. Mix each loop just once
+// to avoid beating between multiple copies of the same tone.
 function mixTesla(id,mode,a,gain,side,front,layer){
   const {twinRear,teeth}=teslaDrives[id]
   const {shaftHz}=a.drive
@@ -57,15 +57,11 @@ function mixTesla(id,mode,a,gain,side,front,layer){
   const axle=frontOnly ? -1 : rearOnly ? 1 : twinRear ? .33 : .16
   const pan=.32*side*axle
   const volume=gain*(.6+.4*a.motor)*(1-.12*axle*front)
-  // Keep the high tone at least 27 dB below the original rotor hum,
-  // including the twin rear drive unit in close-up.
   const rotor=volume*(.095+.06*a.motor)
-  const whine=rotor*.04
-  layer('rotor',rotor,rate,pan)
-  const induction=!twinRear&&!rearOnly
-  const magnetLevel=induction ? .9 : twinRear&&rearOnly ? 1.08 : 1
-  if(!frontOnly||twinRear)layer('magnet',whine*magnetLevel,rate,induction ? .26*side : pan)
-  if(induction)layer('induction',whine*(frontOnly?1:.52),rate*1.007,-.31*side)
+  // Track the dominant sideband, 4 shaft harmonics above the fixed carrier.
+  const whineRate=(4994+4*shaftHz)/(4994+4*30)
+  layer('teslaRotor',rotor*.9,rate,pan)
+  layer('teslaWhine',rotor*(rearOnly ? .039 : .036),whineRate,pan)
   if(mode==='gearbox'&&teeth)layer('helical',rotor*.1,rate*(teeth[0]/20),pan)
 }
 

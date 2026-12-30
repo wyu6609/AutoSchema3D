@@ -374,6 +374,14 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     })
     return ()=>{load.abort();s.ready=false;s.sound?.stop();audio.current?.pause()}
   },[car,restore])
+  // Source changes and retries restore the default. Captions, chapters
+  // and the scene still follow currentTime in the original media timeline.
+  useLayoutEffect(()=>{
+    const a=audio.current
+    a.defaultPlaybackRate=1.1
+    a.preservesPitch=true
+    a.playbackRate=a.defaultPlaybackRate
+  },[])
   // A mode change only switches the camera and controller of the resident car.
   // It never re-enters the vehicle loader or remounts the audio element.
   useLayoutEffect(()=>{

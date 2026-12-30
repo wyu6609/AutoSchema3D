@@ -1,5 +1,7 @@
 # AutoSchema3D tour audio
 
+All vehicles and languages play at 1.1× in the browser with pitch preservation. On scored tracks this also shortens the backing music. The player uses the original media clock for captions, scene changes, shared links, and chapter seeks. Source recordings and pre-rendered downloads retain their original durations.
+
 The five RAV4 files retain [the project's original Pearl mix](https://github.com/wyu6609/pearl-garage/blob/dffe21d/public/audio/CREDITS.txt#L55-L61). Most other tours use the same music edit, including English Model Y. The 90-second `pearl.flac` uses the two isolated Pearl music recordings from the original edit session. The opening 17 seconds overlap the 76-second main cue by three seconds. This keeps the RAV4's dialogue and mechanical sounds out of other cars.
 
 - The voice-only tours listed in `mix_score.py` use the tag `AutoSchema3D-Voice-1`. Their 18 mechanical cues normally follow five-second intervals. The Model S continues at 90 seconds with five camera and supervision cues, then two cost and ownership cues at 120 and 127.5 seconds. Its complete tour lasts 135 seconds.
@@ -27,8 +29,9 @@ Sound references include the [Audi RS 5 twin-turbo layout](https://www.audi-tech
 
 The [Model X manual](https://www.tesla.com/ownersmanual/modelx/en_us/GUID-AA58ED67-9C93-4EE6-8B19-9FDABE018787.html) separates acceleration whine, the parked coolant pump and the external pedestrian speaker. In X-ray the illustrated rotors turn slowly, with a faint simulated upper tone above the soft rotor hum. The parked exterior stays silent. The demonstration frequencies and levels are sound design choices.
 
-- The [Plaid drive units](https://www.tesla.com/ownersmanual/modelx/en_us/GUID-E414862C-CFA1-4A0B-9548-BE21C32CAA58.html) use the same reduction at both ends. They share one coherent tone. On Model 3, Model Y and Cybertruck AWD, isolate the front induction motor or rear permanent-magnet motor to hear the difference.
-- Run `python3 tools/audio/tesla_drive.py` with NumPy and FFmpeg to rebuild the three seamless tones. The Model X uses a quiet upper harmonic near 3.66 kHz. Keep the winding layers at least 27 dB below the rotor. Gear contact is audible only in the reduction gear view. Battery and cooling inspections retain a separate pump sound.
+- The Model S, Model X, Model 3, Model Y and Cybertruck share one rotor loop and one winding loop. Each model uses its own shaft speed and places the sound at the inspected axle.
+- The Plaid acceleration reference has two rising tones and one fainter falling tone around 4.99 kHz. The X-ray simulation narrows the spacing to suit the slow shaft speed, keeping the dominant tone near 5.11 kHz. These loops are synthesized from measurements. They contain no recorded cabin audio.
+- Run `python3 tools/audio/tesla_drive.py` with NumPy and FFmpeg to rebuild the three seamless loops. Keep the winding layers at least 27 dB below the rotor. Gear contact is audible only in the reduction gear view. Battery and cooling inspections retain a separate pump sound.
 - `src/animation/teslaDrive.js` keeps speed variation within 0.3% of the nominal rate. The integral of that speed drives the slowed rotors. Tours and other EVs retain their existing audio.
 
 ## Continuous English narration
