@@ -106,13 +106,13 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     // Jump out of isolated trim or suspension views to reveal the whole system.
     const cutawayModes=['all','engine','hybrid','gearbox','blower','boost','drive','frame',
       'valves','intake','exhaust','differential','thermal','cooling',
-      'battery','transaxle','inverter','rear','front','pack','cut','charging']
+      'battery','transaxle','inverter','rear','front','frontUnit','rearUnit','pack','cut','charging']
     if(!s.xray&&!cutawayModes.includes(s.mode))system('all')
     cutaway(!s.xray)
   }
   function system(name){
     closeDoors()
-    cutaway(['engine','blower','boost','hybrid','valves'].includes(name)||
+    cutaway(['engine','blower','boost','hybrid','valves','frontUnit','rearUnit'].includes(name)||
       car.id==='juniper'&&['cut','front','rear'].includes(name))
     s.mode=name
     s.orbit=home(name,s.film)

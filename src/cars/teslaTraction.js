@@ -1,3 +1,4 @@
+import {teslaDrives} from '../animation/teslaDrive.js'
 import {addTeslaEquipment} from './teslaBattery.js'
 import {gear} from './helicalGear.js'
 import {castingKit,circle,rot,Z,Y} from './castings.js'
@@ -5,10 +6,10 @@ import {castingKit,circle,rot,Z,Y} from './castings.js'
 const steel=0xc2cbd0,alloy=0x8898a5,graphite=0x344152
 const copper=0xe18445,brass=0xb5965b,orange=0xff7019,signs=[-1,1]
 
-function driveUnit(item,{label,ax,y,z,k,split,plaid,truck,highland,pack}){
+function driveUnit(item,{label,ax,y,z,k,split,id,highland,pack}){
+  const {ratio,teeth,twinRear:plaid}=teslaDrives[id]
   const s=split?Math.sign(z):1,induction=!plaid&&k<0
-  const ratio=plaid?7.56:truck?15.02:81/31*83/24
-  const [n1,n2,n3,n4]=highland?[31,81,24,83]:plaid?[20,54,20,56]:[16,60,16,64]
+  const [n1,n2,n3,n4]=teeth
   const r1=.119*n1/(n1+n2),r2=.119-r1,r3=.132*n3/(n3+n4),r4=.132-r3
   // Offset the motor from the half shaft so the output can pass the motor.
   const ax1=ax+k*.215,y1=y+.035
@@ -97,7 +98,7 @@ function driveUnit(item,{label,ax,y,z,k,split,plaid,truck,highland,pack}){
 }
 
 function buildAxles({part,id,dimensions:d}){
-  const highland=id==='model3',plaid=id==='models'||id==='modelx',truck=id==='cybertruck'
+  const highland=id==='model3',plaid=teslaDrives[id].twinRear,truck=id==='cybertruck'
   const {item,finish,spin}=castingKit(part)
   const pack={L:highland?2.21:d.wheelbase-.48,W:highland?1.425:truck?1.49:1.53,
     base:highland?.138:d.clearance+.03,h:highland?.122:truck?.18:.146}
@@ -115,7 +116,7 @@ function buildAxles({part,id,dimensions:d}){
     const split=k>0&&plaid
     for(const z of split?[-.295,.295]:[-.074]){
       const label=!split?k<0?'Front':'Rear':(z<0?'Passenger':'Driver')+' rear'
-      units.push(driveUnit(item,{label,ax:k*d.wheelbase/2,y:d.tire[k<0?0:1],z,k,split,plaid,truck,highland,pack}))
+      units.push(driveUnit(item,{label,ax:k*d.wheelbase/2,y:d.tire[k<0?0:1],z,k,split,id,highland,pack}))
     }
   }
   finish()

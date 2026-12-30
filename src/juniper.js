@@ -539,7 +539,7 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     const xray=!film && !!state.xray
     const pose=film?shot(time):state
     const {angle=0,reversing}=pose
-    const turning=xray&&state.activity?.motor ? state.engineTime*.84 : 0
+    const turning=xray&&state.activity?.motor ? (state.activity.drive?.time??state.engineTime)*.84 : 0
     const [azimuth,elevation,fx,fy,fz,span,weight]=film ? juniperCamera(time) : []
     const painted=film && (state.painted??paintedShot(state.transparency,pose.exterior && juniperReveal(time)===0))
     const mode=painted?'all':(cue===time?pose.mode:shot(cue).mode)

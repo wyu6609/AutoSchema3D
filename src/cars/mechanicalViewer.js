@@ -306,7 +306,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     fadeCutaway(state)
     painted=mode==='all' && !xray && !highlight && !context && !selected
     const parked=!xray&&!state.vision&&(painted||mode==='exhaust')
-    animate(engineTime,amount,undefined,state.activity?.combustion,parked)
+    animate(state.activity?.drive?.time??engineTime,amount,undefined,state.activity?.combustion,parked)
     current?.show(!amount&&!thumbnail&&!highlight&&!selected&&(mode==='pack'||(mode==='all'&&xray))?'pack':null,engineTime)
     const frameBody=mobile && context && mode==='drive' && !thumbnail
     // The AI board belongs to the survey overlay. During that cutaway

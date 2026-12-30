@@ -1,3 +1,4 @@
+import {teslaDrives,teslaRun} from '../animation/teslaDrive.js'
 import {models} from '../cars/models.js'
 import {specs} from '../specs/index.js'
 import {shots} from '../animation/timeline.js'
@@ -82,10 +83,10 @@ function rotorSpeed(id,view,time,film){
 }
 
 const motorFocus={hybrid:1,motor:1,ev:.8,generator:.9,regen:.85,series:.8,combined:.8,
-  front:1,rear:1,rearDrive:1,cut:.86,awd:.78,drive:.63,gearbox:.42,transaxle:.42,
+  front:1,rear:1,frontUnit:1,rearUnit:1,rearDrive:1,cut:.86,awd:.78,drive:.63,gearbox:.42,transaxle:.42,
   split:.35,brakes:.58,road:.38,frame:.33}
 const gearFocus={gearbox:1,transaxle:1,split:1,differential:1,drive:.78,shaft:.7,
-  front:.48,rear:.48,rearDrive:.6,cut:.58,hybrid:.38,awd:.55,combined:.55,direct:.75,frame:.42}
+  front:.48,rear:.48,frontUnit:.6,rearUnit:.6,rearDrive:.6,cut:.58,hybrid:.38,awd:.55,combined:.55,direct:.75,frame:.42}
 const mechanicalFocus={engine:1,valves:1,shaft:.72,split:.34,intake:.6,air:.55,
   boost:.45,blower:.46,series:.52,direct:.4,combined:.46,awd:.42}
 const coolingFocus={cooling:1,thermal:1,charging:.85,pack:.52,battery:.52,inverter:.65}
@@ -130,7 +131,8 @@ export function vehicleActivity(id,state){
   const electricLaunch=kind==='hybrid'&&view==='all'&&!combustion
   const motor=electric&&!(kind==='mild'&&cycle&&!combustion)
     ? (motorFocus[view]??(inspection||electricLaunch ? .72 : 0)) : 0
-  const motorSpeed=motor?rotorSpeed(id,view,time,film):0
-  return {combustion,rpm:combustion*rpm,crank,machinery,boost,cooling,gears,motor,motorSpeed,
+  const drive=!film&&state.xray&&teslaDrives[id]&&motor ? teslaRun(id,t) : null
+  const motorSpeed=drive ? drive.shaftHz/40 : motor?rotorSpeed(id,view,time,film):0
+  return {combustion,rpm:combustion*rpm,crank,machinery,boost,cooling,gears,motor,motorSpeed,drive,
     engineGain:cycle?.level??combustion,engineRate:cycle?.rate??1}
 }

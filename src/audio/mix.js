@@ -1,3 +1,4 @@
+import {teslaDrives} from '../animation/teslaDrive.js'
 import {vehicleProfile} from './activity.js'
 
 // The existing five-language MP3s stay on their native media element.
@@ -45,6 +46,29 @@ export function stroke(crank,cylinders){
   return Math.floor(crank*cylinders/(4*Math.PI))
 }
 
+// The Plaid motors turn together at the same reduction. One coherent
+// winding sound avoids beating between three copies of the same tone.
+function mixTesla(id,mode,a,gain,side,front,layer){
+  const {twinRear,teeth}=teslaDrives[id]
+  const {shaftHz}=a.drive
+  const rate=shaftHz/30
+  const frontOnly=mode==='front'||mode==='frontUnit'
+  const rearOnly=mode==='rear'||mode==='rearUnit'
+  const axle=frontOnly ? -1 : rearOnly ? 1 : twinRear ? .33 : .16
+  const pan=.32*side*axle
+  const volume=gain*(.6+.4*a.motor)*(1-.12*axle*front)
+  // Keep the high tone at least 27 dB below the original rotor hum,
+  // including the twin rear drive unit in close-up.
+  const rotor=volume*(.095+.06*a.motor)
+  const whine=rotor*.04
+  layer('rotor',rotor,rate,pan)
+  const induction=!twinRear&&!rearOnly
+  const magnetLevel=induction ? .9 : twinRear&&rearOnly ? 1.08 : 1
+  if(!frontOnly||twinRear)layer('magnet',whine*magnetLevel,rate,induction ? .26*side : pan)
+  if(induction)layer('induction',whine*(frontOnly?1:.52),rate*1.007,-.31*side)
+  if(mode==='gearbox'&&teeth)layer('helical',rotor*.1,rate*(teeth[0]/20),pan)
+}
+
 export function mixVehicle(state,layer){
   const {carId:id,activity:a,film,mode,orbit,amount,lang}=state
   const p=vehicleProfile(id)
@@ -52,6 +76,12 @@ export function mixVehicle(state,layer){
   const gain=film?tourGain(id,lang):.43*(1-.56*amount)
   const side=film?0:Math.sin(orbit.yaw*Math.PI/180)
   const front=film?0:Math.cos(orbit.yaw*Math.PI/180)
+  if(a.drive)return mixTesla(id,mode,a,gain,side,front,layer)
+  if(!film&&state.xray&&teslaDrives[id]){
+    // In a stationary battery or charging inspection only the cooling loop runs.
+    layer('pump',gain*(.022+.096*a.cooling),.87+.19*a.cooling,-.23*side)
+    return
+  }
   const rearEngine=id==='gt3rs'
   const engineSide=rearEngine?side:-side
   const engineFront=rearEngine?-front:front
