@@ -9,7 +9,7 @@ export function playbackFile(path) {
   if (file==='media/is350-en.mp3') return path+'?v=pearl2-2025'
   if (file.startsWith('media/g700-')) return path+'?v=amg-g63-2020'
   if (file.startsWith('media/rs5-')) return path+'?v=pearl2-coupe'
-  if (file.startsWith('media/chiron-') || file.startsWith('media/divo-')) return path+'?v=color-intro'
+  if (file.startsWith('media/chiron-') || file.startsWith('media/divo-')) return path+'?v=signature-intro'
   const track=/^media\/([^-]+)-(.+)\.mp3$/.exec(file)
   if (track && narration.breaks[track[1]]?.[track[2]]) return path+'?v=read-1'
   if (/^media\/(juniper|cybertruck|model3|models|modelx)-/.test(file)) return path + '?v=pearl2-savings'

@@ -1,5 +1,5 @@
 """Render local tours from src/cars/<id>-tour.json with Microsoft Read Aloud.
-Requires Node.js, Python 3.11+, numpy, edge-tts 7.4.3 and FFmpeg. Only the narration text
+Requires Python 3.11+, numpy, edge-tts 7.4.3 and FFmpeg. Only the narration text
 is sent to the speech service. Run with explicit IDs and a cache outside git.
 Example: python tools/directory_narration.py --cache ../speech-cache civic accord
 Use --verify to decode existing local files without a network connection.
@@ -138,9 +138,6 @@ async def synth(base,lang,lines,attempt):
     base.with_suffix('.json').write_text(json.dumps(dict(lines=lines,cues=cues,voice=voice),ensure_ascii=False),encoding='utf8')
 
 async def main(args):
-    # Set the opening in the caption source before computing voice cache keys.
-    if not args.verify:
-        subprocess.run(['node',str(ROOT/'tools/bugatti-intro.mjs'),*args.ids],check=True)
     args.cache.mkdir(parents=True,exist_ok=True)
     net=asyncio.Semaphore(5)
     cpu=asyncio.Semaphore(2)
