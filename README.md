@@ -1,18 +1,30 @@
 # AutoSchema3D
 
-An interactive, browser-based automotive engineering explorer. Inspect 3D vehicles, isolate mechanical assemblies, and learn how their systems work through narrated animations.
+Explore how **90+ vehicles** work in an interactive 3D viewer. See through the bodywork, separate mechanical assemblies, and follow the flow of power from an engine or battery to the wheels. AutoSchema3D runs in a desktop or mobile browser.
 
-**[Launch AutoSchema3D](https://wyu6609.github.io/AutoSchema3D/) · [Watch a demo](https://wyu6609.github.io/AutoSchema3D/rav4/animation/en/) · [MP4 releases](https://github.com/wyu6609/AutoSchema3D/releases)**
+**[Open the showroom](https://wyu6609.github.io/AutoSchema3D/) · [Watch the RAV4 tour](https://wyu6609.github.io/AutoSchema3D/rav4/animation/en/) · [Browse MP4 releases](https://github.com/wyu6609/AutoSchema3D/releases)**
 
-## Features
+## Compare three powertrains
 
-- Searchable vehicle showroom, manufacturer filters, and specifications.
-- Interactive 3D exploded views, X-ray transparency, component highlighting, animated mechanisms, and paint customization.
-- Open **Doors and lights** on an assembled car. **Driving lights** turns on the headlights and taillights. **High beams** extends the front beams and leaves the rear lights on.
-- Tailpipe vapor moves while the engine runs, even outside X-ray. In the full vehicle view, full hybrids and plug-in hybrids alternate between engine charging and electric operation.
-- Powertrain sounds follow the current tour or X-ray view. Adjust **Vehicle sounds** in Display settings to keep narration at its original level.
-- Narrated tours in English, Mandarin, Cantonese, Hindi, and Bengali, with synchronized captions and shareable links.
-- On-demand MP4 downloads, adaptive graphics quality, and browser caching for repeat visits.
+| Open in 3D | What to look for |
+| --- | --- |
+| [Tesla Model Y Juniper](https://wyu6609.github.io/AutoSchema3D/juniper/exploded/) | Use X-ray to see where the battery pack sits relative to the front and rear drive units. |
+| [Toyota RAV4 Hybrid](https://wyu6609.github.io/AutoSchema3D/rav4/exploded/) | Follow the connections between the gasoline engine, hybrid transaxle and electric drive. |
+| [Lexus IS 500](https://wyu6609.github.io/AutoSchema3D/is500/exploded/) | Separate the naturally aspirated V8, automatic transmission and rear-wheel drivetrain. |
+
+## Explore the viewer
+
+- **Find a vehicle.** The showroom starts with the Model Y and remembers your last featured vehicle in that browser. Open **Vehicles** to search the catalog, filter by manufacturer and compare specifications.
+- **Inspect an assembly.** Rotate and zoom, adjust **X-ray** transparency, or drag **Explode** to separate parts. Select a component to isolate it. Choose **Full car** to return to the complete vehicle. On mobile, collapse the controls to give the model more room.
+- **Try the exterior controls.** Change the paint or open **Doors and lights** on an assembled vehicle. **Driving lights** switches on the headlights and taillights. **High beams** extends the front beams while the taillights stay on. Available panels and controls vary by model.
+- **Watch and listen.** Powertrain audio follows the tour or X-ray view. Tailpipe vapor appears while the combustion engine runs. In full vehicle view, full hybrids and plug-in hybrids alternate between engine charging and electric operation. Adjust **Vehicle sounds** in **Display settings** independently of narration.
+- **Follow a narrated tour.** Choose English, Mandarin, Cantonese, Hindi or Bengali with synchronized captions. Share a direct link to a view or download an available MP4.
+
+## About the project
+
+AutoSchema3D is a beta educational project built with AI agents under human product direction. The models and animations illustrate how vehicle systems work. Geometry, motion and sounds are approximations and may differ from a specific production vehicle. Use manufacturer service documentation for repairs.
+
+AutoSchema3D is independent of vehicle manufacturers. See the [model credits](#model-credits) and [third-party notices](public/THIRD-PARTY-NOTICES.txt).
 
 ## Architecture
 
@@ -20,17 +32,23 @@ An interactive, browser-based automotive engineering explorer. Inspect 3D vehicl
 
 **Stack:** JavaScript · React · Three.js · WebGL 2 · Vite · Node.js · GitHub Actions · GitHub Pages.
 
-GitHub Pages serves static assets. The browser loads the selected vehicle, renders its geometry using the visitor's GPU, and synchronizes its motion with the narration timeline. A service worker and browser storage improve repeat visits. No custom backend server or server-side database is required.
+GitHub Pages serves static assets. Vite splits vehicle code into separate modules so the browser can load the selected model on demand. Three.js renders the scene using WebGL 2, with adaptive graphics quality. The tour timeline synchronizes motion, audio and captions. A service worker and browser storage improve repeat visits. No custom backend server or server-side database is required.
 
 ## Local development
 
-Requires Node.js 22 or 24.
+Use Node.js 22 or 24. GitHub Actions runs on Node.js 24.
 
 ```bash
 npm ci
 npm run dev
+```
+
+Open the local URL printed by Vite. To run the test suite and preview a production build, use a second terminal.
+
+```bash
 npm test
 npm run build
+npm run preview
 ```
 
 Pushes to `main` trigger the GitHub Actions test, build, and Pages deployment workflow.
@@ -41,8 +59,6 @@ Pushes to `main` trigger the GitHub Actions test, build, and Pages deployment wo
 - [Modeling references](docs/directory-references.md) - published dimensions, specifications and assumptions.
 - [Engineering studies](docs/references/) - vehicle-specific research and source notes.
 - [Demo preview](docs/animation-demo.gif) - RAV4 powertrain and exploded animation.
-
-AutoSchema3D is an independent educational visualization project, not manufacturer CAD or service documentation. Models approximate mechanical geometry and component behavior; they are not affiliated with vehicle manufacturers. See [third-party notices](public/THIRD-PARTY-NOTICES.txt).
 
 ## Model credits
 
