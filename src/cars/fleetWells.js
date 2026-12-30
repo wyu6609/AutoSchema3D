@@ -3,6 +3,7 @@ import {builder,material,seq} from './bodyKit.js'
 // Half wheelbase, front/rear tire radii, inboard wall, arch return,
 // lower cut and radial clearance. Dimensions in metres, per fitted shell.
 export const wells={
+  rs7r:[1.465,.3647,0,.651,.874,.157,.065],
   civictyper:[1.36779,.3208,0,.638,.842,.157,.06],
   nx350h:[1.345,0,.3715,.643,.837,.233,.072],
   is350:[1.4,.335,0,.628,.821,.185,.066],
