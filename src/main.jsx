@@ -239,14 +239,6 @@ function Transparency({v}){
   </div>
 }
 
-function SteeringWheel({size=20,strokeWidth=1.8}){
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2.6"/>
-    <path d="M2.3 10.1Q12 7.6 21.7 10.1M2.3 12.8Q9 13 10.1 21.6M21.7 12.8Q15 13 13.9 21.6"/>
-  </svg>
-}
-
 function DownloadFilm({car,lang,v}){
   const t=useText(viewerText)
   const href=filmDownload(car.id,lang)
@@ -511,13 +503,8 @@ function App(){
   const close=()=>open(null)
   const inside=v.seated&&!v.error&&!film
   const closing=film&&v.time>=savingsStart(car.id)
-  const entry=useRef()
   useLayoutEffect(()=>{
     if(inside)v.canvas.current?.focus({preventScroll:true})
-    else if(entry.current?.dataset.entered){
-      entry.current.focus({preventScroll:true})
-      delete entry.current.dataset.entered
-    }
   },[inside])
   useEffect(()=>{
     const escape=e=>{if(e.key==='Escape'&&!sheet){if(inside)v.sit(false);else{setFocus(false);v.select(null)}}}
@@ -573,11 +560,6 @@ function App(){
         </div>
         {!mobile&&!closing&&(film||v.inspecting)&&<Transparency v={v}/>}
         <div className="viewTools">
-          {v.panels.hasDriver&&!film&&!v.loading&&!v.error&&<button className="icon driverEntry" ref={entry}
-            title={t('Driver’s seat')} aria-label={t('Driver’s seat')} onClick={e=>{
-              e.currentTarget.dataset.entered='true'
-              v.sit(true)
-            }}><SteeringWheel size={23}/><span>{t('Driver’s seat')}</span></button>}
           {showDoors&&<DoorControls key={car.id} v={v}/>}
           {film&&Number.isFinite(visionStart(car.id))&&<button className="icon visionJump"
             title={t('Cameras & AI')} aria-label={t('Cameras & AI')} disabled={v.loading||!!v.error}
