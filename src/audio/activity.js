@@ -93,14 +93,16 @@ const coolingFocus={cooling:1,thermal:1,charging:.85,pack:.52,battery:.52,invert
 // Compress a charging and engine-off interval into a repeatable demonstration.
 // Only the assembled overview cycles. Isolated components and narrated shots
 // retain their own power states. A 48 V assist is not an EV drive mode.
-function idleCycle(t,chargingTime){
-  const period=20,ramp=.55
-  const phase=t%period
-  const firing=phase<chargingTime
-  const start=t<period?1:Math.min(1,phase/ramp)
-  const stop=Math.max(0,Math.min(1,(chargingTime-phase)/ramp))
-  const level=firing?Math.min(start,stop):0
-  const runningTime=Math.floor(t/period)*chargingTime+Math.min(phase,chargingTime)
+function idleCycle(t,mild){
+  // A warm full hybrid enters READY on battery. Briefly demonstrate a
+  // charging request, then give the electric system the rest of the cycle.
+  const [delay,duration,period]=mild?[0,16,20]:[8,6,24]
+  const phase=t%period-delay
+  const firing=phase>=0&&phase<duration
+  const start=mild&&t<period?1:phase/.55
+  const stop=(duration-phase)/.55
+  const level=firing?Math.min(1,start,stop):0
+  const runningTime=Math.floor(t/period)*duration+Math.min(duration,Math.max(0,phase))
   return {firing,level,runningTime,rate:1-.32*(1-level)**2}
 }
 
@@ -112,7 +114,7 @@ export function vehicleActivity(id,state){
   const view=subject(id,state)
   const inspection=!film && view==='all'
   const overview=inspection&&!state.amount&&!state.transition
-  const cycle=overview&&kind==='hybrid'?idleCycle(t,11):overview&&kind==='mild'?idleCycle(t,16):null
+  const cycle=overview&&(kind==='hybrid'||kind==='mild')?idleCycle(t,kind==='mild'):null
   const combustion=Number(cycle?.firing??engineRunning(id,kind,view,film,time))
   const electric=kind==='ev'||kind==='hybrid'||kind==='mild'
   // The RAV4's variable-speed demonstration does not land on a whole

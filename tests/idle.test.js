@@ -78,13 +78,13 @@ test('parked wheels and engine-on vapor switch correctly between film, painted, 
   assert.ok(wheel.quaternion.angleTo(rest)<1e-6)
   play(car.chapters.indexOf('ev')*10+4)
   assert.equal(mist.visible,false)
-  const state={mode:'all',amount:0,xray:true,engineTime:.41}
+  const state={mode:'all',amount:0,xray:true,engineTime:9.41}
   state.activity=vehicleActivity('crv',state)
   car.draw(state,orbit)
   assert.ok(mist.visible)
   assert.ok(wheel.quaternion.angleTo(rest)>.01)
   const parked={...state,xray:false}
-  for(const engineTime of [.45,.8]){
+  for(const engineTime of [9.45,9.8]){
     car.draw({...parked,engineTime},orbit)
     assert.ok(mist.visible)
     assert.equal(mist.material.uniforms.clock.value,engineTime)
@@ -119,14 +119,16 @@ test('parked and X-ray vapor follow the same hybrid shutdown and restart',()=>{
     const activity=vehicleActivity('rav4',{mode:'all',xray,engineTime})
     idle.update(scene,engineTime,activity)
     const [mist]=scene.children
-    return mist.visible?mist.material.uniforms.strength.value:0
+    return mist?.visible?mist.material.uniforms.strength.value:0
   }
   for(const xray of [false,true]){
-    assert.equal(strength(1,xray),1)
-    assert.ok(strength(10.8,xray)>0&&strength(10.8,xray)<1)
-    assert.equal(strength(12,xray),0)
-    assert.ok(strength(20.2,xray)>0&&strength(20.2,xray)<1)
-    assert.equal(strength(21,xray),1)
+    assert.equal(strength(1,xray),0)
+    assert.ok(strength(8.2,xray)>0&&strength(8.2,xray)<1)
+    assert.equal(strength(10,xray),1)
+    assert.ok(strength(13.8,xray)>0&&strength(13.8,xray)<1)
+    assert.equal(strength(15,xray),0)
+    assert.equal(strength(25,xray),0)
+    assert.equal(strength(33,xray),1)
   }
   idle.dispose()
 })

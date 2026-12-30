@@ -58,34 +58,37 @@ export function mixVehicle(state,layer){
   const detail=a.machinery*close
   const diesel=p.kind==='diesel'
   const ready=(p.hybrid||p.kind==='mild')&&!film&&mode==='all'
+  const quiet=ready&&p.hybrid
+  const engineGain=gain*a.engineGain*(quiet ? .44 : 1)
   if(a.combustion){
     const [sample,rpm]=engineSample(p)
     const exhaust=!film&&mode==='exhaust'
     const body=p.hybrid ? .76 : diesel ? .68 : p.sport ? 1.05 : p.cylinders<5 ? .9 : 1
-    const volume=gain*a.engineGain
     const rate=a.rpm*a.engineRate
     const distance=diesel ? .85-.18*detail-.16*front : .93-.07*detail-.105*front
-    layer(sample,volume*body*(exhaust?1.16:distance),rate/rpm,.32*side)
-    if(diesel)layer('valves',volume*(.055+.32*detail)*(1+.15*front),.76+rate/3500,.31*engineSide)
+    layer(sample,engineGain*body*(exhaust?1.16:distance),rate/rpm,.32*side)
+    if(diesel)layer('valves',engineGain*(.055+.32*detail)*(1+.15*front),.76+rate/3500,.31*engineSide)
     else {
       // Accessory belt and muted valve motion. Keep the hard injector clack
       // out of the gasoline mix, especially in a whole-car inspection.
       const focus=mode==='engine'||mode==='valves'||film&&a.machinery===1
       const level=.016+(focus ? .14 : .055)*detail
-      layer('accessory',volume*level*(1+.24*engineFront),.73+rate/3150,.31*engineSide)
+      layer('accessory',engineGain*level*(1+.24*engineFront),.73+rate/3150,.31*engineSide)
     }
-    if(a.boost)layer('air',volume*a.boost*.21*close,1.35,.27*engineSide)
+    if(a.boost)layer('air',engineGain*a.boost*.21*close,1.35,.27*engineSide)
   }
-  if(ready){
-    // Auxiliaries stay energized after combustion stops. The motor-generator
-    // settles into a quieter hum as the engine hands off to the battery.
-    const off=1-a.engineGain
+  if(quiet){
+    // Keep a faint electrical bed with a little cooling under load. The
+    // motor-generator spins up with the engine, then falls silent in READY.
     const pitch=p.hybrid==='twoMotor'?1.11:p.hybrid==='parallel' ? .94 : p.hybrid==='powerSplit'?1:.87
-    layer('inverter',gain*(.043+.056*off),pitch*(.96+.05*off),-.18*side)
+    layer('inverter',gain*.034,pitch,-.18*side)
+    layer('pump',gain*(.018+.027*a.engineGain),.83+.08*a.engineGain,-.23*side)
+    if(a.combustion)layer('rotor',gain*.047*a.engineGain,pitch*.89*a.engineRate,-.16*side)
+  }else if(ready){
     // A stopped 48 V starter-generator cannot provide EV traction.
-    if(p.kind==='mild'){
-      if(a.combustion)layer('rotor',gain*.064*a.engineGain,.81*a.engineRate,-.16*side)
-    }else layer('rotor',gain*(.058+.078*off),pitch*(.89+.19*off),-.16*side)
+    const off=1-a.engineGain
+    layer('inverter',gain*(.043+.056*off),.87*(.96+.05*off),-.18*side)
+    if(a.combustion)layer('rotor',gain*.064*a.engineGain,.81*a.engineRate,-.16*side)
   }else{
     if(a.cooling>.1)layer('pump',gain*(.21+.36*a.cooling),.87+.19*a.cooling,-.23*side)
     if(a.motor)layer('rotor',gain*.47*a.motor*close,.64+.87*a.motorSpeed,
@@ -98,6 +101,6 @@ export function mixVehicle(state,layer){
   }
   if(a.machinery>.4){
     const level=diesel ? .23 : a.machinery===1 ? .034 : .011
-    return {beat:stroke(a.crank,p.cylinders),level:gain*a.engineGain*detail*level}
+    return {beat:stroke(a.crank,p.cylinders),level:engineGain*detail*level}
   }
 }

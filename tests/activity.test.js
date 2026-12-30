@@ -51,7 +51,7 @@ test('hybrid EV launch, combined drive, braking and X-ray use one combustion gat
     assert.equal(launch.combustion,0)
     assert.ok(launch.motor>0)
   }
-  assert.equal(inspect('sonatahybrid','all').combustion,1)
+  assert.equal(inspect('sonatahybrid','all').combustion,0)
   assert.equal(inspect('g90','hybrid').combustion,0)
   assert.equal(inspect('g90','engine').combustion,1)
   assert.equal(inspect('x6','hybrid').combustion,1)
@@ -92,14 +92,14 @@ test('electric cars idle on pumps, track rotor speed on the road and never fire 
 
 test('only the assembled full hybrid overview alternates combustion and ready states',()=>{
   for(const id of ids.filter(id=>vehicleProfile(id).hybrid)){
-    for(const [engineTime,expected] of [[1,1],[10.5,1],[11,0],[17,0],[21,1]]){
+    for(const [engineTime,expected] of [[1,0],[7.99,0],[9,1],[13.5,1],[14,0],[21,0],[31.99,0],[33,1]]){
       const xray=inspect(id,'all',engineTime)
       const parked=vehicleActivity(id,{mode:'all',xray:false,engineTime})
       assert.deepEqual(xray,parked)
       assert.equal(xray.combustion,expected,id)
       if(!expected){
         assert.equal(xray.machinery+xray.rpm+xray.engineGain,0)
-        assert.equal(xray.crank,inspect(id,'all',11).crank)
+        assert.equal(xray.crank,inspect(id,'all',engineTime<8?0:14).crank)
       }
     }
     assert.equal(inspect(id,'engine',15).combustion,1)

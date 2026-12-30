@@ -85,7 +85,7 @@ test('petrol idle keeps valves, gear mesh and tappets well below the exhaust not
   for(const id of ids){
     const profile=vehicleProfile(id)
     if(profile.kind==='ev')continue
-    const {layers,accent}=mix(id)
+    const {layers,accent}=mix(id,{engineTime:10})
     const body=layers[engineSample(profile)[0]]
     assert.ok(body&&accent,id)
     if(profile.kind==='diesel'){
@@ -103,13 +103,16 @@ test('hybrid overviews fade to auxiliary hum with no residual engine or mechanic
   for(const id of ids.filter(id=>vehicleProfile(id).hybrid)){
     const at=engineTime=>mix(id,{engineTime}).layers
     const engine=engineSample(vehicleProfile(id))[0]
-    const on=at(7),coast=at(10.8),off=at(13),start=at(20.15)
+    const on=at(10),coast=at(13.8),off=at(16),start=at(8.15)
     assert.ok(coast[engine].gain<on[engine].gain&&coast[engine].rate<on[engine].rate)
-    assert.deepEqual(Object.keys(off),['inverter','rotor'])
-    assert.equal(mix(id,{engineTime:13}).accent,undefined)
-    assert.ok(off.inverter.gain>on.inverter.gain&&off.rotor.gain>on.rotor.gain)
+    assert.deepEqual(Object.keys(off),['inverter','pump'])
+    assert.deepEqual(at(0),off)
+    assert.ok(off.inverter.gain+off.pump.gain<on[engine].gain*.25)
+    assert.ok(on[engine].gain<mix(id,{mode:'engine'}).layers[engine].gain*.5)
+    assert.equal(mix(id,{engineTime:16}).accent,undefined)
+    assert.ok(on.rotor&&off.pump.gain<on.pump.gain)
     assert.ok(start[engine].gain>0&&start[engine].gain<on[engine].gain)
-    assert.deepEqual(at(21),on)
+    assert.deepEqual(at(34),on)
   }
 })
 
