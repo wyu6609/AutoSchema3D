@@ -52,7 +52,12 @@ async function prime({lang, small, saveData, id}) {
   // this worker had control. Never prime other vehicles from the showroom.
   for (const file of new Set([...build.setup.viewer, ...build.setup[id]])) {
     if (batch !== generation) return
-    await collect(cache, file, saveData ? 'only-if-cached' : 'force-cache').catch(() => {})
+    // Meshes use stable URLs across releases. On constrained connections
+    // recover only the response already requested by the active viewer.
+    const mesh=file.endsWith('/body.bin')
+    const policy=saveData || (small&&mesh) ? 'only-if-cached'
+      : mesh&&!firstInstall ? 'no-cache' : 'force-cache'
+    await collect(cache, file, policy).catch(() => {})
   }
   // Only warm compressed files on capable devices. Creating a second
   // scene and its GPU resources is deferred until a vehicle is selected.

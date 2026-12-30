@@ -22,7 +22,7 @@ const build = {
 
 // Exercise the generated worker's public events with real Request/Response
 // streams. The in-memory stores include other Pages projects on this origin.
-function worker(serveAudio) {
+function worker(serveAudio,manifest=build) {
   const handlers = {}, files = new Map(), requests = []
   const http = new Map()
   const keys = new Set([prefix+'old',prefix+'v2','autoschema3d-static:https://example.org/other/:v1','unrelated'])
@@ -54,7 +54,7 @@ function worker(serveAudio) {
       ? new Response('0123456789',{headers:{'Content-Type':'audio/mpeg'}})
       : new Response(url)
   }
-  runInNewContext(source,{build,self,caches,fetch,Response,Headers,AbortController,setTimeout,clearTimeout})
+  runInNewContext(source,{build:manifest,self,caches,fetch,Response,Headers,AbortController,setTimeout,clearTimeout})
   async function dispatch(name, props) {
     const jobs = []
     let reply
@@ -139,6 +139,24 @@ test('small devices skip speculative audio and geometry while capable devices wa
   }
   await warm({id:'f150'})
   assert.deepEqual(requests.slice(-2),['media/f150-hi.mp3?v=pearl2','thumbs/f150-all.webp'])
+})
+
+test('IS 500 can reopen its shared IS 350 body offline without speculative mobile downloads',async()=>{
+  const mesh='is350/body.bin'
+  const manifest={...build,files:[...build.files,mesh],setup:{...build.setup,is500:[...build.setup.is500,mesh]}}
+  const {dispatch,requests,http,self,get}=worker(undefined,manifest)
+  const warm=opts=>dispatch('message',{data:{type:'prime',id:'is500',lang:'en',...opts}})
+  await warm({small:true})
+  assert.ok(!requests.includes(mesh))
+  http.set(scope+mesh,new Response('shared body'))
+  await warm({small:true})
+  assert.ok(!requests.includes(mesh))
+  self.offline=true
+  assert.equal(await (await get(mesh)).text(),'shared body')
+  const desktop=worker(undefined,manifest)
+  await desktop.dispatch('message',{data:{type:'prime',id:'is500',lang:'en'}})
+  assert.equal(desktop.requests.filter(f=>f===mesh).length,1)
+  assert.ok(!desktop.requests.includes('assets/is350.js'))
 })
 
 test('showroom images and viewer modules cache on demand, no vehicle is primed by default', async () => {

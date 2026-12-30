@@ -50,7 +50,7 @@ The following work expands the first 23 vehicles to 26. Each follow-up used the 
 | Hyundai Elantra N | `elantran` | Rechecked the existing entry. Separated the moving rear LED bridge from the fixed high stop lamp, returned sensors to the bumpers and corrected trunk and door trim movement. |
 | [Lexus IS 500 Ultimate Edition](references/is500-ultimate.md) | `is500` | Adapted the IS 350 geometry and added the V8, transmission and rear differential details. Resolved a radiator cap protruding through the headlight, obstructed rear outlets, wheel tub interference and a missing transmission annotation at 45 seconds. |
 
-The combined follow-up build passed all 760 tests. The Lexus checks include the hood and liner, cooling pack, all four exhaust outlets, damper mounts, transmission animation and a full 720-degree V8 cycle.
+The combined follow-up build passed all 762 tests. A direct visit to the IS 500 initially lost the imported body after going offline. The service worker now recovers the shared decoder, selected variant modules and donor mesh. A fresh Chromium profile successfully loaded the imported IS 500 after an offline reload. The Lexus checks include the hood and liner, cooling pack, all four exhaust outlets, damper mounts, transmission animation and a full 720-degree V8 cycle.
 
 ## Repeat the visual check
 

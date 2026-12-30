@@ -90,6 +90,23 @@ test('only static showroom dependencies install on the landing page', () => {
   assert.deepEqual([...shell,...files].sort(),Object.keys(bundle).sort())
 })
 
+test('first visit recovers only the selected imported shell and its own variant modules',()=>{
+  const bundle={}
+  for(const name of ['home','is500','is350','fleetBody','meshopt','is500Front','is500Badges','is500Rear','zr1Hood','bevel']){
+    const fileName=name+'.js'
+    bundle[fileName]={type:'chunk',fileName,name}
+  }
+  bundle['fleetBody.js'].imports=['meshopt.js']
+  bundle['fleetBody.js'].dynamicImports=['is500Front.js','is500Rear.js','is500Badges.js','zr1Hood.js']
+  bundle['is500Badges.js'].imports=['bevel.js']
+  const {shell,setup}=offlineChunks(bundle)
+  assert.deepEqual(shell.sort(),['home.js','index.html'])
+  assert.deepEqual(setup.is350,['fleetBody.js','is350.js','is350/body.bin','meshopt.js'])
+  assert.deepEqual(setup.is500,['bevel.js','fleetBody.js','is350/body.bin','is500.js','is500Badges.js','is500Front.js','is500Rear.js','meshopt.js'])
+  assert.ok(setup.zr1.includes('zr1Hood.js')&&!setup.zr1.includes('is500Front.js'))
+  assert.ok(!setup.viewer.includes('fleetBody.js'))
+})
+
 test('shared links distinguish vehicles, modes and languages in static previews', () => {
   const html='<head><title>AutoSchema3D</title></head>'
   assert.match(routeDocument(html,'juniper/animation/zh/',{}),/Tesla Model Y Juniper · Animation · Cantonese/)

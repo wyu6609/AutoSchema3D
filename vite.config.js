@@ -1,3 +1,5 @@
+import donors from './src/cars/donors.json' with {type:'json'}
+import {fleetSource} from './src/cars/fleetSource.js'
 import {playbackFile} from './src/playbackFile.js'
 import {ids,modelName} from './src/cars/models.js'
 import {defineConfig} from 'vite'
@@ -65,10 +67,21 @@ export function offlineChunks(bundle) {
   // A first visit can open a deep link before the service worker controls
   // the page. Recover its already loaded chunks from the HTTP cache on prime.
   const setup = {}
+  const fleet=chunks.find(chunk=>chunk.name==='fleetBody')
   for (const name of ['viewer', ...ids]) {
     const files = new Set()
     for (const chunk of chunks) {
       if (chunk.name === name || chunk.name === name+'-tour' || (name === 'viewer' && chunk.name === 'main')) include(files, chunk.fileName)
+    }
+    // The shared decoder and variant modules are lazy imports. Only
+    // recover the selected car's pieces when a deep link starts the app.
+    const donor=fleetSource(name)
+    if(fleet&&Object.hasOwn(donors,donor)){
+      include(files,fleet.fileName)
+      for(const file of fleet.dynamicImports??[]){
+        if(bundle[file]?.name?.startsWith(name))include(files,file)
+      }
+      files.add(donor+'/body.bin')
     }
     if (name === 'rav4') {
       for (const file of code) if (file.startsWith('assets/prepareRav4.worker-')) files.add(file)
