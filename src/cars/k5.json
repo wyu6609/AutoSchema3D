@@ -48,8 +48,9 @@
     "rearSuspension": "multi",
     "pistons": 1,
     "tips": 4,
-    "tip": [2.497, 0.247, 0.61],
-    "tipRadius": 0.043,
+    "tip": [2.427, 0.276, 0.626],
+    "tipPitch": 0.102,
+    "tipRadius": 0.039,
     "tipColor": 2369323
   }
 }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Box3,Group,Vector3} from 'three'
+import {Box3,Group,Raycaster,Vector3} from 'three'
 import data from '../src/cars/k5.json' with {type:'json'}
 import tour from '../src/cars/k5-tour.json' with {type:'json'}
 import {design} from '../src/cars/k5Design.js'
@@ -124,6 +124,55 @@ test('K5 subtitles have nine complete chapters in each supported language',()=>{
     for(const chapter of tour[locale]){
       assert.equal(chapter.length,3)
       assert.ok(chapter.every(s=>s.trim()&&!s.includes('�')))
+    }
+  }
+})
+
+test('K5 rear paint, reflectors, diffuser and all four exhaust apertures',async()=>{
+  const {loadK5Exterior}=await import('../src/cars/k5Exterior.js')
+  const {bodyFinish}=await import('../src/paint.js')
+  const buildExterior=await loadK5Exterior()
+  const root=new Group()
+  buildExterior({part(name){
+    const group=new Group()
+    group.name=name
+    root.add(group)
+    return group
+  }})
+  const bumper=root.getObjectByName('Rear bumper and diffuser')
+  const valance=bumper.getObjectByName('Gloss black lower valance')
+  const trunk=root.getObjectByName('Trunk lid')
+  const paint=trunk.children.find(m=>m.material.userData.bodyPaint).material
+  bodyFinish(root,'k5').apply(0x224499)
+  assert.equal(paint.color.getHex(),0x224499)
+  assert.ok(bumper.children.some(m=>m.material===paint))
+  assert.equal(valance.material.color.getHex(),0x14181e)
+  assert.equal(trunk.getObjectByName('GT deck lip').material,valance.material)
+  const vanes=bumper.children.filter(m=>m.name==='Diffuser vane')
+  assert.equal(vanes.length,3)
+  for(const vane of vanes)assert.equal(vane.material,bumper.getObjectByName('Satin diffuser').material)
+  const red=bumper.children.find(m=>m.material.color.getHex()===0x690617)
+  for(const mesh of [red,valance]){
+    const {index,attributes:{position}}=mesh.geometry
+    assert.ok(index.count>0)
+    for(const i of index.array)assert.equal(position.getY(i)<.43,mesh===valance)
+  }
+
+  // A ray through each opening must reach the dark interior, even on the
+  // outboard tips where the bumper curves around the stainless surround.
+  const {get}=build('High')
+  root.updateMatrixWorld(true)
+  const {tip:[x,y,z],tipPitch}=data.running
+  for(const side of [-1,1]){
+    const prefix=side>0?'Left ':'Right '
+    const pipes=get(prefix+'Exhaust outlet trim')
+    const surround=get(prefix+'GT rectangular exhaust surrounds')
+    assert.deepEqual(pipes.userData.offset,surround.userData.offset)
+    for(const offset of [-tipPitch/2,tipPitch/2]){
+      const ray=new Raycaster(new Vector3(3,y,side*z+offset),new Vector3(-1,0,0))
+      const hit=ray.intersectObjects([bumper,surround,pipes])[0]
+      assert.equal(hit.object.parent.name,pipes.name)
+      assert.ok(hit.point.x<x-.04 && hit.point.x>x-.08)
     }
   }
 })
