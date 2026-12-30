@@ -1,3 +1,4 @@
+import {insetPanorama} from './rav4Panorama.js'
 import {brightwork,finishXA50} from './rav4Trim.js'
 import {refinePaint} from './panelNormals.js'
 // 2023 XA50 exterior adaptation. See public/rav4/CREDITS.txt for attribution.
@@ -91,7 +92,8 @@ export async function loadHybridBody() {
     if (kind[1]) mesh.userData.panel = kind[1]
     return mesh
   })
-  return finishXA50(meshes,parts,chrome)
+  const frame = insetPanorama(meshes.find(m => m.userData.assembly === 'moonroof'))
+  return [...finishXA50(meshes,parts,chrome), frame]
 }
 
 // Seat the original retainers inside the replacement stampings. Offsets are
