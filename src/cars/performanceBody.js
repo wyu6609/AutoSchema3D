@@ -667,7 +667,7 @@ function cabin(c){
 }
 
 // Vehicle sections and the mechanical assemblies use the same chassis frame.
-export function performanceBody({part,profile,id,config}){
+export function performanceBody({part,profile,id,config,cabinOnly=false}){
   const design=config.design??{}
   const skins=[]
   const make=design.register?(name,system,offset)=>{
@@ -676,6 +676,13 @@ export function performanceBody({part,profile,id,config}){
     return node
   }:part
   const c={...toolsFor(builder(make),profile),...finishes(design),...envelope(config,design),id,config,design,profile}
+  // An imported shell only needs the procedural cabin. Custom builders
+  // can also supply interactive charge flaps, so keep those paths intact.
+  if(cabinOnly&&!design.exterior){
+    cabin(c)
+    c.finish()
+    return
+  }
   if(design.exterior){
     design.exterior({part,profile,config,id})
     cabin(c)

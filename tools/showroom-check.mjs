@@ -230,12 +230,22 @@ try{
   await page.keyboard.press('ArrowLeft')
   assert.equal(await page.locator('.searchBox input').evaluate(input=>input.selectionStart),3)
   await page.click('.searchBox button')
-  await cards.locator('.cardImage img').evaluateAll(images=>Promise.all(images.map(img=>{
-    img.loading='eager'
-    return img.decode()
-  })))
+  // A new grid shares the decoded carousel sheet, including the rows at
+  // the far end that should not have queued individual downloads yet.
+  await cards.first().locator('.cardArtwork img[data-ready]').waitFor()
+  assert.ok(await cards.locator('.quickPreview[data-ready]').count()>0)
+  assert.equal(await cards.last().locator('.cardArtwork img').getAttribute('src'),null)
+  await cards.last().scrollIntoViewIfNeeded()
+  await cards.last().locator('.cardArtwork img[data-ready]').waitFor()
+  for(const card of [cards.first(),cards.last()]){
+    const image=card.locator('.cardArtwork img')
+    const id=await image.getAttribute('data-car')
+    assert.equal(await image.evaluate(img=>img.currentSrc),new URL('showroom/exterior/'+id+'.webp',root).href)
+  }
+  await page.locator('.library').evaluate(list=>list.scrollTop=0)
+  await cards.first().locator('.cardArtwork img[data-ready]').waitFor()
   const entries=await cards.evaluateAll(items=>items.map(card=>[
-    card.querySelector('.cardImage img').src,card.querySelector('a.cardExplore')?.href,card.querySelector('a.cardWatch')?.href,
+    card.querySelector('.cardImage img').dataset.car,card.querySelector('a.cardExplore')?.href,card.querySelector('a.cardWatch')?.href,
     card.querySelector('a.cardWatch time')?.textContent.trim()
   ]))
   for(const selector of ['.cardExplore','.cardWatch','.cardImage']){
@@ -248,7 +258,7 @@ try{
   assert.deepEqual(entries.sort(),ids.map(id=>{
     const mediaDuration=id==='rav4'?rav4Duration:Number.isFinite(savingsStart(id))?savingsStart(id)+savingsDuration:90
     const seconds=Math.round(mediaDuration/tourRate)
-    return [new URL('showroom/exterior/'+id+'.webp',root).href,new URL(id+'/exploded/',root).href,new URL(id+'/animation/en/',root).href,
+    return [id,new URL(id+'/exploded/',root).href,new URL(id+'/animation/en/',root).href,
       Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')]
   }).sort())
   await page.click('.makeTrigger')

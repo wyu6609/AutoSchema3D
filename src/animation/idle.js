@@ -103,6 +103,7 @@ function condensation(ports){
 export function createIdle(ports){
   let mist
   return {
+    get mist(){return mist?.visible?mist:null},
     update(parent,time,activity,showExhaust=true){
       // Match the hybrid's gradual shutdown and restart, even while muted.
       const power=activity?.engineGain??activity?.combustion??0

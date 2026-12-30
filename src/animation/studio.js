@@ -88,7 +88,7 @@ export function* buildTour(studio) {
     yield [88, 'Lighting the studio']
     cache.check()
     complete = true
-    return { render, dispose, inspect }
+    return { render, dispose, inspect, idle }
   } finally {
     if (!complete) dispose()
   }

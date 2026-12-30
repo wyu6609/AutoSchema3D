@@ -1,4 +1,5 @@
 import donors from './src/cars/donors.json' with {type:'json'}
+import {deliveryArchive} from './tools/juniper-delivery.mjs'
 import {fleetSource} from './src/cars/fleetSource.js'
 import {playbackFile} from './src/playbackFile.js'
 import {collectionModels} from './src/cars/collectionModels.js'
@@ -6,7 +7,7 @@ import {ids,modelName} from './src/cars/models.js'
 import {defineConfig} from 'vite'
 import react from '@vitejs/plugin-react'
 import {createHash} from 'node:crypto'
-import {cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync} from 'node:fs'
+import {cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {parseRoute, routeDirectories} from './src/routes.js'
 
@@ -41,7 +42,9 @@ export function routeDocument(template, directory, preload) {
     tags.push(preload.main, preload.viewer, preload[id])
     // The browser can start the current car's large archive while parsing
     // modules. Keep other vehicles, Home and the catalog off this path.
-    const panels = id === 'rav4' ? 'rav4/hybrid-v2.dat' : id === 'modelx' ? 'modelx/geometry.dat' : null
+    const panels = id === 'rav4' ? 'rav4/hybrid-v2.dat' : id === 'modelx' ? 'modelx/geometry.dat'
+      : id === 'juniper' ? 'juniper/juniper-v3.dat'
+      : Object.hasOwn(donors,fleetSource(id)) ? fleetSource(id)+'/body.bin' : null
     if (panels) tags.push('<link rel="preload" as="fetch" crossorigin href="./' + panels + '">')
     // Link previews request static HTML without running React.
     const vehicle = modelName(id)
@@ -108,6 +111,15 @@ function offlineAssets() {
     name: 'autoschema3d-offline-assets',
     apply: 'build',
     writeBundle({dir}, bundle) {
+      // Only replace the production copies. Keep the full import for
+      // development, and version both files together for returning visitors.
+      const source=join(dir,'juniper/juniper-v2')
+      const delivery=join(dir,'juniper/juniper-v3')
+      const {data,bytes}=deliveryArchive(JSON.parse(readFileSync(source+'.json')),readFileSync(source+'.dat'))
+      writeFileSync(delivery+'.json',JSON.stringify(data))
+      writeFileSync(delivery+'.dat',bytes)
+      unlinkSync(source+'.dat')
+      unlinkSync(source+'.json')
       const preload = {}
       for (const chunk of Object.values(bundle)) {
         if (chunk.type !== 'chunk') continue

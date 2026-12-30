@@ -22,7 +22,7 @@ import {createJuniperAnnotations} from './animation/tourAnnotations.js'
 import * as T from 'three'
 import {glassMaterial,wholeCarFade} from './animation/xray.js'
 import {fitGlass,fitSeal,matchGlassEdges} from './juniperGlass.js'
-import {decode, shot, includesPart} from './flux.js'
+import {decode, shot, includesPart, generatedWheel, juniperArchive} from './flux.js'
 import {disposeTree} from './model/renderResources.js'
 import partText from './juniper-parts.json' with {type:'json'}
 
@@ -124,8 +124,8 @@ export function material(name) {
   return m
 }
 
-async function read(url) {
-  const res=await fetch('./juniper/'+url)
+async function read(url,signal) {
+  const res=await fetch('./juniper/'+url,{signal})
   if(!res.ok) throw Error('Unable to load '+url)
   return res
 }
@@ -356,11 +356,11 @@ function cargoReturns() {
   return g
 }
 
-export async function loadCar({renderer,scene,camera,profile,shadow,environment,glassFade,build,progress=()=>{},frameCamera}) {
+export async function loadCar({renderer,scene,camera,profile,shadow,environment,glassFade,build,progress=()=>{},frameCamera,signal}) {
   progress(.12,'Reading component data')
   const [data,bytes]=await Promise.all([
-    read('juniper-v2.json').then(r=>r.json()),
-    read('juniper-v2.dat').then(r=>{
+    read(juniperArchive+'.json',signal).then(r=>r.json()),
+    read(juniperArchive+'.dat',signal).then(r=>{
       const total=Number(r.headers.get('Content-Length'))
       let stream=r.body
       if(total>0 && typeof TransformStream!=='undefined') {
@@ -380,6 +380,7 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
       return new Response(stream.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
     }),
   ])
+  if(signal?.aborted)throw signal.reason??new DOMException('Vehicle changed','AbortError')
   progress(.54,'Decoding 3D geometry')
   const root=new T.Group(), parts=new Map()
   const materials=Object.fromEntries(Object.keys(finishes).map(k=>[k,material(k)]))
@@ -408,8 +409,7 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
   const trim=[]
   // Keep the original wheel part keys, offsets and labels, but replace the
   // oversized donor faces with three batches for the 19-inch Crossflow.
-  const roadPart=s=>s.id==='wheels' && /_(rim|cover|tire)$/.test(s.key)
-  const sections=data.sections.filter(s=>!roadPart(s))
+  const sections=data.sections.filter(s=>!generatedWheel(s))
   // The decoder holds the entire decompressed export. Its lifetime must
   // end with this iterator instead of being captured by the draw closure.
   function* assemble(unpack) {
@@ -484,7 +484,7 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     const crossflow=teslaAero('juniper',profile)
     const wheelBatches={}
     for(const s of data.sections){
-      if(!roadPart(s)||parts.has(s.key))continue
+      if(!generatedWheel(s)||parts.has(s.key))continue
       const kind=s.key.slice(3),finish='crossflow_'+kind
       const {geometry,material}=crossflow[kind]
       material.userData.base=material.color
@@ -553,10 +553,15 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
   }
   // Measure the installed shell once, before doors or exploded offsets move it.
   const showroomBounds=new T.Box3()
+  const low=profile?.tier==='Low'
   for(const p of parts.values()) {
     p.center=p.bounds.getCenter(new T.Vector3())
     p.overviewOffset=overviewOffset(p.key,p.offset)
     if(p.id==='body'||p.id==='wheels')showroomBounds.union(p.bounds)
+    // The tray, upper covers and suspension can show through the wheel
+    // openings. Only skip the enclosed assemblies in a closed exterior.
+    p.enclosed=low&&(p.id==='front'||p.id==='rear'||
+      (p.id==='pack'&&!['packTray','packLid','bayCover'].includes(p.key)))
     // The asymmetrical wheel trim still turns around the axle.
     if(p.imported && /_(cover|rotor|rim)$/.test(p.key) && p.id==='wheels'){
       const axle=parts.get(p.key.slice(0,3)+'tire').bounds.getCenter(new T.Vector3())
@@ -619,6 +624,11 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
   const veil=new T.MeshPhongMaterial({color:0x728ca9,opacity:.05,transparent:true,
     depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
   const batches=root.children.filter(m=>m.isBatchedMesh)
+  // Avoid uploading entire hidden batches until their first reveal. Mixed
+  // batches keep their existing buffers and switch visibility per instance.
+  const buried=low?batches.filter(m=>m.userData.keys.every(key=>
+    parts.get(key).enclosed||key.startsWith('shell_'))):[]
+  let skipEnclosed=false
   const skin=glassMaterial(.86,1,glassFade), tires=glassMaterial(.92,.56,glassFade), hardware=glassMaterial(.7,.55,glassFade)
   const contextBatches=batches.map(m=>contextBatch(m,parts,
     m.userData.landmark==='body'?skin:m.userData.landmark==='wheels'?tires:hardware,veil,inspection))
@@ -629,7 +639,7 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
   const rad=Math.PI/180
   const annotate=createJuniperAnnotations(parts)
   const focus=new T.Vector3(),sectionPose=new T.Matrix4()
-  const size=renderer&&resolution(profile,true)
+  const size=renderer&&resolution(profile,!profile.stillDpr)
   const dissolve=renderer&&createDissolve(renderer,scene,true)
   const fadeCutaway=wholeCarFade(veil)
   function draw(state,orbit) {
@@ -656,6 +666,14 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     const yaw=(orbit.yaw+(azimuth??pose.yaw??0))*rad
     const tilt=mode==='all'&&amount&&!state.vision?explodedPitch(orbit.pitch,amount):orbit.pitch
     const pitch=T.MathUtils.clamp(tilt+(elevation??pose.pitch??0),-82,82)*rad
+    // Restore the drive units before the camera can see under the tray,
+    // and whenever an interactive view could expose or select internals.
+    const closed=low&&!film&&mode==='all'&&!amount&&!state.transition&&!xray&&!op&&
+      !state.vision&&!state.compute&&!state.context&&!selected&&!highlight&&!doors&&pitch>=6*rad
+    if(closed!==skipEnclosed){
+      skipEnclosed=closed
+      for(const mesh of buried)mesh.visible=!closed
+    }
     // The inspector already eases its 970 ms transition. Keep the film's
     // original motion curve, and follow the slider directly in the inspector.
     const spread=film ? T.MathUtils.smoothstep(amount,0,1) : amount
@@ -716,7 +734,8 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     box.makeEmpty()
     visible.length=0
     for(const p of parts.values()) {
-      const match=state.compute ? p.key==='aiComputer' : installed && mode==='all' ? includesPart(p,'cut',0,cue) : highlight==='cut' ? powerPart(p) : includesPart(p,mode,amount,film ? cue : null)
+      const match=state.compute ? p.key==='aiComputer' : installed && mode==='all' ? includesPart(p,'cut',0,cue) :
+        highlight==='cut' ? powerPart(p) : !(closed&&p.enclosed)&&includesPart(p,mode,amount,film ? cue : null)
       const shell=landmark(p)
       const context=installed ? shell||!match : !!inspecting && (!match || (mode==='all' && p.key!==selected.key))
       const activeBrake=braking&&includesPart(p,'brakes',0)

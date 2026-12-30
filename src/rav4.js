@@ -70,9 +70,15 @@ export async function loadCar(studio) {
   const internals=model.root.children.filter(mesh=>mesh.userData.internal)
   const borrowed=[]
   const road=rav4RoadPose(model.root,scene)
+  let roadActive=false
+  function resetRoad(){
+    if(!roadActive)return
+    road.reset()
+    roadActive=false
+  }
   return {
-    inspectionTarget:model.inspectionTarget,
-    renderFilm(...args){road.reset();return tour.render(...args)},
+    inspectionTarget:model.inspectionTarget,idle:tour.idle,
+    renderFilm(...args){resetRoad();return tour.render(...args)},
     panelPose(t){
       const {frontLeft,rearLeft}=panelPose(t)
       return {front:frontLeft,rear:rearLeft}
@@ -82,7 +88,7 @@ export async function loadCar(studio) {
       const {mode,amount,selected,xray,highlight,context,mobile,transparency,doors}=state
       // Keep the original installed batches for camera fit and part picking.
       // Return them before a selection, mode change or component separation.
-      road.reset()
+      resetRoad()
       for(const mesh of borrowed)mesh.visible=true
       borrowed.length=0
       const moving=tour.inspect(scene,state)
@@ -90,7 +96,12 @@ export async function loadCar(studio) {
       model.root.visible=true
       if(xray||highlight||context)studio.shadow.visible=false
       const tilt=mode==='all'&&amount?explodedPitch(pitch,amount):pitch
-      const radius=model.frame(camera,yaw*rad,tilt*rad,zoom,{mode,amount,xray,highlight,context,mobile,transparency,doors,keepFrame:state.keepFrame,part:selected?.name})
+      // The imported XA50 shell encloses these assemblies at showroom angles.
+      // Keep the procedural fallback, handoffs and operating demonstrations intact.
+      const lowExterior=profile?.tier==='Low'&&!!exterior&&!state.operation&&!state.transition&&
+        !studio.handoff?.active&&!state.thumbnail&&!selected
+      const radius=model.frame(camera,yaw*rad,tilt*rad,zoom,{mode,amount,xray,highlight,context,mobile,
+        transparency,doors,keepFrame:state.keepFrame,part:selected?.name,lowExterior})
       if(moving)for(const mesh of internals){
         if(!mesh.visible || mesh.userData.pickThrough || mesh.material.isShaderMaterial)continue
         // The engine rig leaves the adjacent transaxle and inverter installed.
@@ -99,7 +110,10 @@ export async function loadCar(studio) {
         borrowed.push(mesh)
         mesh.visible=false
       }
-      road.update(state)
+      if(state.operation){
+        road.update(state)
+        roadActive=true
+      }
       studio.frameCamera?.(camera,radius)
     },
     pick(x,y) {

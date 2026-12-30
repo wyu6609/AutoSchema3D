@@ -32,6 +32,7 @@ export function renderProfile({
   const recommended = constrained ? 'Low' : densePhone ? 'High' : mobile || memory <= 6 ? 'Medium' : 'High'
   const tier = presets.includes(preset) && preset !== 'Auto' ? preset : recommended
   const low = tier === 'Low'
+  const lightPhone = low && mobile
   const medium = tier === 'Medium'
   const sharp = !low && !medium && !constrained
   return {
@@ -40,6 +41,9 @@ export function renderProfile({
     maxDimension: maxTextureSize || Infinity,
     mobile,
     ceiling: Math.min(dpr || 1, low ? 1 : sharp ? 3 : 1.5),
+    // Spend extra pixels only when the exterior is no longer moving.
+    // Motion, tours and offscreen glass keep their own lower ceilings.
+    stillDpr: lightPhone ? Math.min(dpr || 1, 1.75) : undefined,
     antialias: !low,
     glassSamples: low ? 0 : medium || constrained ? 2 : 4,
     pixels: low ? 850000 : sharp ? 8000000 : 2000000,
@@ -68,12 +72,14 @@ export function deviceProfile(preset, maxTextureSize) {
 // of a parked inspection. Never feed the idle timer or a tab resume into this.
 export function resolution(profile, park = false) {
   let slow = 0, fast = 0, tenths = 10, slowMotionFrames = 0
+  const lightPhone=!!profile.stillDpr
   const highPhone = park && profile.mobile && profile.tier === 'High' && profile.ceiling > 1.5
   const sharp = profile.tier === 'High' && profile.ceiling > 1.5
   function size(width, height, elapsed, driving = false, orbit = false, adaptive = true, exploding = false) {
     const area = Math.max(1, width * height)
-    const budget = driving ? Math.min(1900000, profile.pixels) : profile.pixels
-    const ceiling = driving ? Math.min(profile.ceiling, 1.5) : profile.ceiling
+    const still = lightPhone && park && !orbit && !driving && !elapsed
+    const budget = still ? Math.min(480000,profile.pixels) : driving ? Math.min(1900000, profile.pixels) : profile.pixels
+    const ceiling = still ? profile.stillDpr : driving ? Math.min(profile.ceiling, 1.5) : profile.ceiling
     const max = Math.min(ceiling, Math.sqrt(budget / area),
       (profile.maxDimension ?? Infinity) / Math.max(width, height, 1))
     size.ceiling = max
@@ -93,8 +99,9 @@ export function resolution(profile, park = false) {
     if (elapsed > 0) {
       slow = elapsed > 0.038 ? slow + 1 : Math.max(0, slow - 2)
       fast = elapsed < (sharp ? 0.034 : 0.022) ? fast + 1 : 0
-      if (slow >= 18 || fast >= 150) {
-        tenths = Math.max(6, Math.min(10, tenths + (slow >= 18 ? (sharp ? -1 : -2) : 1)))
+      const struggling=slow >= (lightPhone ? 6 : 18)
+      if (struggling || fast >= (lightPhone ? 60 : 150)) {
+        tenths = Math.max(lightPhone ? 8 : 6, Math.min(10, tenths + (struggling ? (sharp||lightPhone ? -1 : -2) : 1)))
         slow = fast = 0
       }
     } else {

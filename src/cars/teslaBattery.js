@@ -26,6 +26,8 @@ function cylinderBank(part,plaid,low){
     const rows=plaid?22:48,columns=plaid?72:7
     const group=part('Module '+(i+1)+' cylindrical cells','battery',[offset[0],.216,offset[2]])
     const cells=new InstancedMesh(geometry,material,rows*columns)
+    // Both Plaids enclose all five banks between the tray and opaque lid.
+    if(plaid&&low)cells.userData.sealedCells=true
     const position=(row,col)=>{
       if(plaid){
         // Stagger adjacent pairs so that a cooling ribbon fits between

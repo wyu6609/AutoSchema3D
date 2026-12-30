@@ -1,9 +1,8 @@
 import * as THREE from 'three'
 // A neutral cyclorama with broad strip lights. Reflections travel across the
 // paint and glazing as the camera moves. The small HDR map is generated once.
-function studioMap() {
-  const w = 512,
-    h = w / 2
+function studioMap(w = 512) {
+  const h = w / 2
   const data = new Float32Array(w * h * 4)
   const xs = new Float64Array(w), zs = new Float64Array(w)
   for (let i = 0; i < w; i++) {

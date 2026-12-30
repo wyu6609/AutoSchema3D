@@ -74,11 +74,13 @@ function finish(d,textures,id){
 
 // The section directory is followed by meshopt streams and embedded WebP maps.
 // Load the complete set before attaching any objects to the live scene.
-export async function loadFleet(id){
+export async function loadFleet(id,{signal,profile}={}){
+  signal?.throwIfAborted()
   const local=typeof document==='undefined',source=fleetSource(id),path=source+'/body.bin'
-  const response=local?new Response(process.getBuiltinModule('fs').readFileSync('public/'+path)):await fetch('./'+path)
+  const response=local?new Response(process.getBuiltinModule('fs').readFileSync('public/'+path)):await fetch('./'+path,{signal})
   if(!response.ok)throw Error('Missing body '+id)
   const bytes=await response.arrayBuffer(),size=new DataView(bytes).getUint32(0,true)
+  signal?.throwIfAborted()
   const header=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,size)))
   if(header.id!==source)throw Error('Unexpected body '+header.id)
   const {sections,images,finishes,lid,first,division,width}=header
@@ -97,11 +99,12 @@ export async function loadFleet(id){
         t.colorSpace=T.SRGBColorSpace
         t.flipY=false
         t.wrapS=t.wrapT=T.RepeatWrapping
-        t.anisotropy=4
+        t.anisotropy=profile?.tier==='Low'?1:4
         textures.set(key,t)
       }finally{URL.revokeObjectURL(url)}
     }))
     for(const result of results)if(result.status==='rejected')throw result.reason
+    signal?.throwIfAborted()
     if(cursor!==bytes.byteLength)throw Error('Bad body length for '+id)
     const groups=await decodeBody(bytes,k=>{
       if(!materials.has(k))materials.set(k,finish(finishes[k],textures,id))

@@ -1,3 +1,4 @@
+import atlas from './showroomAtlas.json'
 import {read} from './storage.js'
 import {langCode} from './languageOptions.js'
 
@@ -21,8 +22,17 @@ const root=new URL('.',document.baseURI)
 document.querySelector('base').href=root.href
 const home=location.pathname===root.pathname || location.pathname===root.pathname+'index.html'
 
-if(home)document.getElementById('intro').hidden=true
-else{
+if(home){
+  document.getElementById('intro').hidden=true
+  // Start the single preview sheet while the direct catalog's JS loads.
+  if(['#vehicles','#animations'].includes(location.hash)&&!navigator.connection?.saveData){
+    const link=document.createElement('link')
+    link.rel='preload'
+    link.as='image'
+    link.href='./showroom/'+atlas.file
+    document.head.appendChild(link)
+  }
+}else{
   // A slow viewer download should never trap someone on a blank screen.
   const id=location.pathname.slice(root.pathname.length).split('/')[0]
   const identity=document.getElementById('loadIdentity')

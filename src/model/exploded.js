@@ -28,6 +28,28 @@ export { prepareMechanics } from './mechanics.js'
 // The garage batches by finish. Inspection keeps those batches, with one
 // translation vector per vertex. Every triangle in a part moves rigidly.
 const transmission = ['transaxle', 'powerSplit', 'MG1', 'MG2']
+// At a normal exterior viewing angle the spare is under the cargo board
+// and the power-split device and both machines are behind the closed bay.
+const enclosed = new Set(['spareWheel', 'spareJack', 'spareHolder', 'spareBag', 'powerSplit', 'MG1', 'MG2'])
+
+// These worker batches mix exposed casings with their contents. Keep the
+// original indices and shared buffers, trimming only the contiguous cell
+// stacks or gears. If the source layout changes, keep the full batch.
+function exteriorRanges(mesh) {
+  const {ranges} = mesh.userData
+  const first = ranges[0].name
+  if (mesh.name === 'battery' && (first === 'Pack tray' || first === 'Tray gasket')) {
+    const end = ranges.findIndex(p => p.name === 'Compression beam' || p.name === 'Insulating rail')
+    if (end > 0) return ranges.slice(0, end)
+  }
+  if ((mesh.name === 'rear' && first.startsWith('Reduction gear')) ||
+      (mesh.name === 'transaxle' && first === 'MG2 reduction gear')) {
+    const start = ranges.findIndex(p => p.name === (mesh.name === 'rear' ? 'Motor barrel' : 'Oil pump housing'))
+    if (start > 0) return ranges.slice(start)
+  }
+  return ranges
+}
+
 // Component IDs are also the render-batch keys used by the part picker.
 const roofAssembly = ['roofSkin', 'moonroof', 'roofRailLeft', 'roofRailRight']
 const sportAero = ['sportFront', 'sportSides', 'sportRear']
@@ -730,7 +752,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
       const g = mesh.geometry
       const { start, count } = g.drawRange
       try {
-        for (const p of mesh.userData.ranges) {
+        for (const p of mesh.userData.viewRanges) {
           pickBounds.min.fromArray(posed, cursor)
           pickBounds.max.fromArray(posed, cursor + 3)
           cursor += 6
@@ -826,7 +848,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
   // Six world-aligned extrema per visible range. Keep double precision to
   // match the original Box3 framing, even for portrait trailer views.
   let posed = new Float64Array(0), used = 0
-  function filter(mode, bike, box, tent, film, xray, highlight, context) {
+  function filter(mode, bike, box, tent, film, xray, highlight, context, exterior) {
     const wheel = mode === 'frontWheel' || mode === 'rearWheel'
     const brake = mode === 'frontBrake' || mode === 'rearBrake'
     const front = mode.startsWith('front')
@@ -834,9 +856,20 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     assembled.makeEmpty()
     for (const mesh of batches) {
       const { name } = mesh
-      if (film && mesh.userData.internal) {
+      const data = mesh.userData
+      if (data.viewRanges && data.viewRanges !== data.ranges) mesh.geometry.setDrawRange(0, Infinity)
+      data.viewRanges = data.ranges
+      if ((film && data.internal) || (exterior && (enclosed.has(name) || (name === 'battery' && !data.internal)))) {
         mesh.visible = false
         continue
+      }
+      if (exterior && data.internal) {
+        data.exteriorRanges ??= exteriorRanges(mesh)
+        data.viewRanges = data.exteriorRanges
+        if (data.viewRanges !== data.ranges) {
+          const start = data.viewRanges[0].indexStart
+          mesh.geometry.setDrawRange(start, data.viewRanges.at(-1).until - start)
+        }
       }
       const first = mesh.userData.ranges[0]
       const hiddenCase = casing.test(first.name) || (name === 'engine' && !mesh.userData.internal)
@@ -881,7 +914,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
       }
       if (!mesh.visible) continue
       visible.push(mesh)
-      for (const p of mesh.userData.ranges) assembled.union(p.closed ?? p.bounds)
+      for (const p of mesh.userData.viewRanges) assembled.union(p.closed ?? p.bounds)
     }
   }
   // Bind after the imported shell's hardware has been seated. Bounds are
@@ -906,10 +939,10 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     // to the active system's picking or disassembly lists.
     for (const mesh of keepFrame ? batches : visible) {
       if (!mesh.visible) continue
-      const { travel, rigid, ranges } = mesh.userData
+      const { travel, rigid, viewRanges } = mesh.userData
       const weight = rigid ? 0 : mesh.morphTargetInfluences[0]
       const transform = doors && panelTransforms.get(mesh)
-      for (const { bounds:rest, offset } of ranges) {
+      for (const { bounds:rest, offset } of viewRanges) {
         const bounds = transform ? panelBounds.copy(rest).applyMatrix4(transform) : rest
         const x = offset[0] * weight + travel.x
         const y = offset[1] * weight + travel.y
@@ -961,11 +994,16 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     const showSelection = !film && state.transparency !== 0
     if (showSelection && selection && (part !== selection.part.name || mode !== selection.mode)) selection = null
     const glass = !film && context && (mode !== 'all' || !!selection)
-    const equipmentMask = (bike ? 1 : 0) | (box ? 2 : 0) | (tent ? 4 : 0) | (film ? 8 : 0) | (xray ? 16 : 0) | (glass ? 32 : 0)
+    // Restore everything before the first frame exposing the underbody,
+    // opening a panel, separating assemblies or borrowing the film rig.
+    const exterior = state.lowExterior && mode === 'all' && !film && !xray && !context && !highlight &&
+      !part && !amount && !state.doors && e >= 8 * Math.PI / 180
+    const equipmentMask = (bike ? 1 : 0) | (box ? 2 : 0) | (tent ? 4 : 0) | (film ? 8 : 0) |
+      (xray ? 16 : 0) | (glass ? 32 : 0) | (exterior ? 64 : 0)
     const changed = mode !== previousMode || highlight !== previousHighlight || previousEquipment !== equipmentMask ||
       previousCount !== batches.length
     if (changed) {
-      filter(mode, bike, box, tent, film, xray, highlight, glass)
+      filter(mode, bike, box, tent, film, xray, highlight, glass, exterior)
       const solid = glass && mode === 'all'
       selected.material.transparent = !solid
       selected.material.depthWrite = solid
@@ -1077,7 +1115,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     const prefer = step === 'Pedal' ? /pedal/i : step === 'Hydraulics' ? /cylinder|hydraulic/i : null
     let range, batch, largest = -1
     for (const mesh of visible) {
-      for (const p of mesh.userData.ranges) {
+      for (const p of mesh.userData.viewRanges) {
         const priority = prefer?.test(p.name) || mesh.name === mode ? 100 : 0
         const size = priority + p.bounds.getSize(point).length()
         if (size <= largest) continue

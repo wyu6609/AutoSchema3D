@@ -64,7 +64,7 @@ export function Settings({close,showAbout=true,showWelcome,children,beforeReload
   return <Sheet title={t('Display settings')} close={close}>
     <h3>{t('Graphics quality')}</h3>
     <div className="quality">{presets.map(q=><button key={q} aria-pressed={q===quality} onClick={()=>choose(q)}>{t(q)}</button>)}</div>
-    <p>{t(({Auto:'Match resolution to this device.',Low:'Lower resolution for older phones.',Medium:'Smooth edges with moderate GPU use.',High:'Maximum detail with adaptive resolution up to 3×.'})[quality])}</p>
+    <p>{t(({Auto:'Match resolution to this device.',Low:'Lower resolution in motion. A sharper view at rest on phones.',Medium:'Smooth edges with moderate GPU use.',High:'Maximum detail with adaptive resolution up to 3×.'})[quality])}</p>
     {current!==quality && <button className="primary apply" onClick={()=>{saveGraphics({preset:quality,adaptive:true}); beforeReload?.(); location.reload()}}>{t('Apply and reload')}</button>}
     {children}
     {showAbout&&<section className="about" aria-labelledby="about-title">

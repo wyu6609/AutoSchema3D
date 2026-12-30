@@ -79,6 +79,9 @@ export function includesPart({key,id,node}, mode, spread, filmTime = null) {
   return id===mode
 }
 
+export const generatedWheel=s=>s.id==='wheels' && /_(rim|cover|tire)$/.test(s.key)
+export const juniperArchive=import.meta.env?.PROD?'juniper-v3':'juniper-v2'
+
 // Prefix sums invert the channel-wise delta encoding in tools/pack-juniper.mjs.
 export function decode(data, bytes) {
   const {vertices,indices} = data

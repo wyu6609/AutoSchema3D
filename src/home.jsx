@@ -1,5 +1,6 @@
 import atlas from './showroomAtlas.json'
 import {vehiclePreview} from './vehiclePreview.js'
+import {observeCatalog} from './catalogImages.js'
 import {durationStamp,tourDuration} from './tourTiming.js'
 import React,{useEffect,useState,useLayoutEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -44,13 +45,26 @@ function launch(event,car,film,t,rememberFeatured=false){
 
 // One small decoded sheet covers every jump, including Home/End and direction
 // changes. Fetch the normal pictures for the visible window only after settling.
+function usePreviewSheet(){
+  const [sheet,setSheet]=useState(null)
+  useEffect(()=>{
+    if(navigator.connection?.saveData)return
+    let disposed=false
+    const image=new Image()
+    image.decoding='async'
+    image.fetchPriority=currentTab()==='vehicles'?'high':'low'
+    image.src='./showroom/'+atlas.file
+    // A failed preview must never block the individual images.
+    image.decode().then(()=>{if(!disposed)setSheet(image)}).catch(()=>{})
+    return ()=>{disposed=true}
+  },[])
+  return sheet
+}
+
 function useShowroomImages(index){
   const [settled,setSettled]=useState(index)
-  const [sheet,setSheet]=useState(null)
   const [idleIndex,setIdleIndex]=useState(null)
-  const saver=!!navigator.connection?.saveData
-  const limited=saver||['slow-2g','2g','3g'].includes(navigator.connection?.effectiveType)
-  const requestSheet=!saver
+  const limited=navigator.connection?.saveData||['slow-2g','2g','3g'].includes(navigator.connection?.effectiveType)
   useEffect(()=>{
     // The selected draft and thumbnail start together. A fling should not
     // queue full-size images or neighboring strips for each skipped model.
@@ -58,18 +72,7 @@ function useShowroomImages(index){
     const neighbors=setTimeout(()=>setIdleIndex(index),250)
     return ()=>{clearTimeout(draft);clearTimeout(neighbors)}
   },[index])
-  useEffect(()=>{
-    if(!requestSheet)return
-    let disposed=false
-    const image=new Image()
-    image.decoding='async'
-    image.fetchPriority='low'
-    image.src='./showroom/'+atlas.file
-    // A failed preview must never block the individual images.
-    image.decode().then(()=>{if(!disposed)setSheet(image)}).catch(()=>{})
-    return ()=>{disposed=true}
-  },[requestSheet])
-  return {settled,sheet,limited,idle:index===idleIndex}
+  return {settled,limited,idle:index===idleIndex}
 }
 
 const tiles=new Map(atlas.ids.map((id,i)=>[id,i*2]))
@@ -96,6 +99,19 @@ const StripPreview=React.memo(function StripPreview({id,near,sheet,selected}){
     {(near||ready)&&<img alt="" width="240" height="120" draggable="false" decoding="async" fetchPriority={selected?'high':'low'}
       data-ready={ready||undefined} onLoad={e=>decodePreview(e,()=>setReady(true))} {...vehiclePreview(id)}/>}
   </span>
+})
+
+const CatalogPreview=React.memo(function CatalogPreview({id,sheet}){
+  return <div className="cardImage">
+    <div className="cardArtwork">
+      <img alt="" width="640" height="360" decoding="async" data-car={id}
+        onLoad={event=>{
+          const img=event.currentTarget
+          decodePreview(event,()=>{img.dataset.ready='true'})
+        }}/>
+      <QuickPreview id={id} sheet={sheet} strip/>
+    </div>
+  </div>
 })
 
 // The selected thumbnail is the only tab stop in the strip.
@@ -158,10 +174,10 @@ function Artwork({slide,offset,settled,sheet,limited,idle}){
   </div>
 }
 
-function Hero({lang,index,setIndex,navigate}){
+function Hero({lang,index,setIndex,navigate,sheet}){
   const t=useText(homeText)
   const car=cars[slides[index].id]
-  const {settled,sheet,limited,idle}=useShowroomImages(index)
+  const {settled,limited,idle}=useShowroomImages(index)
   const {rail,track,slots,handlers,move,select}=useCarousel(index,setIndex,slides.length)
   return <section className="hero" aria-label={t('Featured vehicles')} aria-roledescription={t('carousel')} data-car={car.id}>
     <div className="heroLayout">
@@ -273,6 +289,10 @@ function Home(){
   const [index,setIndex]=useState(()=>resolveFeaturedIndex(history.state?.showroomCar??read('featuredVehicle')))
   const [tab,setTab]=useState(currentTab)
   const {library,query,make,search,setMake,clear}=useCatalogHistory(tab)
+  const previews=usePreviewSheet()
+  useEffect(()=>{
+    if(tab==='vehicles')return observeCatalog(library.current)
+  },[tab,query,make])
   const results=tab==='showroom'?null:filterCars(cars,query,make)
   const close=()=>open(null)
   function navigate(e,key){
@@ -343,8 +363,8 @@ function Home(){
         <Icon label={common('Display settings')} icon={Settings2} onClick={()=>open('settings')}/>
       </div>
     </header>
-    {tab==='showroom'?<Hero lang={lang} index={index} setIndex={setIndex} navigate={navigate}/>:
-    <section ref={library} key={tab} className="library" aria-label={t('All vehicles')}>
+    {tab==='showroom'?<Hero lang={lang} index={index} setIndex={setIndex} navigate={navigate} sheet={previews}/>:
+    <section ref={library} key={tab} className="library" data-sheet={previews?true:undefined} aria-label={t('All vehicles')}>
       <div className="libraryTools">
         <div className="libraryTitle">
           <h1 id="libraryTitle">{t('All vehicles')}</h1>
@@ -361,10 +381,8 @@ function Home(){
       </div>
       {results.length>0&&<p className="catalogHint">{t('Tap a car to explore in 3D.')}</p>}
       <div className="vehicleGrid">
-        {results.map((car,i)=><article className="carCard" key={car.id}>
-          <div className="cardImage">
-            <img {...vehiclePreview(car.id,true)} alt="" width="640" height="360" loading={i<4?'eager':'lazy'}/>
-          </div>
+        {results.map(car=><article className="carCard" key={car.id}>
+          <CatalogPreview id={car.id} sheet={previews}/>
           <div className="cardMeta">
             <MakeLogo make={car.make}/>
             <div><strong>{nameOf(car)}</strong><span>{summary(car)}</span></div>

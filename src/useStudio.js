@@ -36,7 +36,10 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   const [operation,setOperation]=useState(null)
   const [partFocused,setPartFocused]=useState(false)
   const partPin=useRef(null)
-  const [mode,setMode]=useState('all'), [spin,setSpin]=useState(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [mode,setMode]=useState('all'), [spin,setSpin]=useState(()=>{
+    const profile=deviceProfile(graphicsSettings().preset)
+    return !profile.stillDpr&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+  })
   const [selected,setSelected]=useState(null), [amount,setAmount]=useState(0)
   const [doorTargets,setDoorTargets]=useState(null)
   const [headlights,setHeadlights]=useState('off')
@@ -292,16 +295,22 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     })
   }
   function paint(){
+    s.parkedTick=false
     if(s.ready && !s.raf){
       clearTimeout(s.timer)
       s.raf=requestAnimationFrame(frame)
     }
   }
-  function frame(now,parkedTick=false) {
+  function frame(now) {
     s.raf=0
     if(!s.ready)return
+    const parkedTick=s.parkedTick
+    s.parkedTick=false
     const gap=s.last?(now-s.last)/1000:0
-    const dt=gap>0 && gap<.4?gap:0
+    const lightPhone=!!s.viewer.profile.stillDpr
+    // A slow frame during continuous motion still counts toward adaptation.
+    const continuing=lightPhone&&(s.handling||s.spin||s.xray||s.transition||s.film||s.coast||s.glide)
+    const dt=gap>0 && gap<.4 ? gap : continuing&&gap>=.4 ? .1 : 0
     s.last=now
     const orbiting=!document.hidden&&advanceOrbit(s,now,gap,turntable)
     updateBearing()
@@ -337,6 +346,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
       if(!s.report || now-s.report>=50) {setTime(s.time);s.report=now}
     }
     const audibleFrame=running&&!audio.current.seeking&&audio.current.readyState>=3
+    const exhaustWasOn=s.activity?.combustion
     s.activity=live||parked||audibleFrame?vehicleActivity(s.carId,s):null
     if(!document.hidden){
       if(parked)s.sound?.quiet()
@@ -354,20 +364,33 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     s.markers=markers.current
     s.partPin=partPin.current
     let transitioning
+    // Hybrid battery phases have no visible condensation. Keep advancing
+    // the simulation clock, but submit a frame only for the change of state.
+    // Input always requests a regular frame and interrupts the idle timer.
+    const moving=orbiting||s.transition||s.handling||s.doorMoves||running||live||trace
+    const reuse=lightPhone&&parkedTick&&parked&&!moving&&s.viewer.settled()&&!captureFrame.current
+    const skip=reuse&&!exhaustWasOn&&!s.activity.combustion
     // Waiting for the next wisp is not a slow orbit. Keep full still resolution.
-    try {transitioning=s.viewer.draw(s,parkedTick?0:dt)} catch(e){fail(e,true);return}
+    try {
+      if(!skip&&!(reuse&&s.viewer.animateExhaust(s))){
+        transitioning=s.viewer.draw(s,parkedTick&&!moving?0:dt)
+      }
+    } catch(e){fail(e,true);return}
     captureFrame.current?.()
     if(transitioning||orbiting||s.transition||s.doorMoves||running||live||trace)paint()
     else if(parked && !document.hidden){
       // Share one clock with X-ray, even while the hybrid is on battery.
       // Input, door motion and camera changes bypass this timer via paint().
       s.timer=setTimeout(()=>{
-        if(s.ready&&!s.raf&&!document.hidden)s.raf=requestAnimationFrame(now=>frame(now,true))
-      },s.activity.combustion ? 32 : 160)
+        if(s.ready&&!s.raf&&!document.hidden){
+          s.parkedTick=true
+          s.raf=requestAnimationFrame(frame)
+        }
+      },s.activity.combustion ? (lightPhone?66:32) : (lightPhone?300:160))
     }else if(dt) {
       // Recover full idle resolution after an orbit or drag.
       clearTimeout(s.timer)
-      s.timer=setTimeout(()=>{if(!s.raf&&s.ready){s.last=0;paint()}},420)
+      s.timer=setTimeout(()=>{if(!s.raf&&s.ready){s.last=0;paint()}},lightPhone?140:420)
     }
   }
   function fail(err,graphics=false) {
@@ -493,9 +516,12 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
       s.markers=markers.current
       try{s.viewer.draw(s)}catch(error){fail(error,true);return}
       persist('featuredVehicle',car.id)
-      // A cached vehicle can switch without a loading-state change or resize.
-      // Start its own idle loop even when no React effect needs to repaint.
-      paint()
+      // Let the first interactive frame present before sharpening a still.
+      // Input cancels this delay, including a drag during model handoff.
+      if(s.viewer.profile.stillDpr&&!s.film&&!s.spin&&!s.xray&&!s.operation){
+        clearTimeout(s.timer)
+        s.timer=setTimeout(()=>{s.last=0;paint()},140)
+      }else paint()
       if(!navigator.connection?.saveData)s.sound?.warm(car.id)
       setProgress(100)
       setLoading(false)
@@ -604,7 +630,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     }
     paint()
   },[inspecting,wholeCarXray,override,mobile])
-  useEffect(paint,[labels,loading])
+  useEffect(paint,[labels])
   const audioProps={
     ref:audio,preload:'none',muted,
     onVolumeChange:syncVolume,

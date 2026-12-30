@@ -5,9 +5,10 @@ import {panelStream,unpackPanels} from '../src/panelDownload.js'
 import {viewerFailure} from '../src/viewerRecovery.js'
 import {routeDocument} from '../vite.config.js'
 
-test('the RAV4 and Model X preload only their own panel archive on deep links',()=>{
+test('deep links preload only the selected vehicle archive, including shared shells',()=>{
   const render=route=>routeDocument('<head></head>',route,{})
-  for(const [route,path] of [['rav4/exploded/','rav4/hybrid-v2.dat'],['modelx/animation/cmn/','modelx/geometry.dat']]){
+  for(const [route,path] of [['rav4/exploded/','rav4/hybrid-v2.dat'],['modelx/animation/cmn/','modelx/geometry.dat'],
+    ['juniper/exploded/','juniper/juniper-v3.dat'],['4runner/exploded/','4runner/body.bin'],['is500/animation/en/','is350/body.bin']]){
     const html=render(route)
     assert.equal(html.match(/as="fetch"/g)?.length,1)
     assert.ok(html.includes('as="fetch" crossorigin href="./'+path+'"'))

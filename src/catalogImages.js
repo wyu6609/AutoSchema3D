@@ -1,0 +1,97 @@
+import {vehiclePreview} from './vehiclePreview.js'
+
+// Share the carousel sheet during a fling. Only sharpen the current viewport
+// and a nearby row, even if the user visits the bottom of the list first.
+export function observeCatalog(list){
+  const images=list.querySelectorAll('.cardArtwork img')
+  const connection=navigator.connection
+  const saver=!!connection?.saveData
+  const slow=saver||['slow-2g','2g','3g'].includes(connection?.effectiveType)
+  const margin=saver?0:slow?160:320
+  const limit=slow?2:4
+  if(!window.IntersectionObserver){
+    const retry=({target})=>{
+      if(target.dataset.car&&target.src.includes('/strip/'))target.src=vehiclePreview(target.dataset.car,true).src
+    }
+    list.addEventListener('error',retry,true)
+    for(const img of images){
+      img.loading='lazy'
+      img.src=vehiclePreview(img.dataset.car,!slow).src
+    }
+    return ()=>list.removeEventListener('error',retry,true)
+  }
+  const nearby=new Set(),loading=new Set(),resident=new Set()
+  let timer,scrolling=false,disposed=false
+  function fill(){
+    if(disposed)return
+    const sheet=list.hasAttribute('data-sheet')
+    // A long browse can otherwise pin 104 decoded 640x360 images. Release
+    // the oldest distant photos only when a decoded replacement is ready.
+    if(sheet&&resident.size>24){
+      for(const img of resident){
+        if(nearby.has(img)||loading.has(img))continue
+        img.removeAttribute('data-ready')
+        img.removeAttribute('src')
+        resident.delete(img)
+        if(resident.size<=24)break
+      }
+    }
+    if((scrolling&&sheet)||loading.size>=limit)return
+    const {top,bottom}=list.getBoundingClientRect()
+    const next=[]
+    for(const img of nearby){
+      if(resident.has(img))continue
+      const rect=img.getBoundingClientRect()
+      const distance=Math.max(top-rect.bottom,rect.top-bottom,0)
+      if(distance<=margin)next.push({img,distance,width:rect.width})
+    }
+    next.sort((a,b)=>a.distance-b.distance)
+    for(const {img,distance,width} of next){
+      if(loading.size>=limit)break
+      resident.add(img)
+      loading.add(img)
+      img.fetchPriority=distance?'low':'auto'
+      const large=!saver&&!(slow&&width<=220)&&width*window.devicePixelRatio>240
+      img.src=vehiclePreview(img.dataset.car,large).src
+    }
+  }
+  const observer=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(isIntersecting)nearby.add(target)
+      else nearby.delete(target)
+    }
+    fill()
+  },{root:list,rootMargin:margin+'px 0px'})
+  function scroll(){
+    scrolling=true
+    clearTimeout(timer)
+    timer=setTimeout(()=>{scrolling=false;fill()},90)
+  }
+  function done({target}){
+    if(!loading.delete(target))return
+    if(!target.naturalWidth&&target.src.includes('/strip/')){
+      loading.add(target)
+      target.src=vehiclePreview(target.dataset.car,true).src
+      return
+    }
+    fill()
+  }
+  list.addEventListener('scroll',scroll,{passive:true})
+  list.addEventListener('load',done,true)
+  list.addEventListener('error',done,true)
+  for(const img of images){
+    if(img.hasAttribute('src')){
+      resident.add(img)
+      if(!img.complete)loading.add(img)
+    }
+    observer.observe(img)
+  }
+  return ()=>{
+    disposed=true
+    clearTimeout(timer)
+    observer.disconnect()
+    list.removeEventListener('scroll',scroll)
+    list.removeEventListener('load',done,true)
+    list.removeEventListener('error',done,true)
+  }
+}

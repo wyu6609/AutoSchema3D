@@ -52,9 +52,9 @@ function visibleIn(part,mode) {
 
 // A single hierarchy drives picking, component separation and the film camera.
 // Keep original finishes by reference so a cutaway never changes stored colors.
-export async function mechanicalViewer({renderer,profile,scene,camera,shadow,grid,progress,glassFade,frameCamera,handoff},
+export async function mechanicalViewer({renderer,profile,scene,camera,shadow,grid,progress,glassFade,frameCamera,handoff,signal},
     {id,motor:createEngine,chassis,cabin,exterior,chapters,flow,tourTime,panels:buildPanels=createPanelMotion,tourSpans={},rearSuspensionView=false}) {
-  const parts=[], materials=new Set(), geometry=new Set(), hits=[]
+  const parts=[], materials=new Set(), geometry=new Set(), hits=[], sealedCells=[]
   const skin=glassMaterial(.84,1,glassFade)
   const tires=glassMaterial(1.03,.58,glassFade)
   const hardware=glassMaterial(.78,.47,glassFade)
@@ -77,12 +77,16 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   async function stage(fraction,status,create) {
     progress(fraction,status)
     await new Promise(requestAnimationFrame)
+    signal?.throwIfAborted()
     return create({part,profile,id})
   }
-  const body=Object.hasOwn(donors,fleetSource(id))?import('./fleetBody.js').then(m=>m.loadFleet(id)).catch(error=>{
-    if(typeof document==='undefined')throw error
+  const body=Object.hasOwn(donors,fleetSource(id))?import('./fleetBody.js').then(m=>m.loadFleet(id,{signal,profile})).catch(error=>{
+    if(signal?.aborted||error?.name==='AbortError'||typeof document==='undefined')throw error
     console.warn('Using fallback body for '+id,error)
   }):null
+  // Observe early aborts while the engine and chassis are being built.
+  // The original promise still propagates its error to each awaiting stage.
+  body?.catch(()=>{})
   const motor=await stage(.12,'Building the powertrain',createEngine)
   let ports=[]
   const runningGear=await stage(.33,'Assembling the chassis',ctx=>chassis({...ctx,bodyReady:body,
@@ -95,7 +99,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     if(!adapted)return exterior(ctx)
     // Existing exterior builders also make seats, door cards and charge flaps.
     // Keep those interactive parts while excluding the old shell from the scene.
-    if(!adapted.includesCabin)await exterior({...ctx,part(name,system,offset){
+    if(!adapted.includesCabin)await exterior({...ctx,cabinOnly:true,part(name,system,offset){
       if(system==='body'&&!/charge door$/i.test(name))return new T.Group()
       return part(name,system,offset)
     }})
@@ -110,6 +114,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     p.group.traverse(mesh=>{
       if(!mesh.isMesh)return
       mesh.userData.part=p.key
+      if(mesh.userData.sealedCells)sealedCells.push(mesh)
       geometry.add(mesh.geometry)
       const base=mesh.material
       for(const m of [base].flat()){
@@ -174,10 +179,13 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     const facing=cover==='roof'?1:T.MathUtils.smoothstep(side*Math.sin(yaw*rad),-.09,.27)
     return 1-.987*facing*(1-T.MathUtils.smoothstep(amount,.12,.67))
   }
-  function layout(mode,amount,{yaw=0,xray=false,selected,highlight=false,inCar=false,context=false,frameBody=false,keepFrame=false,focusBrake=false,spread=false,operation}) {
+  function layout(mode,amount,{yaw=0,xray=false,selected,highlight=false,inCar=false,context=false,frameBody=false,keepFrame=false,focusBrake=false,spread=false,operation,hideSealedCells=false}) {
     panels.restore()
     positionWindows(spread?amount:0)
     visible.length=hits.length=0
+    // Keep the module groups in the camera fit and reset on every layout,
+    // including a direct switch from the exterior to a tour or cutaway.
+    for(const mesh of sealedCells)mesh.visible=!hideSealedCells
     box.makeEmpty()
     const mix=painted && glassTour && handoff?.active && (inCar||handoff.filmWeight>0) ? handoff.filmWeight : null
     // Hand off at low but visible paint opacity. Both sides must retain the
@@ -349,8 +357,9 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     // The AI board belongs to the survey overlay. During that cutaway
     // everything in this model, including the battery, is context.
     const spread=mode==='all'&&amount>0&&!state.film&&!state.vision&&!state.compute
+    const hideSealedCells=painted&&!amount&&!operation&&!state.film&&!state.vision&&!state.compute&&!handoff?.active
     layout(state.compute?'computer':mode,amount,
-      {yaw:orbit.yaw,xray,selected,highlight,context,frameBody,keepFrame,spread,inCar:state.vision&&xray,operation})
+      {yaw:orbit.yaw,xray,selected,highlight,context,frameBody,keepFrame,spread,inCar:state.vision&&xray,operation,hideSealedCells})
     signals.show(operation,mode,!trace)
     if(xray||highlight||context)shadow.visible=false
     const doors=panels.set && painted && !amount && !state.vision && state.doors
@@ -554,7 +563,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     }
   }
   return {
-    showroomBounds,
+    showroomBounds,idle,
     panelPose:panels.at??panels.timeline,
     draw,renderFilm,chapters,inspectionTarget,driverEye:driverSeat(id,parts),visionCamera:camera,doorKeys:panels.keys,hatchLabel:panels.hatchLabel,
     pick(x,y) {

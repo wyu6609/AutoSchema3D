@@ -9,7 +9,8 @@ import {createSavingsScene} from './animation/teslaSavings.js'
 import {visionTime,savingsStart} from './animation/teslaSequence.js'
 import {bodyFinish,savedPaint} from './paint.js'
 import * as T from 'three'
-import {deviceProfile, resolution} from './renderQuality.js'
+import {deviceProfile, resolution, graphicsSettings, renderStats} from './renderQuality.js'
+import {createStillFilter} from './stillFilter.js'
 import {studioMap, groundShadow, studioGrid} from './lights.js'
 import {createVehicleLights,drivingMode} from './vehicleLights.js'
 import {createGlassFade,showroomFinish} from './animation/transparency.js'
@@ -38,7 +39,7 @@ export function createViewer(canvas,quality,invalidate) {
   const profile=deviceProfile(quality,renderer.capabilities.maxTextureSize)
   renderer.toneMapping=T.NeutralToneMapping
   renderer.toneMappingExposure=.93
-  const studio=studioMap()
+  const studio=studioMap(profile.stillDpr?256:512)
   const pmrem=new T.PMREMGenerator(renderer)
   const map=pmrem.fromEquirectangular(studio)
   studio.dispose()
@@ -59,6 +60,8 @@ export function createViewer(canvas,quality,invalidate) {
   camera.layers.enable(1)
   const showroom=createShowroomStage({world:scene,renderer,shadow,grid,camera,key,rim,sky})
   const size=resolution(profile,true)
+  const stats=graphicsSettings().stats?renderStats(canvas,renderer,profile.tier):null
+  let stillFilter,settled=false,cachedMist
   const slots=new Map()
   const glassFade=createGlassFade()
   const handoff=createViewTransition()
@@ -143,9 +146,22 @@ export function createViewer(canvas,quality,invalidate) {
 
   return {
     profile,
+    settled:()=>settled,
+    animateExhaust(state){
+      if(!cachedMist||!state.activity?.engineGain)return false
+      const {idle}=active.car
+      idle.update(active.group,state.engineTime,state.activity)
+      if(idle.mist!==cachedMist)return false
+      stats?.begin()
+      try{stillFilter.exhaust(camera,cachedMist)}
+      finally{stats?.end()}
+      return true
+    },
     ready(vehicle){return !!slots.get(vehicle)?.presented},
     // Called after outstanding loads settle, including on context loss.
     dispose(){
+      stats?.dispose()
+      stillFilter?.dispose()
       for(const job of slots.values())release(job)
       parked?.dispose()
       savings?.dispose()
@@ -167,6 +183,18 @@ export function createViewer(canvas,quality,invalidate) {
         hasDriver:!!active.eye,keys:active.car.doorKeys??[],hatchLabel:active.car.hatchLabel??'Liftgate'}
     },
     draw(state,dt=0) {
+      if(!stats)return draw(state,dt)
+      stats.begin()
+      try{return draw(state,dt)}
+      finally{stats.end()}
+    },
+    repaint(rgb){active?.finish?.apply(rgb)},
+    pick(x,y,language){return active.car.pick(x,y,language)},
+  }
+
+  function draw(state,dt) {
+      settled=false
+      cachedMist=null
       const w=canvas.clientWidth,h=canvas.clientHeight
       if(!w||!h||!active)return
       const next=handoff.begin(state)
@@ -218,7 +246,10 @@ export function createViewer(canvas,quality,invalidate) {
         return handoff.active
       }
       const exploding=!!state.transition && active.id!=='rav4'
-      const ratio=size(w,h,dt,false,!!(dt||spin||exploding),true,exploding)
+      // Show the interactive first frame before compiling the still filter.
+      const moving=!!(!active.presented||dt||spin||exploding||state.handling||state.doorMoves||state.glide||
+        state.coast||state.transition||state.xray||handoff.active||state.operation&&!state.operation.paused)
+      const ratio=size(w,h,dt,false,profile.stillDpr?moving:!!(dt||spin||exploding),true,exploding)
       if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio)) {
         renderer.setDrawingBufferSize(w,h,ratio)
       }
@@ -260,7 +291,18 @@ export function createViewer(canvas,quality,invalidate) {
       const mode=drivingMode(state)
       showroom.update({...state,active:!film,lights:mode!=='off',handoff,fit:active.stageFit})
       if(!film)markComponent(camera,car,state)
-      if(mode==='off')renderer.render(scene,camera)
+      const still=profile.stillDpr&&!moving&&!film
+      if(still){
+        stillFilter??=createStillFilter(renderer)
+        if((state.mode==='all'||state.mode==='exhaust')&&!state.highlight&&!state.selected&&!amount&&!state.operation){
+          cachedMist=car.idle?.mist
+        }
+      }
+      const render=()=>{
+        if(cachedMist)stillFilter.capture(scene,camera,cachedMist)
+        else renderer.render(scene,camera)
+      }
+      if(mode==='off')render()
       else{
         active.lights??=createVehicleLights(active.group,active.id)
         active.lights.apply(mode,orbit.pitch)
@@ -270,7 +312,7 @@ export function createViewer(canvas,quality,invalidate) {
         key.intensity=.23
         rim.intensity=.39
         sky.intensity=.16
-        try{renderer.render(scene,camera)}
+        try{render()}
         finally{
           active.lights.restore()
           scene.environmentIntensity=.81
@@ -279,10 +321,11 @@ export function createViewer(canvas,quality,invalidate) {
           sky.intensity=.51
         }
       }
+      if(still){
+        if(!cachedMist)stillFilter.apply()
+        settled=true
+      }
       active.presented=true
       return handoff.active
-    },
-    repaint(rgb){active?.finish?.apply(rgb)},
-    pick(x,y,language){return active.car.pick(x,y,language)},
   }
 }
