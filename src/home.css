@@ -47,27 +47,9 @@
 .watchLink:hover{background:#fff;color:var(--red)}
 .heroCopy small{display:block;color:#555d67;font-size:clamp(12px,.99vw,16px);line-height:1.35;max-width:36em;margin:5px auto 0}
 .displayCar{grid-area:car;text-decoration:none;min-width:0;overflow:clip;display:flex;align-items:center;cursor:grab;touch-action:pan-y pinch-zoom;user-select:none;padding-top:0}
-/* This inherited progress follows the actual slide position, including a
-   direct drag. Perspective, scale and opacity therefore ease in together. */
-@property --slide-offset{syntax:"<number>";inherits:true;initial-value:0}
-.carTrack{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;width:100%;--slide-offset:0}
-.carPage{grid-area:1/1;--relative:clamp(-1,calc(var(--page-offset,0) + var(--slide-offset,0)),1);--distance:max(var(--relative),calc(-1 * var(--relative)))}
-@media(prefers-reduced-motion:no-preference){
-  /* Counter the page translation so the fade stays at the viewport edges.
-     Collapse it at rest to keep the entire bumper and shadow visible. */
-  .carPage{
-    --edge:calc(-100% * var(--relative));
-    --fade:min(13%,calc(100% * var(--distance)));
-    mask-image:linear-gradient(to right,
-      transparent var(--edge),#000 calc(var(--edge) + var(--fade)),
-      #000 calc(100% + var(--edge) - var(--fade)),transparent calc(100% + var(--edge)));
-  }
-  .carPage .displayArt{
-    opacity:calc(1 - var(--distance) * .34);
-    transform:perspective(1300px) translateY(calc(var(--distance) * 2%)) rotateY(calc(var(--relative) * -7deg)) scale(calc(1 - var(--distance) * .09));
-    transform-origin:center center;
-  }
-}
+@property --slide-offset{syntax:"<number>";inherits:false;initial-value:0}
+.carTrack{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;width:100%;transform:translate3d(calc(var(--slide-offset,0)*100%),0,0)}
+.carPage{grid-area:1/1}
 .displayCar:focus-visible{outline:3px solid var(--red);outline-offset:-4px;border-radius:12px}
 .displayCar[data-dragging]{cursor:grabbing}
 .displayArt{position:relative;isolation:isolate;width:100%;aspect-ratio:2}
@@ -79,7 +61,12 @@
 .quickPreview{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat}
 .loadingCar{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:4px;color:#545e6c;text-align:center;font-size:clamp(13px,1.1vw,18px);line-height:1.2;pointer-events:none}
 .loadingCar svg{width:35%;height:auto;max-height:22vh;color:#8995a6}
-.stripPreview .loadingCar svg{width:50%}
+.stripPreview .quickPreview{background-image:var(--strip-sheet)}
+.stripPreview img[data-ready]+span{display:none}
+.vehicleStrip:not([data-sheet]) .quickPreview::before{
+  content:'';position:absolute;inset:0;
+  background:center/50% auto no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238995a6' stroke-width='1.15'%3E%3Cpath d='M5 17H2V11L6 10L9 6H15L18 10L22 12V17H19M9 17H15'/%3E%3Ccircle cx='7' cy='17' r='2'/%3E%3Ccircle cx='17' cy='17' r='2'/%3E%3C/svg%3E");
+}
 .cutaway:not([data-ready]),.draftCutaway:not([data-ready]){opacity:0}
 .draftCutaway{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:-1}
 .cutaway{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
@@ -320,8 +307,10 @@
 .vehicleStrip::before,.vehicleStrip::after{
   content:"";flex:0 0 calc((100% + var(--strip-cell))/2);
 }
-.vehicleStrip[data-motion] img{transform:none;transition:none}
-.vehicleStrip[data-motion] button:hover:not([aria-current]){border-color:transparent}
+@media(hover:hover){
+  .vehicleStrip[data-motion] img{transform:none;transition:none}
+  .vehicleStrip[data-motion] button:hover:not([aria-current]){border-color:transparent}
+}
 .displayCar{-webkit-user-select:none;-webkit-touch-callout:none}
 .displayCar[data-motion] .carTrack{will-change:transform}
 .showroom .heroControls .icon[disabled]{color:#a1a4ac;border-color:#e1e4e9;cursor:default}

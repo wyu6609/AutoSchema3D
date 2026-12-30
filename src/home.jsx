@@ -2,10 +2,11 @@ import atlas from './showroomAtlas.json'
 import {vehiclePreview} from './vehiclePreview.js'
 import {observeCatalog} from './catalogImages.js'
 import {durationStamp,tourDuration} from './tourTiming.js'
-import React,{useEffect,useState,useLayoutEffect,useRef} from 'react'
+import React,{useCallback,useEffect,useState,useLayoutEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {ArrowLeft,ArrowRight,Box,Car,ChevronDown,ChevronLeft,ChevronRight,Languages,LayoutGrid,Play,Search,Settings2,X} from 'lucide-react'
 import {cars,manufacturers} from './catalog.js'
+import {artworkWindow,decodePreview,tileStyle} from './showroomArt.js'
 import {useCarousel} from './useCarousel.js'
 import {slides,filterCars,summary,resolveFeaturedIndex} from './showroom.js'
 import {LanguageContext,useText,uiLocale} from './uiText.js'
@@ -61,45 +62,29 @@ function usePreviewSheet(){
   return sheet
 }
 
-function useShowroomImages(index){
-  const [settled,setSettled]=useState(index)
-  const [idleIndex,setIdleIndex]=useState(null)
-  const limited=navigator.connection?.saveData||['slow-2g','2g','3g'].includes(navigator.connection?.effectiveType)
-  useEffect(()=>{
-    // The selected draft and thumbnail start together. A fling should not
-    // queue full-size images or neighboring strips for each skipped model.
-    const draft=setTimeout(()=>setSettled(index),70)
-    const neighbors=setTimeout(()=>setIdleIndex(index),250)
-    return ()=>{clearTimeout(draft);clearTimeout(neighbors)}
-  },[index])
-  return {settled,limited,idle:index===idleIndex}
-}
-
-const tiles=new Map(atlas.ids.map((id,i)=>[id,i*2]))
-function QuickPreview({id,sheet,strip=false,unavailable=false}){
-  const t=useText(homeText)
-  if(!sheet||!tiles.has(id))return <span className="loadingCar" aria-hidden={strip||undefined}>
+function QuickPreview({id,sheet}){
+  const tile=tileStyle(id,true)
+  if(!sheet||!tile)return <span className="loadingCar" aria-hidden="true">
     <Car aria-hidden="true" strokeWidth={1.15}/>
-    {!strip&&<span>{t(unavailable?'Preview unavailable for {name}':'Loading {name}',{name:cars[id].name})}</span>}
   </span>
-  const tile=tiles.get(id)+(strip?1:0)
-  const {columns,rows}=atlas
-  const Element=strip?'span':'div'
-  return <Element className="quickPreview" aria-hidden="true" data-ready="true" style={{
-    backgroundImage:'url("'+sheet.src+'")',
-    backgroundSize:columns*100+'% '+rows*100+'%',
-    backgroundPosition:(tile%columns)*100/(columns-1)+'% '+Math.floor(tile/columns)*100/(rows-1)+'%',
-  }}/>
+  return <span className="quickPreview" aria-hidden="true" data-ready="true"
+    style={{backgroundImage:'url("'+sheet.src+'")',...tile}}/>
 }
 
-const StripPreview=React.memo(function StripPreview({id,near,sheet,selected}){
-  const [ready,setReady]=useState(false)
-  return <span className="stripPreview">
-    {!ready&&<QuickPreview id={id} sheet={sheet} strip/>}
-    {(near||ready)&&<img alt="" width="240" height="120" draggable="false" decoding="async" fetchPriority={selected?'high':'low'}
-      data-ready={ready||undefined} onLoad={e=>decodePreview(e,()=>setReady(true))} {...vehiclePreview(id)}/>}
-  </span>
-})
+// Keep the strip DOM stable. Moving across a detent only changes two buttons,
+// not the labels, handlers and image trees of every car in the fleet.
+function markThumbnail(button,selected){
+  button.tabIndex=selected?0:-1
+  if(selected)button.setAttribute('aria-current','true')
+  else button.removeAttribute('aria-current')
+}
+
+function loadThumbnail(button,selected){
+  const img=button.querySelector('img')
+  if(img.dataset.ready)return
+  img.fetchPriority=selected?'high':'low'
+  if(!img.hasAttribute('src'))img.src=img.dataset.src
+}
 
 const CatalogPreview=React.memo(function CatalogPreview({id,sheet}){
   return <div className="cardImage">
@@ -109,77 +94,131 @@ const CatalogPreview=React.memo(function CatalogPreview({id,sheet}){
           const img=event.currentTarget
           decodePreview(event,()=>{img.dataset.ready='true'})
         }}/>
-      <QuickPreview id={id} sheet={sheet} strip/>
+      <QuickPreview id={id} sheet={sheet}/>
     </div>
   </div>
 })
 
+const StripButtons=React.memo(function StripButtons({setIndex}){
+  const t=useText(homeText)
+  return slides.map(({id},i)=>{
+    const preview=vehiclePreview(id)
+    return <button key={id} aria-label={t('Show {name}',{name:cars[id].name})} title={cars[id].name}
+      tabIndex={-1} onClick={()=>setIndex(i)}>
+      <span className="stripPreview">
+        <img alt="" width="240" height="120" draggable="false" decoding="async" data-src={preview.src}
+          onError={preview.onError} onLoad={e=>{
+            const img=e.currentTarget
+            decodePreview(e,()=>{img.dataset.ready='true'})
+          }}/>
+        <span className="quickPreview" aria-hidden="true" style={tileStyle(id,true)}/>
+      </span>
+    </button>
+  })
+})
+
 // The selected thumbnail is the only tab stop in the strip.
-function VehicleStrip({slides,index,setIndex,rail,handlers,settled,sheet,limited,idle}){
-  const count=matchMedia('(max-width:830px)').matches?(limited?5:7):9
-  const start=Math.max(0,Math.min(slides.length-count,settled-Math.floor(count/2)))
+function VehicleStrip({lastIndex,setIndex,rail,handlers,sheet}){
   const t=useText(homeText)
   function onKey(e){
     const count=slides.length
     const focused=Array.prototype.indexOf.call(rail.current.children,e.target)
-    const base=e.repeat&&focused>=0?focused:index
+    const base=e.repeat&&focused>=0?focused:lastIndex.current
     const next={ArrowLeft:Math.max(0,base-1),ArrowRight:Math.min(count-1,base+1),Home:0,End:count-1}[e.key]
     if(typeof next!=='number'||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.nativeEvent.isComposing)return
     e.preventDefault()
     rail.current.children[next].focus({preventScroll:true})
     setIndex(next)
   }
-  return <div ref={rail} className="vehicleStrip" role="group" aria-label={t('Choose vehicle')} onKeyDown={onKey} {...handlers}>
-    {slides.map(({id},i)=><button key={id} aria-label={t('Show {name}',{name:cars[id].name})} title={cars[id].name}
-      tabIndex={i===index?0:-1} aria-current={i===index||undefined} onClick={()=>setIndex(i)}>
-      <StripPreview id={id} selected={i===index}
-        near={i===index&&i===settled||idle&&i>=start&&i<start+count} sheet={sheet}/>
-    </button>)}
+  return <div ref={rail} className="vehicleStrip" data-sheet={sheet?true:undefined}
+    style={sheet?{'--strip-sheet':'url("'+sheet.src+'")'}:undefined}
+    role="group" aria-label={t('Choose vehicle')} onKeyDown={onKey} {...handlers}>
+    <StripButtons setIndex={setIndex}/>
   </div>
 }
 
 const nameOf=car=>car.id==='m3'?'BMW M3':car.id==='f90'?'BMW M5':car.name
 
-async function decodePreview(event,ready){
-  const img=event.currentTarget,url=img.src
-  try{await img.decode()}catch{if(!img.naturalWidth)return}
-  if(img.isConnected&&img.src===url)ready(url)
+// The gesture controller changes the artwork, accessible name, destinations
+// and tab stop together before the next paint. React owns the static shell.
+function attachShowroom(track,rail,placeholder,lastIndex,lang,t){
+  const limited=navigator.connection?.saveData||['slow-2g','2g','3g'].includes(navigator.connection?.effectiveType)
+  const mobile=matchMedia('(max-width:830px)')
+  const art=artworkWindow(track,placeholder,t)
+  const root=track.closest('.hero')
+  const explore=root.querySelector('.exploreLink'),watch=root.querySelector('.watchLink')
+  const logo=root.querySelector('.makeLogo'),name=root.querySelector('.modelLabel strong')
+  const details=root.querySelector('.featureName > span')
+  const [previous,next]=root.querySelectorAll('.heroControls button')
+  const save=()=>saveCar(slides[lastIndex.current].id)
+  let focusTimer,idleTimer
+  function thumbnails(index){
+    const count=mobile.matches?(limited?5:7):9
+    const start=Math.max(0,Math.min(slides.length-count,index-Math.floor(count/2)))
+    for(let i=start;i<start+count;i++)if(i!==index)loadThumbnail(rail.children[i],false)
+  }
+  function clear(){
+    clearTimeout(focusTimer)
+    clearTimeout(idleTimer)
+  }
+  function select(index,target,dragging){
+    clear()
+    const car=cars[slides[index].id]
+    if(lastIndex.current!==index)markThumbnail(rail.children[lastIndex.current],false)
+    markThumbnail(rail.children[index],true)
+    lastIndex.current=index
+    art.show(index)
+    root.dataset.car=car.id
+    const src='./makes/'+car.make.toLowerCase()+'.svg'
+    if(logo.getAttribute('src')!==src)logo.src=src
+    name.textContent=nameOf(car)
+    details.textContent=summary(car)
+    explore.href=track.parentElement.href=destination(car,false,lang)
+    watch.href=destination(car,true,lang)
+    track.parentElement.setAttribute('aria-label',t('Explore in 3D')+', '+car.name)
+    previous.disabled=index===0
+    next.disabled=index===slides.length-1
+    function focus(){
+      // Skip cars crossed on the way to the destination. Catching the fling
+      // on this same index still needs to bring in its full image.
+      if(target&&target()!==index){
+        focusTimer=setTimeout(focus,115)
+        return
+      }
+      art.focus(index)
+      loadThumbnail(rail.children[index],true)
+      if(!limited)thumbnails(index)
+      idleTimer=setTimeout(()=>{
+        save()
+        if(limited)thumbnails(index)
+        else art.neighbors(index)
+      },210)
+    }
+    if(target)focusTimer=setTimeout(focus,dragging?115:36)
+    else focus()
+  }
+  select(lastIndex.current)
+  window.addEventListener('pagehide',save)
+  return {select,setSheet:art.setSheet,destroy(){
+    clear()
+    art.destroy()
+    window.removeEventListener('pagehide',save)
+  }}
 }
 
-// Keep the last successfully decoded layer visible until its replacement is
-// ready. Outgoing cars can keep their image, but never start a large download.
-function Artwork({slide,offset,settled,sheet,limited,idle}){
+function Hero({lang,lastIndex,navigate,sheet}){
   const t=useText(homeText)
-  const car=cars[slide.id],active=offset===0
-  const [loaded,setLoaded]=useState('')
-  const [draft,setDraft]=useState('')
-  const loadDraft=draft==='ready'||settled&&(active||idle&&!limited)
-  return <div className="carPage" style={{transform:'translateX('+offset*100+'%)','--page-offset':offset}}>
-    <div className="displayArt" data-car={car.id} aria-hidden={!active||undefined}>
-      {(!loaded||loaded==='unavailable')&&draft!=='ready'&&<QuickPreview id={car.id} sheet={sheet} unavailable={loaded==='unavailable'}/>}
-      {(!loaded||loaded==='unavailable')&&loadDraft&&draft!=='failed'&&<img alt="" className="draftCutaway" decoding="async" fetchPriority={active?'high':'low'} data-ready={draft||undefined}
-        src={'./showroom/hero/'+car.id+'-small.webp'} onLoad={e=>decodePreview(e,()=>setDraft('ready'))}
-        onError={()=>setDraft('failed')}/>}
-      {(!!loaded||active&&settled&&draft)&&<img className="cutaway" width="1600" height="800" decoding="async"
-        data-ready={loaded||undefined} fetchPriority={active?'high':'low'}
-        alt={loaded==='fallback'?car.name:t('{name} engineering cutaway',{name:car.name})}
-        src={'./showroom/hero/'+car.id+'.webp'}
-        onLoad={e=>decodePreview(e,url=>setLoaded(url.includes('/hero/')?'hero':'fallback'))}
-        onError={e=>{
-          const img=e.currentTarget
-          if(img.src.includes('/hero/'))img.src=vehiclePreview(car.id,true).src
-          else {img.hidden=true;setLoaded('unavailable')}
-        }}/>}
-    </div>
-  </div>
-}
-
-function Hero({lang,index,setIndex,navigate,sheet}){
-  const t=useText(homeText)
-  const car=cars[slides[index].id]
-  const {settled,limited,idle}=useShowroomImages(index)
-  const {rail,track,slots,handlers,move,select}=useCarousel(index,setIndex,slides.length)
-  return <section className="hero" aria-label={t('Featured vehicles')} aria-roledescription={t('carousel')} data-car={car.id}>
+  const stage=useRef(null),placeholder=useRef(null)
+  const change=useCallback((...args)=>stage.current.select(...args),[])
+  const {rail,track,handlers,move,select}=useCarousel(lastIndex.current,change,slides.length)
+  const selected=()=>cars[slides[lastIndex.current].id]
+  useLayoutEffect(()=>{
+    stage.current=attachShowroom(track.current,rail.current,placeholder.current,lastIndex,lang,t)
+    return ()=>stage.current.destroy()
+  },[track,rail,lastIndex,lang,t])
+  useLayoutEffect(()=>stage.current.setSheet(sheet),[sheet,t])
+  return <section className="hero" aria-label={t('Featured vehicles')} aria-roledescription={t('carousel')}>
+    <div hidden><span ref={placeholder} className="loadingCar"><Car aria-hidden="true" strokeWidth={1.15}/><span/></span></div>
     <div className="heroLayout">
       <div className="heroCopy">
         <div className="eyebrow">{t('Interactive engineering')}</div>
@@ -188,35 +227,33 @@ function Hero({lang,index,setIndex,navigate,sheet}){
         <small>{t('Illustrative models. Use the manufacturer’s manual for repairs.')}</small>
       </div>
       <div className="heroActions">
-        <a className="exploreLink" href={destination(car,false,lang)} onClick={e=>launch(e,car,false,t,true)}>
-          {t('Explore in 3D')} <ArrowRight strokeWidth={2.6}/>
+        <a className="exploreLink" onClick={e=>launch(e,selected(),false,t,true)}>
+          {t('Enter Showroom')} <ArrowRight strokeWidth={2.6}/>
         </a>
-        <a className="watchLink" href={destination(car,true,lang)} onClick={e=>launch(e,car,true,t,true)}>
+        <a className="watchLink" onClick={e=>launch(e,selected(),true,t,true)}>
           <Play/> {t('Watch animation')}
         </a>
       </div>
-      <a className="displayCar" {...handlers} href={destination(car,false,lang)} draggable="false"
-        aria-label={t('Explore in 3D')+', '+car.name} onClick={e=>launch(e,car,false,t,true)}>
-        <div className="carTrack" ref={track}>
-          {slots.map(({at,offset})=><Artwork key={slides[at].id} slide={slides[at]} offset={offset} sheet={sheet} limited={limited} idle={idle} settled={index===settled}/>)}
-        </div>
+      <a className="displayCar" {...handlers} draggable="false"
+        onClick={e=>launch(e,selected(),false,t,true)}>
+        <div className="carTrack" ref={track}/>
       </a>
       <div className="heroFooter">
         <div className="featureName">
           <div className="modelLabel" aria-live="polite" aria-atomic="true">
-            <MakeLogo make={car.make}/><strong>{nameOf(car)}</strong>
+            <img alt="" className="makeLogo" width="24" height="24"/><strong/>
           </div>
-          <span>{summary(car)}</span>
+          <span/>
         </div>
         <a className="browseCars" href={tabUrl('vehicles')} onClick={e=>navigate(e,'vehicles')}>
           <LayoutGrid size={17} strokeWidth={1.95}/>{t('All vehicles')}
         </a>
         <div className="heroControls">
-          <Icon label={t('Previous featured vehicle')} icon={ChevronLeft} aria-keyshortcuts="ArrowLeft" disabled={index===0} onClick={()=>move(-1)}/>
-          <Icon label={t('Next featured vehicle')} icon={ChevronRight} aria-keyshortcuts="ArrowRight" disabled={index===slides.length-1} onClick={()=>move(1)}/>
+          <Icon label={t('Previous featured vehicle')} icon={ChevronLeft} aria-keyshortcuts="ArrowLeft" onClick={()=>move(-1)}/>
+          <Icon label={t('Next featured vehicle')} icon={ChevronRight} aria-keyshortcuts="ArrowRight" onClick={()=>move(1)}/>
         </div>
       </div>
-      <VehicleStrip idle={idle} settled={settled} sheet={sheet} limited={limited} rail={rail} handlers={handlers} slides={slides} index={index} setIndex={select}/>
+      <VehicleStrip lastIndex={lastIndex} sheet={sheet} rail={rail} handlers={handlers} setIndex={select}/>
     </div>
   </section>
 }
@@ -286,7 +323,8 @@ function Home(){
   const t=useText(homeText,lang)
   const common=useText(commonText,lang)
   const [sheet,open]=useState(null)
-  const [index,setIndex]=useState(()=>resolveFeaturedIndex(history.state?.showroomCar??read('featuredVehicle')))
+  const [initialIndex]=useState(()=>resolveFeaturedIndex(history.state?.showroomCar??read('featuredVehicle')))
+  const lastIndex=useRef(initialIndex)
   const [tab,setTab]=useState(currentTab)
   const {library,query,make,search,setMake,clear}=useCatalogHistory(tab)
   const previews=usePreviewSheet()
@@ -301,18 +339,11 @@ function Home(){
     if(tab===key)return
     if(key==='showroom'&&history.state?.fromShowroom){history.back();return}
     // Save even if the user navigates before the last scroll has settled.
+    const index=lastIndex.current
     if(tab==='showroom')saveCar(slides[index].id)
     history.pushState({...history.state,showroomCar:slides[index].id,fromShowroom:key==='vehicles'},'',e.currentTarget.href)
     setTab(key)
   }
-  useLayoutEffect(()=>{
-    if(tab!=='showroom')return
-    // Coalesce history writes while coasting through multiple vehicles.
-    const save=()=>saveCar(slides[index].id)
-    const timer=setTimeout(save,140)
-    window.addEventListener('pagehide',save)
-    return ()=>{clearTimeout(timer);window.removeEventListener('pagehide',save)}
-  },[tab,index])
   useLayoutEffect(()=>{
     document.documentElement.lang=uiLocale(lang)
     document.title='AutoSchema3D | '+t(tabs[tab])
@@ -363,7 +394,7 @@ function Home(){
         <Icon label={common('Display settings')} icon={Settings2} onClick={()=>open('settings')}/>
       </div>
     </header>
-    {tab==='showroom'?<Hero lang={lang} index={index} setIndex={setIndex} navigate={navigate} sheet={previews}/>:
+    {tab==='showroom'?<Hero lang={lang} lastIndex={lastIndex} navigate={navigate} sheet={previews}/>:
     <section ref={library} key={tab} className="library" data-sheet={previews?true:undefined} aria-label={t('All vehicles')}>
       <div className="libraryTools">
         <div className="libraryTitle">

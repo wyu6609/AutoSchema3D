@@ -14,10 +14,8 @@ try{
     await page.goto(root)
     const rail=page.locator('.vehicleStrip'),hero=page.locator('.displayCar')
     await rail.waitFor()
-    const beta=page.locator('.betaNotice')
-    if(width<=830)await beta.waitFor({timeout:5000})
-    if(await beta.count())await beta.locator('button').tap()
-    await beta.waitFor({state:'detached'})
+    assert.equal(await page.locator('.betaNotice').count(),0)
+    assert.equal(await page.locator('.heroActions .exploreLink').innerText(),'Enter Showroom')
     assert.equal(await rail.locator('button').count(),slides.length)
     const state=()=>rail.evaluate(node=>{
       const cells=[...node.children],index=cells.findIndex(b=>b.hasAttribute('aria-current'))
@@ -59,6 +57,25 @@ try{
     }
     const initial=await settled()
     assert.equal(initial.active,defaultFeaturedId)
+    // A rapid jump and reversal should reuse the actual decoded image and
+    // keep the same accessible buttons, without fetching the skipped car.
+    await page.locator('.displayArt:not([aria-hidden=true]) .cutaway[data-ready=hero]').waitFor()
+    await rail.locator('[aria-current] img[data-ready]').waitFor()
+    const roundTrip=await rail.evaluate(node=>{
+      const buttons=Array.from(node.children),current=node.querySelector('[aria-current]')
+      const image=()=>document.querySelector('.displayArt:not([aria-hidden=true]) .cutaway[data-ready=hero]')
+      const original=image()
+      buttons.at(-1).click()
+      const cold=document.querySelector('.displayArt:not([aria-hidden=true])')
+      const preview=!!cold.querySelector('.quickPreview,.loadingCar')
+      const skipped=!!cold.querySelector('img.cutaway')
+      current.click()
+      return {preview,skipped,kept:original===image(),stable:buttons.every((b,i)=>node.children[i]===b),
+        stops:node.querySelectorAll('button[tabindex="0"]').length,
+        selected:current.matches('[aria-current=true][tabindex="0"]')}
+    })
+    assert.deepEqual(roundTrip,{preview:true,skipped:false,kept:true,stable:true,stops:1,selected:true})
+    assert.equal((await settled()).index,initial.index)
     const stripLayout=await rail.evaluate(node=>{
       const current=node.querySelector('[aria-current]').getBoundingClientRect()
       const actions=document.querySelector('.heroActions').getBoundingClientRect()
@@ -76,7 +93,13 @@ try{
     // Wait for the synthetic click to reach the app after touchend.
     await next.and(rail.locator('button[aria-current]')).waitFor({timeout:3000})
     const tapped=await settled();assert.equal(tapped.index,reverse.index+1)
+    const neighbor=slides[tapped.index+1].id
+    await page.locator('.displayArt[data-car="'+neighbor+'"] .cutaway[data-ready=hero]').waitFor({state:'attached'})
     const held=await swipe(1,hero,true)
+    assert.equal(held.active,neighbor)
+    const layer=page.locator('.displayArt:not([aria-hidden=true])')
+    assert.equal(await layer.locator('.cutaway[data-ready=hero]').count(),1)
+    assert.equal(await layer.evaluate(el=>getComputedStyle(el).opacity),'1')
     const dragged=await settled()
     assert.equal(dragged.index,Math.round(held.position))
     assert.equal(dragged.index,tapped.index+1)
@@ -100,4 +123,3 @@ try{
   }
   console.log('Mobile touch momentum, synchronized cutaways and spring return verified in portrait and landscape.')
 }finally{await browser.close()}
-
