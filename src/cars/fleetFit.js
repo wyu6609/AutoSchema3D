@@ -94,3 +94,58 @@ export function alignWinding({attributes:{position,normal},index}){
     if(b.cross(c).dot(n)<0){ids[i+1]=w;ids[i+2]=v}
   }
 }
+
+// On the Corvette and 911 the side skin is one continuous surface through
+// the shut line. Split triangles on that line, sharing the exact same new
+// vertices between the door and the fixed trim. Keep UVs and smooth normals.
+export function splitPanel(from,to,material,distance){
+  for(const mesh of [...from.children]){
+    if(mesh.material!==material)continue
+    const geo=mesh.geometry,pos=geo.attributes.position,idx=geo.index.array
+    const d=Array.from({length:pos.count},(_,i)=>distance(pos.getX(i),pos.getY(i)))
+    if(!d.some(v=>v>0))continue
+    if(!d.some(v=>v<0)){to.add(mesh);continue}
+    const cuts=new Map(),extra=[],moving=[],fixed=[]
+    function cross(a,b){
+      if(a>b)return cross(b,a)
+      const key=a*pos.count+b
+      if(!cuts.has(key)){
+        cuts.set(key,pos.count+extra.length)
+        extra.push([a,b,d[a]/(d[a]-d[b])])
+      }
+      return cuts.get(key)
+    }
+    function fan(indices,poly){
+      for(let i=2;i<poly.length;i++)indices.push(poly[0],poly[i-1],poly[i])
+    }
+    for(let i=0;i<idx.length;i+=3){
+      const stay=[],move=[]
+      for(let j=0;j<3;j++){
+        const a=idx[i+j],b=idx[i+(j+1)%3]
+        if(d[a]>=0)stay.push(a)
+        if(d[a]<=0)move.push(a)
+        if(d[a]*d[b]<0){
+          const v=cross(a,b)
+          stay.push(v)
+          move.push(v)
+        }
+      }
+      // Assign coplanar faces once. A vertex on a crossing edge belongs to both halves.
+      if(d[idx[i]]>0||d[idx[i+1]]>0||d[idx[i+2]]>0)fan(fixed,stay)
+      fan(moving,move)
+    }
+    const source=new BufferGeometry()
+    for(const [key,attr] of Object.entries(geo.attributes)){
+      const n=attr.itemSize,out=new attr.array.constructor(attr.array.length+extra.length*n)
+      out.set(attr.array)
+      let offset=attr.array.length
+      for(const [a,b,t] of extra)for(let j=0;j<n;j++){
+        out[offset++]=attr.array[n*a+j]*(1-t)+attr.array[n*b+j]*t
+      }
+      source.setAttribute(key,new BufferAttribute(out,n,attr.normalized))
+    }
+    mesh.geometry=subset(source,moving)
+    to.add(new Mesh(subset(source,fixed),material))
+    geo.dispose()
+  }
+}

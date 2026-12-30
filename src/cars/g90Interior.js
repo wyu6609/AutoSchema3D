@@ -109,6 +109,7 @@ export function instruments(c){
   }
   crystal(seq(38,t=>[dash+.159+.09*(t-.5)**2,y-.059+.012*Math.sin(2*t*Math.PI),mix(-.791,.791,t)]),nav)
   for(const s of sides){
+    part((s>0?'Driver':'Passenger')+' front door card',[-.22,.31,1.11*s])
     const z=.816*s
     box(leather,frontX,y-.224,z,1.059,.363,.053,.022)
     box(trim,frontX,y-.239,z-.039*s,.577,.072,.091,.022)

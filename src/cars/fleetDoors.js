@@ -1,4 +1,4 @@
-import {moveIslands,transfer} from './fleetFit.js'
+import {moveIslands,splitPanel} from './fleetFit.js'
 
 // Some imports group full-length sills and window surrounds with a front door.
 // Keep the fixed pieces in the shell, preserving the donor's exact closed fit.
@@ -14,7 +14,9 @@ export function fitDoors(id,groups,materials){
       case 'gt3rs':
         fix(10,b=>b.max.x>.8)
         // The side graphic spans the door seam onto the rear quarter.
-        transfer(front,shell,(x,y)=>x>.59&&y<.45,materials.get(14))
+        const edge=(x,y)=>x-Math.min(.616,.45+.36*(y-.26))
+        splitPanel(front,shell,materials.get(14),edge)
+        splitPanel(front,shell,materials.get(13),(x,y)=>Math.max(.267+.012*x-y,edge(x,y)))
         break
       case 'm2':
         fix(2,b=>b.max.x>1&&b.min.y>.85,false)
@@ -38,7 +40,8 @@ export function fitDoors(id,groups,materials){
         // The outer quarter pane and the main glass share the same finish.
         moveIslands(groups.get('panefront'+side),groups.get('quarter'+side),materials.get(5),b=>b.min.x>.85)
         // The tapered rocker and intake are joined to the outer skin.
-        transfer(front,shell,(x,y,z)=>y<.2||x>.86||(x>.49&&y<.225&&Math.abs(z)>.84),materials.get(12))
+        for(const k of [0,2,9,12])splitPanel(front,shell,materials.get(k),
+          (x,y)=>Math.max(.231-y,x-.852,x-.561-.93*(y-.231)))
         break
       case 'captiva':
         // Running board end caps and tread pads, and the fixed aperture liner.
