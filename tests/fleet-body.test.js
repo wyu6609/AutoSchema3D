@@ -96,6 +96,13 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
       }
     }
     if(id==='is350'){
+      for(const side of ['Driver','Passenger']){
+        const front=new Box3().setFromObject(root.getObjectByName(side+' front door'))
+        const rear=new Box3().setFromObject(root.getObjectByName(side+' rear door'))
+        assert.ok(front.max.x<.38&&rear.min.x>.1&&Math.min(front.min.y,rear.min.y)>.25)
+      }
+      const hood=root.getObjectByName('Hood')
+      assert.ok(hood.children.some(m=>!m.material.userData.bodyPaint&&new Box3().setFromObject(m).max.x<-.85))
       const lid=new Box3().setFromObject(root.getObjectByName('Trunk lid'))
       assert.ok(lid.min.x>1.89&&lid.max.y<1.1)
     }

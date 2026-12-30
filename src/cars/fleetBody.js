@@ -162,6 +162,15 @@ export async function loadFleet(id){
       }
     }
     if(id==='is350'){
+      // The donor's rocker strips and jambs span more than one door.
+      for(const side of ['L','R'])for(const row of ['front','rear']){
+        for(const k of [3,58])move(row+side,'shell',k,b=>b.min.y<.25)
+        move(row+side,'shell',0,b=>b.min.y<.25||(row==='front'?b.max.x>.36:b.min.x<.1))
+        move(row+side,'shell',2,b=>b.min.y<.25||b.min.y<.4&&b.max.y>1.3)
+      }
+      // Lift the hood liner with the outer skin and leave the nose trim in place.
+      move('hood','nose',0,b=>b.max.y<.8)
+      move('shell','hood',2,b=>b.min.x< -2.1&&b.min.y>.68&&b.max.z>.7)
       move('lid','shell',0,b=>b.max.y>1.15)
       move('lid','shell',2,b=>b.min.x<1.92)
       for(const k of [3,10,14])move('lid','backlight',k,b=>b.min.x<2)
