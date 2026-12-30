@@ -1,0 +1,34 @@
+import {builder,material,seq} from './bodyKit.js'
+
+// Half wheelbase, front/rear tire radii, inboard wall, arch return,
+// lower cut and radial clearance. Dimensions in metres, per fitted shell.
+export const wells={
+  sienna:[1.53035,.3696,.3696,.693,.901,.239,.077],
+}
+
+export function wheelhouses(id,part){
+  if(!Object.hasOwn(wells,id))return
+  const [axis,front,rear,inner,outer,sill,gap]=wells[id]
+  const {begin,skin,panel,finish}=builder(part)
+  const liner=material('Moulded wheelhouse lining',0x16181b,.02,.89)
+  for(const sign of [1,-1])for(const end of [-1,1]){
+    const r=end<0?front:rear
+    if(!r)continue
+    const x=end*axis,arc=r+gap,bottom=Math.asin((sill-r)/arc)
+    const points=seq(40,t=>{
+      const a=bottom+(Math.PI-2*bottom)*t
+      return [Math.cos(a),Math.sin(a)]
+    })
+    begin((sign>0?'Driver ':'Passenger ')+(end<0?'front':'rear')+' wheelhouse liner',
+      [.42*end,.17,.92*sign])
+    // Keep the wall behind the inside sidewall. Flare the lip to meet
+    // the arch without touching the tire at full wheel rotation.
+    const at=(u,v,d)=>[x+u*(arc+d),Math.max(sill,r+v*(arc+d))]
+    skin(liner,points.map(([u,v])=>[
+      [...at(u,v,0),sign*inner],[...at(u,v,0),sign*(outer-.035)],
+      [...at(u,v,.012),sign*outer],
+    ]))
+    panel(liner,points.map(([u,v])=>at(u,v,0)),(a,b)=>[a,b,sign*inner])
+  }
+  finish()
+}

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {wheelhouses} from './fleetWells.js'
 import {hatchLights} from './fleetFit.js'
 import {decodeBody} from './importedBody.js'
 import {showroomColors} from '../paint.js'
@@ -89,6 +90,9 @@ export async function loadFleet(id){
     },10000)
     const details=id==='bz4x'?await import('./bz4xDetails.js'):null
     details?.bz4xRoof(groups,materials.get(23))
+    if(id==='sienna'){
+      hatchLights(groups,(x,y,z)=>y>1.42||x>2.49&&y>.59&&Math.abs(z)<.67)
+    }
     if(id==='bz4x'){
       // The middle LED strip is mounted on the hatch, the outer lenses
       // and the bumper reflectors stay fixed to the rear quarters.
@@ -104,6 +108,7 @@ export async function loadFleet(id){
     }
     for(const key of groups.keys())if(!names[key])throw Error('Unknown assembly '+key)
     return {dispose,install(part){
+      wheelhouses(id,part)
       details?.bz4xWheelhouses(part)
       for(const [key,group] of groups){
         const [name,offset]=names[key],target=part(name,'body',offset)

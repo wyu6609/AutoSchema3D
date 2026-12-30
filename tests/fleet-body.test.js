@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import {Group,Box3} from 'three'
+import {wells} from '../src/cars/fleetWells.js'
+import {Group,Box3,Raycaster,Vector3} from 'three'
 import {loadFleet} from '../src/cars/fleetBody.js'
 import registry from '../src/cars/donors.json' with {type:'json'}
 import {bodyFinish,showroomColors} from '../src/paint.js'
@@ -31,6 +32,20 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
     for(const type of ['headlight','rear lamp'])assert.equal([...names].filter(n=>n.endsWith(type)).length,2)
     assert.ok(bodyFinish(root,id).size>0)
     assert.ok(Number.isInteger(showroomColors[id]))
+    if(wells[id]){
+      const [,axle,,, ,rf,rr=rf]=config.size
+      for(const s of [-1,1])for(const e of [-1,1]){
+        if(!wells[id][e<0?1:2])continue
+        const name=(s>0?'Driver ':'Passenger ')+(e<0?'front':'rear')+' wheelhouse liner'
+        const tub=root.getObjectByName(name)
+        const r=e<0?rf:rr
+        for(const angle of [.42,1,1.57,2.13,2.72]){
+          const x=e*axle+Math.cos(angle)*(r+.021),y=r+Math.sin(angle)*(r+.021)
+          const ray=new Raycaster(new Vector3(x,y,1.25*s),new Vector3(0,0,-s))
+          assert.ok(ray.intersectObject(tub).length,name)
+        }
+      }
+    }
     if(id==='4runner'){
       const gate=root.getObjectByName('Liftgate lower panel')
       const roof=new Box3().setFromObject(root.getObjectByName('Roof panel and side frames'))

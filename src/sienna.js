@@ -23,7 +23,7 @@ const config={
   running:{
     rim:18,width:.235,pattern:'split',spokes:5,rotor:.164,rotorRear:.159,
     pistons:1,pistonsRear:1,ventedRear:true,frontSuspension:'strut',rearSuspension:'multi',
-    tower:.776,seat:.715,tips:1,tip:[2.569,.216,.597],tipRadius:.036,caliper:0x585d63,
+    tower:.776,seat:.715,tips:1,tip:[2.498,.261,.597],tipRadius:.032,caliper:0x585d63,
   },
   design:{transmission:hybridTransaxle,fuelTank:hybridFuelTank,auxiliaries:rearElectricDrive},
 }
