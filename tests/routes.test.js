@@ -107,11 +107,19 @@ test('first visit recovers only the selected imported shell and its own variant 
   assert.ok(!setup.viewer.includes('fleetBody.js'))
 })
 
+test('angle previews stay available offline for the RAV4 only',()=>{
+  const name='assets/90-abc.webp'
+  const {files,setup}=offlineChunks({[name]:{type:'asset',fileName:name,originalFileNames:['src/turntable/90.webp']}})
+  assert.ok(files.includes(name))
+  assert.ok(setup.rav4.includes(name))
+  assert.ok(!setup.juniper.includes(name))
+})
+
 test('shared links distinguish vehicles, modes and languages in static previews', () => {
   const html='<head><title>AutoSchema3D</title></head>'
   assert.match(routeDocument(html,'juniper/animation/zh/',{}),/Tesla Model Y Juniper · Animation · Cantonese/)
   assert.match(routeDocument(html,'rav4/animation/cmn/',{}),/Toyota RAV4 Hybrid · Animation · Mandarin/)
-  assert.match(routeDocument(html,'rav4/exploded/',{}),/Toyota RAV4 Hybrid · Exploded view/)
+  assert.match(routeDocument(html,'rav4/exploded/',{}),/Toyota RAV4 Hybrid · 360° Showroom/)
 })
 
 test('the dev server rewrites recognized URLs internally and preserves the query string', () => {

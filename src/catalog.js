@@ -68,7 +68,7 @@ export function vehiclesForMake(make) {
 export function home(mode, film = false) {
   if (film) return {yaw: 0, pitch: 0, zoom: 1}
   const [yaw,pitch] = ({
-    all: [49, 12], cockpit:[176,12], seats:[42,16], frontBrake:[58,17], frontWheel:[58,17], lampLeft:[42,14],
+    all: [50, 11.5], cockpit:[176,12], seats:[42,16], frontBrake:[58,17], frontWheel:[58,17], lampLeft:[42,14],
     headlights:[24,11], taillights:[156,11],
     wheelBrake:[57,17], drum:[65,14], frontUnit:[67,23], rearUnit:[111,24], switchgear:[33,47], brakeControls:[43,28], ipu:[41,35], brakeSystem:[47,31],
     frame:[47,31], battery:[38,24], pack:[38,24],

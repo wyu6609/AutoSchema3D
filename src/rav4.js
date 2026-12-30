@@ -79,7 +79,7 @@ export async function loadCar(studio) {
       model.root.visible=true
       if(xray||highlight||context)studio.shadow.visible=false
       const tilt=mode==='all'&&amount?explodedPitch(pitch,amount):pitch
-      const radius=model.frame(camera,yaw*rad,tilt*rad,zoom,{mode,amount,xray,highlight,context,mobile,transparency,doors,part:selected?.name})
+      const radius=model.frame(camera,yaw*rad,tilt*rad,zoom,{mode,amount,xray,highlight,context,mobile,transparency,doors,keepFrame:state.keepFrame,part:selected?.name})
       if(moving)for(const mesh of internals){
         if(!mesh.visible || mesh.userData.pickThrough || mesh.material.isShaderMaterial)continue
         // The engine rig leaves the adjacent transaxle and inverter installed.

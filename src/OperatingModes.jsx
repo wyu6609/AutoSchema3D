@@ -16,7 +16,7 @@ function Route({path,t,car,choose,active}){
   </React.Fragment>)}</span>
 }
 
-export function OperatingModes({car,v,onStart,onEnd,choose}){
+export function OperatingModes({car,v,onStart,choose}){
   const t=useText(operationText),[open,setOpen]=useState(false)
   const dock=useRef(),trigger=useRef()
   const op=v.operation
@@ -53,7 +53,7 @@ export function OperatingModes({car,v,onStart,onEnd,choose}){
         <button className="opIcon" title={t('Replay motion')} aria-label={t('Replay motion')}
           onClick={()=>v.operate(op.id,false)}><RotateCcw size={16}/></button>
         <button className="opIcon" title={t('End demonstration')} aria-label={t('End demonstration')}
-          onClick={()=>{v.operate(null);onEnd();close()}}><X size={17}/></button>
+          onClick={()=>{v.operate(null);close()}}><X size={17}/></button>
       </>}
     </div>
     {op&&!open&&<div className="opStatus">

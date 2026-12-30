@@ -1,3 +1,4 @@
+import {ShowroomDock,PartsDrawer} from './Showroom360.jsx'
 import {commonText} from './commonText.js'
 import {vehiclePreview} from './vehiclePreview.js'
 import {localizedPart} from './partText.js'
@@ -31,6 +32,7 @@ import {LanguageContext,useText,uiLocale} from './uiText.js'
 import {viewerText} from './viewerText.js'
 import './app.css'
 import './mobileViewer.css'
+import './showroom360.css'
 
 // Keep all relative assets (including audio) rooted at the app across pushState.
 const root=new URL('.',document.baseURI)
@@ -49,7 +51,7 @@ function Share({car,lang,directEngine=false,showLabel=false}){
   const t=useText(viewerText)
   const [result,setResult]=useState(null)
   const film=!!lang
-  const label=t(film?'Share animation':'Share exploded view')
+  const label=t(film?'Share animation':'Share showroom')
   const url=new URL(routePath(car.id,film,lang)+(directEngine?'?part='+models[car.id].part:''),shareRoot).href
   useEffect(()=>{
     if(result!=='copied')return
@@ -132,47 +134,6 @@ function VehiclePicker({car,choose,close}){
   </Sheet>
 }
 
-function Components({car,v,choosePart,film,mobile,focus,onStart,onEnd}){
-  const t=useText(viewerText)
-  const rail=useRef()
-  const [imagesReady,showImages]=useState(false)
-  // Give the model a head start before fetching the hidden rail.
-  const canLoadThumbs=!film && !v.error && (!v.loading || (v.switching && v.progress>=60))
-  useEffect(()=>{
-    if(!canLoadThumbs)return
-    // Wait for the vehicle change's layout pass before assigning image URLs.
-    const frame=requestAnimationFrame(()=>showImages(true))
-    return ()=>cancelAnimationFrame(frame)
-  },[canLoadThumbs])
-  const [ends,setEnds]=useState([true,false])
-  function update(){
-    const n=rail.current
-    setEnds([n.scrollLeft<1,n.scrollLeft+n.clientWidth>=n.scrollWidth-1])
-  }
-  function move(d){rail.current.scrollBy({left:d*rail.current.clientWidth*.76,behavior:'smooth'})}
-  useEffect(()=>{
-    const observer=new ResizeObserver(update)
-    observer.observe(rail.current)
-    return ()=>observer.disconnect()
-  },[])
-  useLayoutEffect(()=>{
-    if(mobile && !focus && !v.inspecting && !v.xray && !v.amount)rail.current.scrollLeft=0
-  },[mobile,focus,v.inspecting,v.xray,!!v.amount])
-  return <section className="components" onTouchStart={mobile?onStart:undefined} onTouchEnd={mobile?onEnd:undefined} inert={film} aria-label={t('Filter by component')}>
-    {!mobile&&<div className="row"><h2>{t('Components')}</h2>
-      <div className="arrows">
-        <Icon icon={ChevronLeft} label={t('Previous components')} disabled={ends[0]} onClick={()=>move(-1)}/>
-        <Icon icon={ChevronRight} label={t('More components')} disabled={ends[1]} onClick={()=>move(1)}/>
-      </div>
-    </div>}
-    <div className="rail" ref={rail} onScroll={update}>{car.systems.map(([name,title])=>
-      <button className="component" key={name} disabled={v.loading} aria-pressed={name===v.mode}
-        onClick={e=>{choosePart(name);e.currentTarget.scrollIntoView({block:'nearest',inline:mobile?'start':'nearest',behavior:mobile&&matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}}>
-        <img fetchPriority="low" src={imagesReady?image(car.id,name):undefined} alt="" draggable="false"/><span>{t(title)}</span>
-      </button>)}</div>
-  </section>
-}
-
 // Until a tour arrives, the loader provides numbered chapter placeholders.
 // Never translate delivered chapter titles, captions or narration here.
 function chapterLabel(t,track,index,name=track.chapters[index][1]){
@@ -236,9 +197,10 @@ function ChapterTrack({track,duration,index,time,seek,lang}){
   </div>
 }
 
-function Transparency({v}){
+function Transparency({v,inspection=false}){
   const t=useText(viewerText)
-  const {transparency:value,setTransparency:change,automatic,inspecting}=v
+  const {transparency:value,setTransparency:change,automatic}=v
+  const inspecting=v.inspecting||inspection
   const reset=inspecting?t('Reset transparency to {n}%',{n:defaultTransparency}):t('Follow the animation’s transparency')
   // Native ranges do not fire change when Auto already shows the value
   // the user taps (notably 0 on the opening shot).
@@ -384,7 +346,7 @@ function usePhone(){
 
 function ViewerMenu({car,v,open,close}){
   const t=useText(viewerText),common=useText(commonText)
-  return <Sheet title={t('3D vehicle viewer')} close={close}>
+  return <Sheet title={t('360° Showroom')} close={close}>
     <div className="viewerMenu">
       <button onClick={()=>open('language')}><Languages size={19}/>{common('Language')}</button>
       <button onClick={()=>open('settings')}><Settings2 size={19}/>{common('Display settings')}</button>
@@ -404,51 +366,6 @@ function ViewerMenu({car,v,open,close}){
   </Sheet>
 }
 
-function MobileControls({switchMode,staged,v,focus,setFocus,onStart,onEnd,fade,setFade}){
-  const t=useText(viewerText)
-  const value=fade?v.transparency:Math.round(v.amount*100)
-  const disabled=v.loading||!!v.error
-  function change(e){
-    const n=e.target.valueAsNumber
-    if(!fade)return v.spread(n/100)
-    v.setTransparency(n)
-    if(!v.inspecting && v.xray!==(n>0))v.toggleXray()
-  }
-  function toggleFade(){
-    if(!v.inspecting && (fade ? v.xray : !v.xray && v.transparency>0))v.toggleXray()
-    setFade(!fade)
-    if(focus)setFocus(false)
-  }
-  return <>
-    <div className="mobileActions">
-      <button className="modeToggle" disabled={disabled} onClick={switchMode}>
-        <span><Play size={13} fill="currentColor"/></span>{t('Guided Tour')}
-      </button>
-      <button className="icon xray" aria-pressed={fade} disabled={disabled} onClick={toggleFade}>
-        <ScanLine size={17}/>{t('X-ray')}
-      </button>
-      <Icon icon={Plus} label={t('Zoom in')} disabled={disabled} onClick={()=>v.zoom(1.2)}/>
-      <Icon icon={Minus} label={t('Zoom out')} disabled={disabled} onClick={()=>v.zoom(1/1.2)}/>
-      <Icon icon={RotateCcw} label={t('Reset view')} disabled={disabled} onClick={v.reset}/>
-    </div>
-    <button className="trayHandle" aria-expanded={!focus} aria-label={focus?undefined:t('Collapse controls')}
-      onTouchStart={onStart} onTouchEnd={onEnd} onClick={()=>setFocus(!focus)}>
-      {focus?<><Layers size={17} aria-hidden="true"/>{t(v.amount?'Assemble':'Explode')}<i aria-hidden="true"/>{t('Components')}<ChevronDown size={17} aria-hidden="true"/></>:<span/>}
-    </button>
-    {!focus&&<div className="bar" onTouchStart={onStart} onTouchEnd={onEnd}>
-      <button className="sliderLabel" disabled={disabled} onClick={fade?toggleFade:v.toggle}>
-        {fade?<X size={17}/>:v.amount?<Combine size={18}/>:<Layers size={18}/>}
-        {t(fade?'Transparency':v.amount?'Assemble':'Explode')}
-      </button>
-      <input type="range" list={staged&&!fade?'rav4-steps':undefined}
-        title={staged&&!fade?t('50% groups assemblies. Drag farther for individual parts.'):undefined}
-        aria-label={t(fade?'Transparency':'Part separation')} aria-valuetext={value+'%'} min="0" max="100" value={value}
-        style={{'--progress':value+'%'}} disabled={disabled} onChange={change}/>
-      <output>{value}%</output>
-    </div>}
-  </>
-}
-
 function App(){
   const [view,setView]=useState(readView)
   const {car,film,lang}=view
@@ -456,9 +373,27 @@ function App(){
   const mobile=phoneLayout&&!film
   const t=useText(viewerText,lang)
   const [sheet,open]=useState(null), [expanded,setExpanded]=useState(false), [labels,setLabels]=useState(true)
-  const [collapsed,setCollapsed]=useState(true)
-  const focus=mobile?collapsed:expanded
-  const setFocus=mobile?setCollapsed:setExpanded
+  const [drawer,setDrawer]=useState(false)
+  const [layout,setLayout]=useState('wheel')
+  const focus=expanded
+  function setFocus(on){
+    setExpanded(on)
+    setDrawer(false)
+    const root=document.documentElement
+    // Keep the in-page expanded view on browsers that disallow fullscreen.
+    if(on&&!film&&document.fullscreenEnabled&&!document.fullscreenElement){
+      root.requestFullscreen().catch(()=>{})
+    }else if(!on&&document.fullscreenElement===root){
+      document.exitFullscreen().catch(()=>{})
+    }
+  }
+  useEffect(()=>{
+    const sync=()=>{if(!document.fullscreenElement)setExpanded(false)}
+    document.addEventListener('fullscreenchange',sync)
+    return ()=>document.removeEventListener('fullscreenchange',sync)
+  },[])
+  useLayoutEffect(()=>{setFocus(false)},[car.id,film])
+  useLayoutEffect(()=>{if(sheet)setDrawer(false)},[sheet])
   const track=useSoundtrack(car.id,lang)
   const v=useStudio(car,film,lang,track,labels,view.directEngine,mobile)
   const manualExterior=film&&!v.automatic&&v.transparency===0
@@ -479,24 +414,9 @@ function App(){
     if(resumeFilm.current && v.audioProps.ref.current.paused)v.play()
     resumeFilm.current=false
   }
-  const [fade,setFade]=useState(false)
-  useLayoutEffect(()=>{setFade(mobile && v.inspecting)},[car.id,mobile,v.inspecting])
-  const touch=useRef(null)
-  function onStart(e){
-    touch.current=e.touches.length===1 && e.target.tagName!=='INPUT'?e.touches[0]:null
-  }
-  function onEnd(e){
-    const a=touch.current,b=e.changedTouches[0]
-    touch.current=null
-    if(!a || e.touches.length)return
-    const dy=b.clientY-a.clientY
-    if(Math.abs(dy)>32 && Math.abs(dy)>Math.abs(b.clientX-a.clientX))setFocus(dy>0)
-  }
   function choosePart(name,keepOperation=false) {
-    if(mobile && name==='all'){
-      setFade(keepOperation)
-      v.setTransparency(undefined)
-    }
+    if(name==='all'||v.transparency===0)v.setTransparency(undefined)
+    if(mobile||window.innerWidth<980)setDrawer(false)
     if(models[car.id]){
       const url=new URL(location.href)
       if(name==='engine')url.searchParams.set('part',models[car.id].part)
@@ -523,7 +443,7 @@ function App(){
     const path=new URL(routePath(car.id,film,lang),root).pathname
     if(location.pathname!==path)history.replaceState(null,'',path+location.search+location.hash)
     document.documentElement.lang=uiLocale(lang)
-    document.title=car.name+' · '+(film?t('Guided Tour')+' · '+languages[lang]:t('Exploded view'))+' | AutoSchema3D'
+    document.title=car.name+' · '+(film?t('Guided Tour')+' · '+languages[lang]:t('360° Showroom'))+' | AutoSchema3D'
   },[car,film,lang,t])
   useEffect(()=>primeCache(lang,car.id),[lang,car.id])
   function navigate(change){
@@ -551,10 +471,10 @@ function App(){
     if(inside)v.canvas.current?.focus({preventScroll:true})
   },[inside])
   useEffect(()=>{
-    const escape=e=>{if(e.key==='Escape'&&!sheet){if(inside)v.sit(false);else{setFocus(false);v.select(null)}}}
+    const escape=e=>{if(e.key==='Escape'&&!sheet&&!e.defaultPrevented){if(drawer)setDrawer(false);else if(inside)v.sit(false);else{setFocus(false);v.select(null)}}}
     window.addEventListener('keydown',escape)
     return ()=>window.removeEventListener('keydown',escape)
-  },[sheet,mobile,inside])
+  },[sheet,mobile,inside,drawer])
   const selection=v.selected?.displayText?.(lang)??v.selected
   const showDoors=v.panels.keys.length>0&&!film&&!v.inspecting&&!v.xray&&!v.amount&&!v.loading&&!v.error
   const night=showDoors&&v.headlights!=='off'
@@ -573,12 +493,12 @@ function App(){
       && v.audioProps.ref.current?.paused)v.play()
   },[startup])
   return <LanguageContext.Provider value={lang}>
-  <main inert={startup} aria-busy={startup} className={[inside?'seated':'',closing?'savings':'',mobile?'mobileViewer':'',film?'film':'',focus?'focus':'',v.switching?'switching':''].join(' ')}>
+  <main inert={startup} aria-busy={startup} className={[inside?'seated':'',closing?'savings':'',mobile?'mobileViewer':'',film?'film':'studio360',drawer?'partsOpen':'',focus?'focus':'',v.switching?'switching':''].join(' ')}>
     <header>
       <Brand/>
       {!phoneLayout&&<div className="viewerModes" role="group" aria-label={t('View mode')}>
         <button className={film?'modeToggle':''} aria-pressed={!film} disabled={!film||modeDisabled} onClick={switchMode}>
-          <Box size={18}/>{t('3D Explorer')}
+          <Rotate3D size={18}/>{t('360° Showroom')}
         </button>
         <button className={film?'':'modeToggle'} aria-pressed={film} disabled={film||modeDisabled} onClick={switchMode}>
           <Play size={15} fill="currentColor"/>{t('Guided Tour')}
@@ -588,15 +508,18 @@ function App(){
         {!mobile&&<><button className="language" onClick={()=>open('language')} aria-label={t('Narration language, {language}',{language:languages[lang]})}><Languages size={20}/><span>{languages[lang]}</span><ChevronDown size={14}/></button>
         <Icon label={t('Display settings')} icon={Settings2} onClick={()=>open('settings')}/></>}
         {phoneLayout&&film&&<button className="modeToggle" disabled={modeDisabled} onClick={switchMode}>
-          <ArrowLeft size={17}/>{t('3D Explorer')}
+          <ArrowLeft size={17}/>{t('360° Showroom')}
         </button>}
+        {mobile&&<button className="phoneTour" disabled={modeDisabled} onClick={switchMode}><Play size={13} fill="currentColor"/>{t('Guided Tour')}</button>}
         {mobile&&<Icon icon={Ellipsis} label={t('Viewer options')} aria-haspopup="dialog" onClick={()=>open('more')}/>}
       </div>
     </header>
     <section className="stage" data-make={car.make} data-night={night||undefined} aria-label={t('3D vehicle viewer')}>
       <div className="glow" ref={v.glow} aria-hidden="true"/>
+      {!film&&!inside&&<PartsDrawer key={'parts-'+car.id} {...{car,v,drawer,setDrawer,layout,setLayout,choosePart}}/>}
       <div className="row identity">
         <div className="vehicleName">
+          {mobile&&<span className="mobile360"><Rotate3D size={14}/>{t('360° Showroom')}</span>}
           <h1><button onClick={()=>open('cars')} aria-haspopup="dialog">{car.name}<ChevronDown/></button></h1>
           <div className="byline">
             <span className="spec">{car.spec}</span>
@@ -606,11 +529,11 @@ function App(){
             </button>
             <PaintPicker key={car.id} id={car.id} v={v}/>
           </div>
-          {mobile&&(v.inspecting||v.xray||v.amount>0)&&<button className="fullCar" onClick={()=>choosePart('all')}>
+          {!film&&(v.inspecting||v.xray||v.amount>0)&&<button className="fullCar" onClick={()=>choosePart('all')}>
             <ArrowLeft size={17}/>{t('Full car')}
           </button>}
         </div>
-        {!mobile&&!closing&&(film||v.inspecting)&&<Transparency v={v}/>}
+        {film&&!closing&&<Transparency v={v}/>}
         <div className="viewTools">
           {!film&&<SoundToggle v={v}/>}
           {showDoors&&<DoorControls key={car.id} v={v}/>}
@@ -630,10 +553,9 @@ function App(){
         </div>
       </div>
       {!inside&&!film&&!modeDisabled&&<OperatingModes key={car.id} car={car} v={v}
-        choose={choosePart} onEnd={()=>{if(mobile)setFade(v.inspecting||!!v.operation?.priorXray)}}
-        onStart={()=>{
+        choose={choosePart} onStart={()=>{
           if(v.mode!=='all')choosePart('all')
-          if(mobile)setFade(true)
+          else if(v.transparency===0)v.setTransparency(undefined)
         }}/>}
       <div className="viewport" aria-busy={v.loading}>
         <canvas onDoubleClick={mobile?v.reset:undefined} style={{visibility:v.loading||v.error?'hidden':'visible'}} ref={v.canvas} tabIndex={0} role="img" aria-label={inside?t('Drag or use arrows to look around'):t('{name} 3D model. Drag or use arrows to orbit, pinch or use plus and minus to zoom.',{name:car.name})}/>
@@ -647,41 +569,30 @@ function App(){
         <span>{t('Drag or use arrows to look around')}</span>
         <Icon label={t('Look forward')} icon={RotateCcw} onClick={v.reset}/>
       </div>}
-      {!v.loading&&!v.error&&!mobile&&!closing&&<div className="orbit">
+      {!v.loading&&!v.error&&!closing&&<div className="orbit">
         {film?<button type="button" className={'icon xray followPart'+(following?' active':'')} aria-pressed={following}
           disabled={manualExterior} title={t(manualExterior?'Full car':following?'Show whole car':'Follow the narrated part')} aria-label={t('Follow part')} onClick={v.toggleFollow}>
           <ScanSearch aria-hidden="true" size={18}/>{t('Focus')}</button>:
-          <button type="button" className={'icon xray'+(v.xray?' active':'')} aria-label={t('X-ray')} title={t('X-ray')} aria-pressed={v.xray} onClick={v.toggleXray}>
+          <button type="button" className={'icon xray'+(v.xray?' active':'')} aria-label={t('X-ray')} title={t('X-ray')} aria-pressed={v.xray} onClick={()=>{if(!v.inspecting)v.setTransparency(undefined);v.toggleXray()}}>
             <ScanLine size={18}/>{t('X-ray')}
           </button>}
         <Icon icon={Plus} label={t('Zoom in')} onClick={()=>v.zoom(1.2)}/>
         <Icon icon={Minus} label={t('Zoom out')} onClick={()=>v.zoom(1/1.2)}/>
-        {film?<button type="button" className={'icon xray'+(labels?' active':'')} aria-label={t('Part labels')} title={t('Part labels')}
-          aria-pressed={labels} onClick={()=>setLabels(!labels)}><Tags size={18}/>{t('Labels')}</button>:<Icon icon={Rotate3D} label={t('Auto rotate')} active={v.spin} aria-pressed={v.spin} onClick={()=>v.rotate(!v.spin)}/>}
+        {film&&<button type="button" className={'icon xray'+(labels?' active':'')} aria-label={t('Part labels')} title={t('Part labels')}
+          aria-pressed={labels} onClick={()=>setLabels(!labels)}><Tags size={18}/>{t('Labels')}</button>}
         <Icon icon={RotateCcw} label={t('Reset view')} onClick={v.reset}/>
       </div>}
       {v.selected&&!film&&<div className="part">
         <div><strong>{v.selected.displayText?selection.name:localizedPart(selection.name,lang)}</strong>{selection.description&&<p>{selection.description}</p>}</div>
         <Icon label={t('Deselect part')} icon={X} onClick={()=>v.select(null)}/>
       </div>}
-      <div className="dock">
-        {mobile?<MobileControls {...{switchMode,staged,v,focus,setFocus,onStart,onEnd,fade,setFade}}/>:
-        <div className="bar" inert={film}>
-          <button className="primary" disabled={v.loading||!!v.error} onClick={v.toggle}>
-            {percentage?<Combine size={18}/>:<Layers size={19}/>}{t(percentage?'Assemble':'Explode')}
-          </button>
-          <input type="range" list={staged?'rav4-steps':undefined} title={staged?t('50% groups assemblies. Drag farther for individual parts.'):undefined}
-            aria-label={t('Part separation')} min="0" max="100" value={percentage}
-            style={{'--progress':percentage+'%'}} disabled={v.loading} onChange={e=>v.spread(+e.target.value/100)}/>
-          <output>{percentage}%</output>
-        </div>}
-        {staged&&<datalist id="rav4-steps"><option value="50"/></datalist>}
+      {!film&&!inside&&<ShowroomDock {...{car,v,choosePart,staged,focus,percentage}} transparent={<Transparency v={v} inspection/>}/>}
+      <div className="dock" hidden={!film}>
         <Transport {...{car,v,track,lang,index,film,cc,setCC}}/>
       </div>
       {v.switching&&<VehicleLoading {...v}/>}
     </section>
-    <div className="tray">
-      <Components key={car.id} {...{car,v,choosePart,film,mobile,focus,onStart,onEnd}}/>
+    <div className="tray" hidden={!film}>
       <Chapters {...{v,track,lang,index,film,cc,focus}}/>
     </div>
     <audio {...v.audioProps}/>

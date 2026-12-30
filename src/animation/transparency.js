@@ -8,6 +8,14 @@ export function paintedShot(percent, exterior = false) {
   return percent === undefined ? exterior : percent === 0
 }
 
+// A fully opaque inspection must use the actual vehicle materials. Making
+// the X-ray shader opaque would leave a blue shell over the selected part.
+// Only change this frame, so the slider can reveal the same selection again.
+export function showroomFinish(state) {
+  if (state.film || state.look || state.transparency !== 0 || !(state.context || state.xray)) return state
+  return {...state, mode: 'all', context: false, xray: false, selected: null, highlight: false, part: undefined}
+}
+
 function ramp(time, a, b) {
   const t = Math.max(0, Math.min(1, (time - a) / (b - a)))
   return t * t * (3 - 2 * t)

@@ -10,11 +10,14 @@ import {models} from './cars/models.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createControls } from './interaction.js'
 import { home } from './catalog.js'
+import {advanceOrbit,interruptOrbit,returnToOrbit} from './showroomMotion.js'
 import { deviceProfile, graphicsSettings } from './renderQuality.js'
 import { prepareRav4 } from './prepareRav4.js'
 import { automaticTransparency, defaultTransparency } from './animation/transparency.js'
 import { advanceDoors, toggleDoors, toggleHeadlights } from './doorControls.js'
 import { nextExplodedAmount } from './explodedToggle.js'
+
+const turntable=home('all')
 
 // The renderer owns the frame clock. A parked exhaust uses a slower cadence.
 // Narration is the master clock for both playback and frame-accurate seeks.
@@ -23,13 +26,14 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   // same URL so an older, still-active worker cannot serve a previous mix.
   const audioSource=playbackFile(track.source)
   const captureFrame=useRef(null)
+  const heading=useRef(), compass=useRef(), views=useRef()
   const canvas=useRef(), audio=useRef(), markers=useRef(), glow=useRef()
   const [restore,setRestore]=useState(0)
   const [progress,setProgress]=useState(3)
   const [status,setStatus]=useState('Starting viewer')
   const [loading,setLoading]=useState('startup'), [error,setError]=useState('')
   const [operation,setOperation]=useState(null)
-  const [mode,setMode]=useState('all'), [spin,setSpin]=useState(false)
+  const [mode,setMode]=useState('all'), [spin,setSpin]=useState(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [selected,setSelected]=useState(null), [amount,setAmount]=useState(0)
   const [doorTargets,setDoorTargets]=useState(null)
   const [headlights,setHeadlights]=useState('off')
@@ -45,7 +49,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   const [time,setTime]=useState(0), [playing,setPlaying]=useState(false)
   const transparency=override ?? (film ? automaticTransparency(car.id,time) : defaultTransparency)
   const [audioError,setAudioError]=useState(false)
-  const ref=useRef({ready:false,mode:'all',amount:0,orbit:home('all'),time:0,queue:Promise.resolve()})
+  const ref=useRef({ready:false,spin,mode:'all',amount:0,orbit:home('all'),time:0,queue:Promise.resolve()})
   const s=ref.current
   const [muted,setMuted]=useState(()=>read('muted',false)===true)
   const [effects,setEffects]=useState(()=>{
@@ -81,7 +85,40 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     paint()
   }
   function select(part){s.selected=part;setSelected(part);paint()}
-  function rotate(enable){s.spin=enable;setSpin(enable);paint()}
+  function rotate(enable){
+    interruptOrbit(s)
+    s.spin=enable
+    if(enable)returnToOrbit(s,performance.now(),turntable)
+    setSpin(enable)
+    paint()
+  }
+  function steer(yaw){
+    if(!s.ready||s.film||s.look)return
+    interruptOrbit(s)
+    const from={...s.orbit}
+    const delta=((yaw-from.yaw)%360+540)%360-180
+    const to={...turntable,yaw:from.yaw+delta}
+    if(s.reducedMotion.matches){
+      s.orbit=to
+      returnToOrbit(s,performance.now(),turntable,1400)
+    }
+    else s.glide={from,to,start:performance.now(),duration:380+Math.abs(delta)*2.4}
+    paint()
+  }
+  // Sync the bearing with the renderer without re-rendering the whole app.
+  function updateBearing(){
+    if(s.film||!heading.current)return
+    const angle=((Math.round(s.orbit.yaw)%360)+360)%360
+    const current=heading.current
+    const rotating=s.spin&&!s.handling&&!s.glide&&!(s.returning?.start>performance.now())
+    if(current.textContent===angle+'°'&&current.dataset.spin===String(rotating))return
+    current.dataset.spin=String(rotating)
+    current.textContent=angle+'°'
+    compass.current.style.transform='rotate('+angle+'deg)'
+    for(const btn of views.current.children){
+      btn.setAttribute('aria-pressed',String(!rotating&&angle===Number(btn.dataset.angle)))
+    }
+  }
   function closeDoors(){
     if(!s.doorTargets)return
     s.sound?.cancelDoors()
@@ -140,18 +177,19 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     if(!s.xray&&!cutawayModes.includes(s.mode))system('all')
     cutaway(!s.xray)
   }
-  function system(name,keepOperation=false){
+  function system(name,keepOperation=false,keepCamera=true){
     if(name==='all'&&s.operation&&!keepOperation)operate(null)
     closeDoors()
     cutaway(!!s.operation&&name==='all'||['engine','blower','boost','hybrid','valves','frontUnit','rearUnit'].includes(name)||
       car.id==='juniper'&&['cut','front','rear'].includes(name))
     s.mode=name
-    s.orbit=home(name,s.film)
+    // Switching systems changes the materials, not the viewing angle.
+    if(!keepCamera)s.orbit=home('all',s.film)
+    else if(!s.spin)interruptOrbit(s)
     setMode(name)
     s.sound?.stop()
     spread(0)
     select(null)
-    rotate(false)
     paint()
   }
   function adjustSpread(next){
@@ -219,7 +257,8 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     const gap=s.last?(now-s.last)/1000:0
     const dt=gap>0 && gap<.4?gap:0
     s.last=now
-    if(s.spin&&!s.look) s.orbit.yaw+=dt*16
+    const orbiting=!document.hidden&&advanceOrbit(s,now,gap,turntable)
+    updateBearing()
     advanceDoors(s,now,s.reducedMotion.matches,s.sound?.doorMotion)
     if(s.transition) {
       const {start,from,to}=s.transition
@@ -271,7 +310,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     // Waiting for the next wisp is not a slow orbit. Keep full still resolution.
     try {transitioning=s.viewer.draw(s,parkedTick?0:dt)} catch(e){fail(e);return}
     captureFrame.current?.()
-    if(transitioning||s.spin&&!s.look||s.transition||s.doorMoves||running||live||trace)paint()
+    if(transitioning||orbiting||s.transition||s.doorMoves||running||live||trace)paint()
     else if(parked && !document.hidden){
       // Share one clock with X-ray, even while the hybrid is on battery.
       // Input, door motion and camera changes bypass this timer via paint().
@@ -309,12 +348,15 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     const observer=new ResizeObserver(paint)
     observer.observe(c)
     s.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
-    s.reducedMotion.addEventListener('change',paint)
-    s.controls=createControls(c,s,paint,select,()=>rotate(false))
+    const onMotion=()=>{if(s.reducedMotion.matches)rotate(false);else paint()}
+    s.reducedMotion.addEventListener('change',onMotion)
+    s.controls=createControls(c,s,paint,select)
+    window.addEventListener('blur',s.controls.disengage)
     let timeout
     function release(){
       sound.stop()
       s.ready=false
+      s.controls.cancel()
       s.load?.abort()
       clearTimeout(s.timer)
       cancelAnimationFrame(s.raf)
@@ -348,9 +390,10 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
       clearTimeout(timeout)
       c.removeEventListener('webglcontextlost',lost)
       c.removeEventListener('webglcontextrestored',restored)
-      s.reducedMotion.removeEventListener('change',paint)
+      s.reducedMotion.removeEventListener('change',onMotion)
       for(const event of events)document.removeEventListener(event,activate,true)
       document.removeEventListener('visibilitychange',visibility)
+      window.removeEventListener('blur',s.controls.disengage)
       window.removeEventListener('pagehide',sound.stop)
       window.removeEventListener('pageshow',paint)
       observer.disconnect()
@@ -440,14 +483,15 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
       setGlass({})
     }else if(film&&!s.film){
       // Keep inspection controls independent of the scripted camera and assembly.
-      const {mode,amount,spin,xray,selected,context,transparency,orbit}=s
+      const {mode,amount,xray,selected,context,transparency,orbit}=s
       advanceDoors(s,performance.now(),true)
-      s.inspection={mode,amount,spin,xray,selected,context,transparency,
+      s.inspection={mode,amount,xray,selected,context,transparency,
         doors:s.doors,doorTargets:s.doorTargets,orbit:{...orbit}}
     }else if(s.film&&!film){
       s.time=Math.min(s.duration,a.currentTime)
     }
     if(!film)a.pause()
+    s.controls?.cancel()
     s.film=film
     s.carId=car.id
     s.last=0
@@ -460,12 +504,11 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
       setDoorTargets(s.doorTargets)
       setMode(s.mode)
       setAmount(s.amount)
-      setSpin(s.spin)
       setXray(s.xray)
       setSelected(s.selected)
       paint()
     }else{
-      system(directEngine?(car.electric?'hybrid':'engine'):'all')
+      system(directEngine?(car.electric?'hybrid':'engine'):'all',false,false)
     }
     if(!film)s.inspection=null
   },[car,film,directEngine])
@@ -509,7 +552,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     s.viewer.repaint(rgb)
     paint()
   }
-  return {canvas,audioProps,operation,operate,pauseOperation,repaint,muted,toggleMute,effects,changeEffects,
+  return {heading,compass,views,steer,canvas,audioProps,operation,operate,pauseOperation,repaint,muted,toggleMute,effects,changeEffects,
     captureSound:stream=>s.sound?.capture(stream),captureFrame,markers,glow,loading:!!loading,switching:loading==='switch',progress,status,error,mode,spin,selected,amount,time,playing,audioError,
     inspectionMode:s.inspection?.mode,follow,toggleFollow:()=>setFollow(on=>!on),inspecting,transparency,setTransparency,automatic:override===undefined,
     seated,sit,panels,doorTargets,moveDoor,headlights,switchLights,xray,toggleXray,select,rotate,system,spread:adjustSpread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),

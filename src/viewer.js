@@ -1,3 +1,5 @@
+import {fitStage} from './showroomFit.js'
+import {createShowroomStage} from './showroomStage.js'
 import {disposeTree} from './model/renderResources.js'
 import {createParkedRoad} from './animation/teslaRoad.js'
 import {frameDriver} from './driverView.js'
@@ -9,7 +11,7 @@ import * as T from 'three'
 import {deviceProfile, resolution} from './renderQuality.js'
 import {studioMap, groundShadow, studioGrid} from './lights.js'
 import {createVehicleLights,drivingMode} from './vehicleLights.js'
-import {createGlassFade} from './animation/transparency.js'
+import {createGlassFade,showroomFinish} from './animation/transparency.js'
 import {createViewTransition} from './animation/viewTransition.js'
 import {loaders} from './vehicleLoaders.js'
 
@@ -54,6 +56,7 @@ export function createViewer(canvas,quality,invalidate) {
   scene.add(shadow,grid,key,rim,sky)
   const camera=new T.PerspectiveCamera(18)
   camera.layers.enable(1)
+  const showroom=createShowroomStage({world:scene,renderer,shadow,grid,camera,key,rim,sky})
   const size=resolution(profile,true)
   const slots=new Map()
   const glassFade=createGlassFade()
@@ -112,6 +115,7 @@ export function createViewer(canvas,quality,invalidate) {
         // Builders own intermediate resources. Let them finish, then use
         // the normal disposal path if a newer selection superseded this one.
         signal?.throwIfAborted()
+        job.stageFit=fitStage(job.car.showroomBounds)
         job.createVision=mod.createTeslaVision
         job.createParkedCabin=mod.createParkedCabin
         job.finish=bodyFinish(group,id)
@@ -135,6 +139,7 @@ export function createViewer(canvas,quality,invalidate) {
       for(const job of slots.values())release(job)
       parked?.dispose()
       savings?.dispose()
+      showroom.dispose()
       disposeTree(scene)
       map.dispose()
       renderer.dispose()
@@ -158,15 +163,20 @@ export function createViewer(canvas,quality,invalidate) {
       if(state.film&&!next.film&&state.markers) {
         for(const tag of state.markers.children)tag.hidden=true
       }
-      state=next
+      state=showroomFinish(next)
+      if(!state.film&&!state.look&&!state.thumbnail&&!state.amount&&(state.context||state.xray)){
+        state={...state,keepFrame:true}
+      }
       const {film,time,orbit,amount,spin}=state
       const car=active.car
       if(film || state.context)glassFade.set(state.transparency)
       const inspection=film?state.inspection:state
+      if(film||state.look)showroom.update({active:false})
       const ground=1-handoff.filmWeight
       grid.visible=ground>0 && inspection?.mode==='all' && !inspection.xray && !inspection.thumbnail && inspection.orbit.pitch>0
       grid.position.y=-.008-1.85*amount
       grid.material.uniforms.strength.value=1.2*ground
+      shadow.position.set(0,-.004,0)
       shadow.scale.set(active.id==='f150'?1.27:1,active.id==='f150'?1.17:1,1)
       shadow.visible=ground>0 && inspection?.mode==='all' && !inspection.context && !inspection.xray && !inspection.highlight && amount<.18
       shadow.material.opacity=ground*Math.max(0,1-amount/.18)
@@ -238,6 +248,7 @@ export function createViewer(canvas,quality,invalidate) {
       car.draw(state,orbit)
       grid.material.uniforms.pixelRatio.value=ratio
       const mode=drivingMode(state)
+      showroom.update({...state,active:!film,lights:mode!=='off',handoff,fit:active.stageFit})
       if(mode==='off')renderer.render(scene,camera)
       else{
         active.lights??=createVehicleLights(active.group,active.id)

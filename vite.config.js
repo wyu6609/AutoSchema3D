@@ -41,7 +41,7 @@ export function routeDocument(template, directory, preload) {
     // Link previews request static HTML without running React.
     const vehicle = modelName(id)
     const names = {en:'English',cmn:'Mandarin',zh:'Cantonese',hi:'Hindi','bn-BD':'Bengali'}
-    const mode = route.film ? 'Animation' : 'Exploded view'
+    const mode = route.film ? 'Animation' : '360° Showroom'
     const title = [vehicle, mode, names[route.lang]].filter(Boolean).join(' · ') + ' | AutoSchema3D'
     template = template.replace('<title>AutoSchema3D</title>', '<title>' + title + '</title>')
   }
@@ -53,6 +53,8 @@ export function routeDocument(template, directory, preload) {
 export function offlineChunks(bundle) {
   const chunks = Object.values(bundle).filter(item => item.type === 'chunk')
   const code = Object.keys(bundle).filter(path => /\.(html|js|css)$/.test(path))
+  const presets = Object.values(bundle).filter(item => item.type === 'asset' &&
+    item.originalFileNames?.some(path => path.startsWith('src/turntable/'))).map(item => item.fileName)
   const shell = new Set(['index.html'])
   function include(target, path) {
     if (target.has(path) || shell.has(path) || !bundle[path]) return
@@ -84,11 +86,12 @@ export function offlineChunks(bundle) {
       files.add(donor+'/body.bin')
     }
     if (name === 'rav4') {
+      for (const file of presets) files.add(file)
       for (const file of code) if (file.startsWith('assets/prepareRav4.worker-')) files.add(file)
     }
     setup[name] = [...files].sort()
   }
-  return {shell:[...shell], files:code.filter(path => !shell.has(path)), setup}
+  return {shell:[...shell], files:code.filter(path => !shell.has(path)).concat(presets), setup}
 }
 
 function offlineAssets() {

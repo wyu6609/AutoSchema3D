@@ -548,8 +548,11 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     materials.hydraulics=mesh.material
     mesh.userData={key:p.key,finish:'hydraulics'}
   }
+  // Measure the installed shell once, before doors or exploded offsets move it.
+  const showroomBounds=new T.Box3()
   for(const p of parts.values()) {
     p.center=p.bounds.getCenter(new T.Vector3())
+    if(p.id==='body'||p.id==='wheels')showroomBounds.union(p.bounds)
     // The asymmetrical wheel trim still turns around the axle.
     if(p.imported && /_(cover|rotor|rim)$/.test(p.key) && p.id==='wheels'){
       const axle=parts.get(p.key.slice(0,3)+'tire').bounds.getCenter(new T.Vector3())
@@ -769,7 +772,9 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
         }
         if(m!==p.marker) m.material=context ? (shell?skin:hardware) : highlighted?inspection.get(materials[m.userData.finish]):!match||xray&&!(braking?activeBrake:powerPart(p))?veil:materials[m.userData.finish]
       }
-      if(inspecting&&!framed)continue
+      // Include installed glass-context parts in the camera fit only. The
+      // material and pickability above still follow the active component.
+      if(inspecting&&!framed&&!state.keepFrame)continue
       visible.push(p)
       p.framing=p.bounds
       if(doors && (hinge || activeDoor)){
@@ -802,7 +807,7 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
       lastHighlight=highlight
     }
     updateGuides(state.compute?'all':mode,amount,film ? time : null,selected,installed)
-    const trace=mode==='sensors' && amount<.01
+    const trace=!state.keepFrame && mode==='sensors' && amount<.01
     if(trace) {
       box.expandByPoint(point.set(-2.34,0,-.96))
       box.expandByPoint(point.set(2.46,1.62,.96))
@@ -838,6 +843,7 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     }
   }
   return {
+    showroomBounds,
     panelPose:juniperDoorPose,doorKeys:['front','rear','hatch','hood'],
     draw,visionCamera:camera,
     renderFilm(time,orbit,dt,markers,labels,follow,transparency){

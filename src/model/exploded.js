@@ -805,7 +805,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
   const center = vec(), guideStart = vec(),
     out = vec(), right = vec(), top = vec(), normal = vec(), lastUp = vec(),
     extents = new T.Box3(), assembled = new T.Box3()
-  let previousMode, previousEquipment, previousCount, previousAmount, previousHighlight
+  let previousMode, previousEquipment, previousCount, previousAmount, previousHighlight, previousFrame
   let lastAngle, lastElevation, lastAspect, radius
   // Six world-aligned extrema per visible range. Keep double precision to
   // match the original Box3 framing, even for portrait trailer views.
@@ -872,7 +872,7 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
   // already in vehicle coordinates, so they only need the hinge delta.
   const panelTransforms = new Map(), panelBounds = new T.Box3()
   let hinges, lastDoors
-  function pose(amount, mode, film, doors) {
+  function pose(amount, mode, film, doors, keepFrame) {
     if (posed.length < 6 * rangeCount) posed = new Float64Array(6 * rangeCount)
     used = 0
     extents.makeEmpty()
@@ -886,7 +886,10 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
       hinges ??= createPanelMotion(root)
       hinges.set(doors, panelTransforms)
     }
-    for (const mesh of visible) {
+    // Retain the installed silhouette in the fit without adding ghost meshes
+    // to the active system's picking or disassembly lists.
+    for (const mesh of keepFrame ? batches : visible) {
+      if (!mesh.visible) continue
       const { travel, rigid, ranges } = mesh.userData
       const weight = rigid ? 0 : mesh.morphTargetInfluences[0]
       const transform = doors && panelTransforms.get(mesh)
@@ -938,9 +941,9 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     fadeCutaway(state)
     const box = roof && kind === 'box'
     const tent = roof && kind === 'tent'
-    // The tour temporarily borrows the same assembly. Keep the exact picked
-    // point for the return trip, but never draw or focus it during playback.
-    if (!film && selection && (part !== selection.part.name || mode !== selection.mode)) selection = null
+    // Tours and painted previews borrow the mesh without losing the exact pick.
+    const showSelection = !film && state.transparency !== 0
+    if (showSelection && selection && (part !== selection.part.name || mode !== selection.mode)) selection = null
     const glass = !film && context && (mode !== 'all' || !!selection)
     const equipmentMask = (bike ? 1 : 0) | (box ? 2 : 0) | (tent ? 4 : 0) | (film ? 8 : 0) | (xray ? 16 : 0) | (glass ? 32 : 0)
     const changed = mode !== previousMode || highlight !== previousHighlight || previousEquipment !== equipmentMask ||
@@ -952,20 +955,21 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
       selected.material.depthWrite = solid
       selected.material.opacity = solid ? 1 : .63
       previousHighlight = highlight
-      if (!film && selection && !selection.object.visible) selection = null
+      if (showSelection && selection && !selection.object.visible) selection = null
       previousMode = mode
       previousEquipment = equipmentMask
       previousCount = batches.length
     }
-    selected.visible = !film && !!selection
+    selected.visible = showSelection && !!selection
     const doors = (!film && mode === 'all' && !amount && !xray && state.doors) || null
     // The clock mutates state.doors in place. Cache the individual travels
     // so rotating the camera around an open car reuses the posed bounds.
-    const moved = changed || amount !== previousAmount ||
+    const moved = changed || amount !== previousAmount || state.keepFrame !== previousFrame ||
       doors?.front !== lastDoors?.front || doors?.rear !== lastDoors?.rear ||
       doors?.hatch !== lastDoors?.hatch || doors?.hood !== lastDoors?.hood
     if (moved) {
-      pose(amount, mode, film, doors)
+      pose(amount, mode, film, doors, state.keepFrame)
+      previousFrame = state.keepFrame
       lastDoors = doors && {...doors}
       previousAmount = amount
     }

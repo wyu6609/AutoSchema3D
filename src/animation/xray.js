@@ -44,12 +44,12 @@ export function glassMaterial(weight, brightness = 1, fade = { value: [1, 0] }) 
 }
 
 // Full-car cutaways use fixed translucent materials, unlike part inspection.
-// Scale their authored opacity only while the phone slider controls them.
+// Scale their authored opacity only while the showroom slider controls them.
 export function wholeCarFade(...materials) {
   const original=materials.map(m=>m.opacity)
   let last
-  return ({mobile,mode,xray,context,transparency,film})=>{
-    const value=mobile && !film && mode==='all' && xray && !context ? transparency : undefined
+  return ({mode,xray,context,transparency,film})=>{
+    const value=!film && mode==='all' && xray && !context ? transparency : undefined
     if(value===last)return
     last=value
     materials.forEach((material,i)=>{

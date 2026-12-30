@@ -1,18 +1,22 @@
 import {forwardLook,lookAround} from './driverView.js'
 import {home} from './catalog.js'
+import {interruptOrbit,returnToOrbit} from './showroomMotion.js'
 
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
+const turntable=home('all')
 
-export function createControls(canvas, state, paint, select, cancelSpin) {
+export function createControls(canvas, state, paint, select) {
   const touches=new Map()
-  let drag=false, distance=0
+  let drag=false, distance=0, lastVelocity=0, lastMove=0, pinched=false
   const span=()=>{
     const [a,b]=[...touches.values()]
     return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
   }
   function zoom(factor) {
+    interruptOrbit(state)
     if(state.look)state.look.zoom=clamp(state.look.zoom*factor,.85,2.3)
     else state.orbit.zoom=clamp(state.orbit.zoom*factor,.45,5)
+    returnToOrbit(state,performance.now(),turntable,1200)
     paint()
   }
   function rotate(dx,dy) {
@@ -24,14 +28,19 @@ export function createControls(canvas, state, paint, select, cancelSpin) {
     state.orbit.pitch=clamp(state.orbit.pitch+dy*.26,-76,78)
     paint()
   }
+  function cancel() {
+    touches.clear()
+    state.handling=false
+    interruptOrbit(state)
+  }
   function reset() {
+    cancel()
     if(state.look){
       state.look=forwardLook()
       return paint()
     }
-    state.orbit=home(state.mode,state.film)
+    state.orbit=home('all',state.film)
     select(null)
-    cancelSpin()
     paint()
   }
   canvas.onpointerdown=e=>{
@@ -39,9 +48,10 @@ export function createControls(canvas, state, paint, select, cancelSpin) {
     canvas.dataset.orbit=''
     canvas.setPointerCapture(e.pointerId)
     touches.set(e.pointerId,e)
-    if(touches.size===1)drag=false
-    if(touches.size===2){distance=span();drag=true}
-    if(!state.look)cancelSpin()
+    if(touches.size===1){drag=false;pinched=false;lastVelocity=0;lastMove=e.timeStamp}
+    if(touches.size===2){distance=span();drag=true;pinched=true}
+    state.handling=true
+    interruptOrbit(state)
   }
   canvas.onpointermove=e=>{
     const last=touches.get(e.pointerId)
@@ -54,16 +64,36 @@ export function createControls(canvas, state, paint, select, cancelSpin) {
       const next=span()
       if(distance&&next)zoom(next/distance)
       distance=next
-    }else rotate(x,y)
+    }else if(touches.size===1){
+      lastVelocity=.55*lastVelocity-.45*x*.34/Math.max(8,e.timeStamp-lastMove)
+      lastMove=e.timeStamp
+      rotate(x,y)
+    }
   }
-  canvas.onpointercancel=canvas.onlostpointercapture=e=>touches.delete(e.pointerId)
-  canvas.onpointerup=e=>{
-    if(!touches.delete(e.pointerId)||drag||state.look||state.film||!state.ready)return
-    const bounds=canvas.getBoundingClientRect()
-    const x=(e.clientX-bounds.left)/bounds.width*2-1
-    const y=1-(e.clientY-bounds.top)/bounds.height*2
-    select(state.viewer.pick(x,y,state.lang))
+  function release(e,up){
+    if(!touches.delete(e.pointerId))return
+    if(touches.size===2)distance=span()
+    if(touches.size)return
+    state.handling=false
+    if(state.look||state.film||!state.ready)return
+    const flick=up&&drag&&!pinched&&!state.reducedMotion?.matches&&e.timeStamp-lastMove<75&&Math.abs(lastVelocity)>.035
+    const speed=flick?clamp(lastVelocity,-.44,.44):0
+    const now=performance.now()
+    if(state.spin){
+      returnToOrbit(state,now,turntable,pinched?1000:0,speed*1000)
+    }else if(flick){
+      state.coast={from:state.orbit.yaw,speed,start:now}
+    }
+    if(up&&!drag){
+      const bounds=canvas.getBoundingClientRect()
+      const x=(e.clientX-bounds.left)/bounds.width*2-1
+      const y=1-(e.clientY-bounds.top)/bounds.height*2
+      select(state.viewer.pick(x,y,state.lang))
+    }
+    paint()
   }
+  canvas.onpointerup=e=>release(e,true)
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>release(e,false)
   canvas.onwheel=e=>{
     e.preventDefault()
     zoom(Math.exp(-.0012*e.deltaY))
@@ -73,11 +103,20 @@ export function createControls(canvas, state, paint, select, cancelSpin) {
   canvas.onkeydown=e=>{
     delete canvas.dataset.orbit
     const directions={ArrowLeft:[28,0],ArrowRight:[-28,0],ArrowUp:[0,30],ArrowDown:[0,-30]}
-    if(directions[e.key])rotate(...directions[e.key])
-    else if(e.key==='Home')reset()
+    if(directions[e.key]){
+      interruptOrbit(state)
+      rotate(...directions[e.key])
+      returnToOrbit(state,performance.now(),turntable,400)
+    }else if(e.key==='Home')reset()
     else if('+-='.includes(e.key))zoom(e.key==='-'?.8:1.25)
     else return
     e.preventDefault()
   }
-  return {zoom,reset}
+  function disengage(){
+    if(!touches.size)return
+    cancel()
+    returnToOrbit(state,performance.now(),turntable)
+    paint()
+  }
+  return {zoom,reset,cancel,disengage}
 }

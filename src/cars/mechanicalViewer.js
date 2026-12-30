@@ -100,8 +100,11 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     adapted.install(part,parts)
   })
   progress(.9,'Preparing the X-ray view')
+  // Measure the installed shell once, before doors or exploded offsets move it.
+  const showroomBounds=new T.Box3()
   for(const p of parts) {
     p.bounds=new T.Box3().setFromObject(p.group)
+    if(p.system==='body'||p.system==='wheels')showroomBounds.union(p.bounds)
     p.group.traverse(mesh=>{
       if(!mesh.isMesh)return
       mesh.userData.part=p.key
@@ -159,7 +162,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     if(system==='cab'||system==='frame'||group.userData.housing)return structure
     return hardware
   }
-  function layout(mode,amount,{xray=false,selected,highlight=false,inCar=false,context=false,frameBody=false,focusBrake=false,spread=false,operation}) {
+  function layout(mode,amount,{xray=false,selected,highlight=false,inCar=false,context=false,frameBody=false,keepFrame=false,focusBrake=false,spread=false,operation}) {
     panels.restore()
     positionWindows(spread?amount:0)
     visible.length=hits.length=0
@@ -241,8 +244,9 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       }
       if(context && !match){
         group.position.set(0,0,0)
-        // Preserve the vehicle silhouette around a phone drivetrain inspection.
-        if(frameBody && (system==='body'||system==='wheels')){
+        // A showroom pick changes materials and hit targets, not the bounds
+        // used to fit the vehicle. Keep the whole installed car in the fit.
+        if(keepFrame || (frameBody && (system==='body'||system==='wheels'))){
           visible.push(p)
           box.union(bounds)
         }
@@ -322,17 +326,18 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     const trace=!amount&&!thumbnail&&!highlight&&!selected
     const flowMode=operation?mode==='all'?operation.phase:null:(mode==='pack'||mode==='all'&&xray)?'pack':null
     current?.show(trace?flowMode:null,operation?.time??engineTime)
-    const frameBody=mobile && context && mode==='drive' && !thumbnail
+    const keepFrame=state.keepFrame && !thumbnail
+    const frameBody=!keepFrame && mobile && context && mode==='drive' && !thumbnail
     // The AI board belongs to the survey overlay. During that cutaway
     // everything in this model, including the battery, is context.
     const spread=mode==='all'&&amount>0&&!state.film&&!state.vision&&!state.compute
     layout(state.compute?'computer':mode,amount,
-      {xray,selected,highlight,context,frameBody,spread,inCar:state.vision&&xray,operation})
+      {xray,selected,highlight,context,frameBody,keepFrame,spread,inCar:state.vision&&xray,operation})
     signals.show(operation,mode,!trace)
     if(xray||highlight||context)shadow.visible=false
     const doors=panels.set && painted && !amount && !state.vision && state.doors
     if(doors)posedBounds(doors)
-    const fill=thumbnail ? .965 : frameBody || (mobile && mode==='all'&&!state.vision) ? .98 : .90
+    const fill=thumbnail ? .965 : frameBody || (mobile && (mode==='all'||keepFrame) && !state.vision) ? .98 : .90
     // A steeper three-quarter view gives the shaft and rear axle room on phones.
     const angle=frameBody && camera.aspect<1.5
     const pitch=spread?explodedPitch(orbit.pitch,amount):orbit.pitch
@@ -501,6 +506,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     }
   }
   return {
+    showroomBounds,
     panelPose:panels.at??panels.timeline,
     draw,renderFilm,chapters,driverEye:driverSeat(id,parts),visionCamera:camera,doorKeys:panels.keys,hatchLabel:panels.hatchLabel,
     pick(x,y) {
