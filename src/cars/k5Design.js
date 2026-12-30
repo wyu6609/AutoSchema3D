@@ -1,6 +1,6 @@
 import {material,seq,mix} from './bodyKit.js'
 import {wheel,auxiliaries,silencer} from './k5Chassis.js'
-import {interior} from './k5Interior.js'
+import {interior,cargoLiner} from './k5Interior.js'
 
 const sides=[-1,1]
 function details(c){
@@ -122,7 +122,7 @@ export const design={
   roofProfile:{frontDrop:.059,peak:.33,rearDrop:.041,glassDrop:.338},
   haunch:{front:.47,rear:.615,power:2.6,flute:[.161,.22]},
   bonnet:{dome:.03,wing:.017},
-  details,interior,wheel,auxiliaries,silencer,
+  details,interior,cargoLiner,wheel,auxiliaries,silencer,
   chromeWindow:false,darkRoof:true,lightPillars:true,smoke:true,hoodCreases:true,
   roofStart:-.116,roofFinish:.967,deck:1.974,division:.167,sideEnd:1.482,firstDoor:-.942,
   gap:.037,sill:.149,lip:.029,rake:.32,flare:.019,crease:.027,mirrorHalfSpan:1.046,

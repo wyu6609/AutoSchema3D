@@ -1,7 +1,7 @@
 // Kia K5 2025 by Doniyor 3D, CC BY 4.0. See public/k5/CREDITS.txt.
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {contour,sleeve} from './k5Outlets.js'
+import {contour,outletSweep} from './k5Outlets.js'
 import config from './k5.json' with {type:'json'}
 import {importedPanels} from './importedPanels.js'
 
@@ -42,6 +42,38 @@ function fascia(rows){
   geo.setIndex(indices)
   geo.computeVertexNormals()
   return geo
+}
+
+// The edge nearest the chrome follows the outlets. The outside of the
+// pocket sweeps forward much faster, into the curved corner of the valance.
+function outletPocket(side){
+  const vertices=[],indices=[]
+  // Half-width, half-height, corner radius, depth, outward sweep, rise.
+  const sections=[
+    [.118,.052,.027,.094,0,0],[.118,.052,.027,.019,0,0],
+    [.12,.054,.028,.015,0,0],[.125,.058,.029,.015,0,0],
+    [.128,.061,.03,.017,.002,0],[.132,.064,.031,.023,.009,.002],
+    [.14,.069,.033,.035,.034,.005],[.152,.073,.038,.056,.073,.011],
+    [.168,.076,.041,.10,.127,.022],
+  ]
+  for(const [w,h,r,depth,sweep,rise] of sections){
+    const ring=contour(w,h,r).getPoints(6)
+    const start=vertices.length/3
+    const count=ring.length-1 // The final point coincides with the first.
+    for(let i=0;i<count;i++){
+      const p=ring[i]
+      const edge=Math.max(0,p.x/w)
+      vertices.push(-depth-outletSweep*p.x-sweep*edge*edge,p.y+rise,side*p.x)
+      if(!start)continue
+      const a=start+i,b=start+(i+1)%count
+      indices.push(a-count,b-count,a,b-count,b,a)
+    }
+  }
+  const mesh=new T.BufferGeometry()
+  mesh.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  mesh.setIndex(indices)
+  mesh.computeVertexNormals()
+  return mesh
 }
 
 function finishBumper(group,{red,paint,trim,liner,satin,alloy}){
@@ -121,10 +153,8 @@ function finishBumper(group,{red,paint,trim,liner,satin,alloy}){
   }
   // The pockets stay on the bumper when the exhaust assembly separates.
   const [x,y,z]=config.running.tip
-  const pocket=contour(.136,.072,.032)
-  pocket.holes.push(contour(.118,.052,.027))
   for(const side of [-1,1]){
-    add('Outlet recess',sleeve(pocket,side,.082,-.015,.002),trim,x,y,side*z)
+    add('Outlet recess',outletPocket(side),trim,x,y,side*z)
   }
 }
 

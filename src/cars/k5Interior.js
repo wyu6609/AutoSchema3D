@@ -177,6 +177,44 @@ function controls(c){
   box(leather,frontX+.215,cy+.02,0,.249,.106,.198,.036)
 }
 
+// The trunk floor sits between the rear towers, below their upper mounts.
+// Each sample pairs a point on the curved sill with the carpet at that width.
+export function cargoLiner({skin,box,strip,trim,rubber,gun},last){
+  const carpet=material('Trunk carpet',0x26282a,.035,.88)
+  // Lateral distance, rear edge, seal height, liner height, rise over the axle.
+  const half=[
+    [0,2.436,.646,.536,0],[.15,2.429,.646,.536,0],[.30,2.41,.646,.536,0],
+    [.40,2.394,.646,.536,.019],[.46,2.384,.649,.536,.135],
+    [.48,2.38,.656,.536,.151],[.50,2.372,.672,.536,.159],
+    [.52,2.361,.7,.537,.164],[.54,2.348,.735,.541,.169],
+    [.56,2.33,.774,.557,.158],[.58,2.30,.825,.602,.121],
+    [.60,2.273,.866,.702,.054],[.62,2.237,.89,.839,0],[.64,2.205,.912,.919,0],
+  ]
+  const cross=[...half.slice(1).reverse().map(([z,...rest])=>[-z,...rest]),...half]
+  const stations=[[last,0],[1.15,.1],[1.285,.91],[1.34,1],[1.595,1],[1.72,.22],[1.83,0],[2.13,0]]
+  skin(carpet,[
+    cross.map(([z])=>[2.151-.30*z*z,1.044-.112*z*z,z]),
+    cross.map(([z])=>[2.067-.30*z*z,.984-.027*z*z,z]),
+    cross.map(([z])=>[1.82,.986-.027*z*z,z]),
+    cross.map(([z])=>[1.208,.979-.027*z*z,z]),
+    cross.map(([z])=>[1.178,.871,z]),
+    ...stations.map(([x,rise])=>cross.map(([z,,,h,arch])=>[x,h+rise*arch,z])),
+    cross.map(([z,x,,h])=>[x-.066,h,z]),
+    cross.map(([z,x,,h])=>[x-.055,h+.009,z]),
+    cross.map(([z,x,y])=>[x-.043,y-.011,z]),
+  ])
+  // Fixed threshold, weatherstrip and recessed latch behind the painted lip.
+  skin(trim,[[.043,-.011],[.035,-.003],[.009,0],[.003,-.002],[0,-.029]]
+    .map(([d,h])=>cross.map(([z,x,y])=>[x-d,y+h,z])))
+  for(const side of sides){
+    skin(carpet,[[1.179,.87],[1.208,.968],[1.82,.975],[1.944,.973],[2.028,.998],[2.205,.912]].map(([x,y])=>
+      [[x,y,.64*side],[x,.910,.64*side]]))
+  }
+  strip(rubber,cross.map(([z,x,y])=>[x-.014,y+.002,z]),.006,8)
+  box(rubber,2.404,.648,0,.033,.009,.094,.004)
+  box(gun,2.401,.654,0,.012,.006,.053,.003)
+}
+
 export function interior(c){
   buckets(c)
   dashboard(c)

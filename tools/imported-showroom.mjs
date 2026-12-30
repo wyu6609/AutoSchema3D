@@ -9,7 +9,7 @@ import {showroomColors} from '../src/paint.js'
 
 const wheelbase={
   elantran:2.72,models:2.96,modelx:2.965,gt3rs:2.453,fk8:2.70002,captiva:2.75,amggt3:2.625,raptor:3.683,
-  '4runner':2.84988,grcorolla:2.63906,gx550:2.84988,seal:2.92,m2:2.747,zr1:2.71,ls500h:3.125,
+  '4runner':2.84988,k5:2.84988,grcorolla:2.63906,gx550:2.84988,seal:2.92,m2:2.747,zr1:2.71,ls500h:3.125,
   rs7r:2.93,bz4x:2.85,everest:2.9,gryaris:2.56,sienna:3.0607,is350:2.8,civictyper:2.73558,nx350h:2.69,
   camry2020:2.824,
   f90:2.982,supra:2.47,rs3:2.631,camryhybrid:2.82,rav4:2.69,rs5:2.826,civic:2.73558}

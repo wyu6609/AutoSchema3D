@@ -128,6 +128,30 @@ test('K5 subtitles have nine complete chapters in each supported language',()=>{
   }
 })
 
+test('K5 trunk liner clears the suspension and closes the gap behind the bumper sill',()=>{
+  const {get}=build('High')
+  const cargo=get('Cabin floor and insulation')
+  const height=(x,z)=>{
+    const ray=new Raycaster(new Vector3(x,.9,z),new Vector3(0,-1,0))
+    const hit=ray.intersectObject(cargo)[0]
+    assert.ok(hit,'Open trunk floor at '+[x,z])
+    return hit.point.y
+  }
+  for(const z of [0,-.32,.32,-.42,.42]){
+    for(const x of [1.86,2.15,2.29,2.32]){
+      const h=height(x,z)
+      assert.ok(h>.51&&h<.58,'Trunk floor should sit below the opening')
+    }
+    // Sample the weatherstrip along the bowed trailing edge of the sill.
+    const sill=height(2.419-.25*z*z,z)
+    assert.ok(sill>.64&&sill<.68,'Missing inner threshold')
+  }
+  for(const side of [-1,1]){
+    const spring=get('Rear '+(side>0?'left':'right')+' damper and coil spring')
+    assert.ok(height(data.axis,side*.51)>bounds(spring).max.y)
+  }
+})
+
 test('K5 rear paint, reflectors, diffuser and all four exhaust apertures',async()=>{
   const {loadK5Exterior}=await import('../src/cars/k5Exterior.js')
   const {bodyFinish}=await import('../src/paint.js')
@@ -165,6 +189,14 @@ test('K5 rear paint, reflectors, diffuser and all four exhaust apertures',async(
   const {tip:[x,y,z],tipPitch}=data.running
   for(const side of [-1,1]){
     const prefix=side>0?'Left ':'Right '
+    const recesses=bumper.children.filter(m=>m.name==='Outlet recess')
+    const pocketX=distance=>{
+      const ray=new Raycaster(new Vector3(3,y,side*(z+distance)),new Vector3(-1,0,0))
+      const hit=ray.intersectObjects(recesses)[0]
+      assert.ok(hit,'Missing outer pocket wall')
+      return hit.point.x
+    }
+    assert.ok(pocketX(.15)<pocketX(.124)-.06,'Pocket should taper into the bumper corner')
     const pipes=get(prefix+'Exhaust outlet trim')
     const surround=get(prefix+'GT rectangular exhaust surrounds')
     assert.deepEqual(pipes.userData.offset,surround.userData.offset)
