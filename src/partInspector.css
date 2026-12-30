@@ -1,0 +1,54 @@
+.partPin{
+  position:absolute;pointer-events:none;width:13px;height:13px;border-radius:50%;
+  transform:translate(-50%,-50%);border:2px solid white;background:var(--red);
+  box-shadow:0 0 0 4px #e4092030,0 1px 6px #1119
+}
+.partPin[data-focus=true]{
+  width:30px;height:30px;background:transparent;border:2px solid var(--red);box-shadow:0 0 0 1.5px #fffe
+}
+.partPin::after{
+  content:'';position:absolute;left:100%;top:50%;width:clamp(20px,4vw,56px);
+  height:2px;background:var(--red);box-shadow:0 0 0 1px #fffc;transform-origin:left;
+  transform:rotate(-38deg)
+}
+.partPin[data-side=left]::after{transform:rotate(-142deg);left:0}
+.partInspector{
+  position:absolute;left:calc(var(--pad) + var(--left));bottom:var(--bottom);z-index:2;
+  width:min(340px,34vw);max-height:35%;overflow-y:auto;overscroll-behavior:contain;
+  background:var(--floating);backdrop-filter:blur(14px);border:1px solid var(--edge);
+  border-radius:18px;padding:12px 14px;box-shadow:var(--float);font-size:13px;line-height:1.35;
+  color:var(--ink)
+}
+.partSummary{padding-right:26px}
+.partSummary strong{font-size:14px}
+.partSummary p{color:#535962;margin-top:3px;font-size:12px}
+.partActions{display:flex;align-items:center;gap:6px;margin-top:8px}
+.partInspector button{font-size:12px;min-height:34px;border-radius:18px;gap:5px;padding:4px 11px;background:var(--fill)}
+.partInspector .partActions button:first-child{color:#be071c;background:var(--tint)}
+.partInspector .clearPart{position:absolute;top:4px;right:4px;padding:0;width:32px;background:transparent}
+.partInspector button:hover{background:#e8e9ec}
+.studio360.focus .partInspector{display:none}
+@media(max-width:830px) and (orientation:portrait){
+  .partInspector{width:auto;left:12px;right:12px;bottom:calc(242px + max(var(--foot),env(safe-area-inset-bottom)));
+    padding:7px 10px;max-height:115px;font-size:12px;border-radius:15px}
+  .partSummary p{margin-top:1px}
+  .partActions{margin-top:4px}
+  .partActions button{flex:1;padding-inline:6px;min-height:31px}
+  .studio360 .stage:has(.partInspector){--bottom:calc(278px + max(var(--foot),env(safe-area-inset-bottom)))}
+}
+@media(max-width:830px) and (max-height:700px) and (orientation:portrait){
+  .studio360 .stage:has(.partInspector){--top:105px;--bottom:calc(272px + max(var(--foot),env(safe-area-inset-bottom)))}
+  .studio360 .stage .orbit{bottom:calc(163px + max(var(--foot),env(safe-area-inset-bottom)))}
+  .partInspector{max-height:88px;bottom:calc(211px + max(var(--foot),env(safe-area-inset-bottom)))}
+  .partSummary p{font-size:11px}
+  .partActions{margin-top:2px}
+  .partActions button{min-height:26px;font-size:11px}
+}
+@media(orientation:landscape) and (max-height:620px){
+  .partInspector{padding:6px 8px;font-size:11px}
+  .partSummary strong,.partSummary p,.partActions button{font-size:11px}
+  .partActions{margin-top:4px;gap:3px}
+  .partActions button{flex:1;padding:4px;min-height:32px}
+  .partActions button svg{display:none}
+  .partInspector .clearPart{top:1px;right:1px}
+}

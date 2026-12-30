@@ -71,6 +71,7 @@ export async function loadCar(studio) {
   const borrowed=[]
   const road=rav4RoadPose(model.root,scene)
   return {
+    inspectionTarget:model.inspectionTarget,
     renderFilm(...args){road.reset();return tour.render(...args)},
     panelPose(t){
       const {frontLeft,rearLeft}=panelPose(t)

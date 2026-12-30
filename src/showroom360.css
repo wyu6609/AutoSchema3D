@@ -62,7 +62,7 @@
 .scSpread input[type=range]{width:0;flex:1;height:36px}
 .scSpread button{height:44px;gap:7px;padding:0 17px;font-size:14px;min-width:116px}
 .scSpread output{width:38px;flex:none;font-variant-numeric:tabular-nums;text-align:right;font-weight:650}
-.studio360 .scSliders .transparency{border:0;order:0;padding:0;background:none;box-shadow:none;margin:0;gap:8px;flex:none;width:100%;height:29px;justify-content:space-between}
+.studio360 .scSliders .transparency{position:static;display:flex;border:0;order:0;padding:0;background:none;box-shadow:none;margin:0;gap:8px;flex:none;width:100%;height:29px;justify-content:space-between}
 .studio360 .scSliders .transparency input[type=range]{flex:1;width:0;min-width:42px;height:30px;max-width:none}
 .studio360 .scSliders:has(.transparency) .scSpread button{height:34px}
 .studio360 .scSliders .transparency button{height:29px;width:29px}
@@ -108,7 +108,7 @@
  .studio360 .scParts{top:92px;font-size:13px;gap:6px;height:39px;padding:0 10px}
  .studio360 .scParts svg:first-child{width:21px}
  .studio360 .scParts svg:last-child{width:14px}
- .studio360 .orbit{flex-direction:row;padding:0;border:0;box-shadow:none;gap:15px;background:transparent;backdrop-filter:none;bottom:calc(162px + max(var(--foot),env(safe-area-inset-bottom)));top:auto;right:50%;transform:translateX(50%)}
+ .studio360 .orbit{flex-direction:row;padding:0;border:0;box-shadow:none;gap:15px;background:transparent;backdrop-filter:none;bottom:calc(193px + max(var(--foot),env(safe-area-inset-bottom)));top:auto;right:50%;transform:translateX(50%)}
  .studio360 .orbit .icon,.studio360 .orbit .xray{height:42px;width:42px;background:#fff;border:1px solid var(--edge);box-shadow:0 2px 6px #0f1a2b07}
  .studio360 .orbit .icon:last-child{margin-top:0}
  .studio360 .orbit .icon:last-child:before{display:none}
@@ -118,7 +118,7 @@
 
  .studio360 .stage:has(.fullCar) .scParts{gap:1px}
  .studio360 .scControls{width:min(94%,540px);gap:0}
- .scHint{position:absolute;bottom:210px;font-size:12px;white-space:nowrap}
+ .scHint{position:absolute;font-size:12px;white-space:nowrap}
  .scHint b{font-size:14px}
  .scDock{flex-direction:column;gap:6px;padding:7px 12px 9px;border-radius:22px}
  .scSliders,.scCamera{width:100%}
@@ -133,8 +133,8 @@
  .scSliders{border:0;border-top:1px solid var(--edge);padding:8px 0 0}
  .scSpread button{min-width:108px;height:40px}
  .scSpread{gap:13px}
- .studio360 .stage:has(.scSliders .transparency) .orbit{bottom:calc(193px + max(var(--foot),env(safe-area-inset-bottom)))}
- .scControls:has(.transparency) .scHint{bottom:244px}
+ .scHint{bottom:244px}
+ .scSliders{min-height:76px;justify-content:flex-end}
  .studio360 .part{bottom:calc(var(--bottom) + 12px);max-height:125px;left:12px;right:12px;max-width:none}
  .studio360.focus .scRotation{flex-direction:row;gap:6px}
  .studio360.focus .scSpin{height:40px;width:40px}
@@ -181,7 +181,7 @@
  .scBearing{font-size:13px}
  .scPresets button{width:clamp(44px,7.5vw,72px);height:48px;font-size:10px;padding:2px 2px 4px}
  .scPresets button img{height:29px}
- .scSliders{border:none;border-left:1px solid var(--edge);padding:1px 0 1px 11px;gap:0}
+ .scSliders{min-height:0;border:none;border-left:1px solid var(--edge);padding:1px 0 1px 11px;gap:0}
  .scSpread button{font-size:12px;padding:0 11px;min-width:0;height:34px}
  .scSpread input[type=range]{height:30px}
  .scSpread{gap:8px}
@@ -195,7 +195,8 @@
  .studio360 .vehicleName{transform:scale(.88);transform-origin:top center}
  .studio360 .scPresets button{width:50px;white-space:nowrap}
  .studio360 .scPresets button img{height:25px}
- .studio360 .stage:has(.transparency) .scPresets{display:none}
+ .studio360 .stage:has(.transparency) .scPresets button{width:42px}
+ .studio360 .scPresets button svg{margin:2px}
 }
 @media(prefers-reduced-motion:reduce){#scDrawer,.studio360 .viewport{animation:none;transition:none}}
 .studio360 .stage:has(.transparency input:not([value="0"])) .viewport{
@@ -246,6 +247,10 @@
 /* Keep the operating modes clear of the drawer, camera and return controls. */
 .studio360.focus .operation,.studio360.partsOpen .operation{display:none}
 .studio360 .stage .operation{top:calc(clamp(17px,3.2vh,42px) + 55px);z-index:3}
+.studio360 .stage .operation[data-open]{bottom:max(10px,env(safe-area-inset-bottom))}
+.studio360 .operation .opControls{flex:none}
+.studio360 .stage .operation .opChoices{max-height:100%;min-height:0;touch-action:pan-y}
+.scHint[hidden]{display:none}
 .studio360 .stage .operation[data-open]{z-index:6}
 @media(min-width:831px){
  .studio360 .identity .fullCar{left:auto;right:0}
@@ -259,4 +264,42 @@
 @media(max-height:620px) and (orientation:landscape){
  .studio360 .stage .operation{top:48px}
  .studio360 .identity .fullCar{left:auto;right:0;transform:none}
+}
+
+/* Give the wheel its full vertical allowance. Its list fallback scrolls
+   independently of the sticky close/search controls and the 3D canvas. */
+.studio360 #scDrawer{
+  display:flex;align-items:center;pointer-events:none;
+  top:max(8px,env(safe-area-inset-top));bottom:max(8px,env(safe-area-inset-bottom));
+  max-height:none;transform:none
+}
+@media(max-width:830px) and (orientation:portrait){
+  .studio360 #scDrawer{transform:translateX(-50%)}
+}
+@media(min-width:980px) and (min-height:620px){
+  .studio360.partsOpen #scDrawer{top:12px;bottom:138px;align-items:flex-start}
+}
+.studio360 .componentDaisy{max-height:100%;display:flex;flex-direction:column}
+.studio360 .daisyLayouts button:disabled{opacity:.35;cursor:default}
+.studio360 .daisyRing,.studio360 .daisyHeading,.studio360 .daisySearch{flex:none}
+.studio360 .daisyList{display:flex;flex-direction:column;min-height:0}
+.studio360 .daisyResults{min-height:0;max-height:none}
+@media(max-height:620px) and (orientation:landscape){
+  .studio360 .stage{--bottom:calc(82px + env(safe-area-inset-bottom))}
+  .studio360 .scControls{left:max(3%,env(safe-area-inset-left));right:max(3%,env(safe-area-inset-right));margin:auto;width:auto;max-width:860px;transform:none}
+  .studio360 .scSliders .transparency label{white-space:nowrap}
+  .studio360 #scDrawer{left:max(14px,env(safe-area-inset-left))}
+  .studio360 .stage .identity .vehicleName{transform:none}
+  .studio360 .stage .identity .fullCar{top:41px;right:34px}
+  .studio360 .operation .opRoute{flex-wrap:nowrap}
+  .studio360 .operation .opStatus{max-width:min(320px,56vw);overflow-x:auto}
+  .studio360 .operation .opStatus button{white-space:nowrap;font-size:11px}
+  .studio360 .operation .opStatus .opRoute{width:max-content}
+  .studio360 .stage:has(.partInspector) .viewport{left:calc(clamp(195px,33%,300px) + var(--pad));right:52px}
+  .studio360 .stage .partInspector{width:clamp(195px,33%,300px);max-height:calc(100% - 228px - env(safe-area-inset-bottom))}
+  .studio360 .stage .partInspector .partSummary p{margin:2px 0}
+  .studio360 .stage .partInspector .partActions{margin-top:3px}
+}
+@media(max-width:650px) and (orientation:landscape){
+  .studio360 .stage:has(.transparency) .scPresets{display:none}
 }

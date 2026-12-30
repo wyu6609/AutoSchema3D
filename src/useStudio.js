@@ -34,6 +34,8 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   const [status,setStatus]=useState('Starting viewer')
   const [loading,setLoading]=useState('startup'), [error,setError]=useState('')
   const [operation,setOperation]=useState(null)
+  const [partFocused,setPartFocused]=useState(false)
+  const partPin=useRef(null)
   const [mode,setMode]=useState('all'), [spin,setSpin]=useState(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [selected,setSelected]=useState(null), [amount,setAmount]=useState(0)
   const [doorTargets,setDoorTargets]=useState(null)
@@ -85,8 +87,37 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     setSeated(enter)
     paint()
   }
-  function select(part){s.selected=part;setSelected(part);paint()}
+  function leavePart(restore=true){
+    if(!s.partFocus)return
+    interruptOrbit(s)
+    if(restore)s.orbit={...s.partFocus.orbit}
+    s.spin=s.partFocus.spin
+    s.partFocus=null
+    setPartFocused(false)
+    setSpin(s.spin)
+  }
+  function focusPart(){
+    if(!s.ready||s.film||!s.context)return
+    if(s.partFocus)leavePart()
+    else{
+      interruptOrbit(s)
+      if(s.transparency===0)setTransparency(undefined)
+      s.partFocus={orbit:{...s.orbit},spin:s.spin}
+      s.spin=false
+      s.orbit.zoom=1
+      setSpin(false)
+      setPartFocused(true)
+    }
+    paint()
+  }
+  function select(part){
+    if(!s.film&&(part||s.selected))leavePart()
+    s.selected=part
+    setSelected(part)
+    paint()
+  }
   function rotate(enable){
+    leavePart()
     interruptOrbit(s)
     s.spin=enable
     if(enable)returnToOrbit(s,performance.now(),turntable)
@@ -95,6 +126,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   }
   function steer(yaw){
     if(!s.ready||s.film||s.look)return
+    leavePart()
     interruptOrbit(s)
     const from={...s.orbit}
     const delta=((yaw-from.yaw)%360+540)%360-180
@@ -178,8 +210,17 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     if(!s.xray&&!cutawayModes.includes(s.mode))system('all')
     cutaway(!s.xray)
   }
-  function system(name,keepOperation=false,keepCamera=true){
-    if(name==='all'&&s.operation&&!keepOperation)operate(null)
+  function system(name,step=false,keepCamera=true){
+    if(!s.film)leavePart()
+    // A renderer target can be shared. Keep semantic step identity on the
+    // operation, and clear the route on an unrelated component selection.
+    if(s.operation){
+      if(step===false)operate(null)
+      else{
+        s.operation={...s.operation,step}
+        setOperation({...s.operation})
+      }
+    }
     closeDoors()
     cutaway(!!s.operation&&name==='all'||['engine','blower','boost','hybrid','valves','frontUnit','rearUnit'].includes(name)||
       car.id==='juniper'&&['cut','front','rear'].includes(name))
@@ -224,10 +265,11 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   }
   // Use the initiating tap to unlock narration in mobile browsers. Switching
   // the view later must not reset the src or interrupt this play request.
-  function startFilm() {
+  function startFilm(start) {
     const a=audio.current
     if(!s.ready || s.film || !a)return
     if(a.getAttribute('src')!==audioSource)a.src=audioSource
+    if(Number.isFinite(start))seek(start)
     play()
   }
   function play() {
@@ -307,6 +349,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
       }
     }
     s.markers=markers.current
+    s.partPin=partPin.current
     let transitioning
     // Waiting for the next wisp is not a slow orbit. Keep full still resolution.
     try {transitioning=s.viewer.draw(s,parkedTick?0:dt)} catch(e){fail(e,true);return}
@@ -473,11 +516,17 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     if(s.look)sit(false)
     s.sound?.stop()
     const sameCar=s.carId===car.id
+    const priorOperation=s.operation
     if(!sameCar||film){
       s.operation=null
       setOperation(null)
     }
     if(!sameCar){
+      leavePart(false)
+      if(s.inspection?.partFocus){
+        s.spin=s.inspection.partFocus.spin
+        setSpin(s.spin)
+      }
       s.inspection=null
       setHeadlights('off')
       s.engineTime=0
@@ -490,8 +539,10 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
       // Keep inspection controls independent of the scripted camera and assembly.
       const {mode,amount,xray,selected,context,transparency,orbit}=s
       advanceDoors(s,performance.now(),true)
-      s.inspection={mode,amount,xray,selected,context,transparency,
-        doors:s.doors,doorTargets:s.doorTargets,orbit:{...orbit}}
+      s.inspection={mode,amount,xray,selected,context,transparency,operation:priorOperation,
+        partFocus:s.partFocus,spin:s.spin,doors:s.doors,doorTargets:s.doorTargets,orbit:{...orbit}}
+      s.partFocus=null
+      setPartFocused(false)
     }else if(s.film&&!film){
       s.time=Math.min(s.duration,a.currentTime)
     }
@@ -511,6 +562,9 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
       setAmount(s.amount)
       setXray(s.xray)
       setSelected(s.selected)
+      setOperation(s.operation?{...s.operation}:null)
+      setSpin(s.spin)
+      setPartFocused(!!s.partFocus)
       paint()
     }else{
       system(directEngine?(car.electric?'hybrid':'engine'):'all',false,false)
@@ -557,9 +611,9 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     s.viewer.repaint(rgb)
     paint()
   }
-  return {heading,compass,views,steer,canvas,audioProps,operation,operate,pauseOperation,repaint,muted,toggleMute,effects,changeEffects,
+  return {partPin,partFocused,focusPart,heading,compass,views,steer,canvas,audioProps,operation,operate,pauseOperation,repaint,muted,toggleMute,effects,changeEffects,
     captureSound:stream=>s.sound?.capture(stream),captureFrame,markers,glow,loading:!!loading,switching:loading==='switch',progress,status,transfer,error,mode,spin,selected,amount,time,playing,audioError,
     inspectionMode:s.inspection?.mode,follow,toggleFollow:()=>setFollow(on=>!on),inspecting,transparency,setTransparency,automatic:override===undefined,
     seated,sit,panels,doorTargets,moveDoor,headlights,switchLights,xray,toggleXray,select,rotate,system,spread:adjustSpread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),
-    reset:()=>{if(!s.look){closeDoors();setHeadlights('off')}s.controls.reset()}}
+    reset:()=>{leavePart(false);if(!s.look){closeDoors();setHeadlights('off')}s.controls.reset()}}
 }

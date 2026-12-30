@@ -1,3 +1,4 @@
+import {markComponent} from './componentFocus.js'
 import {fitStage} from './showroomFit.js'
 import {createShowroomStage} from './showroomStage.js'
 import {disposeTree} from './model/renderResources.js'
@@ -258,6 +259,7 @@ export function createViewer(canvas,quality,invalidate) {
       grid.material.uniforms.pixelRatio.value=ratio
       const mode=drivingMode(state)
       showroom.update({...state,active:!film,lights:mode!=='off',handoff,fit:active.stageFit})
+      if(!film)markComponent(camera,car,state)
       if(mode==='off')renderer.render(scene,camera)
       else{
         active.lights??=createVehicleLights(active.group,active.id)

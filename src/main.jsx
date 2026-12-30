@@ -1,7 +1,7 @@
 import {ShowroomDock,PartsDrawer} from './Showroom360.jsx'
 import {commonText} from './commonText.js'
 import {vehiclePreview} from './vehiclePreview.js'
-import {localizedPart} from './partText.js'
+import {PartInspector} from './PartInspector.jsx'
 import {OperatingModes} from './OperatingModes.jsx'
 import {DoorControls} from './DoorControls.jsx'
 import {PaintPicker} from './PaintPicker.jsx'
@@ -468,7 +468,7 @@ function App(){
     v.seek(bookmark.time)
     if(bookmark.playing&&v.audioProps.ref.current.paused)v.play()
   },[v.loading,v.error,film,car.id,lang])
-  function choosePart(name,keepOperation=false) {
+  function choosePart(name,step=false) {
     if(name==='all'||v.transparency===0)v.setTransparency(undefined)
     if(mobile||window.innerWidth<980)setDrawer(false)
     if(models[car.id]){
@@ -477,7 +477,7 @@ function App(){
       else url.searchParams.delete('part')
       history.replaceState(null,'',url)
     }
-    v.system(name,keepOperation)
+    v.system(name,step)
   }
   useLayoutEffect(()=>{
     if(!v.loading&&!v.error)registerCache()
@@ -514,7 +514,7 @@ function App(){
     setView(next)
   }
   function switchMode(){
-    if(!film)v.startFilm()
+    if(!film)v.startFilm(v.inspecting?0:undefined)
     navigate({film:!film})
   }
   const modeDisabled=v.loading||!!v.error
@@ -529,7 +529,12 @@ function App(){
     window.addEventListener('keydown',escape)
     return ()=>window.removeEventListener('keydown',escape)
   },[sheet,mobile,inside,drawer])
-  const selection=v.selected?.displayText?.(lang)??v.selected
+  function watchChapter(start){
+    if(modeDisabled||film)return
+    if(!v.follow)v.toggleFollow()
+    v.startFilm(start)
+    navigate({film:true})
+  }
   const showDoors=v.panels.keys.length>0&&!film&&!v.inspecting&&!v.xray&&!v.amount&&!v.loading&&!v.error
   const night=showDoors&&v.headlights!=='off'
   const staged=car.id==='rav4' && v.mode==='all' && !film
@@ -586,7 +591,7 @@ function App(){
             <PaintPicker key={car.id} id={car.id} v={v}/>
           </div>
           {!film&&(v.inspecting||v.xray||v.amount>0)&&<button className="fullCar" onClick={()=>choosePart('all')}>
-            <ArrowLeft size={17}/>{t('Full car')}
+            <ArrowLeft size={17}/>{t('Full car')}{v.transparency===0&&v.panels.keys.length>0&&' · '+t('Doors')}
           </button>}
         </div>
         {film&&!closing&&<Transparency v={v}/>}
@@ -615,6 +620,7 @@ function App(){
         }}/>}
       <div className="viewport" aria-busy={v.loading}>
         <canvas onDoubleClick={mobile?v.reset:undefined} style={{visibility:v.loading||v.error?'hidden':'visible'}} ref={v.canvas} tabIndex={0} role="img" aria-label={inside?t('Drag or use arrows to look around'):t('{name} 3D model. Drag or use arrows to orbit, pinch or use plus and minus to zoom.',{name:car.name})}/>
+        {v.inspecting&&!modeDisabled&&<span className="partPin" ref={v.partPin} aria-hidden="true" hidden/>}
         <div key={car.id} ref={v.markers} className="markers" data-language={lang} hidden={v.loading||!film||!labels} aria-hidden="true">
           {[0,1,2].map(i=><div key={i} hidden><i/><span/></div>)}
         </div>
@@ -638,10 +644,7 @@ function App(){
           aria-pressed={labels} onClick={()=>setLabels(!labels)}><Tags size={18}/>{t('Labels')}</button>}
         <Icon icon={RotateCcw} label={t('Reset view')} onClick={v.reset}/>
       </div>}
-      {v.selected&&!film&&<div className="part">
-        <div><strong>{v.selected.displayText?selection.name:localizedPart(selection.name,lang)}</strong>{selection.description&&<p>{selection.description}</p>}</div>
-        <Icon label={t('Deselect part')} icon={X} onClick={()=>v.select(null)}/>
-      </div>}
+      {v.inspecting&&!modeDisabled&&<PartInspector {...{v,car,lang,track,watchChapter,choosePart}}/>}
       {!film&&!inside&&<ShowroomDock {...{car,v,choosePart,staged,focus,percentage}} transparent={<Transparency v={v} inspection/>}/>}
       <div className="dock" hidden={!film}>
         <Transport {...{car,v,track,lang,index,film,cc,setCC}}/>
