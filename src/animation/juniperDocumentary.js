@@ -66,12 +66,16 @@ export function juniperPanels({front=0,rear=0,hood=0,hatch=0}){
 }
 
 // A single, reversible pose for every seek, including sub-frame dissolves.
-export function openJuniper(t){
+export function juniperDoorPose(t){
   // Only the side doors demonstrate their hinges in the first 18 seconds.
   // Finish the closing sweep before the chassis lesson starts.
   const open=start=>smoothstep(t,start,start+2.8)-smoothstep(t,11,15)
+  return {front:open(3.25),rear:open(4.45)}
+}
+
+export function openJuniper(t){
   return {
-    ...juniperPanels({front:open(3.25),rear:open(4.45)}),
+    ...juniperPanels(juniperDoorPose(t)),
     spread({id,key}){
       if(id==='pack'&&t>=36&&t<=54){
         // Preserve module spacing, floating the cell sample and links

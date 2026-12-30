@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { createIdle } from './idle.js'
+import { rear } from '../model/liftgate.js'
 import { finishBuild } from '../viewerLoading.js'
 import { resolution } from '../renderQuality.js'
 import { createRigCache } from './rigCache.js'
@@ -13,6 +15,7 @@ import { createGlassCar } from './glassCar.js'
 export { createRigCache }
 
 const chassisViews = new Set(['chassis', 'front', 'rear', 'pedal', 'steering', 'hydraulic', 'disc'])
+const powerViews = new Set(['all', 'engine', 'hybrid', 'transaxle', 'battery', 'inverter', 'rear'])
 const rad = Math.PI / 180
 
 export function* buildTour(studio) {
@@ -25,6 +28,8 @@ export function* buildTour(studio) {
       return model.frame(camera, a, e, zoom, { ...pose, film: true })
     },
   }
+  // The RAV4 keeps its original slash-cut tips even with the imported body.
+  const idle = createIdle([-.611, .611].map(z => ({ center: [rear(.317,z)+.072, .279, z] })))
   const motion = createPanelMotion(shell.root)
   const dissolve = createDissolve(renderer, scene)
   const cache = studio.rigCache ?? createRigCache()
@@ -60,6 +65,7 @@ export function* buildTour(studio) {
     pending?.abort()
     ready = null
     glass?.dispose()
+    idle.dispose()
     dissolve.dispose()
     cache.release(scene)
     if (!studio.rigCache) cache.dispose()
@@ -82,26 +88,16 @@ export function* buildTour(studio) {
     yield [88, 'Lighting the studio']
     cache.check()
     complete = true
-    return { render, dispose }
+    return { render, dispose, inspect }
   } finally {
     if (!complete) dispose()
   }
 
-  function render(seconds, orbit, dt, markers, translations, follow = true, transparency) {
-    if (disposed || cache.disposed) return
-    const { cue, index, yaw, pitch } = shotAt(seconds)
-    const reveal = transparency === undefined ? rav4Reveal(seconds) : Number(transparency > 0)
-    const painted = reveal === 0
-    // Keep the charging assembly under the returning paint to the last pixel.
-    const closing = transparency === undefined && seconds >= 159.5 && seconds < 160
-    const view = painted ? 'car' : closing ? 'regen' : cue.view
-    const w = canvas.clientWidth, h = canvas.clientHeight
-    if (!w || !h) return
-    if (shell.root.parent !== scene) scene.add(shell.root)
-    // Low prepares motion off-thread during the painted intro. A manual
-    // reveal, like a direct seek, needs a complete rig on this very frame.
+  // Low prepares motion off-thread during the painted intro or first
+  // inspection. A manual film reveal needs a complete rig on this frame.
+  function prepareRig(immediate) {
     if (!glass) {
-      if (ready || !painted) {
+      if (ready || immediate) {
         pending?.abort()
         finishBuild(attachMotion(ready?.motion))
         ready = null
@@ -113,6 +109,42 @@ export function* buildTour(studio) {
         })
       }
     }
+  }
+
+  // Lend the existing rig to an assembled X-ray. The film and inspection
+  // scenes never own two copies of the pistons, gears or motor windings.
+  function inspect(parent, state) {
+    const { mode, engineTime = 0 } = state
+    const live = !state.amount && !state.transition && !state.thumbnail &&
+      !state.selected && !state.reducedMotion?.matches
+    const heave = idle.update(parent, engineTime, live ? state.activity : null,
+      mode === 'all' || mode === 'exhaust')
+    if (live && state.xray && powerViews.has(mode)) {
+      prepareRig(false)
+      if (!power) return false
+      if (power.root.parent !== parent) parent.add(power.root)
+      power.root.visible = true
+      power.root.position.y = heave
+      power.update(mode === 'hybrid' ? 'ev' : mode, engineTime, 0, true, state.activity)
+      return true
+    }
+    if (power && power.root.parent === parent) scene.add(power.root)
+    return false
+  }
+
+  function render(seconds, orbit, dt, markers, translations, follow = true, transparency, activity) {
+    if (disposed || cache.disposed) return
+    const { cue, index, yaw, pitch } = shotAt(seconds)
+    const reveal = transparency === undefined ? rav4Reveal(seconds) : Number(transparency > 0)
+    const painted = reveal === 0
+    // Keep the charging assembly under the returning paint to the last pixel.
+    const closing = transparency === undefined && seconds >= 159.5 && seconds < 160
+    const view = painted ? 'car' : closing ? 'regen' : cue.view
+    const w = canvas.clientWidth, h = canvas.clientHeight
+    if (!w || !h) return
+    if (shell.root.parent !== scene) scene.add(shell.root)
+    prepareRig(!painted)
+    if (power && power.root.parent !== scene) scene.add(power.root)
     const ratio = size(w, h, dt, false, false, studio.adaptive)
     if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio)) {
       renderer.setDrawingBufferSize(w, h, ratio)
@@ -129,6 +161,8 @@ export function* buildTour(studio) {
     studio.frameCamera?.(camera, radius)
     if (floor) floor.material.uniforms.pixelRatio.value = ratio
     contact.material.opacity = 1
+    const heave = idle.update(scene, seconds, activity)
+    if (power) power.root.position.y = heave
 
     function draw(subject, paint) {
       const car = subject === 'car'
@@ -140,7 +174,8 @@ export function* buildTour(studio) {
         chassis.root.visible = !paint && chassisViews.has(subject)
       }
       if (!paint) {
-        if (car) power.update('all', seconds)
+        // Both late whole-car shots pull away under electric power.
+        if (car) power.update(seconds < shots[1].start ? 'all' : 'ev', seconds)
         else {
           const rig = chassisViews.has(subject) ? chassis : power
           rig.update(subject === 'rearDrive' ? 'rear' : subject, seconds, revealAmount(subject, seconds), true)
@@ -170,6 +205,7 @@ export function* buildTour(studio) {
         draw(view, painted)
       }
     } finally {
+      if (power) power.root.position.y = 0
       dissolve.clear()
       motion.restore()
     }

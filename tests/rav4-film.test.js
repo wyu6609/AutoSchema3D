@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Group, Mesh, PerspectiveCamera, Vector3} from 'three'
+import {vehicleActivity} from '../src/audio/activity.js'
 import {buildTour} from '../src/animation/studio.js'
 import {shotAt} from '../src/animation/timeline.js'
 import {prepareMotion} from '../src/animation/prepareMotion.js'
@@ -332,4 +333,57 @@ test('RAV4 film blends only at reveals and changes of subject, including a backw
   assert.deepEqual(frame(5.05),intro)
   assert.deepEqual(frame(20.99),gears)
   assert.equal(frame(169).length,1)
+})
+
+test('RAV4 lends one moving rig to X-ray and returns it for an electric reprise',async t=>{
+  const {tour,renderer,group}=setup(t,async()=>({motion:prepareMotion()}),'Low')
+  const state={mode:'all',amount:0,xray:true,engineTime:.3,activity:{combustion:1,rpm:950}}
+  assert.equal(tour.inspect(group,{...state,xray:false}),false)
+  const mist=group.getObjectByName('Exhaust condensation')
+  assert.ok(mist.visible)
+  assert.equal(group.getObjectByName('Powertrain'),undefined)
+  assert.equal(tour.inspect(group,state),false)
+  await Promise.resolve()
+  assert.equal(tour.inspect(group,state),true)
+  const rig=group.getObjectByName('Powertrain')
+  const piston=rig.getObjectByName('Piston 1')
+  const start=piston.position.y
+  assert.ok(mist.visible)
+  tour.inspect(group,{...state,engineTime:.6})
+  assert.notEqual(piston.position.y,start)
+  const preview=engineTime=>({...state,engineTime,activity:vehicleActivity('rav4',{...state,engineTime})})
+  const electric=preview(11)
+  tour.inspect(group,preview(10.999))
+  const crank=rig.getObjectByName('Crankshaft')
+  const finalAngle=crank.rotation.z
+  tour.inspect(group,electric)
+  assert.ok(!mist.visible)
+  assert.ok(rig.getObjectByName('Engine').visible)
+  assert.ok(rig.getObjectByName('Battery power flow').visible)
+  assert.ok(Math.abs(crank.rotation.z-finalAngle)<.005)
+  const stopped=piston.position.y
+  tour.inspect(group,preview(19.99))
+  assert.equal(piston.position.y,stopped)
+  tour.inspect(group,preview(20.001))
+  assert.ok(Math.abs(crank.rotation.z-finalAngle)<.01)
+  tour.inspect(group,preview(20.5))
+  assert.notEqual(piston.position.y,stopped)
+  assert.equal(tour.inspect(group,{...electric,xray:false}),false)
+  assert.equal(group.getObjectByName('Powertrain'),undefined)
+  assert.ok(!mist.visible)
+  for(const patch of [{amount:.2},{selected:{name:'Piston'}},{reducedMotion:{matches:true}}]){
+    assert.equal(tour.inspect(group,{...state,...patch}),false)
+    assert.equal(group.getObjectByName('Powertrain'),undefined)
+    assert.ok(!mist.visible)
+    assert.equal(tour.inspect(group,state),true)
+    assert.equal(piston.position.y,start)
+  }
+  tour.render(145,orbit,0,null,null,true,75,{combustion:0})
+  assert.equal(group.getObjectByName('Powertrain'),undefined)
+  assert.equal(renderer.scene.getObjectByName('Powertrain'),rig)
+  assert.equal(rig.getObjectByName('Crankshaft').rotation.z,0)
+  assert.ok(!mist.visible)
+  tour.render(2,orbit,0,null,null,true,0,state.activity)
+  assert.equal(renderer.scene.getObjectByName('Exhaust condensation'),mist)
+  assert.ok(mist.visible)
 })

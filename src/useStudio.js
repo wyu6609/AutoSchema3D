@@ -1,3 +1,6 @@
+import {createVehicleSound} from './audio/vehicleSound.js'
+import {vehicleActivity,vehicleProfile} from './audio/activity.js'
+import {read,persist} from './storage.js'
 import {retryModuleLoad} from './viewerRecovery.js'
 import {forwardLook} from './driverView.js'
 import {playbackFile} from './playbackFile.js'
@@ -8,10 +11,10 @@ import { home } from './catalog.js'
 import { deviceProfile, graphicsSettings } from './renderQuality.js'
 import { prepareRav4 } from './prepareRav4.js'
 import { automaticTransparency, defaultTransparency } from './animation/transparency.js'
-import { advanceDoors, toggleDoors } from './doorControls.js'
+import { advanceDoors, toggleDoors, toggleHeadlights } from './doorControls.js'
 import { nextExplodedAmount } from './explodedToggle.js'
 
-// The renderer owns the frame clock. Idle inspections submit no frames.
+// The renderer owns the frame clock. A parked exhaust uses a slower cadence.
 // Narration is the master clock for both playback and frame-accurate seeks.
 export function useStudio(car, film, lang, track, labels, directEngine=false, mobile=false) {
   // Keep film export paths unchanged. The browser and cache worker use the
@@ -26,6 +29,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   const [mode,setMode]=useState('all'), [spin,setSpin]=useState(false)
   const [selected,setSelected]=useState(null), [amount,setAmount]=useState(0)
   const [doorTargets,setDoorTargets]=useState(null)
+  const [headlights,setHeadlights]=useState('off')
   const [panels,setPanels]=useState({keys:[]})
   const [xray,setXray]=useState(false)
   const [follow,setFollow]=useState(true)
@@ -40,6 +44,32 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   const [audioError,setAudioError]=useState(false)
   const ref=useRef({ready:false,mode:'all',amount:0,orbit:home('all'),time:0,queue:Promise.resolve()})
   const s=ref.current
+  const [muted,setMuted]=useState(()=>read('muted',false)===true)
+  const [effects,setEffects]=useState(()=>{
+    const n=read('effects',75)
+    return Number.isFinite(n)?Math.min(100,Math.max(0,n)):75
+  })
+  function syncVolume(){
+    const a=audio.current
+    if(!a)return
+    s.sound?.volume(a.muted?0:s.effects/75*a.volume)
+    paint()
+  }
+  function toggleMute(){
+    const a=audio.current
+    a.muted=!a.muted
+    setMuted(a.muted)
+    persist('muted',a.muted)
+    syncVolume()
+    if(!a.muted)s.sound?.activate()
+  }
+  function changeEffects(n){
+    setEffects(n)
+    persist('effects',n)
+    s.effects=n
+    syncVolume()
+    s.sound?.activate()
+  }
   const [seated,setSeated]=useState(false)
   function sit(enter){
     if(enter&&(!s.ready||s.film||!panels.hasDriver||s.transition))return
@@ -51,12 +81,19 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   function rotate(enable){s.spin=enable;setSpin(enable);paint()}
   function closeDoors(){
     if(!s.doorTargets)return
+    s.sound?.cancelDoors()
     s.doors=s.doorTargets=s.doorMoves=null
     setDoorTargets(null)
   }
+  function canUseExterior(){
+    return s.ready&&!s.film&&s.mode==='all'&&!s.selected&&!s.xray&&!s.amount&&!s.transition
+  }
+  function switchLights(control){
+    if(canUseExterior())setHeadlights(current=>toggleHeadlights(current,control))
+  }
   function moveDoor(key){
-    if(!s.ready||s.film||s.mode!=='all'||s.selected||s.xray||s.amount||s.transition||!panels.keys.length)return
-    setDoorTargets(toggleDoors(s,key,performance.now(),s.reducedMotion.matches,panels.keys))
+    if(!canUseExterior()||!panels.keys.length)return
+    setDoorTargets(toggleDoors(s,key,performance.now(),s.reducedMotion.matches,panels.keys,s.sound?.doorMotion))
     paint()
   }
   function cutaway(enabled){
@@ -68,21 +105,27 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   function toggleXray(){
     // Jump out of isolated trim or suspension views to reveal the whole system.
     const cutawayModes=['all','engine','hybrid','gearbox','blower','boost','drive','frame',
+      'valves','intake','exhaust','differential','thermal','cooling',
       'battery','transaxle','inverter','rear','front','pack','cut','charging']
     if(!s.xray&&!cutawayModes.includes(s.mode))system('all')
     cutaway(!s.xray)
   }
   function system(name){
     closeDoors()
-    cutaway(!!models[car.id] && ['engine','blower','boost','hybrid'].includes(name))
+    cutaway(['engine','blower','boost','hybrid','valves'].includes(name)||
+      car.id==='juniper'&&['cut','front','rear'].includes(name))
     s.mode=name
     s.orbit=home(name,s.film)
     setMode(name)
-    s.transition=null
+    s.sound?.stop()
     spread(0)
     select(null)
     rotate(false)
     paint()
+  }
+  function adjustSpread(next){
+    s.sound?.drag(s.amount,next)
+    spread(next)
   }
   function spread(next) {
     if(next)closeDoors()
@@ -96,12 +139,14 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     // The primary action always uses the full endpoints. The RAV4 50% detent
     // remains a manual slider stop for grouped-assembly inspection.
     const to = nextExplodedAmount(s.amount, s.transition)
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches) return spread(to)
+    s.sound?.separate(s.amount,to,s.reducedMotion.matches)
+    if(s.reducedMotion.matches)return spread(to)
     s.transition={from:s.amount,to,start:performance.now()}
     paint()
   }
   function seek(t) {
     t=Math.max(0,Math.min(car.duration,t))
+    if(s.film)s.sound?.quiet()
     s.time=t
     audio.current.currentTime=t
     setTime(t)
@@ -124,6 +169,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
       a.currentTime=s.time
       setAudioError(false)
     }
+    s.sound?.activate()
     a.play().catch(e=>{
       if(e.name==='AbortError')return
       setPlaying(false)
@@ -131,31 +177,49 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     })
   }
   function paint(){
-    if(s.ready && !s.raf)s.raf=requestAnimationFrame(frame)
+    if(s.ready && !s.raf){
+      clearTimeout(s.timer)
+      s.raf=requestAnimationFrame(frame)
+    }
   }
-  function frame(now) {
+  function frame(now,parkedTick=false) {
     s.raf=0
     if(!s.ready)return
-    const gap=(now-s.last)/1000
+    const gap=s.last?(now-s.last)/1000:0
     const dt=gap>0 && gap<.4?gap:0
     s.last=now
-    const trace=s.carId==='camryhybrid'&&s.mode==='pack'&&!s.amount&&!s.selected&&!s.highlight
-    const live=(s.xray||trace)&&s.carId!=='rav4'&&!s.film&&!s.reducedMotion.matches
-    if(live)s.engineTime=(s.engineTime||0)+dt
     if(s.spin&&!s.look) s.orbit.yaw+=dt*16
-    advanceDoors(s,now,s.reducedMotion.matches)
+    advanceDoors(s,now,s.reducedMotion.matches,s.sound?.doorMotion)
     if(s.transition) {
       const {start,from,to}=s.transition
       const k=Math.min(1,Math.max(0,(now-start)/970))
       s.amount=from+(to-from)*k*k*(3-2*k)
       // Only the displayed percentage needs a React render.
       setAmount(Math.round(s.amount*100)/100)
-      if(k===1)s.transition=null
+      if(k===1){
+        s.transition=null
+        s.sound?.latch(to>0)
+      }
     }
+    const inspection=!s.film&&!s.look&&!s.reducedMotion.matches
+    const trace=inspection&&s.carId==='camryhybrid'&&s.mode==='pack'&&!s.amount&&!s.selected&&!s.highlight
+    const live=inspection&&s.xray&&
+      (s.carId!=='rav4'||!s.selected&&!s.amount&&!s.transition)
+    const parked=inspection&&!s.xray&&!s.selected&&!s.amount&&!s.transition&&
+      (s.mode==='all'||s.mode==='exhaust')&&vehicleProfile(s.carId).kind!=='ev'
+    // A complex shell on a slow GPU can miss the orbit clock's 400 ms
+    // cutoff for every frame. Bound the idle step instead of freezing it.
+    if(live||parked||trace)s.engineTime=(s.engineTime||0)+Math.min(.4,Math.max(0,gap))
     const running=s.film && !audio.current.paused
     if(running) {
       s.time=Math.min(s.duration,audio.current.currentTime)
       if(!s.report || now-s.report>=50) {setTime(s.time);s.report=now}
+    }
+    const audibleFrame=running&&!audio.current.seeking&&audio.current.readyState>=3
+    s.activity=live||parked||audibleFrame?vehicleActivity(s.carId,s):null
+    if(!document.hidden){
+      if(parked)s.sound?.quiet()
+      else s.sound?.update(s)
     }
     // Move one backdrop with the orbit, using the existing frame clock.
     if(glow.current){
@@ -168,16 +232,24 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     }
     s.markers=markers.current
     let transitioning
-    try {transitioning=s.viewer.draw(s,dt)} catch(e){fail(e);return}
+    // Waiting for the next wisp is not a slow orbit. Keep full still resolution.
+    try {transitioning=s.viewer.draw(s,parkedTick?0:dt)} catch(e){fail(e);return}
     captureFrame.current?.()
-    if(transitioning||s.spin&&!s.look||s.transition||s.doorMoves||running||live&&!s.look)paint()
-    else if(dt) {
+    if(transitioning||s.spin&&!s.look||s.transition||s.doorMoves||running||live||trace)paint()
+    else if(parked && !document.hidden){
+      // Share one clock with X-ray, even while the hybrid is on battery.
+      // Input, door motion and camera changes bypass this timer via paint().
+      s.timer=setTimeout(()=>{
+        if(s.ready&&!s.raf&&!document.hidden)s.raf=requestAnimationFrame(now=>frame(now,true))
+      },s.activity.combustion ? 32 : 160)
+    }else if(dt) {
       // Recover full idle resolution after an orbit or drag.
       clearTimeout(s.timer)
       s.timer=setTimeout(()=>{if(!s.raf&&s.ready){s.last=0;paint()}},420)
     }
   }
   function fail(err) {
+    s.sound?.stop()
     console.error(err)
     s.ready=false
     audio.current?.pause()
@@ -186,6 +258,18 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   }
   useEffect(()=>{
     const c=canvas.current
+    const sound=s.sound=createVehicleSound()
+    s.effects=effects
+    syncVolume()
+    // Unlock within a real tap, including direct links into a moving cutaway.
+    // An initially blocked autoplay can then join the current film in place.
+    const activate=()=>{if(s.ready)sound.activate()}
+    const visibility=()=>{s.last=0;if(document.hidden)sound.stop();else paint()}
+    const events=['pointerdown','click','keydown']
+    for(const event of events)document.addEventListener(event,activate,true)
+    document.addEventListener('visibilitychange',visibility)
+    window.addEventListener('pagehide',sound.stop)
+    window.addEventListener('pageshow',paint)
     const observer=new ResizeObserver(paint)
     observer.observe(c)
     s.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -193,6 +277,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     s.controls=createControls(c,s,paint,select,()=>rotate(false))
     let timeout
     function release(){
+      sound.stop()
       s.ready=false
       s.load?.abort()
       clearTimeout(s.timer)
@@ -228,7 +313,13 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
       c.removeEventListener('webglcontextlost',lost)
       c.removeEventListener('webglcontextrestored',restored)
       s.reducedMotion.removeEventListener('change',paint)
+      for(const event of events)document.removeEventListener(event,activate,true)
+      document.removeEventListener('visibilitychange',visibility)
+      window.removeEventListener('pagehide',sound.stop)
+      window.removeEventListener('pageshow',paint)
       observer.disconnect()
+      sound.dispose()
+      s.sound=null
       release()
     }
   },[])
@@ -264,25 +355,36 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
       }
       const available=await s.viewer.load(car.id,report,prepared,signal)
       if(signal.aborted)return
+      s.panelPose=available.panelPose
+      s.doorKeys=available.keys
+      s.chapters=available.chapters
+      s.activity=null
       setPanels(available)
       s.ready=true
       s.markers=markers.current
       s.viewer.draw(s)
+      // A cached vehicle can switch without a loading-state change or resize.
+      // Start its own idle loop even when no React effect needs to repaint.
+      paint()
+      if(!navigator.connection?.saveData)s.sound?.warm(car.id)
       setProgress(100)
       setLoading(false)
     }).catch(e=>{
       if(!signal.aborted&&!retryModuleLoad(e))fail(e)
     })
-    return ()=>{load.abort();s.ready=false;audio.current?.pause()}
+    return ()=>{load.abort();s.ready=false;s.sound?.stop();audio.current?.pause()}
   },[car,restore])
   // A mode change only switches the camera and controller of the resident car.
   // It never re-enters the vehicle loader or remounts the audio element.
   useLayoutEffect(()=>{
     const a=audio.current
     if(s.look)sit(false)
+    s.sound?.stop()
     const sameCar=s.carId===car.id
     if(!sameCar){
       s.inspection=null
+      setHeadlights('off')
+      s.engineTime=0
       // Honor a shared chapter link on entry only. Mode and language switches
       // must preserve the current playhead, including paused seeks.
       const start=film && !s.carId ? Number(new URLSearchParams(location.search).get('t')) : 0
@@ -333,6 +435,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     paint()
   },[track,lang,audioSource])
   // Changing the presentation must not reload the car or restart narration.
+  useLayoutEffect(()=>{s.headlights=headlights;paint()},[headlights])
   useLayoutEffect(()=>{s.follow=follow;paint()},[follow])
   useLayoutEffect(()=>{
     s.mobile=mobile
@@ -342,19 +445,25 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   },[inspecting,override,mobile])
   useEffect(paint,[labels,loading])
   const audioProps={
-    ref:audio,preload:'none',
+    ref:audio,preload:'none',muted,
+    onVolumeChange:syncVolume,
+    onPlaying:paint,
+    onWaiting:()=>{if(s.film)s.sound?.quiet()},
+    onSeeking:()=>{if(s.film)s.sound?.quiet()},
     onPlay:()=>{setPlaying(true);paint()},
-    onPause:()=>{setPlaying(false);setTime(s.time);paint()},
+    onPause:()=>{if(s.film)s.sound?.quiet();setPlaying(false);setTime(s.time);paint()},
     onEnded:()=>{s.time=s.duration;setTime(s.duration);paint()},
     onSeeked:paint,
-    onError:()=>{if(audio.current?.hasAttribute('src'))setAudioError(true)}
+    onError:()=>{if(s.film)s.sound?.quiet();if(audio.current?.hasAttribute('src'))setAudioError(true)}
   }
   function repaint(rgb){
     if(!s.ready)return
     s.viewer.repaint(rgb)
     paint()
   }
-  return {canvas,audioProps,repaint,captureFrame,markers,glow,loading:!!loading,switching:loading==='switch',progress,status,error,mode,spin,selected,amount,time,playing,audioError,
+  return {canvas,audioProps,repaint,muted,toggleMute,effects,changeEffects,
+    captureSound:stream=>s.sound?.capture(stream),captureFrame,markers,glow,loading:!!loading,switching:loading==='switch',progress,status,error,mode,spin,selected,amount,time,playing,audioError,
     inspectionMode:s.inspection?.mode,follow,toggleFollow:()=>setFollow(on=>!on),inspecting,transparency,setTransparency,automatic:override===undefined,
-    seated,sit,panels,doorTargets,moveDoor,xray,toggleXray,select,rotate,system,spread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),reset:()=>{if(!s.look)closeDoors();s.controls.reset()}}
+    seated,sit,panels,doorTargets,moveDoor,headlights,switchLights,xray,toggleXray,select,rotate,system,spread:adjustSpread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),
+    reset:()=>{if(!s.look){closeDoors();setHeadlights('off')}s.controls.reset()}}
 }

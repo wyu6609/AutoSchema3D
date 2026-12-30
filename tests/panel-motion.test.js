@@ -5,9 +5,18 @@ import {createGlassFade} from '../src/animation/transparency.js'
 import {createPanelMotion} from '../src/cars/panelMotion.js'
 import {renderProfile} from '../src/renderQuality.js'
 import {loaders} from '../src/vehicleLoaders.js'
-import {advanceDoors,toggleDoors} from '../src/doorControls.js'
+import {advanceDoors,toggleDoors,toggleHeadlights} from '../src/doorControls.js'
 
 const orbit={yaw:0,pitch:0,zoom:1}
+
+test('night driving includes tails in either beam setting and the main switch clears both',()=>{
+  assert.equal(toggleHeadlights('off','driving'),'low')
+  assert.equal(toggleHeadlights('low','driving'),'off')
+  assert.equal(toggleHeadlights('off','high'),'high')
+  assert.equal(toggleHeadlights('low','high'),'high')
+  assert.equal(toggleHeadlights('high','high'),'low')
+  assert.equal(toggleHeadlights('high','driving'),'off')
+})
 
 test('manual controls respect the available doors and reverse between frames',()=>{
   const coupe=['front','hood','hatch']

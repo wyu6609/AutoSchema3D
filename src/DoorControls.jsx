@@ -10,6 +10,8 @@ const drawings={
   wings:'M7 17v-4l2-4h6l2 4v4H7Zm0-4-2-7-3-2m15 9 2-7 3-2M9 17v2m6-2v2',
   hatch:'M2 16v-4l4-1 3-4h7l4 5h2v4h-2M16 7l6-3M7 16h9M3 16a2 2 0 1 0 4 0 2 2 0 1 0-4 0Zm13 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0Z',
   hood:'M3 16H2v-4l4-1 4-4h6l4 5h2v4h-2M6 11 1 6M7 16h9M3 16a2 2 0 1 0 4 0 2 2 0 1 0-4 0Zm13 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0Z',
+  driving:'M12 5a15 15 0 0 0 0 14C26 19 26 5 12 5ZM2 9l6-3M2 12.5l5-2.5M2 16l5-2.5M2 20l6-3',
+  high:'M12 5a15 15 0 0 0 0 14C26 19 26 5 12 5ZM2 6h6M2 10h5M2 14h5M2 18h6',
 }
 function PanelIcon({name}){
   if(name==='port')return <Zap size={21} aria-hidden="true"/>
@@ -25,6 +27,7 @@ export function DoorControls({v}){
   const labels={front:'Front doors',rear:'Rear doors',wings:'Falcon wings',hatch:hatchLabel,hood:'Hood',port:'Charge port'}
   const active=key=>!!v.doorTargets?.[key]
   const all=keys.every(active)
+  const lit=v.headlights!=='off'
   function dismiss(){
     setExpanded(false)
     trigger.current?.focus({preventScroll:true})
@@ -49,22 +52,31 @@ export function DoorControls({v}){
     }
   },[expanded])
   return <div ref={root} className="doorControls">
-    <button ref={trigger} className={'icon doorToggle'+(expanded||keys.some(active)?' active':'')}
-      type="button" title={t('Door controls')} aria-label={t('Door controls')}
+    <button ref={trigger} className={'icon doorToggle'+(expanded||lit||keys.some(active)?' active':'')}
+      type="button" title={t('Doors and lights')} aria-label={t('Doors and lights')}
       aria-expanded={expanded} aria-controls={expanded?'door-options':undefined}
       onClick={()=>setExpanded(open=>!open)}>
       <PanelIcon name="front"/>
     </button>
-    {expanded&&<div className="doorPopover" id="door-options" role="group" aria-label={t('Door controls')}>
+    {expanded&&<div className="doorPopover" id="door-options" role="group" aria-label={t('Doors and lights')}>
       <div className="doorHeading">
         <strong>{t('Doors')}</strong>
         <button type="button" className="doorAll" onClick={()=>v.moveDoor('all')}>{t(all?'Close all':'Open all')}</button>
-        <button type="button" className="dismissDoors" aria-label={t('Close door controls')} onClick={dismiss}><X size={17}/></button>
+        <button type="button" className="dismissDoors" aria-label={t('Close controls')} onClick={dismiss}><X size={17}/></button>
       </div>
       <div className="panelChoices">
         {keys.map(key=><button key={key} type="button" aria-pressed={active(key)} onClick={()=>v.moveDoor(key)}>
           <PanelIcon name={key}/><span>{t(labels[key])}</span>
         </button>)}
+      </div>
+      <div className="panelChoices lightChoices">
+        <button type="button" aria-pressed={lit} onClick={()=>v.switchLights('driving')}
+          title={t('Headlights and taillights')}>
+          <PanelIcon name="driving"/><span>{t('Driving lights')}</span>
+        </button>
+        <button type="button" aria-pressed={v.headlights==='high'} onClick={()=>v.switchLights('high')}>
+          <PanelIcon name="high"/><span>{t('High beams')}</span>
+        </button>
       </div>
     </div>}
   </div>

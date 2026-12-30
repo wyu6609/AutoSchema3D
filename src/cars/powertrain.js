@@ -329,8 +329,8 @@ export function powertrain({part,profile,id}) {
       }
     })
   }
-  function move(seconds,spread=0,phase='powered'){
-    const running=!hybrid || (phase!=='ev' && phase!=='regen')
+  function move(seconds,spread=0,phase='powered',combustion){
+    const running=combustion??(!hybrid || (phase!=='ev' && phase!=='regen'))
     const theta=running?seconds*TAU:0
     const drive=seconds*TAU*(hybrid?1.62:.54)
     const state={theta,drive,spread,running,phase}

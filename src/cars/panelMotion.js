@@ -25,11 +25,11 @@ export function createPanelMotion(parts,id,chapters=[]) {
     attachments.get(owner).push({mesh,bounds:new Box3().setFromObject(mesh)})
   }
   const filter=test=>parts.filter(p=>test(p.name,p)).map(p=>p.group)
-  function hinge(key,nodes,axis,pivot,angle,delay){
+  function hinge(key,nodes,axis,pivot,angle){
     if(!nodes.length)return
     supported.add(key)
     const records=nodes.map(node=>({node,p:node.position.clone(),q:node.quaternion.clone()}))
-    poses.push({key,records,axis,pivot,angle,delay})
+    poses.push({key,records,axis,pivot,angle})
   }
   const hood=parts.find(p=>/\b(hood|bonnet)\b/i.test(p.name)&&!/latch|emblem|vent|scoop|extractor|roundel/i.test(p.name))
   if(hood){
@@ -72,7 +72,7 @@ export function createPanelMotion(parts,id,chapters=[]) {
     }
     const {min,max}=p.bounds
     const pivot=p.group.userData.doorHinge??new Vector3(min.x+.012,0,(sign>0?max.z:min.z)-sign*.046)
-    hinge(key,nodes,Y,pivot,-sign*(rear ? .65 : .78),rear ? .46 : 0)
+    hinge(key,nodes,Y,pivot,-sign*(rear ? .65 : .78))
   }
 
   function attachHatch(assembly){
@@ -134,12 +134,15 @@ export function createPanelMotion(parts,id,chapters=[]) {
       pose.active=false
     }
   }
-  function posePanels(values,time){
+  function timeline(time){
+    return {front:opening(time,0),rear:opening(time,.46),
+      port:charging>=0?cue(time-10*charging,.25,2.2,7.6,9.7):0}
+  }
+  function posePanels(values){
     restore()
     for(const pose of poses){
-      const {key,axis,pivot,angle,delay}=pose
-      const amount=values?values[key]:key==='port'&&charging>=0?cue(time-10*charging,.25,2.2,7.6,9.7):
-        delay===undefined?0:opening(time,delay)
+      const {key,axis,pivot,angle}=pose
+      const amount=values?.[key]
       if(!amount)continue
       q.setFromAxisAngle(axis,amount*angle)
       delta.copy(pivot).applyQuaternion(q).negate().add(pivot)
@@ -159,6 +162,6 @@ export function createPanelMotion(parts,id,chapters=[]) {
     }
   }
   const keys=['front','rear','hatch','hood','port'].filter(key=>supported.has(key))
-  return {keys,hatchLabel,expandBounds,apply:time=>posePanels(null,time),set:values=>posePanels(values??{}),
+  return {keys,hatchLabel,expandBounds,timeline,apply:time=>posePanels(timeline(time)),set:posePanels,
     restore,framing:time=>1-.17*opening(time,0)}
 }

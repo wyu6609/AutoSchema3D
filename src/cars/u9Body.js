@@ -300,5 +300,5 @@ export function u9Panels(parts){
     }
   }
   return {keys:['front','hood','hatch'],restore:()=>set(),set,
-    apply:t=>pose(amount(t)),framing:t=>1-.29*amount(t)}
+    timeline:t=>({front:amount(t)}),apply:t=>pose(amount(t)),framing:t=>1-.29*amount(t)}
 }

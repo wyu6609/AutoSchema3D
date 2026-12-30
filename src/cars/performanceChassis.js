@@ -902,9 +902,10 @@ function settings(id,config) {
   return {...config,id,drive,motor,running,activeM:['f90','g90','x6','m3','m2'].includes(id),sport:id==='x6'}
 }
 
-export function performanceChassis({part,profile,id,config}) {
+export function performanceChassis({part,profile,id,config,collectExhaust}) {
   const kit=castingKit(part)
   const c={...settings(id,config),...kit,low:profile?.tier==='Low'}
+  collectExhaust?.(c.running)
   c.axles=[axleSpec(c,true),axleSpec(c,false)]
   c.floorLayout=floorLayout(c)
   const templates=new Map()

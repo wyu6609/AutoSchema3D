@@ -1,0 +1,103 @@
+import {vehicleProfile} from './activity.js'
+
+// The existing five-language MP3s stay on their native media element.
+// Most average -26 dBFS. These earlier mixes differ by up to 9 dB.
+// Trim only the effects under the quieter voices. The RAV4 already has foley.
+const trims={
+  f150:{en:.4,cmn:.52,zh:.44,'bn-BD':.65},
+  crv:{en:.42,cmn:.48,zh:.36,hi:.8},
+  camry:{en:.48,zh:.58,'bn-BD':.77},
+  f90:{en:.46},g90:{en:.44},
+}
+// [loop, reference rpm]. Select by layout and induction before pitch correction.
+// A V8 plug-in retains its twin-turbo sound when the engine comes online.
+const engines={
+  i3:['triple',820],i4:['four',755],h4:['boxer',750],i5:['five',780],
+  i6:['straightSix',720],v6:['six',710],h6:['flatSix',860],v8:['eight',680],
+  race:['raceEight',1020],sport:['sportFour',805],large:['largeFour',725],
+  diesel:['diesel',760],supercharged:['superEight',680],truck:['truckV6',700],
+  powerSplit:['powerSplit',1020],twoMotor:['twoMotor',1050],parallel:['parallel',960],
+  hybridV6:['hybridV6',920],maxFour:['maxFour',910],
+}
+const turbo={i4:['turboFour',780],h4:['turboBoxer',770],v6:['turboV6',720],v8:['turboEight',680]}
+
+export function engineSample({kind,layout,induction,liters,hybrid,sport}){
+  if(kind==='diesel')return engines.diesel
+  if(hybrid&&engines[hybrid])return engines[hybrid]
+  if(induction==='supercharged')return engines.supercharged
+  if(layout==='i4'&&sport&&induction==='turbo')return engines.sport
+  if(layout==='i4'&&liters>=2.4&&induction==='natural')return engines.large
+  if(layout==='v8'&&liters>=6&&induction==='natural')return engines.race
+  if(induction==='turbo'){
+    if(layout==='v6'&&liters>=3.4)return engines.truck
+    if(turbo[layout])return turbo[layout]
+  }
+  return engines[layout]
+}
+
+export function tourGain(id,lang){
+  return .132*(trims[id]?.[lang]??(id==='f90'||id==='g90' ? .59 : 1))
+}
+
+// The idle loops carry the real-time firing rhythm (cylinders * rpm / 120).
+// The lighter tappet accent follows the slower crank visible in a cutaway.
+export function stroke(crank,cylinders){
+  return Math.floor(crank*cylinders/(4*Math.PI))
+}
+
+export function mixVehicle(state,layer){
+  const {carId:id,activity:a,film,mode,orbit,amount,lang}=state
+  const p=vehicleProfile(id)
+  const close=film&&state.transparency===0 ? .38 : 1
+  const gain=film?tourGain(id,lang):.43*(1-.56*amount)
+  const side=film?0:Math.sin(orbit.yaw*Math.PI/180)
+  const front=film?0:Math.cos(orbit.yaw*Math.PI/180)
+  const rearEngine=id==='gt3rs'
+  const engineSide=rearEngine?side:-side
+  const engineFront=rearEngine?-front:front
+  const detail=a.machinery*close
+  const diesel=p.kind==='diesel'
+  const ready=(p.hybrid||p.kind==='mild')&&!film&&mode==='all'
+  if(a.combustion){
+    const [sample,rpm]=engineSample(p)
+    const exhaust=!film&&mode==='exhaust'
+    const body=p.hybrid ? .76 : diesel ? .68 : p.sport ? 1.05 : p.cylinders<5 ? .9 : 1
+    const volume=gain*a.engineGain
+    const rate=a.rpm*a.engineRate
+    const distance=diesel ? .85-.18*detail-.16*front : .93-.07*detail-.105*front
+    layer(sample,volume*body*(exhaust?1.16:distance),rate/rpm,.32*side)
+    if(diesel)layer('valves',volume*(.055+.32*detail)*(1+.15*front),.76+rate/3500,.31*engineSide)
+    else {
+      // Accessory belt and muted valve motion. Keep the hard injector clack
+      // out of the gasoline mix, especially in a whole-car inspection.
+      const focus=mode==='engine'||mode==='valves'||film&&a.machinery===1
+      const level=.016+(focus ? .14 : .055)*detail
+      layer('accessory',volume*level*(1+.24*engineFront),.73+rate/3150,.31*engineSide)
+    }
+    if(a.boost)layer('air',volume*a.boost*.21*close,1.35,.27*engineSide)
+  }
+  if(ready){
+    // Auxiliaries stay energized after combustion stops. The motor-generator
+    // settles into a quieter hum as the engine hands off to the battery.
+    const off=1-a.engineGain
+    const pitch=p.hybrid==='twoMotor'?1.11:p.hybrid==='parallel' ? .94 : p.hybrid==='powerSplit'?1:.87
+    layer('inverter',gain*(.043+.056*off),pitch*(.96+.05*off),-.18*side)
+    // A stopped 48 V starter-generator cannot provide EV traction.
+    if(p.kind==='mild'){
+      if(a.combustion)layer('rotor',gain*.064*a.engineGain,.81*a.engineRate,-.16*side)
+    }else layer('rotor',gain*(.058+.078*off),pitch*(.89+.19*off),-.16*side)
+  }else{
+    if(a.cooling>.1)layer('pump',gain*(.21+.36*a.cooling),.87+.19*a.cooling,-.23*side)
+    if(a.motor)layer('rotor',gain*.47*a.motor*close,.64+.87*a.motorSpeed,
+      (mode==='rear' ? .3 : -.16)*side)
+  }
+  if(a.gears&&!ready){
+    const mesh=diesel ? .265 : p.kind==='ev' ? .029
+      : a.motor&&!a.combustion ? .045 : a.gears>.6 ? .075 : .014
+    layer('mesh',gain*mesh*a.gears*close,1.19+.48*a.motorSpeed,-.08*side)
+  }
+  if(a.machinery>.4){
+    const level=diesel ? .23 : a.machinery===1 ? .034 : .011
+    return {beat:stroke(a.crank,p.cylinders),level:gain*a.engineGain*detail*level}
+  }
+}

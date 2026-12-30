@@ -690,6 +690,7 @@ function exhaust({item,gen2}) {
     outlet.keepDimensions=true
     // The twin black lips are tucked inboard of the rear bumper corners.
     const tip=gen2?[3.014,.56,s*.775]:[raptor.rear-.04566,.56,s*.775],p=(dx,dy=0)=>move(move(tip,X,dx),Y,dy)
+    if(s>0)outlet.tip=tip
     outlet.pipe(steel,[[.961,.467,z],[1.198,.471,z],[1.436,.611,s*.232],[rear-.034,.708,s*.273],
       [rear+.245,.695,s*.342],[rear+.446,.584,s*.541],[2.56,.547,s*.694],p(-.306),p(-.191)],.036,42,12)
     outlet.disk(graphite,p(-.237),X,.054,.096,24)
@@ -711,7 +712,7 @@ function exhaust({item,gen2}) {
   }
 }
 
-export function chassis({part,gen2}) {
+export function chassis({part,gen2,collectExhaust}) {
   const metal=new T.MeshStandardMaterial({vertexColors:true,metalness:.58,roughness:.41})
   const rubber=new T.MeshStandardMaterial({vertexColors:true,metalness:.012,roughness:.88})
   const pending=[], moving=[]
@@ -731,6 +732,8 @@ export function chassis({part,gen2}) {
     const fixed=batch()
     pending.push(()=>{
       const mesh=fixed.finish(group,housing?metal.clone():metal)
+      // Apply the Gen 2 SuperCrew's actual scale to the outlet centre.
+      if(fixed.tip)collectExhaust?.({tip:vector(fixed.tip).multiply(group.scale).toArray(),tips:2})
       // Older frame parts use the original local coordinate system.
       // The spare, receiver and rear outlets already use finished coordinates.
       if(mesh&&(system==='frame'||system==='exhaust')&&!fixed.keepDimensions)fitSuperCrew(mesh.geometry)

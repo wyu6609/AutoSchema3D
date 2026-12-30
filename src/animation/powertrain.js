@@ -429,7 +429,7 @@ export function createPowertrain(prepared, capture) {
   }
   finish()
 
-  function update(view, seconds, spread = 0, installed = false) {
+  function update(view, seconds, spread = 0, installed = false, activity) {
     const all = view === 'all'
     const hybrid = all || view === 'awd' || view === 'regen' || view === 'ev'
     const assembled = view === 'transaxle' || hybrid
@@ -447,8 +447,12 @@ export function createPowertrain(prepared, capture) {
     const road = seconds * (view === 'regen' || view === 'generator' ? 0.32 : 0.48)
     // Vary engine speed around 3.4 rad/s at fixed road speed so the
     // electronic CVT demonstration changes MG1 speed independently of MG2.
-    const electric = view === 'ev' || view === 'regen' || isolatedMotor
-    const crank = electric ? 0 : seconds * 3.4 + 1.5 * (1 - cos(0.75 * seconds))
+    // In whole-car X-ray, keep the installed pistons visible when the
+    // hybrid shuts the engine down. The electric drive keeps turning.
+    const engineOff = all && activity?.combustion === 0
+    const electric = engineOff || view === 'ev' || view === 'regen' || isolatedMotor
+    const crank = (all && activity?.crank != null) ? activity.crank
+      : electric ? 0 : seconds * 3.4 + 1.5 * (1 - cos(0.75 * seconds))
     const open = hybrid ? 0 : spread
     crankshaft.rotation.z = crank
     // Only the close-up pulls the splines apart to expose their teeth.
@@ -459,7 +463,7 @@ export function createPowertrain(prepared, capture) {
     if (rear.visible) axle.update(road, open)
     if (pack.visible || inverter.visible) electrical.update(road, open)
     details.update(view, road, crank, open)
-    if (hybrid) for (const pulse of pulses) pulse(view, seconds)
+    if (hybrid) for (const pulse of pulses) pulse(engineOff ? 'ev' : view, seconds)
   }
   update('all', 0)
   return { root, update }

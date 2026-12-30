@@ -1,3 +1,5 @@
+import {vehicleActivity} from '../audio/activity.js'
+import {createIdle,exhaustPorts} from '../animation/idle.js'
 import {fleetSource} from './fleetSource.js'
 import donors from './donors.json' with {type:'json'}
 import {driverSeat} from '../driverSeats.js'
@@ -73,7 +75,10 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     console.warn('Using fallback body for '+id,error)
   }):null
   const motor=await stage(.12,'Building the powertrain',createEngine)
-  const runningGear=await stage(.33,'Assembling the chassis',ctx=>chassis({...ctx,bodyReady:body}))
+  let ports=[]
+  const runningGear=await stage(.33,'Assembling the chassis',ctx=>chassis({...ctx,bodyReady:body,
+    collectExhaust:running=>{ports=exhaustPorts(id,running)}}))
+  const idle=createIdle(ports)
   if(cabin)await stage(.60,'Fitting the cab and cooling pack',cabin)
   const adapted=await body
   await stage(.71,'Fitting the body and glass',async ctx=>{
@@ -270,15 +275,22 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     camera.updateProjectionMatrix()
     return radius
   }
-  function animate(t,spread,phase) {
-    motor(t,spread,phase)
-    runningGear?.(t,spread,phase)
+  const powerMounts=parts.filter(p=>power.has(p.system)||p.system==='gearbox')
+  function idlePose(seconds,activity,showExhaust){
+    const heave=idle.update(scene,seconds,activity,showExhaust)
+    // Layout resets every group to its authored position before this pass.
+    if(heave)for(const {group} of powerMounts)group.position.y+=heave
+  }
+  function animate(t,spread,phase,combustion,parked=false) {
+    motor(t,spread,phase,combustion)
+    runningGear?.(parked?0:t,spread,phase)
   }
   function draw(state,orbit) {
     const {mode,amount,selected,xray,highlight,context,engineTime=0,thumbnail,mobile}=state
     fadeCutaway(state)
     painted=mode==='all' && !xray && !highlight && !context && !selected
-    animate(engineTime,amount)
+    const parked=!xray&&!state.vision&&(painted||mode==='exhaust')
+    animate(engineTime,amount,undefined,state.activity?.combustion,parked)
     current?.show(!amount&&!thumbnail&&!highlight&&!selected&&(mode==='pack'||(mode==='all'&&xray))?'pack':null,engineTime)
     const frameBody=mobile && context && mode==='drive' && !thumbnail
     // The AI board belongs to the survey overlay. During that cutaway
@@ -293,6 +305,8 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     const angle=frameBody && camera.aspect<1.5
     const radius=pose(orbit.yaw-(angle?8:0),orbit.pitch+(angle?14:0),orbit.zoom,camera.aspect,fill,!!doors)
     frameCamera?.(camera,radius)
+    const live=(xray||parked)&&!amount&&!state.transition&&!thumbnail&&!state.reducedMotion?.matches
+    idlePose(engineTime,live?state.activity:null,mode==='all'||mode==='exhaust')
   }
   const size=resolution(profile)
   const annotate=createMechanicalAnnotations(parts,rearSuspensionView,id)
@@ -367,7 +381,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     return {target:shot.target.clone().lerp(shot.circuit.target,amount),
       span:T.MathUtils.lerp(shot.span,shot.circuit.span,amount)}
   },id)
-  function renderFilm(time,orbit,dt,markers,labels,follow=true,transparency) {
+  function renderFilm(time,orbit,dt,markers,labels,follow=true,transparency,activity) {
     fadeCutaway({film:true})
     const {clientWidth:w,clientHeight:h}=renderer.domElement
     const ratio=size(w,h,dt,true)
@@ -376,6 +390,9 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     time=T.MathUtils.clamp(time,0,90)
     const index=Math.min(chapters.length-1,Math.floor(time/10))
     const chapter=chapters[index],elapsed=time-index*10
+    // A paused seek needs the same piston pose, even when the sound and
+    // vapor layers are off. The paint override changes only the finish.
+    const combustion=activity?.combustion??vehicleActivity(id,{film:true,time,chapters}).combustion
     const reveal=transparency===undefined?mechanicalReveal(time,id):Number(transparency>0)
     const open=transparency!==0
     const doors=panels.at?.(time)
@@ -400,7 +417,9 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       // Park the Plaid while the doors move, with continuous wheel phase
       // at the entrance, exit and handoff to the camera demonstration.
       const spin=plaid?T.MathUtils.clamp(time,10,80)-80:electricDrive?(time<88?time-89:-((90-time)**2)/4):time
-      animate(spin,0,mode)
+      // Exterior shots are stationary. The cutaway still demonstrates the
+      // driven wheels, axle shafts and brakes at the authored lesson speed.
+      animate(spin,0,mode,combustion,mode==='all')
       current?.show(mode,time)
       layout(mode,lift,glass ? {xray:true,inCar:true,focusBrake:follow&&plaid&&mode==='brakes'} : {})
       if(doors)posedBounds(doors)
@@ -414,6 +433,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       try{
         if(open&&!doors)panels.apply(time)
         if(glass)cutaway(mode,age)
+        idlePose(time,activity,true)
         renderer.render(scene.parent,camera)
       }finally{
         if(open||doors)panels.restore()
@@ -447,7 +467,8 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     }
   }
   return {
-    draw,renderFilm,driverEye:driverSeat(id,parts),visionCamera:camera,doorKeys:panels.keys,hatchLabel:panels.hatchLabel,
+    panelPose:panels.at??panels.timeline,
+    draw,renderFilm,chapters,driverEye:driverSeat(id,parts),visionCamera:camera,doorKeys:panels.keys,hatchLabel:panels.hatchLabel,
     pick(x,y) {
       ray.setFromCamera({x,y},camera)
       const hit=ray.intersectObjects(hits,false)[0]
@@ -456,6 +477,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       return {key,name}
     },
     dispose(){
+      idle.dispose()
       adapted?.dispose()
       dissolve?.dispose()
       current?.dispose()

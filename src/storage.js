@@ -1,4 +1,6 @@
 const keys = {
+  muted: 'autoschema3d-muted-v1',
+  effects: 'autoschema3d-effects-v1',
   paint: 'autoschema3d-paint-v1',
   language: 'autoschema3d-language-v1',
   graphics: 'autoschema3d-graphics-v1',

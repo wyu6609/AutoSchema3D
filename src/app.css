@@ -127,6 +127,9 @@ dialog::backdrop{background:#0b12243d;backdrop-filter:blur(5px)}
 .vehicle small{display:block;margin-top:3px}
 .setting,h3{font-size:16px;font-weight:600;margin:20px 0 12px}
 .quality button{padding:0 8px;flex:1}
+.vehicleVolume{margin-top:22px}
+.vehicleVolume label{font-size:16px;font-weight:650}
+.vehicleVolume input[type=range]{display:block;width:100%;height:36px}
 .sheet p{margin:14px 0;color:var(--muted)}
 .modelCredits summary{display:flex;align-items:center;gap:12px;min-height:46px;list-style:none;font-weight:600;cursor:pointer}
 .modelCredits summary::-webkit-details-marker{display:none}

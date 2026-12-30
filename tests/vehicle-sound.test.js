@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {existsSync} from 'node:fs'
+import {ids} from '../src/cars/models.js'
+import {vehicleActivity,vehicleProfile} from '../src/audio/activity.js'
+import {engineSample,mixVehicle,stroke,tourGain} from '../src/audio/mix.js'
+
+function mix(carId,options={}){
+  const state={carId,mode:'all',orbit:{yaw:0},amount:0,engineTime:0,...options}
+  state.activity=vehicleActivity(carId,state)
+  const layers={}
+  const accent=mixVehicle(state,(name,gain,rate,pan)=>{layers[name]={gain,rate,pan}})
+  return {layers,accent}
+}
+
+test('every vehicle can mix with shipped loops and finite AudioParam targets',()=>{
+  for(const id of ids){
+    const p=vehicleProfile(id)
+    if(p.kind==='ev')assert.equal(engineSample(p),undefined)
+    else assert.ok(engineSample(p),id)
+    for(const mode of ['all','engine','hybrid','exhaust','boost','gearbox','battery','cooling']){
+      const {layers}=mix(id,{mode})
+      assert.ok(Object.keys(layers).length,id+' '+mode)
+      for(const [name,{gain,rate,pan}] of Object.entries(layers)){
+        assert.ok(existsSync(new URL('../src/audio/effects/'+name+'.mp3',import.meta.url)),name)
+        assert.ok(gain>0&&gain<=1&&rate>0&&rate<=2&&Math.abs(pan)<=1,id)
+      }
+    }
+  }
+})
+
+test('EV and electric-only hybrid shots cannot request combustion audio',()=>{
+  assert.deepEqual(Object.keys(mix('model3',{film:true,time:1}).layers),['pump'])
+  for(const [id,time] of [['rav4',52],['rav4',137],['juniper',94],['model3',32]]){
+    const {layers,accent}=mix(id,{film:true,time,chapters:['all','engine','ev','hybrid']})
+    assert.ok(layers.pump&&layers.rotor)
+    assert.equal(layers.valves,undefined)
+    assert.equal(layers.accessory,undefined)
+    assert.equal(accent,undefined)
+  }
+  for(const id of ['model3','rav4']){
+    const {layers}=mix(id,{mode:'hybrid'})
+    assert.ok(layers.rotor.gain>10*layers.mesh.gain)
+  }
+  const {layers}=mix('rav4',{film:true,time:63})
+  assert.ok(layers.rotor&&layers.powerSplit&&layers.accessory)
+})
+
+test('a four-stroke cycle has one accent per cylinder and no seek history',()=>{
+  for(const n of [3,4,5,6,8])assert.equal(stroke(4*Math.PI,n),n)
+  const view=engineTime=>mix('is500',{engineTime,mode:'engine'})
+  assert.equal(view(.25).accent.beat,1)
+  assert.equal(view(3.5).accent.beat,14)
+  assert.equal(view(.25).accent.beat,1)
+  assert.ok(view(1).layers.accessory.gain>mix('is500').layers.accessory.gain)
+})
+
+test('the orbit moves tailpipe and valve sounds in opposite directions and narration has headroom',()=>{
+  const side=mix('is500',{orbit:{yaw:90}}).layers
+  const rear=mix('is500',{orbit:{yaw:180}}).layers
+  assert.ok(side.eight.pan>0 && side.accessory.pan<0)
+  assert.ok(rear.eight.gain>mix('is500').layers.eight.gain)
+  assert.ok(side.eight.gain>mix('is500',{film:true,time:4}).layers.eight.gain)
+  assert.ok(tourGain('f150','en')<tourGain('f150','hi'))
+  assert.ok(tourGain('crv','zh')<tourGain('crv','bn-BD'))
+})
+
+test('engine family, charging system, displacement and induction choose distinct idle recordings',()=>{
+  const examples=['amggt3','grcorolla','civic','civictyper','tucson','accord','forester','wrx','rs3','supra','camry',
+    'rs5','gx550','gt3rs','is500','f90','f150','rav4','crv','sonatahybrid','ls500h','4runner','everest']
+  const voice=id=>engineSample(vehicleProfile(id))[0]
+  assert.equal(new Set(examples.map(voice)).size,examples.length)
+  assert.equal(voice('g90'),voice('f90'))
+  assert.equal(voice('x6'),voice('f90'))
+  assert.equal(voice('raptor'),voice('gx550'))
+  assert.equal(voice('camryhybrid'),voice('rav4'))
+  assert.equal(voice('zr1'),voice('f150'))
+  assert.equal(voice('is350'),voice('camry'))
+  assert.equal(vehicleProfile('rs5').liters,2.9)
+  assert.equal(vehicleProfile('rs5').induction,'turbo')
+  assert.ok(mix('gt3rs',{orbit:{yaw:90}}).layers.accessory.pan>0)
+})
+
+test('petrol idle keeps valves, gear mesh and tappets well below the exhaust note',()=>{
+  for(const id of ids){
+    const profile=vehicleProfile(id)
+    if(profile.kind==='ev')continue
+    const {layers,accent}=mix(id)
+    const body=layers[engineSample(profile)[0]]
+    assert.ok(body&&accent,id)
+    if(profile.kind==='diesel'){
+      assert.ok(layers.valves&&layers.diesel)
+      continue
+    }
+    assert.ok(!layers.valves&&!layers.diesel,id)
+    assert.ok(layers.accessory.gain<body.gain*.14,id)
+    assert.ok((layers.mesh?.gain??0)<body.gain*.02,id)
+    assert.ok(accent.level<body.gain*.02,id)
+  }
+})
+
+test('hybrid overviews fade to auxiliary hum with no residual engine or mechanical clatter',()=>{
+  for(const id of ids.filter(id=>vehicleProfile(id).hybrid)){
+    const at=engineTime=>mix(id,{engineTime}).layers
+    const engine=engineSample(vehicleProfile(id))[0]
+    const on=at(7),coast=at(10.8),off=at(13),start=at(20.15)
+    assert.ok(coast[engine].gain<on[engine].gain&&coast[engine].rate<on[engine].rate)
+    assert.deepEqual(Object.keys(off),['inverter','rotor'])
+    assert.equal(mix(id,{engineTime:13}).accent,undefined)
+    assert.ok(off.inverter.gain>on.inverter.gain&&off.rotor.gain>on.rotor.gain)
+    assert.ok(start[engine].gain>0&&start[engine].gain<on[engine].gain)
+    assert.deepEqual(at(21),on)
+  }
+})
+
+test('the 48 V starter-generator stops with the crank, leaving only auxiliaries',()=>{
+  const assist=mix('x6',{engineTime:5}).layers
+  assert.ok(assist.turboEight&&assist.rotor)
+  assert.equal(vehicleActivity('x6',{engineTime:18,mode:'all'}).motor,0)
+  assert.deepEqual(Object.keys(mix('x6',{engineTime:18}).layers),['inverter'])
+  assert.ok(mix('x6',{engineTime:21}).layers.turboEight)
+  assert.ok(mix('x6',{engineTime:18,mode:'hybrid'}).layers.turboEight)
+})

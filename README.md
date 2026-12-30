@@ -8,6 +8,9 @@ An interactive, browser-based automotive engineering explorer. Inspect 3D vehicl
 
 - Searchable vehicle showroom, manufacturer filters, and specifications.
 - Interactive 3D exploded views, X-ray transparency, component highlighting, animated mechanisms, and paint customization.
+- Open **Doors and lights** on an assembled car. **Driving lights** turns on the headlights and taillights. **High beams** extends the front beams and leaves the rear lights on.
+- Tailpipe vapor moves while the engine runs, even outside X-ray. In the full vehicle view, full hybrids and plug-in hybrids alternate between engine charging and electric operation.
+- Powertrain sounds follow the current tour or X-ray view. Adjust **Vehicle sounds** in Display settings to keep narration at its original level.
 - Narrated tours in English, Mandarin, Cantonese, Hindi, and Bengali, with synchronized captions and shareable links.
 - On-demand MP4 downloads, adaptive graphics quality, and browser caching for repeat visits.
 

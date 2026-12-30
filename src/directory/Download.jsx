@@ -47,7 +47,7 @@ function record(v,mimeType,filename,report) {
   const lifetime=new AbortController()
   const {signal}=lifetime
   const chunks=[]
-  let surface,sound,recorder,problem
+  let surface,sound,mix,recorder,problem
   function stop(reason){
     if(signal.aborted)return
     lifetime.abort()
@@ -58,20 +58,34 @@ function record(v,mimeType,filename,report) {
       recorder.stop()
     }else report(reason||'')
     surface?.stream.getTracks().forEach(t=>t.stop())
+    mix?.release()
     sound?.getTracks().forEach(t=>t.stop())
   }
   async function start(){
     surface=recordingSurface(v.canvas.current)
     v.captureFrame.current=surface.draw
     if(audio.error)audio.load()
+    // Start the encoder with a stationary first frame. On slower devices,
+    // starting playback before captureStream can lose the first syllable.
+    audio.pause()
     v.seek(0)
-    await audio.play()
+    if(audio.readyState<2){
+      audio.preload='auto'
+      await new Promise((resolve,reject)=>{
+        // loadeddata may have already fired when restarting from mid-tour.
+        for(const event of ['loadeddata','canplay'])audio.addEventListener(event,resolve,{signal,once:true})
+        audio.addEventListener('error',reject,{signal,once:true})
+        signal.addEventListener('abort',resolve,{once:true})
+      })
+    }
     if(signal.aborted)return
     // captureStream has no audio track until the selected language has loaded.
     sound=audio.captureStream()
     const [track]=sound.getAudioTracks()
     if(!track||track.readyState!=='live')return stop(unavailable)
-    surface.stream.addTrack(track)
+    // A missing effects graph must never block the original recording path.
+    try{mix=v.captureSound?.(sound)}catch{}
+    surface.stream.addTrack(mix?.track??track)
     recorder=new MediaRecorder(surface.stream,{mimeType,videoBitsPerSecond:5000000,audioBitsPerSecond:128000})
     recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
     recorder.onerror=()=>{problem=failure;stop(failure)}
@@ -82,6 +96,8 @@ function record(v,mimeType,filename,report) {
       report('')
     }
     recorder.start(1000)
+    await audio.play()
+    if(signal.aborted)return
     audio.addEventListener('pause',()=>stop(),{signal})
     audio.addEventListener('ended',()=>stop(),{signal})
     audio.addEventListener('error',()=>stop(failure),{signal})

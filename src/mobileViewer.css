@@ -118,15 +118,37 @@
 .doorAll,.dismissDoors{min-height:40px;border-radius:20px}
 .doorAll{color:var(--red);padding-inline:9px;font-size:14px}
 .dismissDoors{width:36px;color:var(--muted)}
-.panelChoices{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
+.panelChoices{
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;
+  --accent:var(--red);--selected:var(--tint)
+}
 .panelChoices button{
   min-height:68px;flex-direction:column;gap:4px;padding:6px 2px;font-size:12px;
   line-height:1.13;text-wrap:balance;border-radius:12px;background:var(--fill)
 }
 .panelChoices button span{max-width:100%;overflow-wrap:anywhere}
-.panelChoices button[aria-pressed=true]{color:var(--red);background:var(--tint);box-shadow:inset 0 0 0 1.5px currentColor}
+.panelChoices button[aria-pressed=true]{color:var(--accent);background:var(--selected);box-shadow:inset 0 0 0 1.5px currentColor}
 @media(hover:hover){
-  .doorHeading button:hover,.panelChoices button:hover{background:var(--tint);color:var(--red)}
+  .doorHeading button:hover{background:var(--tint);color:var(--red)}
+  .panelChoices button:hover{background:var(--selected);color:var(--accent)}
+}
+.lightChoices{margin-top:9px;border-top:1px solid var(--line);padding-top:9px}
+.lightChoices button{
+  min-height:46px;flex-direction:row;gap:8px;font-size:13px;padding-inline:6px;
+  --accent:#087250;--selected:#e7f7f1
+}
+.lightChoices button:last-child{--accent:#125ab8;--selected:#eaf2ff}
+.stage[data-night]{
+  background:radial-gradient(ellipse at 50% 57%,#485c75 0%,#29384d 50%,#121b2a 100%)
+}
+.stage[data-night] .glow{background:radial-gradient(ellipse 55% 52% at 50% 58%,#bddeff21,transparent)}
+.stage[data-night] h1 button,.mobileViewer .stage[data-night] .viewTools .icon:not(.active){color:#fff}
+.stage[data-night] .spec{color:#d6e0f0}
+.stage[data-night] .specButton{color:#ffb2ba}
+.stage[data-night] .specButton:hover{color:var(--red)}
+.stage[data-night] h1 button:hover{color:#ffb2ba}
+@media(orientation:landscape) and (max-height:600px){
+  .stage[data-night] .orbit{background:var(--floating)}
 }
 .mobileViewer .doorPopover{
   position:fixed;inset:auto 0 max(9px,env(safe-area-inset-bottom));margin-inline:auto;
@@ -134,10 +156,18 @@
 }
 .mobileViewer .doorHeading button{min-height:44px}
 .mobileViewer .dismissDoors{width:44px}
+/* On short screens keep both rows reachable without covering the headlights. */
 @media(orientation:landscape) and (max-height:540px){
-  .mobileViewer .doorPopover{
-    inset:auto max(var(--pad),env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) auto;
-    width:min(330px,54vw)
+  .stage .doorPopover{
+    position:fixed;inset:auto 0 max(8px,env(safe-area-inset-bottom));margin-inline:auto;
+    max-height:calc(100dvh - 60px);overflow-y:auto;
+    width:min(680px,100% - 2 * var(--pad));padding-top:0
+  }
+  @media(min-width:520px){
+    .doorPopover{display:grid;grid-template-columns:1fr 31%;column-gap:8px}
+    .doorHeading{grid-column:1/-1}
+    .lightChoices{margin:0;border:0;padding:0 0 0 8px;border-left:1px solid var(--line)}
+    .lightChoices button{flex-direction:column;font-size:12px;gap:4px;padding-inline:2px}
   }
 }
 

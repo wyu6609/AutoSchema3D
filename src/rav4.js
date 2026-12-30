@@ -5,6 +5,7 @@ import { assembleExploded } from './model/exploded.js'
 import { makeWheels } from './pearlWheels.js'
 import { disposeTree } from './model/renderResources.js'
 import { prepareRav4 } from './prepareRav4.js'
+import { panelPose } from './animation/rav4Motion.js'
 import { buildTour, createRigCache } from './animation/studio.js'
 
 export async function loadCar(studio) {
@@ -54,14 +55,33 @@ export async function loadCar(studio) {
     prepareMotion:motion ? null : signal=>prepareRav4(undefined,{...profile,motionOnly:true,signal})
   }),step=>{if(Array.isArray(step))progress(.8+step[0]*.0016)})
   const rad=Math.PI/180
+  const internals=model.root.children.filter(mesh=>mesh.userData.internal)
+  const borrowed=[]
   return {
     renderFilm:tour.render,
+    panelPose(t){
+      const {frontLeft,rearLeft}=panelPose(t)
+      return {front:frontLeft,rear:rearLeft}
+    },
     doorKeys:['front','rear','hatch','hood'],
-    draw({mode,amount,selected,xray,highlight,context,mobile,transparency,doors}, {yaw,pitch,zoom}) {
+    draw(state, {yaw,pitch,zoom}) {
+      const {mode,amount,selected,xray,highlight,context,mobile,transparency,doors}=state
+      // Keep the original installed batches for camera fit and part picking.
+      // Return them before a selection, mode change or component separation.
+      for(const mesh of borrowed)mesh.visible=true
+      borrowed.length=0
+      const moving=tour.inspect(scene,state)
       if(model.root.parent!==scene)scene.add(model.root)
       model.root.visible=true
       if(xray||highlight||context)studio.shadow.visible=false
       const radius=model.frame(camera,yaw*rad,pitch*rad,zoom,{mode,amount,xray,highlight,context,mobile,transparency,doors,part:selected?.name})
+      if(moving)for(const mesh of internals){
+        if(!mesh.visible || mesh.userData.pickThrough || mesh.material.isShaderMaterial)continue
+        // The engine rig leaves the adjacent transaxle and inverter installed.
+        if(mode==='engine' && mesh.name!=='engine')continue
+        borrowed.push(mesh)
+        mesh.visible=false
+      }
       studio.frameCamera?.(camera,radius)
     },
     pick(x,y) {

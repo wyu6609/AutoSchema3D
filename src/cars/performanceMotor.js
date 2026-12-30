@@ -113,10 +113,10 @@ export function performanceMotor({part,profile,id,config}){
   if(electric)electrification(rig)
   // Fixed demonstration speeds. No integration step, so seeking, reversing
   // and switching chapters reproduce exactly the same physical pose.
-  function animate(seconds,spread=0,phase='powered'){
+  function animate(seconds,spread=0,phase='powered',combustion){
     const disconnected=(electric==='phev'||spec.parallelHybrid)&&(phase==='ev'||phase==='regen')
     const launch=spec.parallelHybrid&&(phase==='hybrid'||phase==='pack'||(phase==='all'&&seconds<10))
-    const running=!disconnected&&!launch
+    const running=combustion??(!disconnected&&!launch)
     const drive=seconds*TAU*(spec.wheelRate??.33)
     const state={seconds,theta:running?seconds*TAU:0,drive,shaft:drive*(spec.finalDrive??3),spread,phase,running}
     for(const move of moving)move(state)

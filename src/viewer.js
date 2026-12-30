@@ -8,6 +8,7 @@ import {bodyFinish,savedPaint} from './paint.js'
 import * as T from 'three'
 import {deviceProfile, resolution} from './renderQuality.js'
 import {studioMap, groundShadow, studioGrid} from './lights.js'
+import {createVehicleLights,drivingMode} from './vehicleLights.js'
 import {createGlassFade} from './animation/transparency.js'
 import {createViewTransition} from './animation/viewTransition.js'
 import {loaders} from './vehicleLoaders.js'
@@ -49,7 +50,8 @@ export function createViewer(canvas,quality,invalidate) {
   const scene=new T.Scene()
   scene.environment=map.texture
   scene.environmentIntensity=.81
-  scene.add(shadow,grid,key,rim,new T.HemisphereLight(0xf4f6ff,0xd5d1cb,.51))
+  const sky=new T.HemisphereLight(0xf4f6ff,0xd5d1cb,.51)
+  scene.add(shadow,grid,key,rim,sky)
   const camera=new T.PerspectiveCamera(18)
   camera.layers.enable(1)
   const size=resolution(profile,true)
@@ -72,6 +74,7 @@ export function createViewer(canvas,quality,invalidate) {
     job.group.removeFromParent()
     job.vision?.dispose()
     job.parkedCabin?.dispose()
+    job.lights?.dispose()
     if(job.car)job.car.dispose()
     else disposeTree(job.group,scene)
     renderer.renderLists.dispose()
@@ -145,7 +148,8 @@ export function createViewer(canvas,quality,invalidate) {
       if(!active.presented)await tick()
       signal?.throwIfAborted()
       active.eye=active.car.driverEye??driverSeat(vehicle)
-      return {hasDriver:!!active.eye,keys:active.car.doorKeys??[],hatchLabel:active.car.hatchLabel??'Liftgate'}
+      return {panelPose:active.car.panelPose,chapters:active.car.chapters,
+        hasDriver:!!active.eye,keys:active.car.doorKeys??[],hatchLabel:active.car.hatchLabel??'Liftgate'}
     },
     draw(state,dt=0) {
       const w=canvas.clientWidth,h=canvas.clientHeight
@@ -188,7 +192,8 @@ export function createViewer(canvas,quality,invalidate) {
         return handoff.active
       }
       if(film && car.renderFilm){
-        car.renderFilm(time,orbit,dt,state.markers,state.labels,state.follow,state.transparency)
+        car.renderFilm(time,orbit,dt,state.markers,state.labels,state.follow,state.transparency,
+          state.reducedMotion?.matches?null:state.activity)
         active.presented=true
         return handoff.active
       }
@@ -232,7 +237,26 @@ export function createViewer(canvas,quality,invalidate) {
       }
       car.draw(state,orbit)
       grid.material.uniforms.pixelRatio.value=ratio
-      renderer.render(scene,camera)
+      const mode=drivingMode(state)
+      if(mode==='off')renderer.render(scene,camera)
+      else{
+        active.lights??=createVehicleLights(active.group,active.id)
+        active.lights.apply(mode,orbit.pitch)
+        // Keep the studio highlights, but let the vehicle illuminate the floor.
+        // Restore everything before handing off to a tour or another vehicle.
+        scene.environmentIntensity=.25
+        key.intensity=.23
+        rim.intensity=.39
+        sky.intensity=.16
+        try{renderer.render(scene,camera)}
+        finally{
+          active.lights.restore()
+          scene.environmentIntensity=.81
+          key.intensity=.89
+          rim.intensity=.82
+          sky.intensity=.51
+        }
+      }
       active.presented=true
       return handoff.active
     },

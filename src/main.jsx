@@ -267,15 +267,21 @@ function DownloadFilm({car,lang,v}){
     aria-label={label} title={label}><Download size={19} strokeWidth={1.85}/><span>MP4</span></a>
 }
 
+function SoundToggle({v}){
+  const t=useText(viewerText)
+  return <Icon label={t(v.muted?'Unmute':'Mute')} icon={v.muted?VolumeX:Volume2} onClick={v.toggleMute}/>
+}
+
 function Transport({car,v,track,lang,index,film,cc,setCC}){
   const t=useText(viewerText)
-  const [muted,setMuted]=useState(false)
+  const replay=!v.playing&&v.time>=car.duration
+  const label=t(replay?'Replay animation':v.playing?'Pause animation':'Play animation')
   const chapter=i=>v.seek(track.chapters[i]?.[0]??0)
   return <div className="transport" inert={!film}>
     <div className="buttons">
       <Icon label={t('Previous chapter')} icon={SkipBack} onClick={()=>chapter(v.time-track.chapters[index][0]>3?index:index-1)}/>
-      <button className="play" aria-label={t(v.playing?'Pause animation':'Play animation')} disabled={v.loading||!!v.error} onClick={v.play}>
-        {v.playing?<Pause fill="currentColor"/>:<Play size={21} fill="currentColor"/>}</button>
+      <button className="play" aria-label={label} title={label} disabled={v.loading||!!v.error} onClick={v.play}>
+        {replay?<RotateCcw size={22} strokeWidth={2.5}/>:v.playing?<Pause fill="currentColor"/>:<Play size={21} fill="currentColor"/>}</button>
       <Icon label={t('Next chapter')} icon={SkipForward} disabled={index===track.chapters.length-1} onClick={()=>chapter(index+1)}/>
     </div>
     <div className="scrub">
@@ -286,9 +292,7 @@ function Transport({car,v,track,lang,index,film,cc,setCC}){
     </div>
     <div className="buttons">
       <Icon label={t('Captions')} icon={Captions} active={cc} aria-pressed={cc} onClick={()=>setCC(!cc)}/>
-      <Icon label={t(muted?'Unmute':'Mute')} icon={muted?VolumeX:Volume2} onClick={()=>{
-        v.audioProps.ref.current.muted=!muted;setMuted(!muted)
-      }}/>
+      <SoundToggle v={v}/>
     </div>
     {v.audioError&&<button className="retry" onClick={v.play}>{t('Retry narration')}</button>}
   </div>
@@ -532,6 +536,7 @@ function App(){
   },[sheet,mobile,inside])
   const selection=v.selected?.displayText?.(lang)??v.selected
   const showDoors=v.panels.keys.length>0&&!film&&!v.inspecting&&!v.xray&&!v.amount&&!v.loading&&!v.error
+  const night=showDoors&&v.headlights!=='off'
   const staged=car.id==='rav4' && v.mode==='all' && !film
   const percentage=Math.round(v.amount*100)
   const startup=v.loading&&!v.switching
@@ -560,7 +565,7 @@ function App(){
         {mobile&&<Icon icon={Ellipsis} label={t('Viewer options')} aria-haspopup="dialog" onClick={()=>open('more')}/>}
       </div>
     </header>
-    <section className="stage" data-make={car.make} aria-label={t('3D vehicle viewer')}>
+    <section className="stage" data-make={car.make} data-night={night||undefined} aria-label={t('3D vehicle viewer')}>
       <div className="glow" ref={v.glow} aria-hidden="true"/>
       <div className="row identity">
         <div className="vehicleName">
@@ -579,6 +584,7 @@ function App(){
         </div>
         {!mobile&&!closing&&(film||v.inspecting)&&<Transparency v={v}/>}
         <div className="viewTools">
+          {!film&&<SoundToggle v={v}/>}
           {showDoors&&<DoorControls key={car.id} v={v}/>}
           {film&&Number.isFinite(visionStart(car.id))&&<button className="icon visionJump"
             title={t('Cameras & AI')} aria-label={t('Cameras & AI')} disabled={v.loading||!!v.error}
@@ -651,7 +657,14 @@ function App(){
     {mobile&&sheet==='more'&&<ViewerMenu {...{car,v,open,close}}/>}
     {sheet==='cars'&&<VehiclePicker car={car} choose={c=>navigate({car:c})} close={close}/>}
     {sheet==='language'&&<LanguageSheet lang={lang} select={code=>navigate({lang:code})} close={close}/>}
-    {sheet==='settings'&&<Settings close={close} showAbout={!mobile}/>}
+    {sheet==='settings'&&<Settings close={close} showAbout={!mobile}>
+      <div className="vehicleVolume">
+        <label className="row" htmlFor="vehicleVolume">{t('Vehicle sounds')}<span>{v.effects}%</span></label>
+        <input type="range" id="vehicleVolume" value={v.effects} aria-valuetext={v.effects+'%'}
+          style={{'--progress':v.effects+'%'}} onChange={e=>v.changeEffects(e.target.valueAsNumber)}/>
+        <p>{t('Adjust engine, door and assembly sounds separately from narration.')}</p>
+      </div>
+    </Settings>}
     {sheet==='welcome'&&<Welcome close={close}/>}
     {sheet==='about'&&<About close={close}/>}
   </main>

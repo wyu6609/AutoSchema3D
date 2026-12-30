@@ -5,7 +5,7 @@ import {fitJuniperSection,fitJuniperSkin} from './juniperExterior.js'
 import {resolution} from './renderQuality.js'
 import {juniperReveal} from './animation/teslaSequence.js'
 import {createDissolve} from './animation/rav4Dissolve.js'
-import {juniperCamera,juniperPanels,openJuniper,doorSection} from './animation/juniperDocumentary.js'
+import {juniperCamera,juniperPanels,juniperDoorPose,openJuniper,doorSection} from './animation/juniperDocumentary.js'
 import {focusMount} from './animation/focusMount.js'
 import {paintedShot} from './animation/transparency.js'
 import {createJuniperAnnotations} from './animation/tourAnnotations.js'
@@ -516,6 +516,7 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     const xray=!film && !!state.xray
     const pose=film?shot(time):state
     const {angle=0,reversing}=pose
+    const turning=xray&&state.activity?.motor ? state.engineTime*.84 : 0
     const [azimuth,elevation,fx,fy,fz,span,weight]=film ? juniperCamera(time) : []
     const painted=film && (state.painted??paintedShot(state.transparency,pose.exterior && juniperReveal(time)===0))
     const mode=painted?'all':(cue===time?pose.mode:shot(cue).mode)
@@ -568,7 +569,7 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
       delta.copy(p.offset).multiplyScalar(separation)
       // Rewriting even one unchanged instance forces a batch texture upload.
       // A seek or filter can restore visibility without changing the pose.
-      const rotation=angle*p.spin
+      const rotation=(turning&&p.motion!=='wheel'?turning:angle)*p.spin
       const steering=p.key==='steerWheel' ? state.steer||0 : 0
       const hinge=panels?.panel(p.key)
       const activeDoor=p.splitDoor && !!panels?.extension
@@ -664,7 +665,7 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     }
   }
   return {
-    doorKeys:['front','rear','hatch','hood'],
+    panelPose:juniperDoorPose,doorKeys:['front','rear','hatch','hood'],
     draw,visionCamera:camera,
     renderFilm(time,orbit,dt,markers,labels,follow,transparency){
       const canvas=renderer.domElement

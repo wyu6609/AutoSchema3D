@@ -42,10 +42,12 @@ export function slidingDoors(parts,id,chapters){
       group.updateMatrix()
     }
   }
+  const rear=t=>ease(t,.74,2.93)-ease(t,5.03,7.236)
   return {...hinge,keys:['front','rear','hatch','hood'],
     restore(){hinge.restore();slide()},
     set(values){hinge.set(values);slide(values?.rear)},
-    apply(t){hinge.apply(t);slide(ease(t,.74,2.93)-ease(t,5.03,7.236))}}
+    timeline:t=>({...hinge.timeline(t),rear:rear(t)}),
+    apply(t){hinge.apply(t);slide(rear(t))}}
 }
 
 export const loadCar=studio=>mechanicalViewer(studio,{

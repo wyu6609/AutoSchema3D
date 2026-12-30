@@ -463,13 +463,16 @@ function camryExhaust({item,tip,xle,trdBody}) {
   }
 }
 
-export function platform({part,profile,id,trdBody=false}) {
+export function platform({part,profile,id,trdBody=false,collectExhaust}) {
   if(!Object.hasOwn(dimensions,id))throw new Error('Unknown vehicle platform '+id)
   const {item,rotate,finish,spin}=castingKit(part)
   const c={...dimensions[id],part,item,rotate,honda:id==='crv',low:profile?.tier==='Low'}
   // The imported TRD has higher recesses and a deeper center diffuser.
   // Keep the live exhaust on the chassis even when the bumper separates.
   if(id==='camry'&&trdBody)Object.assign(c,{trdBody,tip:[2.382,.271,.637]})
+  // The CR-V's left finisher is a blank.
+  const [x,y,z]=c.tip
+  collectExhaust?.({tip:[x,y,c.honda?-z:z],tips:c.honda?1:2})
   const template=c.honda?sportTouringWheel(c):camryWheel(c)
   for(const front of [true,false])for(const s of [-1,1]) {
     corner(c,front,s,template)
