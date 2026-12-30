@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Color,Group,Mesh,MeshStandardMaterial} from 'three'
+import {stockExterior} from '../src/cars/stockExterior.js'
 import {ids} from '../src/cars/models.js'
 import {bodyFinish,colorHex,savedPaint,savePaint,showroomColors,validRgb} from '../src/paint.js'
 
@@ -56,4 +57,28 @@ test('only opaque body material and original batch colors change',()=>{
   assert.deepEqual(applied,[rgb,rgb,rgb])
   assert.equal(glass.color.getHex(),0xffffff)
   assert.equal(trim.color.getHex(),0xffffff)
+})
+
+test('Chiron rear panels share the hood finish when repainting and resetting',async()=>{
+  const body=new Group(),panels={}
+  await stockExterior({id:'chiron',part(name){
+    const group=new Group()
+    body.add(group)
+    panels[name]=group
+    return group
+  }})
+  const paint=name=>panels[name].children.filter(mesh=>mesh.material.userData.bodyPaint)
+  const hood=paint('Hood')[0].material
+  assert.equal(hood.color.getHex(),showroomColors.chiron)
+  for(const name of ['Rear clamshell','Rear bumper','Retractable rear wing','Roof panel and side frames','Left front door','Right front door']){
+    assert.ok(paint(name).length,name)
+    for(const mesh of paint(name))assert.equal(mesh.material,hood,name)
+  }
+  const lamp=panels['Rear bumper'].children.find(mesh=>mesh.material.name==='Red tail lamp').material
+  const red=lamp.color.getHex(),finish=bodyFinish(body,'chiron')
+  for(const color of [0x58a738,showroomColors.chiron]){
+    finish.apply(color)
+    assert.equal(hood.color.getHex(),color)
+    assert.equal(lamp.color.getHex(),red)
+  }
 })

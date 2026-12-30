@@ -43,7 +43,6 @@ function materials(id,textures={}){
     cluster:[0x161a20,.15,.37,'Instrument cluster'],
     dial:[0x191c24,.08,.49,'Gauge dial'],
     paint:[showroomColors[id],.47,id==='g700'?.19:.28,'Metallic pearl'],
-    twoTone:[0x0c2044,.5,.22,'Navy pearl'],
     accent:[accents[id]??0x444a50,.34,.32,'Contrast trim'],
     window:[0x455c6c,.06,.13,'Tinted window',id==='g700'?.38:.21],
     optic:[0xa5bace,.14,.13,'Clear lens',.14],
@@ -69,6 +68,8 @@ function materials(id,textures={}){
     details:[0xffffff,.25,.39,'Exterior fittings'],
   }
   return (kind,key)=>{
+    // The original Chiron pack labels the rear panels and door inserts separately.
+    if(id==='chiron'&&kind==='twoTone')kind='paint'
     if(kind==='chrome'&&/^head[LR]$/.test(key))kind='projector'
     if(id==='divo'&&key==='seatL'){
       if(kind==='bolster')kind='driver'

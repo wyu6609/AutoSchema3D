@@ -193,7 +193,7 @@ def finish(id, key, name):
         if mat == 'gls_colored' and key == 'bumper':
             return 'red'
         if mat == 'carpaint_secondary' or (key == 'bumper' and mat == 'carpaint'):
-            return 'twoTone'
+            return 'paint'
         if mat == 'mirrorcenter':
             return 'chrome'
         if key == 'frunk':
