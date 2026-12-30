@@ -182,6 +182,15 @@ export async function loadFleet(id){
         }
       }
     }
+    if(id==='everest'){
+      move('hood','nose',4,b=>b.min.y<.94)
+      move('lid','bumper',4,b=>b.min.y<.67)
+      for(const side of ['L','R']){
+        move('front'+side,'shell',0,b=>b.max.y<.48)
+        move('front'+side,'shell',4,b=>b.max.y<.51&&b.max.x>.6)
+      }
+      hatchLights(groups,(x,y,z)=>y>.9&&Math.abs(z)<.68)
+    }
     if(groups.has('hatchTrim')){
       names.lid[0]='Liftgate'
       names.bumper[0]='Rear bumper fascia'
@@ -203,6 +212,7 @@ export async function loadFleet(id){
         if(id==='ls500h'&&key==='lid')target.userData.doorHinge=new T.Vector3(2.155,1.094,0)
         if(id==='nx350h'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.49,1.58,0)
         if(id==='fk8'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.216,1.353,0)
+        if(id==='everest'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.998,1.638,0)
         if(/^(front|rear)[LR]$/.test(key)){
           const x=key.startsWith('rear')?division:first
           target.userData.doorHinge=new T.Vector3(x,0,(key.endsWith('L')?1:-1)*(width/2-.08))
