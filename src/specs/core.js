@@ -1,6 +1,14 @@
 // US configurations. Hybrid hp is total system output. Individual engine
 // and motor torque ratings are not comparable to combined powertrain torque.
 export const core = {
+  fk8: {
+    body:'hatchback', seats:4, drive:'FWD', fuel:'gas', engine:'2.0 L turbo inline-4',
+    transmission:'manual', speeds:6, hp:306, torque:295, mpg:[22,28,25],
+    sources:[
+      'https://hondanews.com/en-US/honda-automobiles/releases/release-0105593f978caa92e9791e015d009911-2021-civic-type-r-specifications-features',
+      'https://www.hondainfocenter.com/2021/Civic-Type-R/Feature-Guide/EPA-Fuel-Economy-Ratings/',
+    ],
+  },
   gt3rs: {
     body:'coupe', seats:2, drive:'RWD', fuel:'gas', engine:'4.0 L flat-6',
     transmission:'dct', speeds:7, hp:520, torque:346, mpg:[15,19,16],

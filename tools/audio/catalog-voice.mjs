@@ -6,6 +6,17 @@ import {spawnSync} from 'node:child_process'
 
 const languages=['en','cmn','zh','hi','bn-BD']
 const tours={
+  fk8:[
+    ['Civic Type R FK8','civictyper:0','civictyper:1'],
+    ['K20C1','civictyper:2','civictyper:3'],
+    ['civictyper:4','gryaris:6','everest:5'],
+    ['civictyper:6','civictyper:6','civictyper:7'],
+    ['civictyper:8','gryaris:8','gryaris:9'],
+    ['civictyper:10','civictyper:10','civictyper:11'],
+    ['civictyper:12','civictyper:12','civictyper:13'],
+    ['civictyper:14','civictyper:14','civictyper:15'],
+    ['civictyper:16','civictyper:16','civictyper:17'],
+  ],
   captiva:[
     ['Captiva XL Premier','sienna:1','civictyper:0'],
     ['4runner:2','sienna:3','m2:3'],

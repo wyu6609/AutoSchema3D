@@ -49,3 +49,12 @@ test('Captiva XL Premier couples a transverse turbo four to a front CVT and rear
   assert.ok(!find(/^Rear left CV half/))
   assert.ok(find(/^Rear torsion beam/))
 })
+
+test('FK8 has its own shorter wheelbase and transverse six-speed manual',async t=>{
+  const {find}=await assemble(t,'fk8')
+  const x=side=>find(new RegExp('^'+side+' left .*wheel and tire')).children[0].position.x
+  assert.ok(Math.abs(x('Rear')-x('Front')-2.70002)<1e-6)
+  assert.ok(find(/^6-speed manual input shaft/))
+  assert.ok(find(/^Front left CV half/))
+  assert.ok(!find(/^Rear left CV half/))
+})
