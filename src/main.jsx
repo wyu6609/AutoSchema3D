@@ -16,7 +16,7 @@ import {Specs} from './specs/Specs.jsx'
 import {visionStart,savingsStart} from './animation/teslaSequence.js'
 import {defaultTransparency} from './animation/transparency.js'
 import {engineLink, parseRoute, routePath} from './routes.js'
-import {cars} from './catalog.js'
+import {cars,manufacturers} from './catalog.js'
 import {filterCars} from './showroom.js'
 import {homeText} from './homeText.js'
 import {useSoundtrack,languages,langCode} from './languages.js'
@@ -77,9 +77,27 @@ function VehiclePicker({car,choose,close}){
   const t=useText(viewerText)
   const [make,setMake]=useState('')
   const searchText=useText(homeText)
-  const [query,setQuery]=useState('')
+  const [query,setQuery]=useState(()=>car.make||'')
   const input=useRef(null)
-  const results=filterCars(cars,query,make)
+  // A make typed into search is also the selected manufacturer. Keep the
+  // initial filter editable so browsing another brand needs no extra reset.
+  const queryMake=manufacturers.find(name=>name.toLowerCase()===query.trim().toLowerCase())||''
+  const activeMake=queryMake||make
+  const results=filterCars(cars,query,activeMake)
+  function changeQuery(next){
+    // A typed manufacturer takes precedence over a prior dropdown filter.
+    if(manufacturers.some(name=>name.toLowerCase()===next.trim().toLowerCase()))setMake('')
+    setQuery(next)
+  }
+  function changeMake(next){
+    if(queryMake||!query.trim()){
+      setMake('')
+      setQuery(next)
+    }else setMake(next)
+  }
+  function selectMakeText(e){
+    if(queryMake)e.currentTarget.select()
+  }
   function clearQuery(){
     setQuery('')
     input.current?.focus()
@@ -90,7 +108,8 @@ function VehiclePicker({car,choose,close}){
       <input ref={input} type="search" aria-label={searchText('Search vehicles')}
         placeholder={searchText('Search vehicles')} value={query} autoComplete="off"
         autoCapitalize="none" spellCheck={false} enterKeyHint="search"
-        onChange={e=>setQuery(e.target.value)}
+        onFocus={selectMakeText} onClick={selectMakeText}
+        onChange={e=>changeQuery(e.target.value)}
         onKeyDown={e=>{
           if(e.nativeEvent.isComposing)return
           if(e.key==='Escape'&&query){e.preventDefault();e.stopPropagation();clearQuery()}
@@ -99,10 +118,10 @@ function VehiclePicker({car,choose,close}){
       {query&&<button type="button" aria-label={searchText('Clear search')} onClick={clearQuery}><X size={17}/></button>}
     </div>
     <div className="vehicleFilter">
-      <MakeFilter value={make} onChange={setMake}/>
+      <MakeFilter value={activeMake} onChange={changeMake}/>
       <span role="status">{t(results.length===1?'{n} vehicle':'{n} vehicles',{n:results.length})}</span>
     </div>
-    <div className="vehicleList" key={make+'|'+query}>
+    <div className="vehicleList" key={activeMake+'|'+query}>
       {!results.length&&<p className="pickerEmpty">{searchText('No vehicles found')}</p>}
       {results.map(c=><button key={c.id} className="option vehicle" aria-current={car===c?'true':undefined}
         onClick={()=>{choose(c);close()}}>
