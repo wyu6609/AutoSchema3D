@@ -1,6 +1,7 @@
 import {directoryModels} from '../directory/catalog.js'
 // Only metadata is resident at startup. Geometry is imported per vehicle.
 export const models={
+  gt3rs:{cockpit:true,hud:false,make:'Porsche',name:'Porsche 911 GT3 RS',title:'Porsche 911 GT3 RS Weissach',spec:'2019  ·  991.2 Weissach  ·  7-speed PDK',part:'h6',systems:[['engine','4.0L flat-six'],['valves','Valvetrain'],['intake','Air intake'],['gearbox','7-speed PDK'],['drive','Drivetrain'],['differential','Differential']]},
   f150:{make:'Ford',name:'Ford F-150',title:'Ford F-150 Raptor R',part:'v8'},
   crv:{make:'Honda',"name":"Honda CR-V","spec":"2026  ·  Sport Touring Hybrid AWD","title":"Honda CR-V Sport Touring Hybrid","part":"i4","systems":[["engine","2.0L engine"],["hybrid","Hybrid motors"],["battery","Battery"],["gearbox","Transaxle"],["drive","AWD"],["intake","Air intake"]]},
   camry:{make:'Toyota',"name":"Toyota Camry","spec":"2024  ·  TRD  ·  3.5L V6","title":"Toyota Camry TRD V6","part":"v6","systems":[["engine","V6 engine"],["intake","Air intake"],["gearbox","Transmission"],["drive","Drivetrain"]]},

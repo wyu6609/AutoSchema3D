@@ -147,7 +147,7 @@ test('every car has five independent narrated soundtracks',()=>{
       assert.ok(bytes.length>300000,id+' '+lang)
       // The RAV4 retains its original soundtrack. Model S and Type R
       // use dry speech, including the Model S camera and cost chapters.
-      const tag=['models','civictyper','bz4x','u9','seal','ls500h','nx350h','gx550','m2','rs7r','zr1','raptor','everest','sienna','4runner','g700','amggt3','gryaris'].includes(id)?'AutoSchema3D-Voice-1':'AutoSchema3D-Pearl-2'
+      const tag=['gt3rs','models','civictyper','bz4x','u9','seal','ls500h','nx350h','gx550','m2','rs7r','zr1','raptor','everest','sienna','4runner','g700','amggt3','gryaris'].includes(id)?'AutoSchema3D-Voice-1':'AutoSchema3D-Pearl-2'
       if(id!=='rav4')assert.ok(bytes.subarray(0,4096).includes(tag),
         id+' '+lang+' missing '+tag+', see tools/audio/README.md')
       const duration=id==='rav4'?169:id==='juniper'?195:['model3','models','modelx','cybertruck'].includes(id)?135:90
@@ -237,7 +237,7 @@ for(const [id,model] of Object.entries(models)) {
     const fronts=installedParts.filter(g=>/^(driver|passenger|left|right) (?:(front|frameless) )?door$/i.test(g.name))
     const rears=installedParts.filter(g=>/^(driver|passenger|left|right) (falcon wing )?rear door$/i.test(g.name))
     assert.equal(fronts.length,2,id)
-    assert.equal(rears.length,['u9','m2','zr1','gryaris','amggt3','rs5','supra','miata','brz','gr86','mustang'].includes(id)?0:2,id)
+    assert.equal(rears.length,['gt3rs','u9','m2','zr1','gryaris','amggt3','rs5','supra','miata','brz','gr86','mustang'].includes(id)?0:2,id)
     const rearKey=id==='modelx'?'wings':'rear'
     assert.equal(car.doorKeys.includes(rearKey),rears.length>0,id)
     for(const key of ['front','hood','hatch'])assert.ok(car.doorKeys.includes(key),id+' '+key)

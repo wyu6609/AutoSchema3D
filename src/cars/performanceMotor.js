@@ -7,7 +7,7 @@ const black=0x191c22, rubber=0x363b43, bronze=0xb27445, brass=0xe0b269
 const orange=0xf76824, blue=0x2681be, red=0xcc2631, copper=0xd28a44
 const signs=[-1,1]
 const orders={
-  H4:[1,3,2,4],
+  H4:[1,3,2,4], H6:[1,6,2,4,3,5],
   I3:[1,3,2], I4:[1,3,4,2], I5:[1,2,4,5,3], I6:[1,5,3,6,2,4],
   V6:[1,2,3,4,5,6], V8:[1,2,6,3,4,5,7,8]
 }
@@ -18,7 +18,7 @@ export function motorMounts(spec){
   const {layout,origin,transverse=false,bore,electric,turbos=0}=spec
   const inline=layout[0]==='I',rows=Number(layout[1])/(inline?1:2)
   const crankEnd=rows*(spec.spacing??bore+10)/2+6
-  const world=([x,y,z])=>(transverse?[x,y,z]:[z,y,-x]).map((n,i)=>origin[i]+n*.001)
+  const world=point=>bodyAxes(spec,point).map((n,i)=>origin[i]+n*.001)
   const output=spec.output??world(transverse?[213,-56,crankEnd+139]:[0,0,crankEnd+570])
   const coolant=spec.coolant??(transverse?[
     [-90,235,-120],[-95,0,-130]
@@ -31,7 +31,12 @@ export function motorMounts(spec){
 
 // World coordinates are metres. Component dimensions and the internal crank
 // frame are millimetres. Local +Z points from the crank pulley to the gearbox.
-// A longitudinal installation turns that axis into world +X, toward the cabin.
+// In a rear-engined 911 the gearbox faces the front of the car.
+function bodyAxes(spec,[x,y,z]){
+  if(spec.transverse)return [x,y,z]
+  return spec.rearEngine?[-z,y,x]:[z,y,-x]
+}
+
 export function performanceMotor({part,profile,id,config}){
   const spec=config.motor??config
   const {layout,origin,transverse=false,bore,stroke,turbos=0,electric,hotV=false,
@@ -50,8 +55,8 @@ export function performanceMotor({part,profile,id,config}){
   const linkage=config.design?.linkage
   const throwR=linkage?.throwR??stroke/2, rodLength=spec.rod??Math.max(125,throwR*3.4)
   const stride=spec.spacing??bore+10, rows=firing.length/(inline?1:2)
-  const halfAngle=inline?0:layout==='H4'?PI/2:(spec.angle??(layout==='V8'?90:60))*PI/360
-  if(!(rodLength>throwR && stride>bore && halfAngle>=0 && (halfAngle<PI/2 || layout==='H4')))
+  const halfAngle=inline?0:layout.startsWith('H')?PI/2:(spec.angle??(layout==='V8'?90:60))*PI/360
+  if(!(rodLength>throwR && stride>bore && halfAngle>=0 && (halfAngle<PI/2 || layout.startsWith('H'))))
     throw Error('Invalid bank angle, rod length or bore spacing for '+id)
   const mounts=motorMounts(spec)
   const {crankEnd}=mounts, deck=linkage?.deck??rodLength+throwR+31
@@ -66,13 +71,13 @@ export function performanceMotor({part,profile,id,config}){
   const moving=[]
   function local([x,y,z]){
     const u=(x-origin[0])*1000,v=(y-origin[1])*1000,w=(z-origin[2])*1000
-    return transverse?[u,v,w]:[-w,v,u]
+    return transverse?[u,v,w]:spec.rearEngine?[w,v,-u]:[-w,v,u]
   }
   function make(system,name,[x,y,z],housing=false){
-    const owner=part(name,system,transverse?[x,y,z]:[z,y,-x])
+    const owner=part(name,system,bodyAxes(spec,[x,y,z]))
     if(housing)owner.userData.housing=true
     const node=joint(owner,...origin)
-    if(!transverse)node.rotation.y=PI/2
+    if(!transverse)node.rotation.y=spec.rearEngine?-PI/2:PI/2
     node.scale.setScalar(.001)
     return node
   }
@@ -80,7 +85,7 @@ export function performanceMotor({part,profile,id,config}){
   const intake=make.bind(null,'intake')
   const crank=unit(layout+' forged crankshaft',[0,-.18,0])
   const block=unit(layout+' cylinder block and liners',[0,-.025,0],true)
-  const banksNamed=transverse?['Rear','Front']:['Right','Left']
+  const banksNamed=transverse?['Rear','Front']:spec.rearEngine?['Left','Right']:['Right','Left']
   const journals=combustionCore({
     surface,unit,intake,moving,block,crank,bore,throwR,rodLength,deck,crankEnd,
     centers,firing,stride,inline,halfAngle,banksNamed,accent,hotV,linkage,valvetrain:config.design?.timing,

@@ -1,6 +1,14 @@
 // US configurations. Hybrid hp is total system output. Individual engine
 // and motor torque ratings are not comparable to combined powertrain torque.
 export const core = {
+  gt3rs: {
+    body:'coupe', seats:2, drive:'RWD', fuel:'gas', engine:'4.0 L flat-6',
+    transmission:'dct', speeds:7, hp:520, torque:346, mpg:[15,19,16],
+    sources:[
+      'https://newsroom.porsche.com/dam/jcr%3Ae00c2789-42c7-4dab-a818-a732003194b0/2019_911_GT3_RS_Technical_Specifications.pdf.PDF',
+      'https://www.fueleconomy.gov/feg/Find.do?action=sbs&id=40685',
+    ],
+  },
   rav4: {
     body: 'suv', seats: 5, drive: 'AWD', fuel: 'hybrid',
     engine: '2.5 L inline-4', transmission: 'eCVT',
