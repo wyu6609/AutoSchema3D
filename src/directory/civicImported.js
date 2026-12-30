@@ -85,7 +85,9 @@ export async function importedCivic(){
   return {dispose,exterior({part}){
     for(const [key,assembly] of groups){
       const [name,offset,system='body']=parts[key]
-      part(name,system,offset).add(assembly)
+      const section=part(name,system,offset)
+      if(key==='nose')section.add(...assembly.children)
+      else section.add(assembly)
     }
   }}
 }

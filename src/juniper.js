@@ -311,7 +311,7 @@ export function separationFor({key,id},amount) {
   // Lead with outer closures, follow with glazing and lamps, then expose
   // the inner structure. Leave useful travel in the second half of the dial.
   if(/^(hood|sunroof|deck|frontDoor[LR]|rearDoor[LR])$/.test(key))return 1-(1-s)**2
-  if(id==='body'||(id==='wheels'&&!key.endsWith('_hub')))return s+.55*s*(1-s)
+  if(id==='body'||key==='noseCam'||(id==='wheels'&&!key.endsWith('_hub')))return s+.55*s*(1-s)
   if(id==='cabin'||id==='sensors')return s+.24*s*(1-s)
   return s
 }
@@ -450,10 +450,14 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
       g.setAttribute('normal',new T.BufferAttribute(normal,3,true))
       g.setIndex(new T.BufferAttribute(index,1))
       g.computeBoundingBox()
-      let part=parts.get(s.key)
+      // Both dark inserts share the fascia's pick key and service pose.
+      // Only the lower lip lies entirely below 350 mm in the fitted model.
+      const group=s.key==='nose' && finish==='intake'
+        ? (g.boundingBox.max.y<.35?'noseLip':'noseIntake') : s.key
+      let part=parts.get(group)
       if(!part) {
         part={...s,node:new T.Group(),instances:[],bounds:new T.Box3(),offset:new T.Vector3(...s.offset).multiplyScalar(.001)}
-        parts.set(s.key,part)
+        parts.set(group,part)
         root.add(part.node)
       }
       part.bounds.union(g.boundingBox)
@@ -554,9 +558,9 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
   // Measure the installed shell once, before doors or exploded offsets move it.
   const showroomBounds=new T.Box3()
   const low=profile?.tier==='Low'
-  for(const p of parts.values()) {
+  for(const [group,p] of parts) {
     p.center=p.bounds.getCenter(new T.Vector3())
-    p.overviewOffset=overviewOffset(p.key,p.offset)
+    p.overviewOffset=overviewOffset(group,p.offset)
     if(p.id==='body'||p.id==='wheels')showroomBounds.union(p.bounds)
     // The tray, upper covers and suspension can show through the wheel
     // openings. Only skip the enclosed assemblies in a closed exterior.

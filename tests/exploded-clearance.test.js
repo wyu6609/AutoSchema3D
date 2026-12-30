@@ -5,8 +5,8 @@ import {ids} from '../src/cars/models.js'
 import {loaders} from '../src/vehicleLoaders.js'
 import {renderProfile} from '../src/renderQuality.js'
 
-// A pane can still be a child of its hinged door while travelling on a
-// different path. Test each distinct translation within a part separately.
+// Panes, grilles and trim can move independently within a selectable
+// assembly. Check each distinct translation, including sibling layers.
 function checkClearance(groups,rest,amount){
   const placed=[],delta=new Vector3()
   for(const group of groups){
@@ -19,6 +19,8 @@ function checkClearance(groups,rest,amount){
       if(!sections.has(key))sections.set(key,new Box3())
       sections.get(key).expandByObject(child)
     }
+    if(amount===1&&/^(Front bumper and grille|Front fascia and air intake)$/.test(group.name))
+      assert.ok(sections.size>=2,group.name+' did not separate')
     for(const box of sections.values()){
       if(box.isEmpty())continue
       assert.ok(box.min.toArray().concat(box.max.toArray()).every(Number.isFinite),group.name)
@@ -27,6 +29,20 @@ function checkClearance(groups,rest,amount){
       placed.push({box,name:group.name})
     }
   }
+}
+
+function checkLampPair(groups){
+  const lamps=groups.filter(g=>/^(driver|passenger|left|right) .*head(light|lamp)/i.test(g.name))
+  assert.equal(lamps.length,2)
+  for(const {position:p,name} of lamps){
+    // Keep the pair above the bumper corners, not at the edge of the scene.
+    assert.ok(p.x> -2.5&&p.x< -2.2&&p.y>1.15&&p.y<1.45,name+' travel '+p.toArray())
+    const side=/^(driver|left) /i.test(name)?1:-1
+    assert.ok(p.z*side>.38&&p.z*side<.57,name+' lateral travel')
+  }
+  const mirrored=lamps[1].position.clone()
+  mirrored.z*=-1
+  assert.ok(mirrored.distanceTo(lamps[0].position)<.03,'asymmetric headlamp travel')
 }
 
 // RAV4 and Juniper use custom batched geometry with their own layout tests.
@@ -54,10 +70,13 @@ for(const id of ids.filter(id=>id!=='rav4'&&id!=='juniper')){
     for(const group of groups){
       for(const mesh of group.children)rest.set(mesh,mesh.position.clone())
     }
-    for(const amount of [1,.9,.8]){
+    for(const amount of [1,.9,.8,.75]){
       pose(amount)
       checkClearance(groups,rest,amount)
+      if(amount===1)checkLampPair(groups)
     }
+    pose(.5)
+    checkClearance(groups.filter(g=>/headlamp|headlight|front (bumper|lower bumper|fascia|splitter|lower lamp)|grille|daytime running lamps|^hood$/i.test(g.name)),rest,.5)
     pose(0)
     for(const group of groups)assert.ok(group.position.lengthSq()<1e-10,group.name)
     for(const [mesh,start] of rest)assert.ok(mesh.position.distanceToSquared(start)<1e-10,mesh.parent.name)

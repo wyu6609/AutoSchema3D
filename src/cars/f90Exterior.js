@@ -3,6 +3,7 @@
 import * as T from 'three'
 import {builder,material,seq} from './bodyKit.js'
 import {importedPanels} from './importedPanels.js'
+import {moveIslands} from './fleetFit.js'
 
 const parts={
   shell:['Body shell and wheel arches',[0,.45,0]],
@@ -133,8 +134,27 @@ function trunkBadges({begin,skin,panel,bead},m){
   }
 }
 
-export function loadF90Exterior(){
-  return importedPanels('./f90/geometry.dat',parts,finishes(),(part,materials)=>{
+export async function loadF90Exterior(){
+  const materials=finishes()
+  const build=await importedPanels('./f90/geometry.dat',parts,materials)
+  if(!build)return
+  return ({part})=>{
+    const groups=new Map()
+    build({part:(name,...args)=>{
+      const group=part(name,...args)
+      groups.set(name,group)
+      return group
+    }})
+    // Split the coincident edges along the CS bumper's original seams.
+    // Retain the donor offsets outside the full-vehicle exploded view.
+    const cover=part('Front bumper cover','body',parts.shell[1])
+    moveIslands(groups.get(parts.shell[0]),cover,materials.paint,
+      box=>box.max.x < -1.7 && box.max.y < .65,{weld:false})
+    // The lower ducts and radiator screen end below the kidney surrounds.
+    const intake=part('Lower grille and side intakes','body',parts.grille[1])
+    moveIslands(groups.get(parts.grille[0]),intake,null,box=>box.max.y<.49)
+    for(const group of [cover,intake])for(const mesh of group.children)mesh.name=group.name
+
     // The CS shell has recessed pillars, but the brackets between them and
     // the painted door knuckles are absent. Keep the pins on the fixed body.
     const kit=builder(part)
@@ -150,5 +170,5 @@ export function loadF90Exterior(){
     trunkBadges(kit,materials)
     finish()
     roundel(part('Hood roundel','body',parts.hood[1]),materials,[-2.2205,.7598,0],[-.507,.862,0])
-  })
+  }
 }

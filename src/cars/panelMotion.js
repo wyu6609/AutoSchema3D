@@ -34,7 +34,8 @@ export function createPanelMotion(parts,id,chapters=[]) {
   const hood=parts.find(p=>/\b(hood|bonnet)\b/i.test(p.name)&&!/latch|emblem|vent|scoop|extractor|roundel/i.test(p.name))
   if(hood){
     const {max}=hood.bounds
-    const assembly=filter((name,p)=>p===hood||/(?:hood|bonnet) (?:emblem|vent|scoop|heat extractor|roundel)$/i.test(name))
+    const assembly=filter((name,p)=>p===hood||p.group.userData.door==='hood'||
+      /(?:hood|bonnet) (?:emblem|vent|scoop|heat extractor|roundel)$/i.test(name))
     // The C7 pivots at the leading lip above the nose, opposite a cowl hinge.
     if(id==='zr1')hinge('hood',assembly,Z,new Vector3(hood.bounds.min.x,.652,0),1.22)
     else hinge('hood',assembly,Z,new Vector3(max.x,max.y,0),-.83)

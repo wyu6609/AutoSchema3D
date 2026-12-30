@@ -2,6 +2,11 @@
 // systems share space. Add these measured clearances in millimetres on
 // top of the original travel, once at load time. +X aft, +Y up, +Z left.
 const clearance={
+  // Step back from the painted face to the intake, crash beam and radiator.
+  // The chin lip drops to its own row and the nose camera clears the skin.
+  nose:[-730,0,0], noseIntake:[0,-780,0], noseLip:[-500,-1210,0],
+  front_beam:[-300,-160,0], noseCam:[-640,0,0], frontLightbar:[-340,210,0],
+
   // Lift the interior above the castings, below the glazing.
   console:[50,40,0], pedalSet:[-160,40,0], seatRear:[0,330,0],
   frunkBin:[-140,490,0], cargo:[240,120,0], carpet:[50,210,0],
@@ -35,7 +40,9 @@ function pair(left,right,x,y,z=0){
 }
 
 // Keep corresponding panels in matching rows on both sides.
-pair('headlightL','headlightR',940,0,470)
+// The projectors sit just above the bumper corners, below the running light.
+pair('headlightL','headlightR',1060,-570,90)
+pair('curtainL','curtainR',-460,0,-290)
 pair('frontDoorL','frontDoorR',-90,0,260)
 pair('rearDoorL','rearDoorR',90,0,260)
 pair('mirrorL','mirrorR',-160,0,300)

@@ -134,7 +134,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   const visible=[]
   const current=flow?.(scene)
   const turboLesson=id==='divo'?createDivoBoost(scene,parts):null
-  const positionWindows=prepareExterior(parts,id==='modelx'||id==='models')
+  const positionLayers=prepareExterior(parts,id==='modelx'||id==='models')
   const signals=operatingFlow(scene,parts)
   // Paint is opaque, while the tour's glass shader sits behind the active
   // mechanism. Ease the actual finishes out before bringing up the glass
@@ -181,7 +181,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   }
   function layout(mode,amount,{yaw=0,xray=false,selected,highlight=false,inCar=false,context=false,frameBody=false,keepFrame=false,focusBrake=false,spread=false,operation,hideSealedCells=false}) {
     panels.restore()
-    positionWindows(spread?amount:0)
+    positionLayers(spread?amount:0)
     visible.length=hits.length=0
     // Keep the module groups in the camera fit and reset on every layout,
     // including a direct switch from the exterior to a tour or cutaway.
@@ -194,7 +194,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     if(mix!==null && !inCar)glassFade.set(tourGlass)
     for(const p of parts) {
       const {group,system,meshes}=p
-      const bounds=(spread&&p.windowBounds)||p.bounds
+      const bounds=(spread&&p.spreadBounds)||p.bounds
       // Keep the far caliper and rotor in X-ray during the guided detail
       // shot. The free camera and exploded view still show all four brakes.
       const match=visibleIn(p,mode)&&(!focusBrake||frontLeft.test(p.name))
@@ -312,7 +312,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     let radius=.15
     const scale=fill*Math.tan(camera.fov*.5*rad)
     for(const p of visible) {
-      const {min,max}=posed?p.posed:(spread&&p.windowBounds)||p.bounds
+      const {min,max}=posed?p.posed:(spread&&p.spreadBounds)||p.bounds
       if(posed)delta.copy(center).negate()
       else delta.copy(p.group.position).sub(center)
       for(let i=0;i<8;i++) {

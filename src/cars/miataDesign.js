@@ -55,7 +55,6 @@ function details(c){
     patch(black,front,[[.691,.539],[.755,.501],[.809,.381],[.872,.25],[.823,.313],[.764,.445]],.012)
     const marker=(u,v,h)=>flank(s,u,v,h)
     line(amber,marker,[[fx+.032,.424],[fx+.086,.536]],.009,.011)
-    line(red,marker,[[axis+.426,.486],[axis+.381,.344]],.011,.012)
     begin(name+' triangular repeater and fender crease',[-.507,.192,.916*s])
     const amberLens=material('Indicator lens',0xe4e1d9,.176,.19)
     const signal=[[-.817,.663],[-.677,.654],[-.693,.604],[-.746,.618]]
@@ -83,6 +82,7 @@ function details(c){
     }),.0018)
 
     begin(name+' ring and blade rear lamp',[.833,.274,.831*s])
+    line(red,marker,[[axis+.426,.486],[axis+.381,.344]],.011,.012)
     const rear=[[.48,.772],[.565,.814],[.724,.815],[.848,.798],[.968,.73],
       [.897,.685],[.771,.659],[.604,.649],[.522,.646]]
     patch(red,back,rear,.012)

@@ -153,11 +153,22 @@ export async function supraBody({part}){
     const pane=part(side+' quarter glass','body',[.49,1.68,1.21*s])
     moveIslands(screen,pane,materials[0],({min,max})=>s>0?min.z>0:max.z<0)
   }
+  // The nose cover, lip and cooling inserts are separate islands in the
+  // packed shell. Keep the wheel wells and underfloor on the stationary body.
+  const shell=groups['Body shell and bumpers']
+  const nose=name=>part(name,'body',offsets['Body shell and bumpers'])
+  const bumper=nose('Front bumper')
+  moveIslands(shell,bumper,null,({min,max})=>min.x< -1.6&&max.x< -1.3&&max.y<.7)
+  moveIslands(bumper,nose('Front fascia emblem'),null,({min,max})=>
+    min.x< -2.075&&min.y>.56&&min.z>-.08&&max.z<.08)
+  moveIslands(bumper,nose('Front splitter'),materials[1],({min})=>min.y<.12)
+  moveIslands(bumper,nose('Front grille'),null,({min,max})=>
+    min.x> -2.12&&min.z>-.74&&max.z<.74&&min.z<.69&&max.z>-.69)
   // The centre reverse lamp has its housing in the bumper and its LEDs
   // split down the middle between the left and right tail light batches.
   const reverse=part('Rear bumper lamp','body',[1.13,.39,0])
   const plate=part('Rear plate lamp','body',[1.09,.86,0])
-  moveIslands(groups['Body shell and bumpers'],reverse,materials[1],
+  moveIslands(shell,reverse,materials[1],
     ({min,max})=>min.x>2.13&&max.y<.44&&min.z>-.11&&max.z<.11)
   for(const [side,s] of [['Left',1],['Right',-1]]){
     const head=groups[side+' headlight'],tail=groups[side+' tail light']

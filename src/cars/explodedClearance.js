@@ -31,8 +31,15 @@ function stage(part,box,path){
     to.y+=.32
   }else if(phase==='roof'||phase==='lid'){
     to.y+=.25
-  }else if(phase==='lamp'&&to.x<-3.5){
-    to.x=-2.87
+    // Deep clamshells reach almost to the ground. Lift the skirt clear
+    // of the projectors before they finish sliding out of their pockets.
+    if(phase==='lid'&&to.x<0&&box.min.y<.2)to.y+=.31
+  }else if(path.front==='cover'&&length>1.2){
+    // A long return behind the bumper must clear the cooling stack.
+    path.phase='cover'
+  }else if(phase==='cover'&&to.x>0&&length>1.2){
+    // Deep rear quarters must travel beyond the exhaust outlets.
+    to.x+=length-1.2
   }
 }
 
@@ -93,8 +100,8 @@ export function prepareClearance(parts,id,separate){
     const plumbing=/^Brake line|speed sensor|brake pipes|brake booster|brake master|ABS hydraulic/i.test(part.name)
     const anchor=part.system==='cab'&&/seat|dashboard|console/i.test(part.name)
     const pack=separate&&part.system==='battery'
-    const priority=anchor?5:pack?4:plumbing?0:large?3:part.system==='frame'||part.system==='battery'?2:1
-    const gap=large?.055:.018
+    const priority=path.priority??(anchor?5:pack?4:plumbing?0:large?3:part.system==='frame'||part.system==='battery'?2:1)
+    const gap=path.front ? .085 : large ? .055 : .018
     entries.push({box:box.clone().translate(path.to).expandByScalar(gap),path,priority,span:size.lengthSq()})
   }
   for(const part of parts){
@@ -116,19 +123,18 @@ export function prepareClearance(parts,id,separate){
       part.spread.to.y=-.47-box.max.y
     }
     add(box,part,part.spread)
-    if(!part.panes)continue
-    // Glazing can be split across several material meshes. They must stay
-    // together, even when the surrounding door is moved to a different row.
-    const windows=new Map()
-    for(const pane of part.panes){
-      const key=pane.path.to.toArray().join(',')
-      const match=windows.get(key)
+    if(!part.layers)continue
+    // Solve one envelope per layer so its materials can't drift apart.
+    const layers=new Map()
+    for(const layer of part.layers){
+      const key=layer.path.to.toArray().join(',')
+      const match=layers.get(key)
       if(match){
-        match.bounds.union(pane.bounds)
-        pane.path=match.path
-      }else windows.set(key,{path:pane.path,bounds:pane.bounds.clone()})
+        match.bounds.union(layer.bounds)
+        layer.path=match.path
+      }else layers.set(key,{path:layer.path,bounds:layer.bounds.clone()})
     }
-    for(const {bounds,path} of windows.values()){
+    for(const {bounds,path} of layers.values()){
       stage(part,bounds,path)
       add(bounds,part,path)
     }

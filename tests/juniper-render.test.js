@@ -47,7 +47,16 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   assert.ok(fitted<archived)
   const buffers=batches.map(m=>m.geometry.index.array)
   const transform=new Matrix4(), point=new Vector3()
-  const travel=(section,amount)=>overviewOffset(section.key,new Vector3(...section.offset).multiplyScalar(.001))
+  // All three nose groups must keep the exported fascia pick key. Identify
+  // the lip and intake independently by their fitted spans across the car.
+  function groupAt(mesh,id){
+    const key=mesh.userData.keys[id]
+    if(key!=='nose'||mesh.userData.finish.userData.bodyPaint)return key
+    const box=new Box3()
+    mesh.getBoundingBoxAt(mesh.getGeometryIdAt(id),box)
+    return box.max.z>.8?'noseLip':'noseIntake'
+  }
+  const travel=(section,amount,group=section.key)=>overviewOffset(group,new Vector3(...section.offset).multiplyScalar(.001))
     .multiplyScalar(separationFor(section,amount))
   const draw=(amount,mode='all',selected=null,highlight=false,context=false,xray=false)=>{
     car.draw({amount,mode,selected,highlight,context,xray},{yaw:38,pitch:20,zoom:1})
@@ -89,7 +98,7 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
         triangles+=m.getGeometryRangeAt(m.getGeometryIdAt(id)).count/3
         const section=data.sections.find(s=>s.key===key)
         point.setFromMatrixPosition(m.getMatrixAt(id,transform))
-        assert.ok(point.distanceTo(travel(section,amount))<1e-5,key)
+        assert.ok(point.distanceTo(travel(section,amount,groupAt(m,id)))<1e-5,key)
       }
     }
     let hydraulicCount=0
@@ -108,8 +117,8 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   function envelope(key){
     const result=new Box3(), box=new Box3()
     scene.traverseVisible(m=>{
-      if(m.isBatchedMesh)m.userData.keys.forEach((k,id)=>{
-        if(k!==key||!m.getVisibleAt(id))return
+      if(m.isBatchedMesh)m.userData.keys.forEach((_,id)=>{
+        if(groupAt(m,id)!==key||!m.getVisibleAt(id))return
         m.getBoundingBoxAt(m.getGeometryIdAt(id),box)
         result.union(box.applyMatrix4(m.getMatrixAt(id,transform)).applyMatrix4(m.matrixWorld))
       })
@@ -140,6 +149,18 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   assert.ok(envelope('seatFrontL').max.y<envelope('sunroof').min.y-.15)
   for(const amount of [.235,.5,.75,1]){
     draw(amount)
+    const face=envelope('nose'),intake=envelope('noseIntake'),bar=envelope('frontLightbar')
+    assert.ok(envelope('noseCam').max.x<face.min.x-.11)
+    assert.ok(envelope('noseLip').max.y<intake.min.y-.25)
+    assert.ok(intake.max.y<face.min.y-.14)
+    assert.ok(intake.max.x<envelope('front_beam').min.x-.2)
+    assert.ok(envelope('front_beam').max.x<envelope('radiator').min.x-.08)
+    for(const side of ['L','R']){
+      const lamp=envelope('headlight'+side)
+      assert.ok(lamp.min.y>face.max.y+.22 && lamp.max.y<bar.min.y-.24)
+      assert.ok(lamp.min.x>face.min.x && lamp.max.x<face.max.x)
+      assert.ok(Math.abs(lamp.getCenter(point).z)<face.max.z+.36)
+    }
     assert.ok(envelope('windCamL').min.z>envelope('windCamR').max.z+.05)
     assert.ok(envelope('frunkBin').min.y>envelope('front_case').max.y+.05)
     assert.ok(envelope('packSeal').max.y<envelope('packCooling').min.y)
@@ -161,6 +182,13 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   // A scope change can keep exactly the same slider value. Invalidate
   // both the batched projector and the unbatched glass in that case.
   const headlight=envelope('headlightL')
+  draw(1,'body')
+  const noseTravel=new Vector3(...data.sections.find(s=>s.key==='nose').offset).multiplyScalar(.001)
+  for(const mesh of batches)mesh.userData.keys.forEach((key,id)=>{
+    if(key!=='nose')return
+    assert.ok(mesh.getVisibleAt(id))
+    assert.ok(point.setFromMatrixPosition(mesh.getMatrixAt(id,transform)).distanceTo(noseTravel)<1e-5)
+  })
   draw(1,'headlights')
   assert.ok(envelope('headlightL').max.x<headlight.min.x)
   draw(1)

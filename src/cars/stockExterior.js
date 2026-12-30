@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {instrumentFinish} from './collectionDisplays.js'
 import {decodeBody,loadBody} from './importedBody.js'
+import {moveIslands} from './fleetFit.js'
 import {showroomColors} from '../paint.js'
 
 // All offsets and hinges are in the same axle-centred frame as the powertrain.
@@ -134,7 +135,7 @@ function labels(id){
     roof:['Roof panel and side frames',[0,1.29,0]],
     fender:['Body shell and wheel arches',[-.1,.6,0]],
     sill:['Rocker panels',[0,-.72,0]],
-    nose:['Front bumper and grille',[-1.75,.2,0]],
+    nose:[id==='sto'?'Front bumper support':'Front bumper and grille',[-1.75,.2,0]],
     hood:['Hood',[-.88,1.08,0]],
     engineBay:['Engine bay surround',[-.41,.96,0]],
     frunk:['Front luggage compartment',[-.47,.52,0]],
@@ -194,9 +195,85 @@ async function panels(id){
   return {groups:await decodeBody(await response.arrayBuffer(),materials(id))}
 }
 
+// The STO's one-piece bonnet and fenders carry the whole nose. The archive
+// calls the fixed liner and two side markers the bumper. Keep the trim on
+// the bonnet's hinge for service, but expose its own layers in Explode.
+function stoNose(part,hood,liner,offset){
+  const mounted=name=>{
+    const group=part(name,'body',offset)
+    group.userData.door='hood'
+    return group
+  }
+  const bumper=mounted('Front bumper')
+  const grille=mounted('Front grille')
+  const splitter=mounted('Front splitter')
+  const raw={weld:false}
+  moveIslands(hood,mounted('Hood emblem'),null,({min,max})=>
+    max.x< -2.28&&min.y>.42&&min.z>-.04&&max.z<.04,raw)
+  moveIslands(hood,bumper,null,({max})=>max.x< -1.6&&max.y<.47,raw)
+  for(const {material} of [...bumper.children]){
+    if(material.name==='Contrast trim')continue
+    moveIslands(bumper,splitter,material,({min,max})=>max.y<.25&&min.y<.16,raw)
+  }
+  moveIslands(bumper,grille,null,({min,max})=>
+    min.y>.16&&min.z>-.55&&max.z<.55&&max.y<.41,raw)
+  for(const side of ['Left','Right']){
+    const marker=part(side+' front side reflector','body',[-1.75,.2,0])
+    moveIslands(liner,marker,null,({min,max})=>side==='Left'?min.z>.9:max.z<-.9)
+  }
+}
+
+// Both Bugatti imports carry each painted nose return all the way back
+// to its A-pillar. Keep those two complete wings and their original seams.
+function bugattiNose(id,groups,lookup){
+  const wings=groups.get('fender'),nose=groups.get('nose')
+  const raw={weld:false}
+  function panel(name,source='nose'){
+    const group=new T.Group()
+    groups.set(name,group)
+    lookup[name]=[name,lookup[source][1]]
+    return group
+  }
+  if(id==='chiron'){
+    // Upper honeycombs and their ducts are in the wing archive, unlike
+    // the lower screens. Keep the arch liners in the fixed shell.
+    const screens=panel('Front bumper intake screens','fender')
+    for(const {material} of [...wings.children]){
+      if(!material.userData.bodyPaint)moveIslands(wings,screens,material,
+        ({max})=>max.x < -1.64 && max.y < .6,raw)
+    }
+    lookup.nose[0]='Front splitter'
+  }else{
+    // The Divo export filed the front luggage tub, latch and seals under
+    // the rear bumper. The two sets are separated by the entire cabin.
+    const frunk=new T.Group()
+    moveIslands(groups.get('bumper'),frunk,null,({max})=>max.x<0,raw)
+    groups.set('frunk',frunk)
+    lookup.nose[0]='Front bumper cover'
+  }
+  for(const side of ['Left','Right']){
+    const wing=panel(side+' front fender','fender')
+    moveIslands(wings,wing,null,({min,max})=>side==='Left'?min.z>.1:max.z<-.1)
+  }
+  // The horseshoe and the outer radiator screens have distinct borders.
+  // Split whole islands before lifting off the Divo's lower blade.
+  moveIslands(nose,panel('Front grille'),null,({min,max})=>min.z>-.244 && max.z<.244)
+  moveIslands(nose,panel('Lower grille and side intakes'),null,({min,max})=>
+    max.y<.44 && (min.z>.244 || max.z<-.244) && min.z>-.92 && max.z<.92)
+  if(id==='divo'){
+    const splitter=panel('Front splitter')
+    for(const {material} of [...nose.children]){
+      if(!material.userData.bodyPaint)moveIslands(nose,splitter,material,({min,max})=>
+        max.y<.49 && (min.y<.17 || min.z>.89 || max.z<-.89),raw)
+    }
+  }
+}
+
 export async function stockExterior({part,id}){
   const {groups,dispose}=await panels(id)
   const lookup=labels(id)
+  if(id==='chiron'||id==='divo')bugattiNose(id,groups,lookup)
+  if(id==='sto')stoNose(part,groups.get('hood'),groups.get('nose'),lookup.hood[1])
   for(const [key,g] of groups){
     const [name,offset,system='body']=lookup[key]
     const root=part(name,system,offset)

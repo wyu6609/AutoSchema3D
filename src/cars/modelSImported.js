@@ -126,6 +126,11 @@ export async function loadModelSBody(){
         groups.get(name).add(new T.Mesh(geometry,materials.get(id)))
       }
       separatePlaidLights(part,groups,false)
+      // The lower intake and painted bumper share a service assembly.
+      const bumper=groups.get('Front bumper')
+      for(const mesh of bumper.children){
+        if(!mesh.material.userData.bodyPaint)mesh.userData.lowerIntake=true
+      }
       // The donor shares a baked door-card texture with the demister pad,
       // producing repeated bright scallops across the base of the glass.
       // Isolate the pad without touching the glass, doors or floor carpet.

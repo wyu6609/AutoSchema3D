@@ -1,4 +1,5 @@
 import {Box3,Vector3} from 'three'
+import {frontPath,frontLayer} from './frontSpread.js'
 
 // Local axes in metres: -X nose, +Y roof, +Z left. Compile the motion
 // once from the actual service parts. The slider or a reverse seek then
@@ -47,11 +48,8 @@ function motion(part){
     return track('lid',-1.6,1.57,0)
   if(/hood (roundel|scoop|emblem|heat extractor)|bonnet roundel/.test(n))return track('trim',-1.72,1.81,0)
 
-  // Lights slide out of their pockets in front of the bumper plane.
-  // Continuous light bars stay centered even on asymmetric body shells.
-  if(/head(light|lamp)|daytime running lamps/.test(n))
-    return s?track('lamp',-3.78,1.86,.46*s):track('lamp',-2.43,1.55,0)
-  if(s&&/front lower lamp/.test(n))return track('lamp',-2.99,.58,.94*s)
+  const front=!rear&&frontPath(n,s)
+  if(front)return front
   if(s&&/side turn signal|fender repeater/.test(n))return track('lamp',-1.08,1.18,1.6*s)
   if(/high.*(stop|brake|rear light)|centre stop|roof extension and stop light/.test(n))return track('lamp',1.89,1.87,0)
   if(s&&/liftgate (led )?tail light|rear combination lamp return/.test(n))
@@ -78,25 +76,22 @@ function motion(part){
     return track('trim',rear||n.includes('quarter')?.93:-.94,.74,s*1.32)
   if(s&&/pillar|door frames?|side windows|roof rail|window surround|window reveal|roof side|roof cant/.test(n))
     return track('structure',offset.x*.65,1.19,1.04*s)
-  if(/front (lower )?bumper|bumper and chin|sport bumper/.test(n))return track('trim',-1.62,.05,s*.64)
-  if(/front fascia/.test(n))return track('trim',-1.75,.39,0)
-  if(/rear (lower |step )?bumper/.test(n))return track('trim',1.66,-.04,s*.64)
-  if(/rear fascia/.test(n))return track('trim',1.7,.38,0)
-  if(/grille/.test(n))return track('trim',-2.12,.25,0)
+  if(/rear (lower |step )?bumper/.test(n))return track('cover',1.78,-.04,s*.64)
+  if(/rear fascia/.test(n))return track('cover',1.78,.38,0)
   if(/sill|rocker|side skirt/.test(n)&&s)return track('lower',0,-.34,s*1.83)
 }
 
 // Motion overlaps, but the glass and lights lead the stamped parts and
 // the hinges and structure follow. The main slider already eases time.
-const lead={lamp:.76,glass:.56,roof:.31,door:.04,mechanical:0,lid:.12,trim:-.14,lower:-.32,structure:-.52}
-function progress(phase,t){
-  const release=t*(2-t)
-  return release+lead[phase]*release*(1-release)
-}
-
+const lead={lamp:.76,grille:.56,glass:.56,cover:.42,roof:.31,door:.04,mechanical:0,lid:.12,trim:-.14,lower:-.32,structure:-.52}
 function travel(position,path,t,sign=1){
-  position.addScaledVector(path.to,sign*progress(path.phase,t))
-  if(path.fan)position.addScaledVector(path.fan,sign*t*t)
+  const release=1-Math.max(0,1-t)**2.5
+  const progress=release+lead[path.phase]*release*(1-release)
+  position.addScaledVector(path.to,sign*progress)
+  // Wide lids and cages need to lift clear before the trim beneath them.
+  // Leave the last quarter for the finer parts to fan out.
+  const early=path.to.y>2||path.phase==='lid'&&path.to.x<0
+  if(path.fan)position.addScaledVector(path.fan,sign*(early?release:t*t))
 }
 
 export function prepareExterior(parts,plaid){
@@ -120,11 +115,17 @@ export function prepareExterior(parts,plaid){
     const inDoor=/\bdoor$/i.test(p.name)&&path.phase==='door'
     const liftback=p.name==='Liftback and rear glass'
     const sideFrame=/side glass and pillars|side windows/i.test(p.name)
-    if(!inDoor&&!liftback&&!sideFrame&&!/roof panel and side frames/i.test(p.name))continue
-    // The same window meshes are attached to hinges at 0%. Split only
-    // the pose, retaining their materials, picking IDs and original parent.
-    const panes=[]
+    const fascia=(path.front==='cover'||path.front==='grille')&&p.group.children.length>1
+    if(!fascia&&!inDoor&&!liftback&&!sideFrame&&!/roof panel and side frames/i.test(p.name))continue
+    // Split only the pose. Keep finishes, picking IDs and hinges intact.
+    const layers=[]
     for(const mesh of p.group.children){
+      if(fascia){
+        const bounds=new Box3().setFromObject(mesh)
+        const path=frontLayer(p,mesh,bounds)
+        if(path)layers.push({mesh,rest:mesh.position.clone(),bounds,path})
+        continue
+      }
       const {doorSide}=mesh.userData
       let {door}=mesh.userData
       if(inDoor||liftback){
@@ -140,15 +141,16 @@ export function prepareExterior(parts,plaid){
       else if(side&&sideFrame&&mesh.material?.transparent&&mesh.material.opacity<.95)
         path=track('glass',.91,1.22,1.46*side)
       else continue
-      panes.push({mesh,rest:mesh.position.clone(),bounds:new Box3().setFromObject(mesh),path})
+      layers.push({mesh,rest:mesh.position.clone(),bounds:new Box3().setFromObject(mesh),path})
     }
-    if(panes.length){
-      p.panes=panes
+    if(layers.length){
+      p.layers=layers
       p.solidBounds=new Box3()
+      const detached=new Set(layers.map(layer=>layer.mesh))
       for(const child of p.group.children){
-        if(!panes.some(pane=>pane.mesh===child))p.solidBounds.expandByObject(child)
+        if(!detached.has(child))p.solidBounds.expandByObject(child)
       }
-      p.windowBounds=new Box3()
+      p.spreadBounds=new Box3()
       moving.push(p)
     }
   }
@@ -157,14 +159,14 @@ export function prepareExterior(parts,plaid){
     if(!amount&&!active)return
     active=!!amount
     for(const p of moving){
-      p.windowBounds.copy(active?p.solidBounds:p.bounds)
-      for(const {mesh,rest,path,bounds} of p.panes){
+      p.spreadBounds.copy(active?p.solidBounds:p.bounds)
+      for(const {mesh,rest,path,bounds} of p.layers){
         mesh.position.copy(rest)
         if(!active)continue
         travel(mesh.position,path,amount)
         travel(mesh.position,p.spread,amount,-1)
-        p.windowBounds.expandByPoint(delta.copy(bounds.min).add(mesh.position).sub(rest))
-        p.windowBounds.expandByPoint(delta.copy(bounds.max).add(mesh.position).sub(rest))
+        p.spreadBounds.expandByPoint(delta.copy(bounds.min).add(mesh.position).sub(rest))
+        p.spreadBounds.expandByPoint(delta.copy(bounds.max).add(mesh.position).sub(rest))
       }
     }
   }

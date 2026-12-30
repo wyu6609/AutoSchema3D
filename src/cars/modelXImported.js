@@ -5,6 +5,7 @@ import {importedPanels} from './importedPanels.js'
 import {plaidCabin} from './plaidCabin.js'
 import {plaidPanels} from './plaidMotion.js'
 import {separatePlaidLights} from './plaidLights.js'
+import {moveIslands} from './fleetFit.js'
 
 const parts={
   shell:['Body shell and wheel arches',[0,.36,0]],
@@ -142,7 +143,8 @@ function panels(parts){
   return {...motion,set}
 }
 export async function loadModelXBody(report,signal){
-  const install=await importedPanels('./modelx/geometry.dat',parts,finishes(),undefined,report,signal)
+  const materials=finishes()
+  const install=await importedPanels('./modelx/geometry.dat',parts,materials,undefined,report,signal)
   if(!install)return
   function exterior({part}){
     wheelhouses(part)
@@ -155,6 +157,16 @@ export async function loadModelXBody(report,signal){
       return group
     }})
     separatePlaidLights(part,groups,true)
+    // The bumper shares coincident seam vertices with the front fenders.
+    // Follow the original indexed islands so neither arch comes off with it.
+    const shell=groups.get(parts.shell[0])
+    const bumper=part('Front bumper','body',parts.shell[1])
+    const grille=part('Front grille','body',parts.shell[1])
+    const lip=part('Front splitter','body',parts.shell[1])
+    moveIslands(shell,lip,materials.paint,({max})=>max.x< -1.6&&max.y<.29,{weld:false})
+    moveIslands(shell,grille,materials.trim,({max})=>max.x< -2.22&&max.y<.46)
+    moveIslands(shell,bumper,null,({min,max})=>max.x< -1.6&&min.x< -2,{weld:false})
+    for(const panel of [bumper,grille,lip])for(const mesh of panel.children)mesh.name=panel.name
     const screen=groups.get('Panoramic windshield')
     const roof=screen.children.find(mesh=>mesh.material.name==='Panoramic glass')
     roof.name='Roof glass'
