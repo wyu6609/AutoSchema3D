@@ -155,18 +155,20 @@ function controls(c){
     rod(rubber,[-.034,.878,.059*s],[-.034,.884,.059*s],.044,18)
   }
   part('Overhead crawl and terrain controls',[.118,.938,0])
-  box(trim,-.203,1.726,0,.201,.093,.273,.017)
+  // Fit the console below the curved forward edge of the roof.
+  const h=1.657
+  box(trim,-.203,h,0,.201,.093,.273,.017)
   for(const s of sides){
-    rod(satin,[-.196,1.69,.061*s],[-.196,1.645,.061*s],.033,16)
-    rod(black,[-.196,1.65,.061*s],[-.196,1.641,.061*s],.028,16)
+    rod(satin,[-.196,h-.036,.061*s],[-.196,h-.081,.061*s],.033,16)
+    rod(black,[-.196,h-.076,.061*s],[-.196,h-.085,.061*s],.028,16)
     for(let j=-2;j<=2;j++){
       const a=j*.59
-      const radial=r=>[-.196+r*Math.cos(a),1.677,.061*s+r*Math.sin(a)]
+      const radial=r=>[-.196+r*Math.cos(a),h-.049,.061*s+r*Math.sin(a)]
       rod(j===0?accent:alloy,radial(.039),radial(.047),.0018,6)
     }
-    box(satin,-.179,1.64,.061*s,.018,.004,.004)
-    box(black,-.265,1.679,.058*s,.044,.013,.081,.004)
-    for(const k of [-1,0,1])box(gun,-.265,1.669,.058*s+k*.024,.039,.013,.021,.002)
+    box(satin,-.179,h-.086,.061*s,.018,.004,.004)
+    box(black,-.265,h-.047,.058*s,.044,.013,.081,.004)
+    for(const k of [-1,0,1])box(gun,-.265,h-.057,.058*s+k*.024,.039,.013,.021,.002)
   }
 }
 

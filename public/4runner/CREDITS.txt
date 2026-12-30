@@ -1,0 +1,7 @@
+Toyota 4 Runner 2025 by teenlin3 (https://sketchfab.com/teenlin3)
+https://sketchfab.com/3d-models/toyota-4-runner-2025-edb0feb6fa694be58358d5dad21c17b3
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+AutoSchema3D adaptations include scaling, remapping surfaces, removing duplicate parts,
+separating and compressing panels, and integrating illustrative mechanical assemblies.
+Adapted surfaces and maps carry the same license as the source.
