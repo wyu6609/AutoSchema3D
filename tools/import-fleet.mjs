@@ -128,6 +128,7 @@ function panel(x,y,z,dx,dy,dz,mat,mesh){
   // Keep the liner, badges and latch attached to the pickup tailgate.
   if(id==='raptor'&&mesh>=20&&mesh<=23)return 'lid'
   if((glass||is4)&&h>.49&&dz>width*.46&&dx<1.83)return x<0?'windshield':'backlight'
+  if(id==='sienna'&&glass&&h>.92)return 'sunroof'
   if(h>.878&&x>first-.22&&x<deck)return 'roof'
   const name=d.materials[mat].name||''
   const light=!paint&&!glass&&/light|lamp|blink|emiss|_red|tail|lens|reflect|drl|redglass|red_glass|orange|_led_|head/i.test(name)
