@@ -200,6 +200,12 @@ export async function loadFleet(id){
       hatchLights(groups,(x,y,z)=>y>1.24||y>.85&&Math.abs(z)<.52)
     }
     if(id==='gx550'){
+      // The GX roof pane has its own finish, separate from the cabin windows.
+      const moonroof=materials.get(18)
+      moonroof.color.setHex(0x142234)
+      moonroof.opacity=.81
+      moonroof.metalness=.22
+      moonroof.roughness=.14
       // Both ends of each running board share materials with the door trim.
       for(const side of ['L','R'])for(const k of [7,10]){
         move('front'+side,'shell',k,b=>b.max.x>.6)

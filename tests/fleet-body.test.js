@@ -173,6 +173,14 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
       }
       assert.ok(new Box3().setFromObject(root.getObjectByName('Rear windshield')).max.x>2)
     }
+    if(id==='gx550'){
+      const ray=new Raycaster(new Vector3(.5,3,.1),new Vector3(0,-1,0))
+      const [pane]=ray.intersectObject(root.getObjectByName('Roof panel and side frames'),true)
+      const glass=pane.object.material
+      assert.ok(glass.transparent && glass.opacity>=.75 && glass.opacity<1)
+      assert.equal(glass.depthWrite,false)
+      assert.equal(root.getObjectByName('Windshield').children[0].material.opacity,.46)
+    }
     if(id==='amggt3'){
       assert.ok(new Box3().setFromObject(root.getObjectByName('Trunk lid')).max.y<1)
       assert.ok(new Box3().setFromObject(root.getObjectByName('Rear diffuser')).max.y<.36)
