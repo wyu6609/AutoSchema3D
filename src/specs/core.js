@@ -146,6 +146,15 @@ export const core = {
       'https://www.edmunds.com/honda/cr-v/2026/st-402070905/features-specs/',
     ],
   },
+  camry2020: {
+    body: 'sedan', seats: 5, drive: 'FWD', fuel: 'gas',
+    engine: '3.5 L naturally aspirated V6', transmission: 'automatic', speeds: 8,
+    hp: 301, torque: 267, mpg: [22, 33, 26],
+    sources: [
+      'https://engage.toyota.com/static/sourcebooks/2020_camry_en_SourceBook.pdf#page=50',
+      'https://www.toyota.com/content/dam/toyota/toyota-fleet-vehicles/pdf/2020_Fleet_Guide.pdf#page=46',
+    ],
+  },
   camry: {
     body: 'sedan', seats: 5, drive: 'FWD', fuel: 'gas',
     engine: '3.5 L naturally aspirated V6', transmission: 'automatic', speeds: 8,

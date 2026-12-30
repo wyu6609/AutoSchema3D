@@ -51,6 +51,26 @@ test('Captiva XL Premier couples a transverse turbo four to a front CVT and rear
   assert.ok(find(/^Rear torsion beam/))
 })
 
+test('2020 Camry XLE fits the front-drive V6 and keeps the TRD hardware off the donor body',async t=>{
+  const {scene,find}=await assemble(t,'camry2020')
+  assert.ok(find(/^60-degree V6 cylinder block/))
+  assert.ok(find(/^Eight-speed automatic case/))
+  assert.ok(find(/^Front left CV drive axle/))
+  assert.ok(!find(/^Rear left CV drive axle/))
+  assert.ok(!find(/TRD/))
+  assert.equal(scene.children.filter(g=>/XLE alloy wheel and 235\/45R18/.test(g.name)).length,4)
+  assert.equal(scene.children.filter(g=>/rear silencer and tailpipe/.test(g.name)).length,2)
+  for(const side of ['Driver','Passenger'])for(const position of ['front','rear']){
+    const door=side+' '+position+' door'
+    assert.ok(find(new RegExp('^'+door+'$')).userData.doorHinge)
+    assert.ok(find(new RegExp('^'+door+' glass$')))
+    assert.ok(find(new RegExp('^'+door+' card$')))
+  }
+  assert.ok(find(/^Hood$/))
+  assert.ok(find(/^Trunk lid$/))
+  assert.ok(find(/^Panoramic roof glass$/))
+})
+
 test('FK8 has its own shorter wheelbase and transverse six-speed manual',async t=>{
   const {find}=await assemble(t,'fk8')
   const x=side=>find(new RegExp('^'+side+' left .*wheel and tire')).children[0].position.x

@@ -88,7 +88,12 @@ const spec={suv:false,color:0xf3f1ea,axis:1.412,tire:.335,arch:.381,front:-2.426
   doorSection,hoodCrown,cover,corner,endInset:0,height:1.43,
   roof:1.43,floor:.24,base,deck,belt,roofFront,roofEnd,roofCurve,windowWidth,roofWidth,glassLine,windows}
 
-export function body({part,profile}){
+export function body({part,profile,id}){
+  // The XLE gets its own body from the imported model. Reuse only the cabin.
+  if(id==='camry2020'){
+    bodyKit({part,profile},{...spec,xle:true,floor:.25}).finish()
+    return
+  }
   const {begin,finish,panel,wrap,honey,box,rod,bead,skin,line,loop,seq,sides,label,
     nose,tail,sidePoint,paint,trim,black,dark,satin,gun,alloy,lens,red,led,amber,white,accent}=bodyKit({part,profile},spec)
   function emblem(at,y,k){

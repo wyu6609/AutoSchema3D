@@ -14,7 +14,7 @@ const orange=0xff671b, blue=0x3690ba, red=0xc82b29, brass=0xd8ae63
 const sides=[-1,1]
 
 export function powertrain({part,profile,id}) {
-  if(id!=='crv' && id!=='camry')throw Error('Unknown transverse powertrain: '+id)
+  if(id!=='crv' && id!=='camry' && id!=='camry2020')throw Error('Unknown transverse powertrain: '+id)
   const hybrid=id==='crv'
   const origin=hybrid?[-1.553,.462,-.182]:[-1.597,.396,-.163]
   const bore=hybrid?81:94, throwR=hybrid?48.35:41.5, rodLength=hybrid?146:148

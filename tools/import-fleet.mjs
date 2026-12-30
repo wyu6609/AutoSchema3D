@@ -122,6 +122,7 @@ for(const [i,m] of d.materials.entries()){
 const runner=is4 ? await (await import('./runner-atlas.mjs')).classifyRunner(raw,{
   matDesc,mapped,sharp,add,metal:view(d.images[1].bufferView),input:view(d.images[d.textures[d.materials[0].pbrMetallicRoughness.baseColorTexture.index].source].bufferView)
 }) : null
+const camry=id==='camry2020'?(await import('./bodies/camry2020.mjs')).camrySections(matDesc):null
 const colors=new Set()
 function panel(x,y,z,dx,dy,dz,mat,mesh){
   const w=Math.abs(z),side=z>=0?'L':'R',glass=windows.has(mat),paint=painted.has(mat)
@@ -245,6 +246,11 @@ for(const p of raw){
     for(const i of faces)for(let j=i;j<i+3;j++)b.expandByPoint(v.fromArray(pos,ix[j]*3))
     const {x,y,z}=b.getCenter(v),{x:dx,y:dy,z:dz}=b.getSize(v)
     const key=panel(x,y,z,dx,dy,dz,mat,mesh)
+    if(camry){
+      const [section,finish]=camry({x,y,z,dx,dy,dz,mat,key})
+      if(section)for(const i of faces)add(section,finish,p,ix[i],ix[i+1],ix[i+2])
+      continue
+    }
     if(process.env.MEASURE&&painted.has(mat)&&faces.length>85)console.log(mesh,key,faces.length,...[x,y,z,dx,dy,dz].map(q=>q.toFixed(2)))
     const fused=dx>1.95||dz>width*.82&&dx>1.77||is4||windows.has(mat)&&dz>width*.76&&dx>1.12
     const split=id!=='elantran'&&fused&&(painted.has(mat)||windows.has(mat)||dy>height*.32||id==='rs7r'||id==='amggt3')

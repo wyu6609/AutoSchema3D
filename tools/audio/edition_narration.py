@@ -83,7 +83,7 @@ def encode(model, voice, breaks):
 async def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cache', required=True, type=Path)
-    parser.add_argument('models', nargs='+', choices=['gt3rs', 'fk8', 'captiva'])
+    parser.add_argument('models', nargs='+', choices=['gt3rs', 'camry2020', 'fk8', 'captiva'])
     args = parser.parse_args()
     for model in args.models:
         voice, breaks = await record(model, args.cache)

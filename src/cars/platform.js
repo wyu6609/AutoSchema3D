@@ -9,16 +9,18 @@ import { castingKit, Casting, tau, X, Y, Z, vec, axis, rot, add, lerp, radial, c
 // https://pressroom.toyota.com/2024-toyota-camry-style-and-performance-in-americas-best-selling-midsize-sedan/
 const dimensions = {
   crv: {axle:1.35001, track:[.80391,.81153], radius:.37055, floor:.37, tower:.925, seat:.665, tip:[2.158,.345,.692]},
+  camry2020: {xle:true, axle:1.412, track:[.79,.8], radius:.334, floor:.25, tower:.826, seat:.617, tip:[2.342,.269,.616]},
   camry: {axle:1.412, track:[.79,.8], radius:.335, floor:.24, tower:.816, seat:.607, tip:[2.475,.191,.662]},
 }
 const black=0x131619, carbon=0x25292e, iron=0x414951, steel=0x818b94, alloy=0xc7d0d4
 const bronze=0xae8455, orange=0xff6a09, red=0xd51a27, blue=0x2b6389
-function trdWheel({radius,low}) {
+function camryWheel({radius,low,xle}) {
   const root=new T.Group(), tire=new Casting(), rim=new Casting()
   const half=.108
   const shoulder=[[.237,-half],[.248,-half-.003],[.262,-.113],[.271,-.115],
     [.274,-.117],[.278,-.115],[radius-.043,-.117],[radius-.027,-.113],
     [radius-.016,-.103],[radius-.009,-.088],[radius-.007,0]]
+  if(xle)for(const point of shoulder.slice(0,3))point[0]*=18/19
   tire.lathe(0x1a1c20,[0,0,0],Z,[...shoulder,...shoulder.slice(0,-1).reverse().map(([r,z])=>[r,-z])],low?48 : 80)
   // Continuous ribs with drainage channels, staggered shoulder sipes.
   for(const s of [-1,1]) {
@@ -32,8 +34,8 @@ function trdWheel({radius,low}) {
     })
   }
   tire.bake(root,new T.MeshStandardMaterial({vertexColors:true,roughness:.88}))
-  const paint=0x282a2f
-  rim.lathe(paint,[0,0,0],Z,[[.232,-half],[.244,-half],[.244,-half+.009],[.24,-half+.015],
+  const paint=xle?0x89939c:0x282a2f
+  rim.lathe(xle?iron:paint,[0,0,0],Z,[[.232,-half],[.244,-half],[.244,-half+.009],[.24,-half+.015],
     [.24,half-.015],[.245,half-.009],[.245,half],[.237,half+.002],[.228,half-.012],[.229,-half+.011],[.232,-half]],56)
   rim.disk(paint,[0,0,.062],Z,.077,.035,32)
   rim.disk(black,[0,0,.085],Z,.036,.013,24)
@@ -54,7 +56,7 @@ function trdWheel({radius,low}) {
     }
     rim.box(paint,radial(.071,a,.067),[.026,.063,.021],0,rot(Z,a))
   })
-  {
+  if(!xle){
     // Small red three-letter centre cap inlay.
     for(const [x,y,w,h] of [[-.016,.006,.013,.003],[-.016,0,.003,.014],[-.006,0,.003,.014],
       [-.001,.006,.011,.003],[-.001,0,.011,.003],[.004,.003,.003,.007],[.003,-.004,.003,.007],
@@ -62,24 +64,26 @@ function trdWheel({radius,low}) {
       rim.box(red,[x,y,.093],[w,h,.003])
     }
   }
-  rim.bake(root,new T.MeshStandardMaterial({vertexColors:true,metalness:.64,roughness:.44}))
+  const wheel=rim.bake(root,new T.MeshStandardMaterial({vertexColors:true,metalness:.64,roughness:.44}))
+  // The XLE has an 18-inch alloy with a taller 235/45 sidewall.
+  if(xle)wheel.scale.set(18/19,18/19,1)
   return root
 }
 
 function corner(c,isFront,s,template) {
-  const {honda,axle,track,radius:y,item,rotate,part,tower,seat,low}=c
+  const {honda,xle,axle,track,radius:y,item,rotate,part,tower,seat,low}=c
   const d=isFront?-1 : 1, x=d*axle, z=track[isFront?0 : 1]
   const name=(isFront?'Front ':'Rear ')+(s>0?'left ':'right ')
   const p=(dx,dy,w)=>[x+dx,y+dy,s*w]
   const hub=p(0,0,z)
-  const tire=part(name+(honda?'Sport Touring wheel and 235/55R19 tire':'TRD wheel and 235/40R19 tire'),'wheels',[d*.27,.035,s*1.09])
+  const tire=part(name+(honda?'Sport Touring wheel and 235/55R19 tire':xle?'XLE alloy wheel and 235/45R18 tire':'TRD wheel and 235/40R19 tire'),'wheels',[d*.27,.035,s*1.09])
   const assembly=template.clone()
   assembly.position.fromArray(hub)
   if(s<0)assembly.rotation.y=Math.PI
   tire.add(assembly)
   rotate(assembly,Z,1)
 
-  const r=isFront ? (honda ? .16002 : .16383) : (honda ? .15494 : .14)
+  const r=isFront ? (honda ? .16002 : xle ? .15494 : .16383) : (honda ? .15494 : .14)
   const rotor=item(name+(isFront?'ventilated brake disc':'solid brake disc'),'brakes',[d*.18,.022,s*.755],{pivot:hub,dir:Z})
   rotor.disk(iron,p(0,0,z+.014),Z,.076,honda ? .06:.067,28)
   rotor.disk(steel,p(0,0,z+(honda ? .036:.042)),Z,.085,.018,28)
@@ -89,14 +93,14 @@ function corner(c,isFront,s,template) {
     rotor.lathe(alloy,p(0,0,z+delta),Z,[[.073,-w],[r,-w],[r,w],[.073,w],[.073,-w]],low?28 : 44)
   }
   if(isFront)circle(low?18 : 30,a=>rotor.box(iron,p(.12*Math.cos(a),.12*Math.sin(a),z),[r-.085,.005,.013],0,rot(Z,a+.12)))
-  const caliper=item(name+(!honda&&isFront?'TRD twin-piston caliper':'brake caliper and pads'),'brakes',[-d*.243,.181,s*.562])
-  const shade=honda?steel:red
+  const caliper=item(name+(!honda&&!xle&&isFront?'TRD twin-piston caliper':'brake caliper and pads'),'brakes',[-d*.243,.181,s*.562])
+  const shade=honda||xle?steel:red
   for(const face of [-1,1]) {
     caliper.box(black,p(-d*(r-.022),0,z+.017*face),[.041,.1,.007])
     caliper.box(shade,p(-d*(r-.022),0,z+.032*face),[.057,.139,.027],.012)
   }
   caliper.box(shade,p(-d*(r+.008),0,z),[.022,.113,.075],.009)
-  for(const h of (!honda&&isFront?[-.029,.029]:[0])) {
+  for(const h of (!honda&&!xle&&isFront?[-.029,.029]:[0])) {
     caliper.disk(shade,p(-d*(r-.024),h,z-.054),Z,.028,.04)
     caliper.disk(iron,p(-d*(r-.024),h,z-.076),Z,.008,.013,6)
   }
@@ -160,11 +164,11 @@ function corner(c,isFront,s,template) {
     const t=i/samples, a=t*tau*6
     path.push(vec(lerp(base,crown,t)).addScaledVector(u,.063*Math.sin(a)).addScaledVector(v,.063*Math.cos(a)).toArray())
   }
-  spring.path(honda?iron:red,path,.008,samples,low?5 : 7)
+  spring.path(honda||xle?iron:red,path,.008,samples,low?5 : 7)
   for(const mount of [base,crown])spring.disk(carbon,mount,n,.076,.014,18)
 }
 
-function underbody({honda,item,axle,floor,radius:y,tower,seat}) {
+function underbody({honda,xle,item,axle,floor,radius:y,tower,seat}) {
   // The cabin panel belongs to the body. These stampings sit underneath it,
   // with the centre left open for the exhaust and (on the Honda) prop shaft.
   const rails=item('Underfloor reinforcements and side members','frame',[0,-.135,0])
@@ -215,7 +219,7 @@ function underbody({honda,item,axle,floor,radius:y,tower,seat}) {
         frame.disk(alloy,upper,Y,.018,.078,6)
       }
       if(!honda) {
-        bar.path(red,[pos(.26*d,.048,s*.329),pos(.26*d,.048,s*.503),pos(.204*d,.041,s*.568),pos(.09*d,.006,s*.612)],.016)
+        bar.path(xle?iron:red,[pos(.26*d,.048,s*.329),pos(.26*d,.048,s*.503),pos(.204*d,.041,s*.568),pos(.09*d,.006,s*.612)],.016)
         bar.rod(steel,pos(.09*d,.006,s*.612),pos(.047*d,-.082,s*.613),.011)
         bar.disk(black,pos(.26*d,.048,s*.409),Z,.024,.043)
       }
@@ -234,7 +238,7 @@ function underbody({honda,item,axle,floor,radius:y,tower,seat}) {
         pos(.195*t,-.07,.195),pos(.195*t,-.066,.332)],.027,16)
     }
     if(honda)crvStabilizer(bar,front,x)
-    else bar.disk(red,pos(.26*d,.048,0),Z,.016,.669)
+    else bar.disk(xle?iron:red,pos(.26*d,.048,0),Z,.016,.669)
     if(!front)continue
     const rack=item('Electric steering rack and tie rods','suspension',[.052,.024,.286])
     const rx=honda ? .3:.173, ry=honda ? .086:.045
@@ -258,7 +262,7 @@ function underbody({honda,item,axle,floor,radius:y,tower,seat}) {
       for(let i=0;i<8;i++)rack.disk(black,pos(rx-.001-i*(honda ? .006:.002),ry-i*(honda ? .002:.001),s*(.382+i*.012)),Z,.029-.0015*i,.011)
     }
   }
-  if(!honda) {
+  if(!honda&&!xle) {
     const braces=item('TRD underbody V braces','frame',[0,-.256,.067])
     for(const s of [-1,1]) {
       braces.bar(iron,[-.683,floor-.048,s*.587],[-.218,floor-.064,s*.113],.042,.019)
@@ -413,7 +417,7 @@ function cooling({honda,item,axle,low}) {
   bottle.path(black,[add(pos,Y,-.057),[x+.119,y+.025,.545],[x+.056,y,.541],[x+.012,y+.059,.518]],.008)
 }
 
-function trdExhaust({item,tip}) {
+function camryExhaust({item,tip,xle}) {
   const inlet=item('V6 Y-pipe and underfloor catalyst','exhaust',[-.112,-.118,-.321])
   const y=.181,z=0
   const rear=[-1.136,.255,-.126]
@@ -440,15 +444,19 @@ function trdExhaust({item,tip}) {
   center.path(steel,[p(.989),[1.125,y+.034,z],[1.346,.262,0],[1.607,split[1],z],split],.029,22,10)
   for(const s of [-1,1]) {
     const label=s>0?'Left ':'Right '
-    const muffler=item(label+'TRD cat-back muffler and polished tip','exhaust',[.375,-.099,s*.437])
-    const x=2.08, h=.219, w=.553
+    const muffler=item(label+(xle?'rear silencer and tailpipe':'TRD cat-back muffler and polished tip'),'exhaust',[.375,-.099,s*.437])
+    const x=xle?1.987:2.08, h=xle?.351:.219, w=.553
     const start=[x-.171,h,w*s], end=[x+.171,h,w*s]
     muffler.path(steel,[split,[1.766,h,s*.235],[x-.205,h,w*s*.853],start],.028,18,10)
     muffler.box(steel,[x,h,w*s],[.356,.147,.23],.049)
     for(const dx of [-.154,.154])muffler.box(alloy,[x+dx,h,w*s],[.012,.149,.232],.005)
     const outlet=[tip[0]-.114,tip[1],tip[2]*s]
     muffler.path(steel,[end,add(end,X,.042),add(outlet,X,-.021),outlet],.032,12,12)
-    {
+    if(xle){
+      // Rolled lips sit below the outer corners of the XLE valance.
+      muffler.lathe(alloy,outlet,X,[[.032,-.016],[.042,.012],[.042,.11],[.039,.114],[.035,.114],[.035,.012],[.032,-.016]],32)
+      muffler.disk(black,add(outlet,X,.065),X,.036,.006,28)
+    }else{
       muffler.lathe(alloy,outlet,X,[[.033,-.016],[.055,.009],[.055,.108],[.051,.114],[.047,.114],[.047,.012],[.033,-.016]],32)
       muffler.disk(black,add(outlet,X,.032),X,.048,.011,28)
     }
@@ -459,12 +467,12 @@ export function platform({part,profile,id}) {
   if(!Object.hasOwn(dimensions,id))throw new Error('Unknown vehicle platform '+id)
   const {item,rotate,finish,spin}=castingKit(part)
   const c={...dimensions[id],part,item,rotate,honda:id==='crv',low:profile?.tier==='Low'}
-  const template=c.honda?sportTouringWheel(c):trdWheel(c)
+  const template=c.honda?sportTouringWheel(c):camryWheel(c)
   for(const front of [true,false])for(const s of [-1,1]) {
     corner(c,front,s,template)
     finish()
   }
-  for(const step of [underbody,cooling,c.honda?hybridExhaust:trdExhaust]) {
+  for(const step of [underbody,cooling,c.honda?hybridExhaust:camryExhaust]) {
     step(c)
     finish()
   }

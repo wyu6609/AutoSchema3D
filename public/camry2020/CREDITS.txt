@@ -1,0 +1,7 @@
+Toyota Camry 2020 by ItsDiyor (https://sketchfab.com/ItsDiyor)
+https://sketchfab.com/3d-models/toyota-camry-2020-236a5a6e2fa6420fbdf641f4800cd544
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+AutoSchema3D adaptations include scaling, remapping surfaces, removing duplicate parts,
+separating and compressing panels, and integrating illustrative mechanical assemblies.
+Adapted surfaces and maps carry the same license as the source.

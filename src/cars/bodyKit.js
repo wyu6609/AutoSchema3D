@@ -158,7 +158,7 @@ export function spline(stations){
 export {builder,material,seq,mix,curve,clamp}
 
 export function bodyKit({part},spec){
-  const {suv,front,rear,axis,tire,arch,roof,floor,base,deck,roofFront,roofEnd,
+  const {suv,xle,front,rear,axis,tire,arch,roof,floor,base,deck,roofFront,roofEnd,
     belt,glassLine,windows,roofCurve,roofWidth,windowWidth,color,doorSection,hoodCrown}=spec
   const {begin,box,rod,bead,skin,panel,finish}=builder(part)
   const paint=material(suv?'Platinum White Pearl':'Wind Chill Pearl',color,.348,.198)
@@ -176,7 +176,7 @@ export function bodyKit({part},spec){
   const led=material('Red LED',0xfd1125,.16,.13,0xb60509)
   const amber=material('Amber',0xfa8b17,.22,.18,0xc24308)
   const white=material('Daytime running lights',0xf3fbff,.29,.17,0x95c8ff)
-  const accent=material(suv?'Orange piping':'TRD red',suv?0xd1672c:0xe21828,.25,.34,0x230000)
+  const accent=xle?material('Silver piping',0x90969b,.25,.34):material(suv?'Orange piping':'TRD red',suv?0xd1672c:0xe21828,.25,.34,0x230000)
   const roofMat=suv?paint:black
   const fx=front+.248, rx=rear-.232
   const halfBody=suv ? .9215:.9165
@@ -458,16 +458,35 @@ export function bodyKit({part},spec){
   const insert=material(suv?'Perforated leather':'Sport fabric',0x3a3e46,.04,.78)
   const screen=material('Display',0x0a1729,.28,.15,0x061225)
   const carpet=material('Floor carpet',0x222226,.02,.87)
-  const boot=suv ? .811:.708
+  const boot=suv ? .811:xle ? .518:.708
   cab(suv?'Passenger floor and battery compartment cover':'Cabin floor and trunk',[0,-.581,0])
   box(carpet,.02,floor-.019,0,1.858,.04,1.573,.012)
-  box(trim,.982,(floor+boot)/2,0,.09,boot-floor,.991,.023)
-  box(carpet,(rx+.932)/2,boot,0,rx-.884,.038,1.568,.015)
-  box(trim,base+.026,(floor+h)/2,0,.047,h-floor,.99,.02)
+  box(trim,.982,(floor+boot)/2,0,.09,boot-floor,xle?1.446:.991,.023)
+  if(xle){
+    box(carpet,1.687,boot,0,1.45,.04,1.326,.014)
+    box(trim,2.366,.571,0,.076,.261,1.29,.024)
+    box(carpet,1.408,.694,0,.877,.35,1.29,.04)
+    for(const s of sides){
+      box(carpet,2.048,.688,.581*s,.546,.325,.115,.048)
+      box(carpet,2.026,.882,.574*s,.426,.182,.099,.042)
+    }
+  }else box(carpet,(rx+.932)/2,boot,0,rx-.884,.038,1.568,.015)
+  box(trim,base+.026,(floor+h)/2,0,.047,h-floor,xle?1.455:.99,.02)
   if(!suv)box(trim,1.378,belt(deck)-.04,0,.716,.046,1.505,.019)
   for(const s of sides){
     box(carpet,-.462,floor+.008,.381*s,.647,.019,.555,.009)
     box(trim,1.537,(boot+belt(deck))*.5,.758*s,1.237,belt(deck)-boot,.083,.039)
+  }
+  // The imported door skins pivot at their own hinges. Keep the upholstery
+  // in the matching panel group so it opens with the glass and handles.
+  if(xle)for(const s of sides)for(const aft of [false,true]){
+    const lo=aft?.282:-.922,hi=aft?.978:.205,x=(lo+hi)/2
+    cab(label(s)+(aft?' rear':' front')+' door card',[x,.31,1.42*s])
+    box(trim,x,.604,.795*s,hi-lo,.594,.047,.021)
+    box(black,x,.791,.772*s,hi-lo-.04,.12,.041,.018)
+    box(leather,x,.608,.743*s,hi-lo-.255,.072,.112,.029)
+    box(satin,lo+.206,.792,.744*s,.121,.023,.026,.01)
+    bead(accent,[[lo+.076,.705,.767*s],[hi-.095,.717,.767*s]],.003)
   }
   for(const aft of [false,true]){
     for(const s of aft?[-1,0,1]:sides){
@@ -476,7 +495,7 @@ export function bodyKit({part},spec){
       const center=s===0
       const top=roof-(aft ? .217:.171)
       const recline=aft ? .131:.105
-      cab(aft?(center?'Centre':'Rear '+(s>0?'left':'right'))+' second-row seat':label(s)+' sport seat',
+      cab(aft?(center?'Centre':'Rear '+(s>0?'left':'right'))+' second-row seat':label(s)+(xle?' front seat':' sport seat'),
         [aft ? .365:-.105,.382,s*(aft ? .624:.811)])
       box(trim,x,seat-.103,z,.419,.139,w-.082,.046)
       box(leather,x-.035,seat,z,.526,.144,w,.06)
@@ -496,7 +515,7 @@ export function bodyKit({part},spec){
         const shoulder=top-.144
         const anchor=z+s*(aft ? .243:.334)
         const beltPoint=(t,q)=>[x+.212-.253*t,shoulder-(shoulder-seat+.026)*t,anchor+.024*q-.019*s*t]
-        skin(suv?trim:accent,seq(9,t=>[beltPoint(t,-1),beltPoint(t,1)]))
+        skin(suv||xle?trim:accent,seq(9,t=>[beltPoint(t,-1),beltPoint(t,1)]))
         box(black,x+.202,shoulder,anchor,.09,.034,.076,.012)
         box(trim,x-.03,seat+.103,z-s*w*.49,.057,.073,.033,.008)
         box(red,x-.03,seat+.14,z-s*w*.49,.039,.009,.025,.004)
@@ -514,7 +533,7 @@ export function bodyKit({part},spec){
         }
       }
       box(leather,x+.141+recline,top-.112,z,.148,center ? .166:.216,center ? .218:.286,.056)
-      if(!suv&&!aft){
+      if(!suv&&!xle&&!aft){
         const pad=x+.141+recline-.076
         for(const path of [[[-6,1.3],[-2.5,1.3]],[[-4.2,1.3],[-4.2,-1.3]],
           [[-1.8,-1.3],[-1.8,1.3],[1.2,1.3],[1.2,0],[-1.8,0]],[[0,0],[1.4,-1.3]],

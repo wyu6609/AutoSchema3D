@@ -31,6 +31,7 @@ export const loaders={
   'model3':()=>import('./model3.js'),
   'modelx':()=>import('./modelx.js'),
   'cybertruck':()=>import('./cybertruck.js'),
+  'camry2020':()=>import('./camry2020.js'),
   'camry':()=>import('./camry.js'),
   'camryhybrid':()=>import('./camryhybrid.js'),
   'civic':()=>import('./civic.js'),
