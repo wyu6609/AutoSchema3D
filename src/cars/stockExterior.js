@@ -9,6 +9,7 @@ const accents={divo:0x00b8ce,sto:0xff6709,velostern:0xc81b31,ioniq5n:0xee3724}
 // Bolsters, cushion inserts and seams from the distinct upholstery panels.
 // Keep upholstery independent of exterior repainting.
 const upholstery={
+  chiron:   [0x273342,0x384757,0x3faff2],
   divo:     [0x292e35,0x454d58,0x00c5dc],
   durango:  [0x272932,0x55545a,0xc42d37],
   ioniq5n:  [0x212935,0x495263,0x92cdf9],
@@ -40,6 +41,7 @@ function materials(id){
     cluster:[0x161a20,.15,.37,'Instrument cluster'],
     dial:[0x191c24,.08,.49,'Gauge dial'],
     paint:[showroomColors[id],.47,.28,'Metallic pearl'],
+    twoTone:[0x0c2044,.5,.22,'Navy pearl'],
     accent:[accents[id]??0x444a50,.34,.32,'Contrast trim'],
     window:[0x455c6c,.06,.13,'Tinted window',.21],
     optic:[0xa5bace,.14,.13,'Clear lens',.14],
@@ -52,6 +54,7 @@ function materials(id){
     rubber:[0x101215,.04,.87,'Rubber'],
     led:[0xdbe6f1,.5,.18,'LED light guide'],
     red:[0xac0f18,.32,.22,'Red tail lamp'],
+    badge:[0xc91925,.28,.23,'Bugatti badge'],
   }
   return (kind,key)=>{
     if(kind==='chrome'&&/^head[LR]$/.test(key))kind='projector'
@@ -65,11 +68,43 @@ function materials(id){
       const m=new T.MeshStandardMaterial({color,metalness,roughness,name,side:T.DoubleSide,
         opacity,transparent,depthWrite:!transparent,forceSinglePass:true})
       if(kind==='paint')m.userData.bodyPaint=true
+      if(kind==='badge')m.userData.badge=true
       if(kind==='screen'||kind==='cluster'||kind==='dial')m.userData.instrument=kind
       cache.set(kind,m)
     }
     return cache.get(kind)
   }
+}
+
+// Project onto the source's convex oval. A separate decal plane clips
+// into the grille at oblique angles and remains behind when it separates.
+function chironBadge({geometry,material}){
+  geometry.computeBoundingBox()
+  const {min,max}=geometry.boundingBox,p=geometry.attributes.position
+  const uv=new T.BufferAttribute(new Float32Array(p.count*2),2)
+  for(let i=0;i<p.count;i++)uv.setXY(i,(p.getZ(i)-min.z)/(max.z-min.z),(p.getY(i)-min.y)/(max.y-min.y))
+  geometry.setAttribute('uv',uv)
+  if(typeof document==='undefined')return
+  const canvas=document.createElement('canvas')
+  canvas.width=256
+  canvas.height=128
+  const c=canvas.getContext('2d')
+  if(!c)return
+  c.fillStyle='#d6d9de'
+  c.fillRect(0,0,256,128)
+  c.fillStyle='#c21821'
+  c.beginPath()
+  c.ellipse(128,64,119,56,0,0,Math.PI*2)
+  c.fill()
+  c.font='900 43px Arial, sans-serif'
+  c.textAlign='center'
+  c.fillStyle='#ffffff'
+  c.fillText('BUGATTI',128,83,196)
+  const texture=new T.CanvasTexture(canvas)
+  texture.colorSpace=T.SRGBColorSpace
+  material.color.setHex(0xffffff)
+  material.map=texture
+  material.addEventListener('dispose',()=>texture.dispose())
 }
 
 function labels(id){
@@ -79,8 +114,12 @@ function labels(id){
     sill:['Rocker panels',[0,-.72,0]],
     nose:['Front bumper and grille',[-1.75,.2,0]],
     hood:['Hood',[-.88,1.08,0]],
+    frunk:['Front luggage compartment',[-.47,.52,0]],
     bumper:['Rear bumper',[1.73,.19,0]],
-    lid:[liftbacks.has(id)?'Liftgate lower panel':'Trunk lid',[1.29,.98,0]],
+    lid:[id==='chiron'?'Rear clamshell':liftbacks.has(id)?'Liftgate lower panel':'Trunk lid',[1.29,.98,0]],
+    wing:['Retractable rear wing',[1.53,2.16,0]],
+    engineCover:['W16 engine cover',[.06,1.16,0],'engine'],
+    tailBar:['Center rear lamp',[1.72,.85,0]],
     windshield:['Windshield',[-.54,1.14,0]],
     backlight:['Rear glass',[.62,1.21,0]],
     sunroof:['Panoramic roof glass',[0,1.87,0]],
@@ -127,11 +166,16 @@ export async function stockExterior({part,id}){
   for(const [key,g] of groups){
     const [name,offset,system='body']=lookup[key]
     const root=part(name,system,offset)
+    if(key==='engineCover'){
+      root.userData.housing=true
+      root.userData.inspection='engine'
+    }
     // Reveal the upholstery on the viewing side during Interior inspection.
     if(key==='headlining'||key==='overhead'||key==='shelf')root.userData.cabinCover='roof'
     if(key.includes('Card'))root.userData.cabinCover=key.endsWith('L')?'left':'right'
     for(const mesh of g.children){
       if(mesh.geometry.hasAttribute('color'))mesh.material.vertexColors=true
+      if(mesh.material.userData.badge)chironBadge(mesh)
       const {instrument}=mesh.material.userData
       if(instrument)instrumentFinish(mesh,id,instrument)
     }

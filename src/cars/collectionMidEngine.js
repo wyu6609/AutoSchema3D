@@ -16,7 +16,7 @@ export function crankGeometry(id){
   // 90 and 54 degree intervals over the two turns of the cycle.
   // W16 has a 45 degree firing interval. Its two narrow-angle rows
   // share a head at each side of the 90-degree block.
-  const w=id==='divo',n=w?8:5
+  const w=id==='divo'||id==='chiron',n=w?8:5
   const result=[]
   for(const s of sides)for(let j=0;j<n;j++){
     const lean=s*PI/4+(w?((j%2?1:-1)*PI/24):0)
@@ -28,7 +28,7 @@ export function crankGeometry(id){
 }
 
 function rotatingCore({id,config,part,profile},kit){
-  const w=id==='divo'
+  const w=config.motor.layout==='W16'
   const {item}=kit,{origin,bore,stroke}=config.motor
   const radius=bore/2000,crankRadius=stroke/2000,rodLength=w?.153:.151,len=w?.32:.237
   const journals=crankGeometry(id)
@@ -129,7 +129,7 @@ function rotatingCore({id,config,part,profile},kit){
 function breathing({config,id,part},kit){
   const secondary=castingKit(part),valves=castingKit(part)
   const {item}=kit,{origin}=config.motor
-  const w=id==='divo',x=origin[0],y=origin[1],n=w?8:5
+  const w=config.motor.layout==='W16',x=origin[0],y=origin[1],n=w?8:5
   const point=(dx,dy,dz)=>[x+dx,y+dy,dz]
   for(const s of sides){
     const side=s>0?'Left ':'Right '
@@ -140,13 +140,16 @@ function breathing({config,id,part},kit){
     duct.disk(cast,point(.191,.332,s*.093),X,.053,.087,22)
     if(!w)duct.path(black,[point(.235,.332,s*.093),point(.348,.34,s*.151),
       point(.363,.297,s*.316),point(.225,.222,s*.44)],.043,22,10)
-    const rail=item(side+'fuel rail and injectors','engine',[0,.381,s*.278])
+    const duplex=id==='chiron'
+    const rail=item(side+(duplex?'fuel rail and 16 paired injectors':'fuel rail and injectors'),'engine',[0,.381,s*.278])
     rail.disk(steel,point(0,.297,s*.147),X,.009,w?.573:.444)
     const runners=item(side+'exhaust collector and individual headers','engine',[.143,.122,s*.496])
     for(let i=0;i<n;i++){
       const u=(i-(n-1)/2)*(w?.076:.09)
       inlet.path(cast,[point(u,.316,s*.092),point(u,.261,s*.119),point(u,.221,s*.167)],.021,10,8)
-      rail.rod(brass,point(u,.297,s*.147),point(u,.244,s*.188),.005)
+      for(const dx of duplex?[-.009,.009]:[0]){
+        rail.rod(brass,point(u+dx,.297,s*.147),point(u+dx,.244,s*.188),.005)
+      }
       const v=w?(i<4?-.166:.166):.11
       runners.path(iron,[point(u,.157,s*.229),point(u,.123,s*.309),
         point((u+v)*.51,.031,s*.386),point(v,.027,s*.423)],.018,15,8)
@@ -190,19 +193,18 @@ function breathing({config,id,part},kit){
   // Integrate a smoothstep for continuous shaft speed. The interval is
   // slowed for inspection and deterministic when the timeline is scrubbed.
   return (angle,key)=>{
-    const time=angle/tau
-    const u=Math.min(1,Math.max(0,(time-.75)/.6))
-    const launch=key==='launch'
-    const running=!key||launch
-    const opening=launch?u*u*(3-2*u):running?1:0
-    const travel=.6*u**3*(1-u/2)+Math.max(0,time-1.35)
+    const elapsed=angle/tau-(key==='boost'?5:.75)
+    const u=Math.min(1,Math.max(0,elapsed/.6))
+    const staging=key==='launch'||key==='boost'
+    const opening=staging?u*u*(3-2*u):key?0:1
+    const travel=.6*u**3*(1-u/2)+Math.max(0,elapsed-.6)
     valves.spin(opening*PI/2)
-    secondary.spin(launch?tau*travel:running?angle:0)
+    secondary.spin(staging?tau*travel:key?0:angle)
   }
 }
 
-function dualClutch({id,config},part){
-  const kit=castingKit(part),{item}=kit,w=id==='divo'
+function dualClutch({config},part){
+  const kit=castingKit(part),{item}=kit,w=config.motor.layout==='W16'
   const s=w?-1:1,origin=config.motor.origin,d=w?.343:.255
   const p=(u,dy=0,dz=0)=>[origin[0]+s*(d+u),origin[1]+dy,origin[2]+dz]
   const ratios=w?[3.176,2.235,1.680,1.29,1.057,.878,.784]:[15.332/4.8937,2.588,1.958,1.244,4.789/4.8937,.976,.841]
@@ -272,16 +274,16 @@ export function supercarEngine(args){
     const angle=running===false&&!op?.overrun?0:t*tau
     kit.spin(angle)
     move(angle)
-    stage?.(angle,op?.key)
+    stage?.(angle,op?.key??(phase==='boost'?phase:undefined))
     gearbox(angle,drive,op?.key)
   }
   animate(0)
   return animate
 }
 
-export function midTank({item,id}){
+export function midTank({item,motor}){
   const tank=item('Fuel tank, pressure pump and retaining straps','frame',[.25,-.22,.338])
-  const x=id==='divo'?.463:.402
+  const x=motor.layout==='W16'?.463:.402
   for(const s of sides){
     tank.box(iron,[x,.365,s*.366],[.247,.281,.297],.044)
     tank.disk(steel,[x,.512,s*.366],Y,.05,.02,18)
@@ -289,8 +291,47 @@ export function midTank({item,id}){
   }
 }
 
-export function midExhaust({item,id,motor,running:r}){
-  const w=id==='divo',x=motor.origin[0],y=motor.origin[1]
+// The Chiron has a single titanium silencer. Each pair of turbos feeds two
+// pre-converters and one larger catalyst before entering its side of the can.
+export function chironExhaust({item,motor,running:r}){
+  const [x,y]=motor.origin,[tx,ty,tz]=r.tip,[dx,dy,dz]=r.downTip
+  const titanium=0xb4b1ad
+  const can=item('Titanium rear silencer','exhaust',[.335,.19,0])
+  can.box(titanium,[tx-.377,.514,0],[.235,.173,.875],.057)
+  for(const s of sides){
+    const side=s>0?'Left ':'Right '
+    const pre=item(side+'turbo outlets and two pre-converters','exhaust',[.212,-.166,.471*s])
+    const merge=[tx-.725,.514,.393*s]
+    for(const j of sides){
+      const start=[x+j*.166,y+.027,.423*s]
+      const z=(j<0?.551:.416)*s
+      // Stagger the front pair outboard to clear the rear turbo housings.
+      pre.path(iron,[start,[start[0]+.069,.424,z],[x+.259,.47,z],[x+.38,.47,z],merge],.031,24,12)
+      pre.disk(steel,[x+.32,.47,z],X,.057,.138,22)
+      for(const k of sides)pre.disk(iron,[x+.32+k*.059,.47,z],X,.059,.009,22)
+    }
+    const cat=item(side+'main catalytic converter','exhaust',[.283,.182,.472*s])
+    cat.path(iron,[merge,[tx-.6,.514,.361*s],[tx-.449,.514,.361*s]],.048,14,12)
+    cat.lathe(titanium,[tx-.606,.514,.361*s],X,[[.047,-.115],[.084,-.078],[.084,.078],[.047,.114]],28)
+    can.box(iron,[tx-.377,.514,.312*s],[.242,.178,.023],.01)
+    // Stop inside the imported finishers. The condensation origins follow
+    // their outer lips instead of the recessed ends of the inner pipes.
+    const rear=item(side+'paired rear exhaust pipes','exhaust',[.488,.133,.218*s])
+    for(const j of sides){
+      const z=s*(tz+j*r.tipPitch/2)
+      const end=[tx-.093,ty,z]
+      rear.path(titanium,[[tx-.319,.48,z],[tx-.241,.43,z],[tx-.195,ty+.018,z],add(end,X,-.054)],.037,18,14)
+      rear.lathe(titanium,end,X,[[.037,-.062],[r.tipRadius,-.034],[r.tipRadius,0],[r.tipRadius-.004,0],[.033,-.055]],28)
+      rear.disk(black,add(end,X,-.033),X,.037,.004,24)
+    }
+    const down=item(side+'downward diffuser tailpipe','exhaust',[.295,-.315,.334*s])
+    down.path(titanium,[[dx-.072,.464,dz*s],[dx-.013,.41,dz*s],[dx,dy+.103,dz*s],[dx,dy+.065,dz*s]],.035,14,16)
+    down.disk(black,[dx,dy+.072,dz*s],Y,.034,.004,20)
+  }
+}
+
+export function midExhaust({item,motor,running:r}){
+  const w=motor.layout==='W16',x=motor.origin[0],y=motor.origin[1]
   const [tx,ty,tz]=r.tip
   for(const s of sides){
     const side=s>0?'Left ':'Right '

@@ -8,7 +8,7 @@ const signs=[-1,1],graphite=0x465264
 // Explicit fitments only. See docs/fleet-brakes.md for the diagram map.
 const assistByModel={
   durango:'vacuum',gt63:'vacuum',velostern:'vacuum',sto:'vacuum',gt86:'vacuum',
-  divo:'vacuum',ioniq5n:'integrated',grgt:'schematic',
+  chiron:'vacuum',divo:'vacuum',ioniq5n:'integrated',grgt:'schematic',
   model3:'electric',models:'electric',modelx:'electric',cybertruck:'electric',juniper:'electric',
   civic:'vacuum',fk8:'vacuum',civictyper:'vacuum',passport:'vacuum',
   accord:'electric',hrv:'electric',pilot:'electric',crv:'servo',

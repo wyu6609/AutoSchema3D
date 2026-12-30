@@ -27,6 +27,7 @@ export function rav4Reveal(time) {
 }
 
 export function mechanicalReveal(time,id) {
+  if(id==='chiron')return ramp(time,3.4,5.6)-ramp(time,86,88)
   // Keep the Plaid painted through the opening and the final exterior orbit.
   if(id==='modelx'||id==='models')return ramp(time,8.2,10)-ramp(time,78.8,80.4)
   return ramp(time, 3.4, 5.6) - ramp(time, 85, 87.3)

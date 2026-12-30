@@ -105,7 +105,7 @@ test('every trim has sourced specs with the appropriate efficiency units',()=>{
       assert.ok(!rows.some(([label])=>label==='City / highway'))
       continue
     }
-    if(['divo','durango','ioniq5n','velostern','sto','gt63','grgt','gt86'].includes(id)){
+    if(['chiron','divo','durango','ioniq5n','velostern','sto','gt63','grgt','gt86'].includes(id)){
       const model=specs[id]
       assert.deepEqual(metrics[1],['Wheelbase',model.wheelbaseMm,'mm'])
       assert.equal(metrics[0][1],model.hp??model.powerKW??model.targetPS)
@@ -161,7 +161,7 @@ test('every car has five independent narrated soundtracks',()=>{
       assert.ok(bytes.length>300000,id+' '+lang)
       // The RAV4 retains its original soundtrack. Model S and Type R
       // use dry speech, including the Model S camera and cost chapters.
-      const tag=['divo','durango','ioniq5n','velostern','sto','gt63','grgt','gt86','elantran','camry2020','fk8','captiva','gt3rs','models','civictyper','bz4x','u9','seal','ls500h','nx350h','gx550','m2','rs7r','zr1','raptor','everest','sienna','4runner','g700','amggt3','gryaris'].includes(id)?'AutoSchema3D-Voice-1':'AutoSchema3D-Pearl-2'
+      const tag=['chiron','divo','durango','ioniq5n','velostern','sto','gt63','grgt','gt86','elantran','camry2020','fk8','captiva','gt3rs','models','civictyper','bz4x','u9','seal','ls500h','nx350h','gx550','m2','rs7r','zr1','raptor','everest','sienna','4runner','g700','amggt3','gryaris'].includes(id)?'AutoSchema3D-Voice-1':'AutoSchema3D-Pearl-2'
       if(id!=='rav4')assert.ok(bytes.subarray(0,4096).includes(tag),
         id+' '+lang+' missing '+tag+', see tools/audio/README.md')
       const duration=id==='rav4'?169:id==='juniper'?195:['model3','models','modelx','cybertruck'].includes(id)?135:90
@@ -351,10 +351,12 @@ for(const [id,model] of Object.entries(models)) {
     const fronts=installedParts.filter(g=>/^(driver|passenger|left|right) (?:(front|frameless) )?door$/i.test(g.name))
     const rears=installedParts.filter(g=>/^(driver|passenger|left|right) (falcon wing )?rear door$/i.test(g.name))
     assert.equal(fronts.length,2,id)
-    assert.equal(rears.length,id==='velostern'?1:['divo','sto','grgt','gt86','gt3rs','u9','m2','zr1','gryaris','amggt3','rs5','supra','miata','brz','gr86','mustang'].includes(id)?0:2,id)
+    assert.equal(rears.length,id==='velostern'?1:['chiron','divo','sto','grgt','gt86','gt3rs','u9','m2','zr1','gryaris','amggt3','rs5','supra','miata','brz','gr86','mustang'].includes(id)?0:2,id)
     const rearKey=id==='modelx'?'wings':'rear'
     assert.equal(car.doorKeys.includes(rearKey),rears.length>0,id)
-    for(const key of ['front','hood','hatch'])assert.ok(car.doorKeys.includes(key),id+' '+key)
+    for(const key of ['front','hood'])assert.ok(car.doorKeys.includes(key),id+' '+key)
+    // The Chiron has a fixed rear clamshell. Its luggage compartment is up front.
+    assert.equal(car.doorKeys.includes('hatch'),id!=='chiron',id+' hatch')
     const doors=Object.fromEntries(car.doorKeys.map(key=>[key,1]))
     car.draw({mode:'all',amount:0,doors},orbit)
     const slides=g=>id==='sienna'&&rears.includes(g)

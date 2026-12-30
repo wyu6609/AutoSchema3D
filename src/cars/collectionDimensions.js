@@ -8,6 +8,7 @@ function envelope(wheelbase,length,nose,width,height,trackFront,trackRear,tire,t
     trackFront:trackFront/2000,trackRear:trackRear/2000,tire:tire/1000,tireRear:tireRear/1000}
 }
 export const collectionDimensions={
+  chiron:envelope(2711,4544,942,2038,1212,1749,1661,339.5,355.45),
   divo:envelope(2711,4641,1001,2018,1212,1749,1666,339.5,355.45),
   durango:envelope(3042,5104,889,1940,1831,1637,1645,386.75),
   ioniq5n:envelope(3000,4715,870,1940,1585,1667,1672,362.95),

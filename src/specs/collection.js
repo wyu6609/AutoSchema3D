@@ -1,6 +1,15 @@
 // Source ratings stay in their original markets. For trims without EPA
 // values use wheelbase and power. The GR GT is a development prototype.
 export const collectionSpecs={
+  chiron:{
+    body:'coupe',seats:2,drive:'AWD',fuel:'gas',market:'Europe',
+    engine:'8.0 L quad-turbo W16',transmission:'dct',speeds:7,
+    powerKW:1103, torqueNm:1600, wheelbaseMm:2711,
+    sources:[
+      'https://bugatti-newsroom.imgix.net/66703700d9bf8f4b7ce9211c/211122_BU_Chiron%20ENG.pdf#page=1',
+      'https://newsroom.bugatti.com/press-releases/geneva-international-motor-show-2016',
+    ],
+  },
   divo:{
     body:'coupe',seats:2,drive:'AWD',fuel:'gas',market:'Europe',
     engine:'8.0 L quad-turbo W16',transmission:'dct',speeds:7,

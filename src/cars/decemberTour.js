@@ -3,6 +3,7 @@
 const turbo=['all','engine','boost','air','gearbox','drive','suspension','brakes','exhaust']
 const naturallyAspirated=['all','engine','valves','intake','gearbox','drive','suspension','brakes','exhaust']
 const tours={
+  chiron:turbo,
   divo:turbo,
   durango:['all','engine','blower','air','gearbox','drive','suspension','brakes','exhaust'],
   ioniq5n:['all','battery','hybrid','gearbox','drive','suspension','brakes','charging','all'],
@@ -19,10 +20,12 @@ export function tourChapters(id){
 }
 
 // The camera span is the width in metres on the short edge of the viewport.
-// Frame both axles on the IONIQ, but just the rear axle on the STO. The
-// Divo transmission sits ahead of its engine and has its own close-up.
+// Frame both axles on the IONIQ, but just the rear axle on the STO.
+// Both Bugattis have a separate close-up of the transmission ahead of the W16.
+const w16Spans={engine:1.29,boost:1.32,air:1.44,gearbox:.85,drive:3.6,exhaust:2.10}
 const spans={
-  divo:{engine:1.29,boost:1.32,air:1.44,gearbox:.85,drive:3.6,exhaust:2.10},
+  chiron:{...w16Spans,exhaust:1.38},
+  divo:w16Spans,
   durango:{engine:1.18,blower:.93,air:1.02,gearbox:.91,drive:3.85,exhaust:4.35},
   ioniq5n:{battery:2.85,hybrid:4.44,gearbox:4.22,drive:3.92,charging:1.85},
   velostern:{engine:.96,boost:.68,air:.87,gearbox:.88,drive:1.81,exhaust:3.95},

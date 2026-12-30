@@ -1,6 +1,6 @@
 # AutoSchema3D
 
-Explore how **103 vehicles from 19 manufacturers** work in an interactive 3D viewer. See through the bodywork, separate mechanical assemblies, and follow the flow of power from an engine or battery to the wheels. AutoSchema3D runs in a desktop or mobile browser.
+Explore how **104 vehicles from 19 manufacturers** work in an interactive 3D viewer. See through the bodywork, separate mechanical assemblies, and follow the flow of power from an engine or battery to the wheels. AutoSchema3D runs in a desktop or mobile browser.
 
 **[Open the showroom](https://wyu6609.github.io/AutoSchema3D/) · [Watch the Tesla Model Y Juniper tour](https://wyu6609.github.io/AutoSchema3D/juniper/animation/en/)**
 
@@ -31,7 +31,7 @@ AutoSchema3D is independent of vehicle manufacturers. See the [model credits](#m
 
 ## December vehicle collection
 
-Eight new [vehicle and powertrain profiles](docs/collection-internals.md) include [guided tours in five languages](docs/collection-tours.md). All nine supplied cars use their [model-specific cabins](docs/collection-cabins.md). The WRX keeps its existing engine, transmission and tour. See the [body import and verification notes](docs/collection-bodies.md).
+Nine new [vehicle and powertrain profiles](docs/collection-internals.md) include [guided tours in five languages](docs/collection-tours.md). All ten supplied cars use their [model-specific cabins](docs/collection-cabins.md). The WRX keeps its existing engine, transmission and tour. The [2017 Bugatti Chiron](https://wyu6609.github.io/AutoSchema3D/chiron/exploded/) joins the Divo with a two-tone body and a [guided W16 tour](https://wyu6609.github.io/AutoSchema3D/chiron/animation/en/). See the [body import and verification notes](docs/collection-bodies.md).
 
 ## Showroom artwork for contributors and agents
 
