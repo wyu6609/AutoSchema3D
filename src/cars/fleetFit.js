@@ -18,9 +18,10 @@ function subset(source,indices){
 
 // Weld coincident seam vertices for classification only. Splitting a bumper
 // by a plane would tear triangles along the curved hatch or hood seam.
-function islandBounds(p,idx){
+function islandBounds(p,idx,{weld=true}={}){
   const keys=new Map(),root=new Uint32Array(p.count)
   for(let i=0;i<p.count;i++){
+    if(!weld){root[i]=i;continue}
     const key=Math.round(p.getX(i)*1e4)+','+Math.round(p.getY(i)*1e4)+','+Math.round(p.getZ(i)*1e4)
     if(!keys.has(key))keys.set(key,i)
     root[i]=keys.get(key)
@@ -43,15 +44,15 @@ function islandBounds(p,idx){
   return i=>boxes.get(find(i))
 }
 
-export function moveIslands(from,to,material,select){
-  transfer(from,to,null,material,select)
+export function moveIslands(from,to,material,select,options){
+  transfer(from,to,null,material,select,options)
 }
 
-export function transfer(from,to,select,material,island){
+export function transfer(from,to,select,material,island,options){
   for(const mesh of [...from.children]){
     if(material&&mesh.material!==material)continue
     const geo=mesh.geometry,p=geo.attributes.position,idx=geo.index.array
-    const bounds=island&&islandBounds(p,idx)
+    const bounds=island&&islandBounds(p,idx,options)
     const take=[],leave=[]
     for(let i=0;i<idx.length;i+=3){
       const a=idx[i],b=idx[i+1],c=idx[i+2]

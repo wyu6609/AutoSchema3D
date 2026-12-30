@@ -244,6 +244,8 @@ export async function loadFleet(id){
       }
     }
     if(id==='zr1'){
+      const {fitZr1Hood}=await import('./zr1Hood.js')
+      fitZr1Hood(groups,materials)
       for(const side of ['L','R']){
         const left=side==='L'
         move('shell','panefront'+side,5,b=>b.min.x>-.3&&(left?b.min.z>.55:b.max.z<-.55))
