@@ -92,7 +92,9 @@ test('RAV4 progressive separation stays aligned through scrubbing, picks and fil
     assert.ok(innerLamp.x > gate.x + 0.2)
     assert.ok(motion(byKey('rearLampLeft')).z > innerLamp.z + 0.2)
     assert.ok(motion(door).z > halfway[parts.indexOf(door)].z)
-    assert.ok(motion(door).z < 1.3)
+    const pillar = motion(byKey('innerFrameLeft'))
+    assert.ok(pillar.z > 0.2 && pillar.y > 0.3)
+    assert.ok(motion(door).z > pillar.z + 1 && motion(door).z < 3.5)
     const wheels = parts.filter(m => m.name === 'wheels')
     assert.ok(new Set(wheels.map(m => Math.abs(motion(m).z))).size > 1)
     for (const tire of wheels) {
