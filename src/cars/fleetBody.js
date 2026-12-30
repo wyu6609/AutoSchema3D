@@ -5,6 +5,7 @@ import {showroomColors} from '../paint.js'
 function labels(lid){
   const parts={
     sunroof:['Panoramic roof glass',[0,1.88,0]],
+    bed:['Ribbed pickup load bed',[.58,.97,0]],
     shell:['Body shell and wheel arches',[0,.47,0]], roof:['Roof panel and side frames',[0,1.45,0]],
     windshield:['Windshield',[-.48,1,0]], backlight:[lid==='deck'?'Rear windshield':'Rear glass',[.55,1,0]],
     hood:['Hood',[-.77,1.04,0]], nose:['Front bumper and grille',[-1.65,.15,0]],

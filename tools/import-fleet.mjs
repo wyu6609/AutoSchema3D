@@ -126,6 +126,7 @@ function panel(x,y,z,dx,dy,dz,mat,mesh){
   if(!is4&&wheel<r*.96&&edge>.51&&dx<2.09*r&&dy<2.14*r&&dz<.48)return
   if(id==='amggt3'&&mesh===43&&x>1.24)return 'lid'
   // Keep the liner, badges and latch attached to the pickup tailgate.
+  if(id==='raptor'&&mesh===33&&x>1.12&&x<2.88&&y>.76&&w<.9)return 'bed'
   if(id==='raptor'&&mesh>=20&&mesh<=23)return 'lid'
   if((glass||is4)&&h>.49&&dz>width*.46&&dx<1.83)return x<0?'windshield':'backlight'
   if(id==='sienna'&&glass&&h>.92)return 'sunroof'
