@@ -11,7 +11,7 @@ import { createRoot } from 'react-dom/client'
 import {MessageSquare, ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Layers, Play, Pause, Settings2,
   Check, RotateCcw, Plus, Minus, Maximize, Minimize, X, Volume2, VolumeX,
   Captions, Tags, SkipBack, SkipForward, Languages, ListVideo, Rotate3D,
-  Combine, Download, Cpu, Share2, ScanLine, ScanSearch, Search, Ellipsis, Info} from 'lucide-react'
+  Box, Combine, Download, Cpu, Share2, ScanLine, ScanSearch, Search, Ellipsis, Info} from 'lucide-react'
 import {Specs} from './specs/Specs.jsx'
 import {visionStart,savingsStart} from './animation/teslaSequence.js'
 import {defaultTransparency} from './animation/transparency.js'
@@ -403,7 +403,7 @@ function ViewerMenu({car,v,open,close}){
   </Sheet>
 }
 
-function MobileControls({staged,v,focus,setFocus,onStart,onEnd,fade,setFade}){
+function MobileControls({switchMode,staged,v,focus,setFocus,onStart,onEnd,fade,setFade}){
   const t=useText(viewerText)
   const value=fade?v.transparency:Math.round(v.amount*100)
   const disabled=v.loading||!!v.error
@@ -413,18 +413,30 @@ function MobileControls({staged,v,focus,setFocus,onStart,onEnd,fade,setFade}){
     v.setTransparency(n)
     if(!v.inspecting && v.xray!==(n>0))v.toggleXray()
   }
-  function showFade(){
-    if(!v.inspecting && !v.xray && v.transparency>0)v.toggleXray()
-    setFade(true)
+  function toggleFade(){
+    if(!v.inspecting && (fade ? v.xray : !v.xray && v.transparency>0))v.toggleXray()
+    setFade(!fade)
+    if(focus)setFocus(false)
   }
   return <>
+    <div className="mobileActions">
+      <button className="modeToggle" disabled={disabled} onClick={switchMode}>
+        <span><Play size={13} fill="currentColor"/></span>{t('Guided Tour')}
+      </button>
+      <button className="icon xray" aria-pressed={fade} disabled={disabled} onClick={toggleFade}>
+        <ScanLine size={17}/>{t('X-ray')}
+      </button>
+      <Icon icon={Plus} label={t('Zoom in')} disabled={disabled} onClick={()=>v.zoom(1.2)}/>
+      <Icon icon={Minus} label={t('Zoom out')} disabled={disabled} onClick={()=>v.zoom(1/1.2)}/>
+      <Icon icon={RotateCcw} label={t('Reset view')} disabled={disabled} onClick={v.reset}/>
+    </div>
     <button className="trayHandle" aria-expanded={!focus} aria-label={t(focus?'Expand controls':'Collapse controls')}
       onTouchStart={onStart} onTouchEnd={onEnd} onClick={()=>setFocus(!focus)}><span/></button>
     {!focus&&<div className="bar" onTouchStart={onStart} onTouchEnd={onEnd}>
-      <div className="sliderModes">
-        <button aria-pressed={!fade} disabled={disabled} onClick={()=>setFade(false)}>{t('Explode')}</button>
-        <button aria-pressed={fade} disabled={disabled} onClick={showFade}>{t('X-ray')}</button>
-      </div>
+      <button className="sliderLabel" disabled={disabled} onClick={fade?toggleFade:v.toggle}>
+        {fade?<X size={17}/>:v.amount?<Combine size={18}/>:<Layers size={18}/>}
+        {t(fade?'Transparency':v.amount?'Assemble':'Explode')}
+      </button>
       <input type="range" list={staged&&!fade?'rav4-steps':undefined}
         title={staged&&!fade?t('50% groups assemblies. Drag farther for individual parts.'):undefined}
         aria-label={t(fade?'Transparency':'Part separation')} aria-valuetext={value+'%'} min="0" max="100" value={value}
@@ -437,7 +449,8 @@ function MobileControls({staged,v,focus,setFocus,onStart,onEnd,fade,setFade}){
 function App(){
   const [view,setView]=useState(readView)
   const {car,film,lang}=view
-  const mobile=usePhone()&&!film
+  const phoneLayout=usePhone()
+  const mobile=phoneLayout&&!film
   const t=useText(viewerText,lang)
   const [sheet,open]=useState(null), [expanded,setExpanded]=useState(false), [labels,setLabels]=useState(true)
   const [collapsed,setCollapsed]=useState(false)
@@ -507,7 +520,7 @@ function App(){
     const path=new URL(routePath(car.id,film,lang),root).pathname
     if(location.pathname!==path)history.replaceState(null,'',path+location.search+location.hash)
     document.documentElement.lang=uiLocale(lang)
-    document.title=car.name+' · '+(film?t('Animation')+' · '+languages[lang]:t('Exploded view'))+' | AutoSchema3D'
+    document.title=car.name+' · '+(film?t('Guided Tour')+' · '+languages[lang]:t('Exploded view'))+' | AutoSchema3D'
   },[car,film,lang,t])
   useEffect(()=>primeCache(lang,car.id),[lang,car.id])
   function navigate(change){
@@ -523,6 +536,11 @@ function App(){
     }
     setView(next)
   }
+  function switchMode(){
+    if(!film)v.startFilm()
+    navigate({film:!film})
+  }
+  const modeDisabled=v.loading||!!v.error
   const close=()=>open(null)
   const inside=v.seated&&!v.error&&!film
   const closing=film&&v.time>=savingsStart(car.id)
@@ -555,13 +573,20 @@ function App(){
   <main inert={startup} aria-busy={startup} className={[inside?'seated':'',closing?'savings':'',mobile?'mobileViewer':'',film?'film':'',focus?'focus':'',v.switching?'switching':''].join(' ')}>
     <header>
       <Brand/>
+      {!phoneLayout&&<div className="viewerModes" role="group" aria-label={t('View mode')}>
+        <button className={film?'modeToggle':''} aria-pressed={!film} disabled={!film||modeDisabled} onClick={switchMode}>
+          <Box size={18}/>{t('3D Explorer')}
+        </button>
+        <button className={film?'':'modeToggle'} aria-pressed={film} disabled={film||modeDisabled} onClick={switchMode}>
+          <Play size={15} fill="currentColor"/>{t('Guided Tour')}
+        </button>
+      </div>}
       <div className="tools">
         {!mobile&&<><button className="language" onClick={()=>open('language')} aria-label={t('Narration language, {language}',{language:languages[lang]})}><Languages size={20}/><span>{languages[lang]}</span><ChevronDown size={14}/></button>
         <Icon label={t('Display settings')} icon={Settings2} onClick={()=>open('settings')}/></>}
-        <button className="modeToggle" disabled={v.loading||!!v.error} aria-label={t(film?'Exit animation':'Animation')}
-          onClick={()=>{if(!film)v.startFilm();navigate({film:!film})}}>
-          {film?<><X size={17}/>{t('Exit animation')}</>:<><Play size={15} fill="currentColor"/>{t('Animation')}</>}
-        </button>
+        {phoneLayout&&film&&<button className="modeToggle" disabled={modeDisabled} onClick={switchMode}>
+          <ArrowLeft size={17}/>{t('3D Explorer')}
+        </button>}
         {mobile&&<Icon icon={Ellipsis} label={t('Viewer options')} aria-haspopup="dialog" onClick={()=>open('more')}/>}
       </div>
     </header>
@@ -631,7 +656,7 @@ function App(){
         <Icon label={t('Deselect part')} icon={X} onClick={()=>v.select(null)}/>
       </div>}
       <div className="dock">
-        {mobile?<MobileControls {...{staged,v,focus,setFocus,onStart,onEnd,fade,setFade}}/>:
+        {mobile?<MobileControls {...{switchMode,staged,v,focus,setFocus,onStart,onEnd,fade,setFade}}/>:
         <div className="bar" inert={film}>
           <button className="primary" disabled={v.loading||!!v.error} onClick={v.toggle}>
             {percentage?<Combine size={18}/>:<Layers size={19}/>}{t(percentage?'Assemble':'Explode')}

@@ -1,5 +1,8 @@
 // Simplified Chinese (both narration variants), Hindi, Bengali.
 export const viewerText={
+  'View mode':['查看模式','दृश्य मोड','ভিউ মোড'],
+  '3D Explorer':['3D 探索','3D एक्सप्लोरर','3D এক্সপ্লোরার'],
+  'Guided Tour':['讲解导览','गाइडेड टूर','গাইডেড ট্যুর'],
   'Vehicle sounds':['车辆音效','वाहन की आवाज़','গাড়ির শব্দ'],
   'Adjust engine, door and assembly sounds separately from narration.':[
     '单独调整发动机、车门和拆装音效，不影响旁白音量。',
