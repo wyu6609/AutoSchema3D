@@ -86,6 +86,7 @@ const sz=width/(zw*2)||sx
 assert.ok(Number.isFinite(sz)&&sz>sx*.66&&sz<sx*1.4,'Check body width')
 const X=x=>x<fx?-axis+(x-fx)*(-axis-nose)/(fx-lo.x):x>rx?axis+(x-rx)*(rear-axis)/(hi.x-rx):(x-fx)*sx-axis
 const bins=new Map(),matDesc={},maps=new Map()
+const u9=id==='u9'?(await import('./bodies/u9.mjs')).u9Section:null
 const is4=id==='4runner'
 const out='public/'+id+'/'
 fs.mkdirSync(out,{recursive:true})
@@ -245,6 +246,11 @@ for(const p of raw){
     const b=new Box3()
     for(const i of faces)for(let j=i;j<i+3;j++)b.expandByPoint(v.fromArray(pos,ix[j]*3))
     const {x,y,z}=b.getCenter(v),{x:dx,y:dy,z:dz}=b.getSize(v)
+    if(u9){
+      const section=u9({mesh,x,y,z,dx,dy,dz})
+      if(section)for(const i of faces)add(section,mat,p,ix[i],ix[i+1],ix[i+2])
+      continue
+    }
     const key=panel(x,y,z,dx,dy,dz,mat,mesh)
     if(camry){
       const [section,finish]=camry({x,y,z,dx,dy,dz,mat,key})
@@ -325,6 +331,7 @@ fs.writeFileSync(out+'CREDITS.txt',[
   (originalTitle||title)+' by '+author,source,license,'',
   'AutoSchema3D adaptations include scaling, remapping surfaces, removing duplicate parts,',
   'separating and compressing panels, and integrating illustrative mechanical assemblies.',
+  ...(id==='u9'?['Ddiaz Design credits GM25 and identifies NFS Mobile as the model basis.']:[]),
   ...(id==='amggt3'?['Racing livery removed. Metallic silver body and unmarked wheels.']:[]),
   'Adapted surfaces and maps carry the same license as the source.',''
 ].join('\n'))

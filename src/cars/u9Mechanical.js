@@ -1,10 +1,11 @@
+import {u9Alloy} from './u9Alloy.js'
 import {castingKit,rot,circle,X,Y,Z,lerp} from './castings.js'
 
 // The four e4 motors have separate outputs. Each reduction pair drives just
 // one half shaft, with no central propshaft or axle differential.
 const sides=[1,-1],side=s=>s>0?'Driver':'Passenger'
 const grey=0x919ca4,silver=0xd0d7dd,iron=0x49535b,dark=0x23272c,
-  copper=0xb86227,orange=0xfe7213,cyan=0x197486,yellow=0xf6bb19
+  copper=0xb86227,orange=0xfe7213,cyan=0x197486,caliperBlue=0x42546b
 const wheelY=.364
 function gear(item,x,z,r,count){
   item.disk(grey,[x,wheelY,z],Z,r-.004,.045,count)
@@ -124,12 +125,13 @@ export function u9Chassis({part,profile}){
       for(const r of [.149,.185])rotor.disk(dark,point(.022,b+r*3,r),Z,.004,.003,6)
     })
     const caliper=item(name+' brake caliper','brakes',[a*.41,.31,s*1.004])
-    for(const d of [-.047,.047]){
-      for(const k of [-1,0,1]){
-        const b=(a<0?0:Math.PI)+k*.327
-        caliper.box(yellow,point(d,b,.178),[.077,.094,.039],.018,rot(Z,b))
+    // Leading front and trailing rear calipers in the supplied U9.
+    for(const k of [-1,0,1]){
+      const b=(a<0?Math.PI:0)+k*.327
+      caliper.box(caliperBlue,point(0,b,.219),[.022,.057,.116],.006,rot(Z,b))
+      for(const d of [-.047,.047]){
+        caliper.box(caliperBlue,point(d,b,.178),[.077,.094,.039],.018,rot(Z,b))
         caliper.disk(iron,point(d*1.427,b,.191),Z,.007,.005,8)
-        caliper.box(yellow,point(0,b,.219),[.022,.057,.116],.006,rot(Z,b))
       }
     }
     const wheel=item(name+' 21-inch wheel and tire','wheels',[a*.133,-.053,s*1.452],spinning)
@@ -138,18 +140,7 @@ export function u9Chassis({part,profile}){
     for(const d of [-.48,-.16,.16,.48])profilePoints.push([y,w*d-.005],[y-.007,w*d],[y,w*d+.005])
     wheel.lathe(0x17191c,center,wire,[...profilePoints,[.361,w-.032],[.346,w-.009],[.313,w],[.267,w-.014],[.267,-w+.014]],samples)
     wheel.lathe(dark,center,wire,[[.249,w-.009],[.249,-w+.02],[.269,-w+.02],[.269,w-.009],[.249,w-.009]],samples)
-    wheel.disk(dark,point(w-.049),Z,.068,.072,24)
-    wheel.disk(0xc5a661,point(w-.012),Z,.026,.005,20)
-    circle(5,b=>{
-      wheel.disk(silver,point(w-.011,b,.045),Z,.009,.009,8)
-      for(const q of sides){
-        const root=point(w-.044,b,.052),mid=point(w-.022,b+q*.12,.158),tip=point(w-.028,b+q*.413,.262)
-        wheel.bar(dark,root,mid,.041,.035)
-        wheel.bar(dark,mid,tip,.031,.029)
-        wheel.rod(grey,point(w-.023,b,.052),point(w-.003,b+q*.12,.158),.004)
-        wheel.rod(grey,point(w-.003,b+q*.12,.158),point(w-.01,b+q*.413,.262),.004)
-      }
-    })
+    u9Alloy(wheel,center,w,s)
   }
   finish()
   return (time,spread,phase)=>spin(phase==='suspension'?0:time*(phase==='regen'?-1.6:1.6))

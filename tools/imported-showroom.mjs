@@ -8,7 +8,7 @@ import {createServer} from 'vite'
 import {showroomColors} from '../src/paint.js'
 
 const wheelbase={
-  elantran:2.72,models:2.96,modelx:2.965,gt3rs:2.453,fk8:2.70002,captiva:2.75,amggt3:2.625,raptor:3.683,
+  u9:2.9,elantran:2.72,models:2.96,modelx:2.965,gt3rs:2.453,fk8:2.70002,captiva:2.75,amggt3:2.625,raptor:3.683,
   '4runner':2.84988,k5:2.84988,grcorolla:2.63906,gx550:2.84988,seal:2.92,m2:2.747,zr1:2.71,ls500h:3.125,
   rs7r:2.93,bz4x:2.85,everest:2.9,gryaris:2.56,sienna:3.0607,is350:2.8,civictyper:2.73558,nx350h:2.69,
   camry2020:2.824,
@@ -96,7 +96,7 @@ async function capture({id,paint,base}){
     // the camera may occlude a view into the engine or through the tunnel.
     for(const wheel of wheels)if(box.setFromObject(wheel).max.z<0)wheels.delete(wheel)
   }
-  const modes=['models','modelx','seal','bz4x'].includes(id)?['battery','hybrid','gearbox','drive','suspension']:id==='rav4'?['engine','hybrid','exhaust','suspension']:
+  const modes=['models','modelx','seal','bz4x','u9'].includes(id)?['battery','hybrid','gearbox','drive','suspension']:id==='rav4'?['engine','hybrid','exhaust','suspension']:
     ['engine','gearbox','drive','exhaust','suspension',...(id==='camryhybrid'?['battery','hybrid']:[])]
   for(const mode of modes)collect(mode,inside)
   // The shell stays continuous over the far suspension and cosmetic covers.

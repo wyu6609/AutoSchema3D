@@ -273,25 +273,27 @@ export function u9Body({part,profile}){
 // Both skins, mirrors and frameless glass share the physical forward hinge.
 // Restore the rest pose on every seek, including seeks into exploded mode.
 export function u9Panels(parts){
-  const doors=parts.filter(p=>/^(Driver|Passenger) front door/.test(p.name))
+  const imported=parts.some(p=>p.name==='Hood')
+  const doors=parts.filter(p=>/^(Driver|Passenger) (front door|mirror)/.test(p.name))
     .map(p=>({node:p.group,s:p.name.startsWith('Driver')?1:-1}))
   const pivot=new Vector3(),rotation=new Euler(0,0,0,'ZYX')
   const pose=t=>{
     for(const {node,s} of doors){
-      pivot.set(cowl,.692,s*.88)
+      pivot.set(imported?-1.073:cowl,.692,s*.88)
       node.quaternion.setFromEuler(rotation.set(s*.28*t,-s*.61*t,1.057*t))
       node.position.copy(pivot).applyQuaternion(node.quaternion).negate().add(pivot)
       node.updateMatrix()
     }
   }
   const amount=t=>curve(.42,2.35,t)-curve(5.34,7.59,t)
-  const shells=parts.filter(p=>/^(Front clamshell|Rear clamshell|Carbon rear wing)/.test(p.name))
+  const shells=parts.filter(p=>/^(Hood|Front clamshell|Rear clamshell|Carbon rear wing)/.test(p.name))
   function set(values){
     pose(values?.front??0)
     for(const {name,group} of shells){
-      const ahead=name==='Front clamshell'
+      const ahead=name==='Front clamshell'||name==='Hood'
       const x=ahead?front:rear
-      pivot.set(x,shoulder(x),0)
+      if(imported)pivot.set(ahead?-2.35:2.337,ahead ? .574 : .895,0)
+      else pivot.set(x,shoulder(x),0)
       group.rotation.z=ahead?(values?.hood??0)*1.04:-(values?.hatch??0)*.96
       group.position.copy(pivot).applyQuaternion(group.quaternion).negate().add(pivot)
       group.updateMatrix()

@@ -89,6 +89,7 @@ try{
   const page=await browser.newPage()
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
+  page.on('console',m=>{if(m.text().includes('Using fallback body'))errors.push(m.text())})
   await page.route('**/capture.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
   const dir='dist-frames/fleet-review'
   await mkdir(dir,{recursive:true})

@@ -14,7 +14,7 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
     const config=JSON.parse(fs.readFileSync('tools/bodies/'+id+'.json'))
     const body=await loadFleet(id),root=new Group(),names=new Set()
     body.install((name,system,offset)=>{
-      assert.ok(name&&!names.has(name)&&system==='body'&&offset.some(Boolean))
+      assert.ok(name&&!names.has(name)&&(system==='body'||body.includesCabin&&system==='cab')&&offset.some(Boolean))
       names.add(name)
       const g=new Group()
       g.name=name

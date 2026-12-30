@@ -79,7 +79,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     if(!adapted)return exterior(ctx)
     // Existing exterior builders also make seats, door cards and charge flaps.
     // Keep those interactive parts while excluding the old shell from the scene.
-    await exterior({...ctx,part(name,system,offset){
+    if(!adapted.includesCabin)await exterior({...ctx,part(name,system,offset){
       if(system==='body'&&!/charge door$/i.test(name))return new T.Group()
       return part(name,system,offset)
     }})

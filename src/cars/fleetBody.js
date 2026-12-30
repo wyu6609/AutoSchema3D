@@ -299,6 +299,19 @@ export async function loadFleet(id){
       move('bumper','lid',10,b=>b.min.y>1.07)
       materials.get(15).opacity=.76
     }
+    if(id==='u9'){
+      // Keep each half of the continuous lens with its own lamp when separated.
+      transfer(groups.get('tailR'),groups.get('tailL'),(x,y,z)=>z>0)
+      transfer(groups.get('tailL'),groups.get('tailR'),(x,y,z)=>z<0)
+      names.lid=['Rear clamshell',[.85,.96,0]]
+      names.wing=['Carbon rear wing and pylons',[1.13,1.36,0]]
+      names.diffuser=['Rear diffuser',[1.65,-.24,0]]
+      names.seatL=['Driver carbon bucket seat',[.12,.48,.53],'cab']
+      names.seatR=['Passenger carbon bucket seat',[.12,.48,-.53],'cab']
+      names.cabin=['Cabin floor and bulkhead',[0,-.42,0],'cab']
+      names.steering=['Steering wheel and controls',[-.36,.63,.47],'cab']
+      names.dash=['Cockpit dashboard and console',[-.53,.55,0],'cab']
+    }
     if(id==='amggt3'){
       names.wing=['Rear wing and uprights',[1.1,1.37,0]]
       names.diffuser=['Rear diffuser',[1.3,-.24,0]]
@@ -343,12 +356,12 @@ export async function loadFleet(id){
       groups.delete('hatchTrim')
     }
     for(const key of groups.keys())if(!names[key])throw Error('Unknown assembly '+key)
-    return {dispose,install(part){
+    return {dispose,includesCabin:[...groups.keys()].some(key=>names[key][2]==='cab'),install(part){
       wheelhouses(id,part)
       if(id==='seal')sealRoof(part)
       details?.bz4xWheelhouses(part)
       for(const [key,group] of groups){
-        const [name,offset]=names[key],target=part(name,'body',offset)
+        const [name,offset,system='body']=names[key],target=part(name,system,offset)
         target.add(...group.children)
         // The 4Runner's roll-down glass stops below the roof spoiler.
         if(id==='4runner'&&key==='lid')target.userData.doorHinge=new T.Vector3(2.204,1.788,0)
