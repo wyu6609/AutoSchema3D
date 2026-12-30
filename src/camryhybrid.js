@@ -3,6 +3,7 @@ import {performanceMotor} from './cars/performanceMotor.js'
 import {performanceChassis} from './cars/performanceChassis.js'
 import {hybridTransaxle,hybridFuelTank,camryPowerFlow} from './cars/camryhybridMotor.js'
 import {camryBody} from './cars/camryhybridBody.js'
+import {tractionPack} from './cars/toyotaHybridPack.js'
 
 // Imported XV80 shell. The axle centers and rolling radii are fitted to its
 // wheels. The illustrative FWD mechanical package represents the A25A-FXS.
@@ -12,14 +13,14 @@ const config={
   motor:{
     engine:'A25A-FXS',layout:'I4',transverse:true,bore:87.5,stroke:103.4,spacing:97.5,
     origin:[-1.623,.3865,-.162],output:[-1.41,.3355,.168],battery:[.805,.335,0],
-    transmission:'cvt',gears:1,atkinson:true,dualInjection:true,wheelRate:1/3.4,
+    transmission:'cvt',hybridUnit:'PB11',gears:1,atkinson:true,dualInjection:true,wheelRate:1/3.4,
   },
   running:{
     rim:19,width:.247,rotor:.155,rotorRear:.14,pistons:1,pistonsRear:1,ventedRear:false,
     caliper:0x636970,frontSuspension:'strut',rearSuspension:'multi',
     tankFront:.415,tower:.717,seat:.642,tips:1,tip:[2.37,.213,.56],tipRadius:.033
   },
-  design:{transmission:hybridTransaxle,fuelTank:hybridFuelTank}
+  design:{transmission:hybridTransaxle,fuelTank:hybridFuelTank,auxiliaries:tractionPack}
 }
 
 export async function loadCar(studio){

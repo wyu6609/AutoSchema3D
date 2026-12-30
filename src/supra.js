@@ -1,3 +1,4 @@
+import {supraAutomatic} from './cars/toyotaAutomatic.js'
 import {mechanicalViewer} from './cars/mechanicalViewer.js'
 import {performanceMotor} from './cars/performanceMotor.js'
 import {performanceChassis} from './cars/performanceChassis.js'
@@ -30,7 +31,7 @@ function b58({part,...args}){
   function assembly(name,system,offset){
     return part(name,name==='Compressor inlet and charge cooler'?'intake':system,offset)
   }
-  return performanceMotor({...args,part:assembly,config})
+  return performanceMotor({...args,part:assembly,config:{...config,design:{transmission:supraAutomatic}}})
 }
 
 export function loadCar(studio){

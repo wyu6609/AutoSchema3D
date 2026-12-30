@@ -65,8 +65,9 @@ export function castingKit(part) {
     const rest=node.quaternion.clone(), spinAxis=vec(dir)
     moving.push(t=>node.quaternion.setFromAxisAngle(spinAxis,t*speed).multiply(rest))
   }
-  function item(name,system,offset,{housing=false,pivot,dir,speed=1}={}) {
+  function item(name,system,offset,{housing=false,pivot,dir,speed=1,inspection}={}) {
     const root=part(name,system,offset)
+    if(inspection)root.userData.inspection=inspection
     if(housing)root.userData.housing=true
     const casting=new Casting()
     pending.push(()=>{

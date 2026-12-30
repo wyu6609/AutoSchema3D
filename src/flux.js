@@ -42,9 +42,10 @@ const thermalHardware = new Set([
   'front_inverter', 'rear_inverter', 'front_inverter_lid', 'rear_inverter_lid',
   'aiComputer', 'aiCover',
 ])
+const switchgear=new Set(['ancillaryBay','bayCover','pcs','mainContactors','fastContactor','packHVC','pyroDisconnect','currentShunt'])
 const cover = /^(packLid|bayCover|aiCover)$|(_case|_inverter_lid)$/
 
-export function includesPart({key,id}, mode, spread, filmTime = null) {
+export function includesPart({key,id,node}, mode, spread, filmTime = null) {
   const film = filmTime !== null
   const shell = key.startsWith('shell_')
   if(mode==='headlights') return key==='frontLightbar'||key==='headlightL'||key==='headlightR'
@@ -55,6 +56,9 @@ export function includesPart({key,id}, mode, spread, filmTime = null) {
     if(film && (key==='front_inverter' || key.endsWith('_cv'))) return false
     return id===mode && (!cover.test(key) || (!film && spread>.08))
   }
+  if(mode==='switchgear')return switchgear.has(key) && (key!=='bayCover'||spread>.08)
+  if(mode==='brakeControls')return node?.userData.inspection===mode
+  if(mode==='brakes')return id==='brakes'||(id==='wheels'&&/_(hub|rotor|caliper)$/.test(key))
   if(mode==='suspension') {
     if(filmTime>=18 && filmTime<23.8 && id==='pack') return !cover.test(key)
     return id==='suspension' || (id==='structure' && !shell) || (!film && key==='steerWheel') ||

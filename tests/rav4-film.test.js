@@ -90,6 +90,8 @@ test('Low starts with the explorer shell, then attaches moving rigs at the same 
   const camera=new PerspectiveCamera(18,800/480)
   model.frame(camera,0,0,1,{mode:'all',amount:0})
   const full=visibleNames(model.root)
+  assert.equal(full.filter(name=>name==='hydraulics').length,4)
+  assert.equal(full.filter(name=>name==='brakeControls').length,6)
   assert.equal(requested,0)
   assert.equal(model.root.parent,group)
   for(const time of [0,1,7,169]) {
@@ -101,7 +103,7 @@ test('Low starts with the explorer shell, then attaches moving rigs at the same 
     reference.frame(camera,yaw*Math.PI/180,pitch*Math.PI/180,1,{mode:'all',amount:0})
     assert.deepEqual(visibleNames(model.root),visibleNames(reference.root))
     assert.ok(camera.position.distanceTo(renderer.camera.position)<1e-6)
-    assert.equal(full.length-visibleNames(model.root).length,prepared.internals.length)
+    assert.equal(full.length-visibleNames(model.root).length,prepared.internals.length+10)
     await Promise.resolve()
   }
   // Entering inspection again at the same pose must invalidate the film filter.

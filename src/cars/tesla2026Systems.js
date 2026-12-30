@@ -1,3 +1,5 @@
+import {tractionAssembly} from './teslaTraction.js'
+import {teslaDiscs} from './teslaDiscs.js'
 import * as T from 'three'
 import {castingKit,rot,Y,circle} from './castings.js'
 import {builder,material,seq,mix,curve} from './bodyKit.js'
@@ -9,7 +11,10 @@ const S=[-1,1],side=s=>s>0?'Driver':'Passenger'
 const cast=0x89929a, steel=0xb2babd, charcoal=0x32383e, black=0x181a20,
   copper=0xc16b35,orange=0xff791e,blue=0x397ca0,red=0xb52028
 const isTruck=id=>id==='cybertruck'
-export function teslaMotors({part,id,dimensions:d=teslaDimensions[id]}){
+export function teslaMotors(options){
+  const {part,id,dimensions:d=teslaDimensions[id]}=options
+  if(teslaDimensions[id])return tractionAssembly(options,d)
+  // The remaining shared electric donor uses its own envelope.
   const truck=isTruck(id),a=d.wheelbase/2
   const {item,finish,spin}=castingKit(part)
   const packLength=d.wheelbase-.48,packW=truck?1.49:1.53,base=d.clearance+.03,packH=truck?.18:.146
@@ -140,15 +145,18 @@ export function teslaChassis({part,id,profile,wheelBuilder,brakeBuilder,chargeBu
       for(let k=0;k<4;k++)spring.rod(black,p(.55+k*.094),p(.592+k*.094),.084,.084,22)
     }
     spring.disk(steel,top,[0,1,0],.089,.021,20)
-    const brake=item(name+' ventilated brake rotor','brakes',[0,-.15,s*.88],{pivot:hub,dir:[0,0,1],speed:1})
-    const caliper=item(name+' brake caliper','brakes',[i?.12:-.16,.14,s*.65])
-    const buildBrakes=brakeBuilder??(id==='modelx'||id==='models'?plaidBrakes:null)
-    if(buildBrakes)buildBrakes(brake,caliper,{hub,s,front:!i,profile})
-    else {
-      brake.disk(steel,hub,[0,0,1],truck?.193:.185,.035,n)
-      brake.disk(cast,[ax,y,z+s*.023],[0,0,1],.096,.034,24)
-      circle(24,t=>brake.disk(0x6b747a,[ax+.153*Math.cos(t),y+.153*Math.sin(t),z+s*.020],[0,0,1],.004,.005,7))
-      caliper.box(truck?charcoal:red,[ax-.136,y+.069,z+s*.018],[.112,.162,.078],.028)
+    if(truck)teslaDiscs(item,{hub,s,front:!i,name,profile,truck})
+    else{
+      const brake=item(name+' ventilated brake rotor','brakes',[0,-.15,s*.88],{pivot:hub,dir:[0,0,1],speed:1})
+      const caliper=item(name+' brake caliper','brakes',[i?.12:-.16,.14,s*.65])
+      const buildBrakes=brakeBuilder??(id==='modelx'||id==='models'?plaidBrakes:null)
+      if(buildBrakes)buildBrakes(brake,caliper,{hub,s,front:!i,profile})
+      else {
+        brake.disk(steel,hub,[0,0,1],.185,.035,n)
+        brake.disk(cast,[ax,y,z+s*.023],[0,0,1],.096,.034,24)
+        circle(24,t=>brake.disk(0x6b747a,[ax+.153*Math.cos(t),y+.153*Math.sin(t),z+s*.020],[0,0,1],.004,.005,7))
+        caliper.box(red,[ax-.136,y+.069,z+s*.018],[.112,.162,.078],.028)
+      }
     }
     const wheel=item(name+(id==='models'?' 21':id==='seal'?' 19':' 20')+'-inch wheel and tire','wheels',[0,0,s*1.11],{pivot:hub,dir:[0,0,1],speed:1})
     if(wheelBuilder){

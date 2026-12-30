@@ -1,3 +1,4 @@
+import { brakeHydraulics } from '../cars/brakeHydraulics.js'
 import { supportBatch } from './rav4Supports.js'
 import { assemblyKey, moviePanel, separateAssembly, separationPath } from './rav4Separation.js'
 import { selectionFinishes } from './surfaceDetail.js'
@@ -91,6 +92,8 @@ const systems = {
   battery: ['battery'],
   rear: ['rear'],
   exhaust: ['exhaust'],
+  brakeSystem: ['brakes', 'hydraulics', 'brakeControls'],
+  brakeControls: ['brakeControls'],
   suspension: ['brakes', 'strut', 'suspension'],
   floor: ['floor', 'underCover'],
   engine: ['engine', ...transmission, 'bay', 'inverter', 'engineHardware', 'fuel', 'cooling', 'manifold'],
@@ -564,6 +567,28 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
     wheels.traverseVisible((mesh) => {
       if (mesh.isMesh && !mesh.userData.rearSuspension) copyAssembly(mesh, 'wheel', output, trail)
     })
+    // The wheel close-up still isolates the original single SE corner.
+    // The hydraulic view uses the four fitted calipers as pipe destinations.
+    const corners = batches.filter(m => m.name === 'brakes').flatMap(m =>
+      m.userData.ranges.filter(p => /^(Blue brake caliper|Caliper)$/.test(p.name)).map(p => {
+        const clamp = p.bounds.getCenter(vec())
+        return {x: Math.sign(clamp.x)*1.345, y: .364, z: Math.sign(clamp.z)*.805, clamp: clamp.toArray()}
+      }))
+    if (!animated && corners.length === 4) {
+      const controls = []
+      brakeHydraulics((name,section,offset) => {
+        const group = new T.Group()
+        controls.push({name,offset,group})
+        return group
+      }, corners, 'rav4')
+      for (const {name,offset,group} of controls) {
+        const {geometry:g,material} = group.children[0]
+        ownedMaterials.add(material)
+        g.computeBoundingBox()
+        const range = {name,offset,bounds:g.boundingBox.clone(),first:0,end:g.attributes.position.count,indexStart:0,until:g.index.count}
+        output(group.userData.inspection ?? 'hydraulics',g,material,[range],null,true).userData.internal = true
+      }
+    }
     for (const mesh of equipment) {
       if (mesh.userData.sportPart || mesh.userData.trailPart || mesh.geometry.userData.pieces)
         copyAssembly(mesh, 'accessory', output)

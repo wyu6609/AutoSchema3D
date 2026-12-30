@@ -42,9 +42,12 @@ export function separatePart(group,system,offset,e){
     if(name==='Sculpted hood and leading edge')v.set(-.38,2.43,0)
     else if(/liftgate/i.test(name))v.set(.5,2.24,0)
     else v.set(0,2.07,0)
-  }else if(system==='wheels'||system==='brakes')v.set(0,0,s*(system==='wheels'?1.13:.59))
+  }else if(system==='wheels')v.set(0,0,s*1.13)
+  else if(system==='brakes'&&/^(Driver|Passenger) /.test(name))v.set(0,0,s*.59)
   else if(name.startsWith('Structural high'))v.y=-1.03
-  else if(name.startsWith('High voltage cell'))v.y=-.56
+  else if(name.startsWith('High-voltage cell'))v.y=-.56
+  else if(name.includes('cylindrical cells'))v.y=-.41
+  else if(name.startsWith('Module cooling'))v.y=-.8
   else if(name.startsWith('Battery bus'))v.y=-.31
   else if(system==='suspension'||system==='drive')v.copy(offset).multiplyScalar(.32)
   else if(system==='frame')v.y=.08

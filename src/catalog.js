@@ -4,6 +4,7 @@ import subtitles from './animation/en.srt?raw'
 import {extendedTeslas,savingsDuration,savingsStart} from './animation/teslaSequence.js'
 import film from './juniper-tour.json'
 
+const brakeControls=['brakeControls','Brake controls']
 const lights=[['headlights','Headlights'],['taillights','Taillights']]
 
 export const cars = {
@@ -13,7 +14,7 @@ export const cars = {
     systems: [
       ['all','Full vehicle'], ['engine','Engine'], ['hybrid','Hybrid system'],
       ['transaxle','Transaxle'], ['battery','Battery'], ['suspension','Suspension'],
-      ['frontBrake','Brake'], ['frame','Chassis'], ['frontWheel','Wheel'],
+      ['frontBrake','Brake'], ['brakeSystem','Brake system'], brakeControls, ['frame','Chassis'], ['frontWheel','Wheel'],
       ['inverter','Inverter'], ['rear','Rear drive'], ['exhaust','Exhaust'],
       ['cooling','Cooling'], ...lights,
     ],
@@ -30,8 +31,11 @@ export const cars = {
   },
   ...Object.fromEntries(Object.entries(models).filter(([,m])=>m.systems).map(([id,m])=>[id,{
     ...m,id,duration:extendedTeslas.has(id)?savingsStart(id)+savingsDuration:90,systems:[
-      ['all','Full vehicle'],...m.systems,['frame','Chassis'],['suspension','Suspension'],
-      ['brakes','Brakes'],['wheels','Wheels'],['cooling','Cooling'],...(m.electric?[]:[['exhaust','Exhaust']]),
+      ['all','Full vehicle'],...m.systems,
+      ...(m.make==='Tesla' ? [['frontUnit','Drive unit (front)'],['rearUnit','Drive unit (rear)'],['switchgear','Battery controls']] : []),
+      ['frame','Chassis'],['suspension','Suspension'],
+      ['brakes','Brakes'],...(['Tesla','Honda','Toyota'].includes(m.make)?[brakeControls]:[]),
+      ['wheels','Wheels'],['cooling','Cooling'],...(m.electric?[]:[['exhaust','Exhaust']]),
       ['cab','Interior'],...(m.cockpit?[['cockpit',m.hud===false?'Dashboard':'Dashboard & HUD'],['seats','Seats']]:[]),
       ['body','Body'],...lights,
     ],
@@ -45,9 +49,9 @@ export const cars = {
       return lines.slice(1).map((text,j) => ({start:i*18+cuts[j], end:i*18+cuts[j+1], text}))
     }),
     systems: [
-      ['all','Full vehicle'], ['cut','Powertrain'], ['pack','Battery'],
+      ['all','Full vehicle'], ['cut','Powertrain'], ['pack','Battery'], ['switchgear','Battery controls'],
       ['front','Front drive'], ['rear','Rear drive'], ['suspension','Suspension'],
-      ['charging','Charging'], ['thermal','Thermal system'], ['sensors','Cameras'],
+      ['brakes','Brakes'], brakeControls, ['charging','Charging'], ['thermal','Thermal system'], ['sensors','Cameras'],
       ['cabin','Interior'], ['structure','Chassis'], ['wheels','Wheels'], ...lights,
     ],
   }
@@ -64,6 +68,7 @@ export function home(mode, film = false) {
   const [yaw,pitch] = ({
     all: [49, 12], cockpit:[176,12], seats:[42,16], frontBrake:[58,17], frontWheel:[58,17], lampLeft:[42,14],
     headlights:[24,11], taillights:[156,11],
+    frontUnit:[67,23], rearUnit:[111,24], switchgear:[33,47], brakeControls:[43,28], ipu:[41,35], brakeSystem:[47,31],
     frame:[47,31], battery:[38,24], pack:[38,24],
     charging:[133,30], rear:[135,22], cut:[45,26], cabin:[55,25],
   })[mode] || [44,20]

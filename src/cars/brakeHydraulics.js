@@ -1,0 +1,197 @@
+import {Box3,Vector3} from 'three'
+import {castingKit,X,Y,Z} from './castings.js'
+
+const steel=0xadb8c2,casting=0x82909a,steelLine=0x657786,black=0x1e2430,brass=0xbb9554
+const signs=[-1,1],graphite=0x465264
+
+// Keep assistance choices explicit. Unrelated makes keep their existing assemblies.
+const assistByModel={
+  model3:'electric',models:'electric',modelx:'electric',cybertruck:'electric',juniper:'electric',
+  civic:'vacuum',fk8:'vacuum',civictyper:'vacuum',passport:'vacuum',
+  accord:'electric',hrv:'electric',pilot:'electric',crv:'servo',
+  camry:'vacuum',camry2020:'vacuum',corolla:'vacuum',corollahatch:'vacuum',corollacross:'vacuum',
+  grcorolla:'vacuum',gryaris:'vacuum',gr86:'vacuum',supra:'vacuum',highlander:'vacuum',grandhighlander:'vacuum',
+  rav4:'accumulator',sienna:'accumulator','4runner':'accumulator',camryhybrid:'electronic',bz4x:'electronic',
+}
+
+// On several cars the flexible hose was already baked into the caliper.
+// Join the hard line to its free end instead of adding a second hose.
+function existingHose(group,{x,y,z}){
+  const v=new Vector3()
+  let min=Math.abs(z)-.139,end
+  group.traverse(m=>{
+    if(!m.isMesh)return
+    const p=m.geometry.attributes.position
+    for(let i=0;i<p.count;i++){
+      v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld)
+      if(v.y<y+.1 || Math.abs(v.x-x)>.15 || Math.abs(v.z)>=min)continue
+      min=Math.abs(v.z)
+      end=v.toArray()
+    }
+  })
+  return end
+}
+
+export function installBrakeCircuit(id,part,parts){
+  if(!Object.hasOwn(assistByModel,id))return
+  const brake=parts.filter(p=>p.system==='brakes')
+  const location=g=>new Box3().setFromObject(g,true).getCenter(new Vector3())
+  const clamps=brake.filter(p=>/caliper/i.test(p.name)).map(({group})=>({group,point:location(group)}))
+  const corners=brake.filter(p=>/ (?:rotor|disc)$/i.test(p.name)).map(({group})=>{
+    const {x,y,z}=location(group)
+    const target=clamps.find(({point:p})=>p.x*x>0&&p.z*z>0)
+    if(!target)return null
+    return {x,y,z,clamp:target.point.toArray(),hose:existingHose(target.group,{x,y,z})}
+  })
+  if(corners.length===4&&corners.every(Boolean))brakeHydraulics(part,corners,id)
+}
+
+export function brakeHydraulics(part,corners,id){
+  const type=assistByModel[id]
+  const servo=type==='servo',accumulator=type==='accumulator'
+  let detail
+  const {item,finish}=castingKit((name,system,offset)=>part(name,system,offset,detail))
+  const build=(name,offset,description,inspection='brakeControls')=>{
+    detail=description
+    return item(name,'brakes',offset,{inspection})
+  }
+  const front=corners.find(c=>c.x<0)
+  const driver=id==='gryaris'?-1:1
+  const x=front.x+.32,y=front.y+.248,z=.391*driver
+  const master=build(servo?'Pedal feel simulator and fluid reservoir':'Brake master cylinder and reservoir',[.11,.32,.22],
+    servo?'This simulator supplies pedal resistance while the control system blends regenerative and hydraulic braking.':'The reservoir supplies fluid to the master cylinder. Hydraulic pressure operates the wheel brakes.')
+  master.disk(casting,[x,y,z],X,.032,.196,20)
+  for(const t of signs){
+    master.disk(steel,[x+t*.078,y,z],X,.036,.011,18)
+    master.disk(black,[x+t*.044,y+.035,z],Y,.015,.034,14)
+  }
+  master.box(0xd9d6bd,[x,y+.077,z],[.159,.065,.091],.014)
+  master.box(0xf4f1e0,[x,y+.078,z],[.162,.007,.094])
+  master.disk(black,[x-.037,y+.118,z],Y,.033,.024,22)
+  master.disk(0xe8b523,[x-.037,y+.131,z],Y,.021,.003,18)
+  const labels={vacuum:'Vacuum brake booster',electric:'Electric brake booster',servo:'Tandem motor cylinder',
+    accumulator:'Hydraulic brake booster',electronic:'Electronically controlled brake booster'}
+  const assist=build(labels[type],[.29,.14,.26*driver],
+    'Brake assist reduces the pedal force needed to pressurize the hydraulic circuit.')
+  if(type==='vacuum'){
+    assist.lathe(black,[x+.15,y,z],X,[[.018,-.057],[.108,-.04],[.127,-.018],[.127,.025],[.1,.046],[.018,.053]],32)
+    assist.disk(casting,[x+.15,y,z],X,.129,.006,32)
+    assist.path(black,[[x+.107,y+.065,z-.054],[x+.055,y+.077,z-.109],[x-.115,y+.041,z-.134]],.008)
+  }else if(servo){
+    master.box(graphite,[x+.122,y,z],[.107,.131,.122],.013)
+    master.disk(steel,[x+.176,y,z],X,.05,.018,18)
+    assist.disk(casting,[x-.108,y-.091,z-.154],X,.038,.236,20)
+    assist.disk(black,[x-.033,y-.029,z-.154],X,.047,.133,24)
+    assist.box(graphite,[x+.026,y-.065,z-.154],[.05,.16,.116],.012)
+    for(const t of signs){
+      assist.path(steelLine,[[x+t*.035,y,z-.03],[x+t*.035,y+.012,z-.074],
+        [x-.14+t*.034,y-.032,z-.107],[x-.14+t*.034,y-.091,z-.126]],.004,14,7)
+      assist.disk(brass,[x-.14+t*.034,y-.091,z-.119],Z,.008,.018,6)
+    }
+  }else if(accumulator){
+    assist.box(casting,[x+.117,y,z],[.114,.107,.14],.011)
+    assist.disk(black,[x+.176,y,z],X,.058,.013,22)
+    const pump=build('Brake booster pump and pressure accumulator',[-.17,.22,.13],
+      'The pump charges the accumulator so hydraulic pressure is available even while the engine is stopped.')
+    pump.box(casting,[x-.072,y-.022,z-.115],[.178,.057,.079],.008)
+    pump.disk(black,[x-.025,y+.042,z-.115],Y,.04,.115,20)
+    pump.disk(steel,[x-.025,y+.101,z-.115],Y,.032,.007,18)
+    pump.lathe(graphite,[x-.113,y+.056,z-.115],Y,[[.017,-.055],[.034,-.037],[.039,-.019],[.039,.035],[.03,.052],[.001,.06]],24)
+    pump.path(steelLine,[[x-.119,y-.044,z-.102],[x-.082,y-.081,z-.114],[x+.097,y-.075,z-.086],[x+.106,y-.042,z-.057]],.005,16,7)
+    pump.path(black,[[x-.045,y+.065,z-.038],[x-.059,y+.063,z-.077],[x-.062,y,z-.101]],.007,10,7)
+    if(id!=='4runner'){
+      const sim=build('Brake stroke simulator',[.16,.05,-.24],
+        'A spring-loaded piston provides pedal travel while brake force is shared with the motor generators.')
+      sim.disk(steel,[x+.072,y-.083,z-.048],X,.024,.157,18)
+      sim.disk(black,[x+.148,y-.083,z-.048],X,.028,.021,14)
+      sim.disk(casting,[x+.067,y-.058,z-.048],Y,.012,.034,12)
+    }
+  }else{
+    assist.box(graphite,[x+.136,y,z],[.09,.147,.157],.018)
+    assist.disk(steel,[x+.093,y,z],X,.064,.022,28)
+    assist.disk(casting,[x+.119,y-.052,z-.103],X,.05,.133,22)
+    assist.disk(black,[x+.052,y-.052,z-.103],X,.046,.019,22)
+    assist.box(black,[x+.117,y+.012,z-.118],[.128,.054,.071],.006)
+  }
+  // The CR-V pushrod belongs to the pedal simulator, separate from the
+  // remote electric motor cylinder. Keep each rod seated in its own flange.
+  const rod=servo?master:assist
+  rod.disk(steel,[x+.224,y,z],X,.012,.124,12)
+  for(let i=0;i<4;i++)rod.disk(black,[x+.189+i*.009,y,z],X,.03-.003*i,.007,14)
+  rod.bar(casting,[x+.28,y,z],[x+.307,y,z],.017,.031)
+  rod.disk(black,[x+.298,y,z],Z,.006,.033,12)
+  master.disk(graphite,[x-.101,y,z],X,.026,.009,16)
+  for(const t of signs){
+    master.disk(steel,[x+.076,y+.026*t,z],X,.009,.018,6)
+    master.box(casting,[x+.068,y+.025*t,z],[.017,.015,.06])
+    master.box(0xf2efda,[x+.066,y+.074+t*.011,z+.046],[.022,.003,.003])
+  }
+  master.box(graphite,[x+.073,y+.067,z-.046],[.042,.025,.031],.003)
+  master.box(brass,[x+.055,y+.067,z-.046],[.016,.011,.023])
+  if(servo){
+    for(const t of signs){
+      assist.disk(steel,[x-.108+t*.11,y-.091,z-.154],X,.041,.009,20)
+      assist.disk(graphite,[x-.033+t*.061,y-.029,z-.154],X,.048,.008,20)
+    }
+    assist.disk(steel,[x-.228,y-.091,z-.154],X,.025,.01,16)
+  }
+  const a=accumulator?x-.012:x-.183,b=y-(accumulator?.105:.086),c=(accumulator?.433:.472)*driver
+  const block=build(servo?'VSA hydraulic modulator':'ABS hydraulic control unit',[0,.27,.46],
+    'The valve block controls pressure at each wheel. The pump returns brake fluid during anti-lock operation.')
+  block.box(casting,[a,b,c],[.132,.108,.077],.005)
+  block.box(black,[a,b,c+.061],[.145,.117,.054],.007)
+  block.box(graphite,[a+.078,b,c+.068],[.027,.099,.051],.005)
+  block.disk(steel,[a,b,c-.082],Z,.047,.09,26)
+  block.disk(graphite,[a,b,c-.13],Z,.043,.008,22)
+  block.disk(steel,[a,b,c-.135],Z,.014,.005,14)
+  block.box(black,[a,b-.062,c],[.173,.012,.14],.004)
+  // Valve block, cylindrical return pump, molded ECU cover and latched plug.
+  // See the Model Y service drawing linked in the brake reference map.
+  for(const t of signs){
+    block.disk(graphite,[a,b,c-.083+t*.032],Z,.048,.005,24)
+    block.box(graphite,[a,b+.052*t,c+.087],[.134,.004,.006])
+    block.box(graphite,[a+.061*t,b,c+.087],[.005,.103,.006])
+    block.box(graphite,[a+.025*t,b,c+.087],[.003,.103,.006])
+    block.box(casting,[a+.083*t,b-.061,c+.007],[.034,.011,.047])
+    block.disk(black,[a+.091*t,b-.054,c+.007],Y,.012,.012,16)
+    block.disk(steel,[a+.091*t,b-.048,c+.007],Y,.008,.008,6)
+    for(const u of signs)block.disk(steel,[a+.061*t,b+.047*u,c+.089],Z,.004,.007,6)
+  }
+  block.box(graphite,[a,b,c+.088],[.121,.005,.006])
+  block.box(black,[a+.083,b,c+.081],[.027,.086,.044],.004)
+  block.box(steelLine,[a+.087,b+.003,c+.104],[.018,.057,.007])
+  for(let i=-2;i<=2;i++)block.box(graphite,[a+.083,b+.016*i,c+.095],[.027,.004,.021])
+  const inlet=build('Primary and secondary brake pipes',[.035,.17,.35],
+    'Two hydraulic circuits connect the master cylinder to the brake modulator.')
+  for(const t of signs){
+    const dx=t*.038
+    const port=servo?[x-.14+dx,y-.09,z-.181]:[x+dx,y,z+.029*driver]
+    inlet.path(steelLine,[port,[port[0],port[1],port[2]+.04*driver],[x+dx-.027,y-.055,c+.006],
+      [a+.096,b+dx*.52,c],[a+.062,b+dx*.52,c]],.0038,14,7)
+    inlet.disk(brass,[a+.07,b+dx*.52,c],X,.008,.014,6)
+    inlet.disk(brass,port,Z,.008,.013,6)
+  }
+  corners.forEach(({x:ax,y:ay,z:az,clamp,hose})=>{
+    const s=Math.sign(az),front=ax<0
+    const name=(front?'Front':'Rear')+(s>0?' left':' right')
+    const pipe=build('Brake line and flex hose - '+name.toLowerCase(),[front?-.08:.08,-.055,s*.164],
+      'Rigid tubing carries pressure along the chassis. A flexible hose allows the knuckle to move with the suspension.',null)
+    const dx=a+(front?-.032:.032)+s*.016
+    // The flare unions stay with the modulator when the pipes separate.
+    block.disk(steel,[dx,b+.056,c],Y,.011,.005,12)
+    block.disk(casting,[dx,b+.065,c],Y,.009,.015,6)
+    block.disk(black,[dx,b+.073,c],Y,.005,.002,10)
+    const tap=hose??[ax+.112,ay+.114,az-s*.178]
+    const route=[[dx,b+.07,c],[dx,b+.119,c-.019],[dx,b+.115,c-.092],[dx,b+.053,c-.13]]
+    if(s!==driver)route.push([a-.06,b-.055,driver*.16],[a-.06,b-.069,s*.335])
+    if(!front)route.push([x+.13,ay+.028,.58*s],[x+.43,ay-.104,.71*s],[ax-.49,ay-.102,.71*s],[ax-.21,ay+.031,.594*s])
+    const end=[clamp[0],clamp[1]+.018,clamp[2]-.037*s]
+    pipe.path(steelLine,[...route,tap],.0036,front?26:44,6)
+    pipe.disk(steel,tap,Y,.011,.025,6)
+    if(hose)return
+    pipe.path(black,[tap,[ax+.153,ay+.167,az-s*.108],[end[0],end[1]+.086,end[2]-s*.037],end],.007,15,7)
+    pipe.disk(brass,end,Z,.011,.026,8)
+    pipe.disk(steel,[end[0],end[1],end[2]-s*.016],Z,.007,.009,6)
+  })
+  finish()
+}

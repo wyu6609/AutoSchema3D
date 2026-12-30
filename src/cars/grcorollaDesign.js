@@ -1,3 +1,4 @@
+import {grFourManual} from './toyotaManual.js'
 import {rearFascia} from './grHatch.js'
 import {seq,material,mix,curve,perimeter} from './bodyKit.js'
 import {wheel,transfer,auxiliaries} from './grcorollaChassis.js'
@@ -276,6 +277,7 @@ function details(c){
 }
 
 export const design={
+  transmission:grFourManual,
   roofProfile:{frontDrop:.049,peak:.426,rearDrop:.043,glassDrop:.369},
   haunch:{front:.51,rear:.606,power:4.2,flute:[.155,.261]},
   bonnet:{dome:.076,wing:.022,ridge:.021,skin:bonnetSkin},

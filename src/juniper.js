@@ -1,4 +1,5 @@
 import {refinePaint} from './model/panelNormals.js'
+import {brakeHydraulics} from './cars/brakeHydraulics.js'
 export {createTeslaVision,createParkedCabin} from './animation/teslaVision.js'
 import {detailSurface,selectionFinishes} from './model/surfaceDetail.js'
 import {fitJuniperSection,fitJuniperSkin} from './juniperExterior.js'
@@ -466,6 +467,28 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     const part=parts.get(key)
     for(const i of geometry.index.array)part.bounds.expandByPoint(extremum.fromBufferAttribute(geometry.attributes.position,i))
     addSection(root,null,part,geometry,materials[finish],finish)
+  }
+  // Preserve every imported wheel component and attach the missing
+  // pressure circuit using the fitted caliper centres, before pivot setup.
+  const corners=['fl','fr','rl','rr'].map(prefix=>{
+    const center=key=>parts.get(prefix+'_'+key).bounds.getCenter(new T.Vector3())
+    const {x,y,z}=center('hub')
+    return {x,y,z,clamp:center('caliper').toArray()}
+  })
+  const hydraulicParts=[]
+  brakeHydraulics((name,id,offset,description)=>{
+    const key='hydraulic_'+hydraulicParts.length,node=new T.Group()
+    const p={key,name,id,description,node,instances:[],offset:new T.Vector3(...offset)}
+    hydraulicParts.push(p)
+    root.add(node)
+    parts.set(key,p)
+    return node
+  },corners,'juniper')
+  for(const p of hydraulicParts){
+    p.bounds=new T.Box3().setFromObject(p.node)
+    const mesh=p.node.children[0]
+    materials.hydraulics=mesh.material
+    mesh.userData={key:p.key,finish:'hydraulics'}
   }
   for(const p of parts.values()) {
     p.center=p.bounds.getCenter(new T.Vector3())

@@ -1,3 +1,5 @@
+import {uaAutomatic} from './toyotaAutomatic.js'
+import {crvRatio,crvMotorRate} from './hybridFlow.js'
 import * as T from 'three'
 import {joint,tooling,combustionCore} from './motorCore.js'
 
@@ -146,69 +148,109 @@ export function powertrain({part,profile,id}) {
 
   // Transaxle. Shaft speeds illustrate power paths at a fixed demonstration
   // ratio. They are not a shift schedule or a vehicle speed simulation.
-  const [fx,fy,fz]=hybrid?[243,-91,342]:[225,-61,323]
-  const out=joint(gearset('Front differential and output stubs',[.33,-.27,.16]),fx,fy,fz)
-  surface(out,({disk,gear,circle})=>{
-    disk(iron,0,0,-160,19,620)
-    disk(cast,0,0,0,52,86)
-    gear(steel,0,77,hybrid?60:40,21)
-    for(const s of sides){
-      circle(silver,0,0,s*40,39,10,10,12,10)
-      disk(steel,0,0,-160+s*295,27,30)
-    }
-  })
-  moving.push(({drive})=>{out.rotation.z=drive*.46})
-  const housing=gearset(hybrid?'Two-motor transaxle case':'Eight-speed automatic case',[.13,-.07,.59],true)
-  surface(housing,({disk,box,circle})=>{
-    disk(cast,fx,fy,fz,88,137)
-    disk(iron,fx,fy,fz-134,32,204)
-    disk(steel,0,0,crankEnd+27,149,24)
-    disk(cast,0,0,hybrid?295:347,122,hybrid?124:323)
-    disk(iron,0,0,hybrid?368:551,102,hybrid?30:111)
-    box(cast,114,-20,fz+15,164,127,136)
-    for(let i=-3;i<=3;i++)box(steel,113,-88,fz+15+i*18,187,12,7)
-    circle(silver,0,0,crankEnd+43,134,12,12,13,20)
-    circle(steel,0,0,hybrid?295:350,122,10,8,hybrid?97:294,18)
-  })
-  const clutch=(node,z,r,n)=>{
-    surface(node,({disk,circle})=>{
-      for(let j=0;j<n;j++)disk(j%2?copper:steel,0,0,z+j*5,r,5)
-      circle(iron,0,0,z+n*2.5,r,6,10,n*5+6,12)
-      disk(cast,0,0,z-7,r+3,9)
-    })
-  }
   if(hybrid){
-    const input=gearset('Low and high engine lock-up clutches',[0,-.26,.22])
-    clutch(input,275,51,6)
-    clutch(input,330,47,6)
+    const [fx,fy,fz]=[243,-91,342]
+    // Derive pitch radii from the existing axle positions. Compact tooth
+    // patterns approximate the pitch circles, not the production tooth counts.
+    const lockSpan=Math.hypot(118,37),motorSpan=Math.hypot(193-118,67+37)
+    const highR=lockSpan/(1+crvRatio.high),lowR=lockSpan/(1+crvRatio.low)
+    const tractionR=motorSpan/(1+crvRatio.motor)
+    const finalPinion=Math.hypot(fx-118,fy+37)/(1+crvRatio.final)
+    const out=joint(gearset('Front differential and output stubs',[.294,-.467,.32]),fx,fy,fz)
+    surface(out,({disk,gear,circle})=>{
+      disk(iron,0,0,-160,19,620)
+      disk(cast,0,0,0,52,86)
+      gear(steel,0,finalPinion*crvRatio.final,71,21)
+      for(const s of sides){
+        circle(silver,0,0,s*40,39,10,10,12,10)
+        disk(steel,0,0,-160+s*295,27,30)
+      }
+    })
+    moving.push(({drive})=>{out.rotation.z=drive/crvRatio.motor/crvRatio.final})
+    const housing=gearset('Two-motor transaxle case',[.15,.22,.66],true)
+    surface(housing,({disk,box,circle,sleeve})=>{
+      disk(cast,fx,fy,fz,119,137)
+      for(const sign of sides){
+        sleeve(steel,fx,fy,fz+sign*71,120,105,9)
+        sleeve(iron,fx,fy,fz+sign*75,56,23,16)
+        sleeve(steel,fx,fy,fz+sign*81,38,22,11)
+        for(let i=0;i<12;i++){
+          const a=i*TAU/12
+          disk(iron,fx+112*cos(a),fy+112*sin(a),fz+sign*79,6,10,'z',6)
+        }
+      }
+      circle(steel,fx,fy,fz,119,8,6,119,24)
+      circle(steel,fx,fy,fz+71,81,51,7,7,12)
+      sleeve(cast,0,0,383,95,69,6)
+      sleeve(steel,0,0,384,49,22,11)
+      circle(silver,0,0,388,83,8,8,11,12)
+      disk(iron,fx,fy,fz-134,32,204)
+      disk(steel,0,0,crankEnd+27,149,24)
+      disk(cast,0,0,295,122,124)
+      disk(iron,0,0,368,102,30)
+      box(cast,114,-20,fz+15,164,127,136)
+      for(let i=-3;i<=3;i++)box(steel,113,-88,fz+15+i*18,187,12,7)
+      circle(silver,0,0,crankEnd+43,134,12,12,13,20)
+      circle(steel,0,0,295,122,10,8,97,18)
+    })
+    const clutch=(node,z,r,n)=>{
+      surface(node,({sleeve,circle})=>{
+        for(let j=0;j<n;j++)sleeve(j%2?copper:steel,0,0,z+j*5,r,29,4)
+        circle(iron,0,0,z+n*2.5,r,6,10,n*5+6,12)
+        sleeve(cast,0,0,z-7,r+3,18,9)
+        sleeve(iron,0,0,z+12,25,18,38)
+        circle(steel,0,0,z+12,27,5,5,35,15)
+      })
+    }
+    const damper=gearset('Drive plate and torsional damper',[-.34,.12,.11])
+    surface(damper,({circle,sleeve,disk,tube})=>{
+      sleeve(cast,0,0,213,127,30,6)
+      sleeve(steel,0,0,226,115,97,19)
+      sleeve(iron,0,0,225,96,24,10)
+      circle(silver,0,0,237,105,7,7,6,20)
+      circle(steel,0,0,232,38,9,9,7,8)
+      for(let i=0;i<4;i++){
+        const a=i*PI/2
+        tube(brass,2.6,Array.from({length:41},(_,j)=>{
+          const t=a+(j-20)*.023,r=71+8*cos(j*PI/2)
+          return [r*cos(t),r*sin(t),234+7*sin(j*PI/2)]
+        }))
+        disk(steel,84*cos(a+.74),84*sin(a+.74),233,9,13, 'z',8)
+      }
+    })
+    const input=gearset('Engine input shaft and generator coupling',[-.22,-.13,.2])
+    const lockHigh=gearset('High-speed lock-up clutch pack',[-.29,.11,.33])
+    const lockLow=gearset('Low-speed lock-up clutch pack',[-.157,-.195,.524])
+    clutch(lockHigh,273,51,6)
+    clutch(lockLow,332,47,6)
     surface(input,({disk})=>{
       disk(steel,0,0,319,17,212)
-      disk(iron,0,0,382,72,18)
+      disk(iron,0,0,382,30,18)
     })
     // Both reduction gears freewheel on the input with the clutches open.
     // The high-speed pack engages during the direct-drive chapter.
-    const high=gearset('High lock-up driven gear',[0,-.34,.08])
-    const low=gearset('Low lock-up driven gear',[0,-.34,.32])
+    const high=gearset('High lock-up driven gear',[-.09,-.324,-.04])
+    const low=gearset('Low lock-up driven gear',[-.086,-.326,.256])
     const plate=joint(high,0,0,303)
-    surface(high,({gear})=>gear(steel,253,61,36))
-    surface(low,({gear})=>gear(brass,314,51,29))
+    surface(high,({gear})=>gear(steel,253,highR,48))
+    surface(low,({gear})=>gear(brass,314,lowR,22))
     surface(plate,({sleeve,circle})=>{
       sleeve(brass,0,0,0,57,23,6)
       circle(steel,0,0,0,55,11,7,6,12)
     })
-    const middle=joint(gearset('Parallel reduction shaft',[.22,-.12,.37]),118,-37)
+    const middle=joint(gearset('Parallel reduction shaft',[.097,-.081,.429]),118,-37)
     surface(middle,({gear,disk})=>{
-      gear(brass,253,63,37)
-      gear(steel,314,73,42)
-      gear(steel,342,59,46)
-      gear(steel,380,80,40)
+      gear(brass,253,lockSpan-highR,34)
+      gear(steel,314,lockSpan-lowR,31)
+      gear(steel,342,finalPinion,16)
+      gear(steel,380,motorSpan-tractionR,58)
       disk(cast,0,0,331,16,158)
     })
     moving.push(({theta,drive,phase})=>{
-      input.rotation.z=theta
-      middle.rotation.z=-drive*.6
-      high.rotation.z=phase==='direct'?theta:-middle.rotation.z*37/36
-      low.rotation.z=-middle.rotation.z*42/29
+      damper.rotation.z=input.rotation.z=lockHigh.rotation.z=lockLow.rotation.z=theta
+      middle.rotation.z=-drive/crvRatio.motor
+      high.rotation.z=phase==='direct'?theta:-middle.rotation.z*crvRatio.high
+      low.rotation.z=-middle.rotation.z*crvRatio.low
       plate.position.z=phase==='direct'?305:309
     })
     for(const traction of [false,true]){
@@ -229,6 +271,15 @@ export function powertrain({part,profile,id}) {
         circle(copper,0,0,0,r-21,17,11,143,26)
         for(const s of sides)circle(0xf29347,0,0,s*72,r-20,16,15,11,26)
       })
+      const resolver=place('resolver and shaft bearing',[traction?.29:-.29,-.05,.58])
+      surface(resolver,({sleeve,circle,box})=>{
+        sleeve(steel,0,0,82,46,35,16)
+        sleeve(iron,0,0,82,24,16,16)
+        circle(brass,0,0,82,29,9,6,12,15)
+        sleeve(copper,0,0,92,53,25,4)
+        circle(steel,0,0,95,43,9,10,4,12)
+        box(trim,0,56,88,31,21,14)
+      })
       const rotor=place('rotor',[traction?.1:-.12,-.14,.29])
       surface(rotor,({disk,circle,gear})=>{
         disk(steel,0,0,-25,15,202)
@@ -237,7 +288,7 @@ export function powertrain({part,profile,id}) {
           circle(s<0?blue:red,0,0,0,r-34,6,22,119,6,s*PI/12)
           circle(iron,0,0,s*63,r-46,13,22,5,12)
         }
-        if(traction)gear(steel,-110,48,24)
+        if(traction)gear(steel,-110,tractionR,26)
       })
       moving.push(({theta,drive})=>{rotor.rotation.z=traction?drive:theta})
     }
@@ -264,75 +315,13 @@ export function powertrain({part,profile,id}) {
       }
     })
   }else{
-    const pump=gearset('Torque converter impeller',[0,-.32,.15])
-    const turbine=gearset('Turbine and lock-up piston',[0,.25,.24])
-    for(const [node,z,sign] of [[pump,201,-1],[turbine,252,1]]){
-      surface(node,({disk,sleeve,circle})=>{
-        disk(cast,0,0,z,114,15)
-        sleeve(steel,0,0,z-sign*18,114,107,24)
-        circle(sign>0?brass:steel,0,0,z-sign*16,73,63,5,19,32)
-        disk(iron,0,0,z,33,43)
-      })
-    }
-    moving.push(({theta})=>{pump.rotation.z=theta;turbine.rotation.z=theta*.94})
-    const input=gearset('Eight-speed input shaft and clutch packs',[0,-.3,.43])
-    for(const z of [279,321,421,540])clutch(input,z,75,6)
-    surface(input,({disk})=>disk(silver,0,0,413,15,322))
-    moving.push(({theta})=>{input.rotation.z=theta*.94})
-    for(const rear of [false,true]){
-      const z=rear?482:378
-      const unit=gearset(rear?'Compound rear planetary train':'Front planetary train',
-        [rear?.18:-.22,.15,rear?.61:.32])
-      const sun=joint(unit,0,0,z)
-      surface(sun,({gear})=>{
-        gear(brass,0,30,20)
-        if(rear)gear(copper,27,18,12)
-      })
-      const cage=joint(unit,0,0,z)
-      surface(cage,({disk,beam,sleeve})=>{
-        sleeve(iron,0,0,9,93,85,rear?51:26)
-        for(let i=0;i<3;i++){
-          const a=i*TAU/3
-          beam(steel,-17,[0,0],[58*cos(a),58*sin(a)],21,8)
-          disk(cast,58*cos(a),58*sin(a),7,8,58)
-        }
-      })
-      for(let i=0;i<3;i++){
-        const a=TAU*i/3
-        const pin=joint(cage,58*cos(a),58*sin(a))
-        surface(pin,({gear})=>{
-          gear(steel,0,28,18)
-          if(rear)gear(steel,27,28,18)
-        })
-        moving.push(({theta})=>{pin.rotation.z=-theta*.61})
-        if(rear){
-          const short=joint(cage,36*cos(a+.9),36*sin(a+.9))
-          surface(short,({gear})=>gear(steel,27,18,12))
-          moving.push(({theta})=>{short.rotation.z=theta*.915})
-        }
-      }
-      moving.push(({theta})=>{sun.rotation.z=theta*.94;cage.rotation.z=theta*.391})
-    }
-    const layshaft=joint(gearset('Countershaft and final reduction',[.2,-.21,.33]),116,-28)
-    surface(layshaft,({gear,disk})=>{
-      disk(iron,0,0,388,17,180)
-      gear(steel,323,38,20)
-      gear(brass,399,42,22)
-    })
-    moving.push(({drive})=>{layshaft.rotation.z=-drive*.92})
-    surface(gearset('Hydraulic valve body and shift solenoids',[-.3,-.2,.38],true),({box,disk})=>{
-      box(cast,0,-143,420,171,47,262)
-      for(let i=-4;i<=4;i++){
-        box(steel,0,-169,420+i*25,159,8,13)
-        disk(iron,81,-139,420+i*25,11,66,'x')
-        disk(brass,112,-139,420+i*25,10,13,'x')
-      }
-    })
+    uaAutomatic({surface,make:(system,name,offset,housing)=>unit(name,offset,housing,system),
+      moving,crankEnd,output:[225,-61,323],camry:true})
   }
   function move(seconds,spread=0,phase='powered',combustion){
     const running=combustion??(!hybrid || (phase!=='ev' && phase!=='regen'))
     const theta=running?seconds*TAU:0
-    const drive=seconds*TAU*(hybrid?1.62:.54)
+    const drive=seconds*TAU*(hybrid?crvMotorRate(phase):.54)
     const state={theta,drive,spread,running,phase}
     for(const fn of moving)fn(state)
   }

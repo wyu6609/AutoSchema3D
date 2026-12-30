@@ -79,7 +79,21 @@ export function createCutaways(parts) {
     if(system==='gearbox'&&/case|bellhousing|reduction (?:drive )?housing/i.test(name))
       add('gearbox',p,-.16)
     if(system==='battery'){
-      if(/battery enclosure/i.test(name))add('battery',p,-.12)
+      // The Toyota packs have a separate upper stamping and perimeter
+      // flange. Open both above the cell links, including the HEV pack shot.
+      if(/battery cover and stamped ribs/i.test(name)){
+        add('battery',p,.39)
+        add('pack',p,.32)
+      }
+      if(/battery cover seal and flange bolts/i.test(name)){
+        add('battery',p,.32,0,.12)
+        add('pack',p,.255,0,.12)
+      }
+      if(/voltage sense looms and terminal guards/i.test(name)){
+        add('battery',p,.27,0,.25)
+        add('pack',p,.18,0,.25)
+      }
+      if(/battery enclosure/i.test(name)&&!/^High-voltage battery enclosure$/i.test(name))add('battery',p,-.12)
       if(/bus bars/i.test(name))add('battery',p,.22,0,.42)
       if(/cell module/i.test(name))add('battery',p,.064,0,.2)
       if(/battery tray|battery enclosure/i.test(name))add('pack',p,-.1)

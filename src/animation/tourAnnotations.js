@@ -87,7 +87,7 @@ export function createMechanicalAnnotations(parts,rearSuspensionView=false,id) {
   const shaft=part('Driveshaft',/driveshaft inside .*tube/i)
     ||part('Driveshaft',/rear (AWD )?propeller shaft/i)||part('Driveshaft',/^Front left CV (drive axle|half shaft)/i)
   const rotor=part('Rotor',/traction motor rotor|starter-generator rotor/i)
-  const battery=part('Battery',/^(high-voltage cell|48 V cell|hybrid battery) module 1\b/i)
+  const battery=part('Battery',/^(?:(?:high-voltage cell|48 V cell|hybrid battery) module|hybrid battery module group|cell stack) 1\b/i)
   return layout({
     all:[engine,axle||transmission],
     exterior:[part('Wheel',/^Front left .*tire/i)],

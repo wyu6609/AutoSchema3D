@@ -713,7 +713,34 @@ function transaxle(put) {
   put('Countershaft', disk(16, 105), polished, cx, cy, 148, 250, -842, 169)
   put('Final drive pinion', gear(20, 20 * finalPitch, 29, 16), brass, cx, cy, 110, 250, -842, 115)
   put('Differential ring gear', gear(78, 78 * finalPitch, 31, 69), steel, -1345, 364, 110, 390, -850, 115)
-  put('Front differential', annulus(70, 26, 104), cast, -1345, 364, 155, 390, -850, 175)
+  // Preserve the front differential pivot used by the animated drive.
+  // Two open cheeks leave the meshing faces visible with the case closed.
+  const diff = (name, shape, finish, z, shift, x = 0, dx = 0) =>
+    put('Front differential ' + name, shape, finish, -1345 + x, 364, 155 + z, 390 + dx, -850, 175 + shift)
+  // Pitch cones share an apex at the shaft crossing. Keep the bore
+  // cylindrical while tapering the teeth away from the crown.
+  function bevel(teeth, r, depth, bore, axis) {
+    const g = gear(teeth, r, depth, bore)
+    const p = g.getAttribute('position')
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i), v = p.getY(i)
+      if (Math.hypot(u, v) < bore + 1) continue
+      const k = 1 + p.getZ(i) / axis
+      p.setXY(i, k * u, k * v)
+    }
+    g.computeVertexNormals()
+    return g
+  }
+  diff('cross shaft', disk(8, 122).rotateY(PI / 2), polished, 0, 0)
+  for (const sign of [-1, 1]) {
+    diff('carrier flange', annulus(69, 23, 12), cast, sign * 45, sign * 105)
+    diff('carrier web', box(15, 29, 81), cast, 0, 0, sign * 59)
+    diff('pinion', bevel(13, 26, 10, 9, 34).rotateY(sign * PI / 2), brass, 0, 0, sign * 34, sign * 45)
+    diff('pinion thrust washer', annulus(23, 9, 4).rotateY(PI / 2), steel, 0, 0, sign * 41, sign * 64)
+    diff('side gear', bevel(17, 34, 8, 20, sign * 26), steel, sign * 26, sign * 36)
+    diff('thrust washer', annulus(33, 17, 3), brass, sign * 36, sign * 70)
+    diff('splined hub', annulus(20, 13, 36), polished, sign * 37, sign * 36)
+  }
   for (let i = 0; i < 10; i++) {
     const a = (tau * i) / 10
     put(

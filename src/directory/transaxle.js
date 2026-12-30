@@ -64,16 +64,17 @@ function belt(group,chain) {
 const travel=[0]
 for(let i=0;i<256;i++)travel.push(travel[i]+variatorGeometry((i+.5)/32).a*tau/32)
 
-export function variator({spec,surface,make,moving,crankEnd,transverse,output,local}) {
+export function variator({spec,surface,make,moving,crankEnd,transverse,output,local},
+    {reduction,centerOffset,tilt:customTilt}={}) {
   const gear=(name,offset,housing=false)=>make('gearbox',name,offset,housing)
-  const start=crankEnd+20, center=start+(transverse?168:350)
+  const start=crankEnd+20, center=start+(centerOffset??(transverse?168:350))
   const housing=gear('Continuously variable transaxle and bellhousing',[.26,.17,.53],true)
   const [x,y,z]=transverse?output:local(spec.frontOutput)
   const distance=Math.hypot(x,y),pitch=74/spec.finalDrive
   // Rotate the pulley plane so the small pinion meshes at the differential
   // pitch circle while the primary stays concentric with the input shaft.
-  const tilt=transverse ? Math.atan2(y,x)+Math.acos(
-    (distance**2+spacing**2-(74+pitch)**2)/(2*distance*spacing)) : PI/2
+  const tilt=customTilt??(transverse ? Math.atan2(y,x)+Math.acos(
+    (distance**2+spacing**2-(74+pitch)**2)/(2*distance*spacing)) : PI/2)
   const frame=node=>joint(node,0,0,center,tilt)
   surface(housing,({disk,sleeve,circle})=>{
     disk(metal,0,0,start,132,23)
@@ -130,32 +131,29 @@ export function variator({spec,surface,make,moving,crankEnd,transverse,output,lo
       circle(steel,0,0,s*48,42,8,8,13,9)
     }
   })
-  const reduction=gear('Final reduction and transfer gears',[.07,-.21,.23])
+  // Some transverse layouts use a separate secondary gear pair and final
+  // pinion. Keep the belt travel and wheel phase common to both designs.
   const sx=spacing*cos(tilt),sy=spacing*sin(tilt)
-  const pin=joint(reduction,sx,sy,transverse?z:center-74)
-  surface(pin,({gear,disk})=>{
-    gear(bronze,0,pitch,15,15)
-    disk(steel,0,0,(transverse?-1:1)*(z-center+74)/2,14,Math.abs(z-center+74)+37)
-  })
-  if(!transverse) {
-    const transfer=joint(reduction,0,0,z)
-    surface(transfer,({disk,gear})=>{
-      gear(bronze,0,29,16)
-      disk(steel,0,0,(output[2]-z)/2,17,output[2]-z)
-      disk(metal,0,0,output[2]-z,41,19)
+  if(reduction){
+    reduction({make,moving,surface,sx,sy,x,y,z,center,spec,start,spacing,tilt,frame,secondaryAngle,carrier,gear})
+  }else{
+    const outputShaft=gear('Final reduction and transfer gears',[.07,-.21,.23])
+    const pin=joint(outputShaft,sx,sy,transverse?z:center-74)
+    surface(pin,({gear,disk})=>{
+      gear(bronze,0,pitch,15,15)
+      disk(steel,0,0,(transverse?-1:1)*(z-center+74)/2,14,Math.abs(z-center+74)+37)
     })
-    surface(reduction,({tube})=>tube(iron,17,[[0,sy,center-76],[0,sy,z+71],[0,0,z+57]]))
-    moving.push(({seconds})=>{transfer.rotation.z=secondaryAngle(seconds)})
-  }
-  if(spec.launchGear) {
-    const launch=gear('Direct Shift launch gear and synchronizer',[-.31,-.09,.24])
-    const outputGear=joint(launch,sx,sy),input=joint(launch)
-    surface(input,({gear})=>gear(steel,center+77,57,22))
-    surface(outputGear,({gear,sleeve})=>{
-      gear(bronze,center+77,109,42)
-      sleeve(steel,0,0,center+96,51,27,16)
-    })
-    moving.push(({theta})=>{input.rotation.z=theta;outputGear.rotation.z=-theta*22/42})
+    moving.push(({seconds})=>{pin.rotation.z=secondaryAngle(seconds)})
+    if(!transverse) {
+      const transfer=joint(outputShaft,0,0,z)
+      surface(transfer,({disk,gear})=>{
+        gear(bronze,0,29,16)
+        disk(steel,0,0,(output[2]-z)/2,17,output[2]-z)
+        disk(metal,0,0,output[2]-z,41,19)
+      })
+      surface(outputShaft,({tube})=>tube(iron,17,[[0,sy,center-76],[0,sy,z+71],[0,0,z+57]]))
+      moving.push(({seconds})=>{transfer.rotation.z=secondaryAngle(seconds)})
+    }
   }
   moving.push(({seconds,theta})=>{
     const geometry=variatorGeometry(seconds), driven=secondaryAngle(seconds)
@@ -164,7 +162,6 @@ export function variator({spec,surface,make,moving,crankEnd,transverse,output,lo
     pulleys[1](geometry.b,driven)
     const progress=seconds%8*32,i=Math.floor(progress)
     advance(Math.floor(seconds/8)*travel[256]+travel[i]+(progress-i)*(travel[i+1]-travel[i]),geometry)
-    pin.rotation.z=driven
     carrier.rotation.z=driven/spec.finalDrive
   })
 }

@@ -1,3 +1,4 @@
+import {typeRManual} from './typeRManual.js'
 import {curve,material,mix,seq} from './bodyKit.js'
 import {registerTrim} from './panelTools.js'
 import {interior} from './civictyperInterior.js'
@@ -194,6 +195,7 @@ function details(c){
 }
 
 export const design={
+  transmission:typeRManual,
   register:registerTrim,details,interior,rearFascia,manual:true,smoke:true,
   sideStamp,endStamp,bonnet:{dome:.058,wing:.022,ridge:.012},hoodCreases:true,
   roofProfile:{frontDrop:.045,peak:.468,rearDrop:.048,glassDrop:.33},

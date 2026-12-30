@@ -1,4 +1,5 @@
 import {X,Y,Z,add,axis,rot,circle} from './castings.js'
+import {tractionPack} from './toyotaHybridPack.js'
 
 const black=0x17191c,slate=0x373d47,iron=0x5e6266,silver=0xb3bdc3,steel=0x868e95
 const brass=0xcb954d,red=0xc51b27,sides=[-1,1]
@@ -161,22 +162,33 @@ export function auxiliaries({item,axis:a,tire,motor}){
   intake.disk(slate,[-1.902,.963,.51],X,.041,.019,20)
   intake.disk(black,[-1.914,.963,.51],X,.034,.013,20)
   intake.box(iron,add(air,Y,.069),[.046,.024,.038])
-  const tray=item('Starter battery and engine bay fuse box','frame',[-.185,.292,.422])
-  tray.box(black,[-1.754,.902,-.517],[.235,.205,.176],.008)
-  tray.box(slate,[-1.754,1.008,-.517],[.246,.015,.186])
-  tray.box(red,[-1.688,1.029,-.461],[.042,.021,.037],.002)
+  const aux=item('12 V auxiliary battery and hold-down bracket','battery',[.24,.13,.42])
+  aux.box(black,[2.126,.844,.732],[.235,.205,.176],.008)
+  aux.box(slate,[2.126,.95,.732],[.246,.015,.186])
+  aux.box(steel,[2.126,.966,.732],[.027,.013,.208])
+  for(const s of sides){
+    aux.disk(steel,[2.126,.854,.732+s*.099],Y,.005,.235,8)
+    aux.disk(s>0?red:iron,[2.126+s*.082,.967,.786],Y,.016,.024,8)
+  }
+  const tray=item('Engine bay fuse box','frame',[-.185,.292,.422])
   tray.box(slate,[-1.279,.941,-.488],[.23,.119,.157],.016)
 }
 
 // The motor sits on the transmission input in the 88 mm pocket between
-// crank flange and converter. Draw representative NiMH modules under the
-// raised luggage floor, rather than a full plug-in pack beneath the cabin.
+// crank flange and converter. The engine disconnect sits inside the rotor.
 function hybridDrive(item,motor){
   const [x,y]=motor.origin
   const hub=[x+motor.spacing*.002+.006+.061,y,0]
   const rotor=item('Traction motor rotor','hybrid',[.268,.136,.055],{pivot:hub,dir:X,speed:motor.finalDrive})
-  rotor.disk(steel,hub,X,.086,.052,36)
-  rotor.disk(iron,hub,X,.029,.078,24)
+  rotor.lathe(steel,hub,X,[[.069,-.026],[.086,-.026],[.086,.026],[.069,.026],[.069,-.026]],36)
+  const clutch=item('L580F K0 engine disconnect clutch','gearbox',[-.23,.16,.21],{pivot:hub,dir:X,speed:motor.finalDrive})
+  clutch.disk(iron,hub,X,.019,.082,24)
+  clutch.lathe(steel,hub,X,[[.016,-.028],[.034,-.028],[.034,.029],[.016,.029],[.016,-.028]],24)
+  for(let j=-4;j<=4;j++){
+    const r=j%2?.064:.059
+    clutch.lathe(j%2?0x98512c:silver,add(hub,X,j*.005),X,[[.033,-.002],[r,-.002],[r,.002],[.033,.002],[.033,-.002]],28)
+  }
+  circle(14,t=>clutch.box(iron,[hub[0],y+.065*Math.cos(t),.065*Math.sin(t)],[.058,.006,.008],0,rot(X,t)))
   const stator=item('i-FORCE MAX stator and copper windings','hybrid',[-.236,.253,-.133])
   stator.lathe(iron,hub,X,[[.096,-.032],[.134,-.032],[.134,.032],[.096,.032],[.096,-.032]],36)
   circle(24,a=>{
@@ -185,19 +197,16 @@ function hybridDrive(item,motor){
     rotor.rod(0x327694,p(-.025,.083),p(.025,.083),.005)
   })
   const jacket=item('Hybrid motor cooling jacket','hybrid',[.049,.409,.353],{housing:true})
-  jacket.disk(slate,hub,X,.145,.077,36)
+  jacket.lathe(slate,hub,X,[[.134,-.039],[.145,-.039],[.145,.039],[.134,.039],[.134,-.039]],36)
+  circle(12,t=>jacket.disk(steel,[hub[0],y+.143*Math.cos(t),.143*Math.sin(t)],X,.006,.082,6))
+  const pan=item('L580F transmission oil pan and sump ribs','gearbox',[.085,-.34,.115])
+  pan.box(slate,[-.741,.499,0],[.397,.031,.158],.014)
+  for(let j=-6;j<=6;j++)pan.box(iron,[-.741+j*.026,.482,0],[.009,.006,.127])
+  for(const s of sides)for(let i=-4;i<=4;i++)pan.disk(steel,[-.741+i*.043,.49,s*.076],Y,.006,.014,6)
+  pan.disk(silver,[-.915,.481,0],Y,.009,.01,6)
   const power=item('Inverter and high voltage cables','hybrid',[-.09,.34,-.406])
   power.box(steel,[hub[0],y+.186,0],[.226,.084,.243],.016)
+  const [px,py,pz]=tractionPack({item,id:'4runner'})
   for(const s of sides)power.path(0xfe701a,[[hub[0],y+.164,s*.044],[hub[0]+.19,.616,-.195+s*.015],
-    [0,.42,-.369+s*.015],[.965,.482,-.375+s*.015],[1.409,.737,-.329+s*.015],[1.621,.825,-.359+s*.015]],.012,32)
-  const pack=item('1.87 kWh NiMH hybrid battery enclosure','battery',[.397,.584,0],{housing:true})
-  pack.box(steel,[1.844,.807,0],[.523,.153,1.251],.025)
-  for(const s of sides)pack.box(slate,[1.844,.876,s*.568],[.532,.033,.036])
-  for(let i=0;i<8;i++){
-    const z=(i-3.5)*.144
-    const cells=item('Hybrid battery module '+(i+1),'battery',[.19,-.237,z*.82])
-    cells.box(iron,[1.844,.806,z],[.479,.117,.136],.012)
-    for(let j=0;j<9;j++)cells.box(j%2?0x4d7182:0x78979e,[1.65+j*.048,.823,z],[.044,.093,.117])
-    for(const s of sides)cells.box(0xc07c47,[1.838,.868,z+s*.042],[.429,.009,.012])
-  }
+    [0,.42,-.369+s*.015],[.965,.482,-.375+s*.015],[1.409,.737,-.329+s*.015],[px,py,pz+s*.019]],.012,32)
 }

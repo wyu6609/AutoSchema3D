@@ -240,6 +240,47 @@ for(const [id,model] of Object.entries(models)) {
     draw('all',false)
     checkDriverEye(id,scene,car.driverEye)
     const installedParts=scene.children.filter(g=>g.visible && g.name && g.children.length)
+    if(['Tesla','Toyota','Honda'].includes(model.make)){
+      const pipes=installedParts.filter(g=>g.name.startsWith('Brake line and flex hose - '))
+      assert.deepEqual(pipes.map(g=>g.name.split(' - ')[1]).sort(),['front left','front right','rear left','rear right'],id)
+      assert.equal(installedParts.filter(g=>/ABS hydraulic control unit|VSA hydraulic modulator/.test(g.name)).length,1,id)
+      assert.ok(installedParts.some(g=>g.name==='Primary and secondary brake pipes'),id)
+      for(const pipe of pipes){
+        const geo=pipe.children[0].geometry
+        assert.ok(geo.attributes.position.array.every(Number.isFinite))
+        geo.computeBoundingBox()
+        const {min,max}=geo.boundingBox
+        assert.ok(pipe.name.includes('rear')?max.x>1:min.x< -1,id+' axle')
+        assert.ok(pipe.name.endsWith('left')?max.z>.5:min.z< -.5,id+' side')
+      }
+    }
+    const inspections=model.make==='Tesla'?[['frontUnit'],['rearUnit'],['switchgear']]:[]
+    for(const [mode] of inspections){
+      draw(mode,false)
+      const isolated=installedParts.filter(g=>g.visible)
+      assert.ok(isolated.length>=8 && isolated.every(g=>g.userData.inspection===mode),id+' '+mode)
+      const has=pattern=>isolated.some(g=>pattern.test(g.name))
+      if(mode==='switchgear'){
+        assert.ok(has(/Positive pack contactor/) && has(/Negative pack contactor/) && has(/current shunt/))
+      }else{
+        assert.ok(has(/motor rotor/) && has(/countershaft/) && has(/output spline/))
+        const count=mode==='rearUnit'&&['models','modelx'].includes(id)?2:1
+        assert.equal(isolated.filter(g=>/input pinion/.test(g.name)).length,count)
+      }
+    }
+    if(['Tesla','Honda','Toyota'].includes(model.make)){
+      inspections.push(['brakeControls'])
+      draw('brakeControls',false)
+      const controls=installedParts.filter(g=>g.visible)
+      assert.ok(controls.length>=4&&controls.every(g=>g.userData.inspection==='brakeControls'))
+    }
+    if(id==='crv'){
+      draw('ipu',false)
+      const local=installedParts.filter(g=>g.visible)
+      assert.equal(local.filter(g=>/Hybrid battery module/.test(g.name)).length,4)
+      assert.ok(local.every(g=>!/cables to inverter|auxiliary battery/i.test(g.name)))
+    }
+    draw('all',false)
     const fronts=installedParts.filter(g=>/^(driver|passenger|left|right) (?:(front|frameless) )?door$/i.test(g.name))
     const rears=installedParts.filter(g=>/^(driver|passenger|left|right) (falcon wing )?rear door$/i.test(g.name))
     assert.equal(fronts.length,2,id)
@@ -293,7 +334,7 @@ for(const [id,model] of Object.entries(models)) {
     }
     draw('all',true)
     assert.ok([...materials].some(([n,m])=>n.material!==m&&n.material.transparent))
-    for(const [mode] of [['all'],...model.systems,['frame'],['suspension'],['brakes'],['wheels'],['cooling'],...(model.electric?[]:[['exhaust']]),['cab'],['body'],['headlights'],['taillights']]){
+    for(const [mode] of [['all'],...model.systems,...inspections,['frame'],['suspension'],['brakes'],['wheels'],['cooling'],...(model.electric?[]:[['exhaust']]),['cab'],['body'],['headlights'],['taillights']]){
       draw(mode,false,1)
       assert.ok(scene.children.some(g=>g.visible&&g.name&&g.children.length),mode)
       assert.ok(camera.position.toArray().every(Number.isFinite))

@@ -1,3 +1,5 @@
+import {crvBattery} from './crvBattery.js'
+import {crvRatio,crvMotorRate} from './hybridFlow.js'
 import * as T from 'three'
 import {sportTouringWheel, crvFuelTank, crvStabilizer, hybridExhaust, repairKit, auxiliaryBattery} from './crvRunning.js'
 import { castingKit, Casting, tau, X, Y, Z, vec, axis, rot, add, lerp, radial, circle } from './castings.js'
@@ -13,7 +15,7 @@ const dimensions = {
   camry: {axle:1.412, track:[.79,.8], radius:.335, floor:.24, tower:.816, seat:.607, tip:[2.475,.191,.662]},
 }
 const black=0x131619, carbon=0x25292e, iron=0x414951, steel=0x818b94, alloy=0xc7d0d4
-const bronze=0xae8455, orange=0xff6a09, red=0xd51a27, blue=0x2b6389
+const bronze=0xae8455, red=0xd51a27
 function camryWheel({radius,low,xle}) {
   const root=new T.Group(), tire=new Casting(), rim=new Casting()
   const half=.108
@@ -308,62 +310,6 @@ function realTimeAWD({item,axle,radius:y}) {
   circle(38,a=>gear.box(alloy,[axle+.074*Math.cos(a),y+.074*Math.sin(a),0],[.009,.007,.026],0,rot(Z,a)))
 }
 
-// Honda's sixth-generation hybrid emergency response guide diagrams a
-// cargo-floor IPU with four 18-cell modules. Cell packaging is schematic.
-// https://techinfo.honda.com/rjanisis/pubs/web/2023-2025-CR-V_Hybrid_ERG.pdf
-function battery({item}) {
-  const tray=item('Hybrid battery carrier and mounting rails','battery',[.113,-.12,.018])
-  tray.box(iron,[1.666,.587,0],[.611,.032,.895],.013)
-  for(const s of [-1,1]) {
-    tray.box(steel,[1.666,.591,s*.446],[.675,.042,.046])
-    for(const x of [1.374,1.946])tray.disk(alloy,[x,.606,s*.449],Y,.016,.027,6)
-  }
-  const lid=item('High-voltage battery enclosure','battery',[.145,.458,0],{housing:true})
-  lid.box(steel,[1.666,.77,0],[.616,.018,.888],.008)
-  for(const s of [-1,1]) {
-    lid.box(iron,[1.666,.675,s*.438],[.605,.171,.013])
-    lid.box(iron,[1.666+s*.296,.675,0],[.014,.171,.869])
-  }
-  for(let i=0;i<7;i++)lid.box(alloy,[1.426+.079*i,.782,0],[.021,.007,.755])
-  lid.box(orange,[1.541,.788,.248],[.108,.006,.068])
-  for(let j=0;j<4;j++) {
-    const z=(j-1.5)*.169-.056
-    const mod=item('Hybrid battery module '+(j+1)+' and cell busbars','battery',[.233,.122,(j-1.5)*.199])
-    for(let i=0;i<18;i++) {
-      const x=1.449+.0254*i
-      mod.box(i%2?steel:alloy,[x,.677,z],[.024,.131,.143])
-      mod.box(blue,[x,.742,z],[.024,.006,.143])
-      mod.box(bronze,[x,.749,z+(i%2 ? .049 : -.049)],[i===17 ? .016 : .035,.008,.019])
-    }
-    for(const end of [-1,1]) {
-      mod.box(iron,[1.665+end*.24,.676,z],[.019,.146,.156])
-      mod.box(carbon,[1.665,.694,z+end*.076],[.495,.018,.009])
-    }
-  }
-  const control=item('Battery control board and high-voltage relays','battery',[.056,.28,.441])
-  control.box(0x27584f,[1.562,.669,.348],[.287,.022,.121])
-  for(let i=0;i<6;i++)control.box(black,[1.463+i*.04,.695,.335],[.028,.032,.043])
-  control.box(orange,[1.421,.683,.363],[.084,.045,.06])
-  // Insulated bus links from the passenger-side plug to the relays.
-  for(const h of [.675,.693])control.disk(orange,[1.395,h,.014],Z,.007,.694)
-  const blower=item('Hybrid battery cooling blower and intake duct','battery',[.355,.188,.338])
-  blower.disk(carbon,[1.813,.676,.351],Y,.072,.119,24)
-  blower.disk(black,[1.813,.738,.351],Y,.056,.007,24)
-  circle(9,a=>blower.box(steel,[1.813+.03*Math.cos(a),.743,.351+.03*Math.sin(a)],[.044,.006,.007],0,rot(Y,-a-.38)))
-  blower.path(black,[[1.873,.676,.356],[1.926,.68,.405],[1.956,.692,.519],[1.817,.722,.601]],.037)
-  const cables=item('Orange high-voltage battery cables to inverter','battery',[-.011,.051,.588])
-  // Route the orange feed down the passenger sill, inboard of the rear
-  // control arms. It crosses the tunnel below the front footwell.
-  const path=[[1.379,.684,-.318],[1.264,.6,-.291],[1.123,.401,-.255],[1.078,.297,-.258],
-    [1.025,.25,-.432],[.974,.239,-.521],[.76,.252,-.521],[.476,.285,-.521],
-    [-.094,.294,-.521],[-.278,.304,-.417],[-.321,.307,-.284],[-.339,.366,-.141],
-    [-.389,.377,-.016],[-.451,.372,.115],[-.734,.303,.154],[-.921,.32,.192],
-    [-1.136,.357,.211],[-1.135,.609,.29],[-1.23,.71,.306]]
-  for(const s of [-1,1])cables.path(orange,path.map(p=>add(p,Z,s*.016)),.011,88,9)
-  for(const p of [path[0],path.at(-1)])cables.box(orange,p,[.057,.046,.069],.007)
-  for(const p of [path[6],path[7],path[8],path[14]])cables.box(iron,p,[.021,.035,.069])
-}
-
 function cooling({honda,item,axle,low}) {
   const x=-axle-(honda ? .647:.583), y=honda ? .546 : .447, height=honda ? .434 : .381
   const core=item('Radiator core and coolant end tanks','cooling',[-.422,.034,.026])
@@ -484,15 +430,15 @@ export function platform({part,profile,id,trdBody=false,collectExhaust}) {
   }
   if(c.honda) {
     realTimeAWD(c)
-    battery(c)
+    crvBattery(c)
     repairKit(c)
     auxiliaryBattery(c)
     finish()
   }
   // Keep road wheels and half shafts phased with the output stubs of the
   // transaxle in powertrain.js, including the hybrid's EV and regen modes.
-  const outputRate=(c.honda ? 1.62 : .54)*.46
-  return function animate(seconds,amount) {
+  return function animate(seconds,amount,phase) {
+    const outputRate=c.honda?crvMotorRate(phase)/crvRatio.motor/crvRatio.final:.54*.46
     spin(seconds*tau*outputRate)
   }
 }

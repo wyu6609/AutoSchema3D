@@ -120,13 +120,18 @@ test('CR-V EV and regeneration leave the engine and generator parked while the t
     near(generator.rotation.z,0)
     assert.equal(gas.visible,false)
     assert.notEqual(motor.rotation.z,start)
-    near(diff.rotation.z,motor.rotation.z*.46)
+    near(diff.rotation.z,motor.rotation.z/2.231/4.438)
   }
   const high=local('High lock-up driven gear')
   for(const mode of ['series','direct']){
     pose(34.3,0,mode)
     assert.ok(generator.rotation.z!==0 && crank.rotation.z!==0 && gas.visible)
     assert.equal(high.rotation.z===crank.rotation.z,mode==='direct')
+    const middle=local('Parallel reduction shaft').children[0].rotation.z
+    near(middle,-motor.rotation.z/2.231)
+    near(local('Low lock-up driven gear').rotation.z,-middle*1.409)
+    near(high.rotation.z,-middle*.708)
+    near(diff.rotation.z,-middle/4.438)
   }
 })
 

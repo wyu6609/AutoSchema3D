@@ -253,6 +253,25 @@ function tractionBattery({ box, disc, tube }) {
   }
   const junction = [-252, -579, 280]
   box('Junction carrier', graphite, [785, 457, 543], [382, 28, 135], junction, 6)
+  // The lithium-ion junction uses a separate fused terminal block and
+  // current sensing loop. The copper feed passes through the sensor bore.
+  const terminal = [-434, -655, 188]
+  const sensor = [-239, -375, 369]
+  box('Fused terminal block', graphite, [663, 495, 606], [98, 41, 23], terminal, 3)
+  disc('HV terminal fuse', porcelain, [663, 518, 607], 10, 59, terminal, 'X', 16)
+  for (const side of [-1, 1]) {
+    disc('Fuse ferrule', brass, [663 + side * 33, 518, 607], 10, 9, terminal, 'X')
+    box('Fuse lug', copper, [663 + side * 42, 518, 607], [15, 4, 14], terminal)
+    disc('Fuse stud', alloy, [663 + side * 45, 518, 607], 4, 13, terminal, 'Y', 6)
+  }
+  box('Current sense feed', copper, [770, 554, 599], [112, 5, 13], sensor)
+  box('Battery current sensor', graphite, [766, 535, 599], [39, 13, 42], sensor, 2)
+  box('Current sensor bridge', graphite, [766, 573, 599], [39, 11, 42], sensor, 2)
+  for (const s of [-1, 1])
+    box('Sensor yoke', graphite, [766, 554, 599 + s * 16], [39, 28, 10], sensor)
+  box('Current sensor socket', porcelain, [798, 570, 599], [25, 13, 25], sensor, 2)
+  tube('Junction bus lead', copper, 5, [[704,518,607],[715,543,599],[721,554,599]], sensor)
+  tube('Relay bus lead', copper, 5, [[818,554,599],[853,554,599],[855,554,571]], sensor)
   for (let i = -1; i <= 1; i++) {
     const x = 855 + i * 77
     box('Main relay', rubber, [x, 508, 542], [62, 68, 97], [-197 + 25 * i, -558, 291], 9)

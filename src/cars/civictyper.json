@@ -27,6 +27,8 @@
     "transmission": "manual",
     "output": [-1.36779,0.3208,0.171],
     "finalDrive": 3.842,
+    "ratios": [3.625, 2.115, 1.529, 1.125, 0.911, 0.734],
+    "wheelRate": 0.2313609809705593,
     "accent": 12849700
   },
   "fittedRunning": {"tip": [2.204,0.272,0], "tipPitch": 0.119},

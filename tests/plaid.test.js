@@ -45,7 +45,7 @@ test('Plaid body and wheels stay within the measured envelope on the existing tr
     assert.ok(Math.abs(Math.abs(box.getCenter(new Vector3()).x)-1.4825)<.001)
   }
   assert.equal(root.children.filter(g=>g.name.endsWith(' seat')).length,5)
-  assert.equal(root.children.filter(g=>g.name.endsWith('motor rotor')).length,3)
+  assert.equal(root.children.filter(g=>g.name.endsWith('motor rotor - carbon-wrapped permanent magnet')).length,3)
 })
 
 // Project triangle edges into the wheel plane. A chord can cut into the

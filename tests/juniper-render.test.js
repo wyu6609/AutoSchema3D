@@ -78,7 +78,13 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
         assert.ok(point.distanceTo(new Vector3(...section.offset).multiplyScalar(.001*separationFor(section,amount)))<1e-5,key)
       }
     }
-    scene.traverseVisible(m=>{if(m.isMesh && !m.isBatchedMesh)triangles+=m.geometry.index.count/3})
+    let hydraulicCount=0
+    scene.traverseVisible(m=>{
+      if(!m.isMesh||m.isBatchedMesh)return
+      if(m.userData.finish==='hydraulics')hydraulicCount++
+      else triangles+=m.geometry.index.count/3
+    })
+    assert.equal(hydraulicCount,8)
     const hidden=data.sections.filter(s=>s.key.startsWith('shell_') && amount<=.23)
     assert.equal(triangles,linerTriangles+(data.indices-2667-hidden.reduce((n,s)=>n+s.count,0))/3)
   }
@@ -86,6 +92,19 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
   const panels=[]
   scene.traverse(m=>{if(m.userData.finish==='lens'&&/^headlight[LR]$/.test(m.userData.key))panels.push(m)})
   assert.deepEqual(panels.map(m=>m.userData.key).sort(),['headlightL','headlightR'])
+  draw(0,'brakes')
+  const hydraulics=[]
+  scene.traverseVisible(m=>{if(m.userData.finish==='hydraulics')hydraulics.push(m)})
+  assert.equal(hydraulics.length,8)
+  draw(0,'brakeControls')
+  assert.equal(hydraulics.filter(m=>m.parent.visible).length,4)
+  draw(0,'switchgear')
+  assert.ok(hydraulics.every(m=>!m.parent.visible))
+  const shown=key=>batches.some(m=>m.userData.keys.includes(key)&&m.getVisibleAt(m.userData.keys.indexOf(key)))
+  assert.ok(shown('mainContactors')&&shown('packHVC')&&shown('pyroDisconnect'))
+  assert.ok(!shown('packTray')&&!shown('bayCover'))
+  draw(.8,'switchgear')
+  assert.ok(shown('bayCover'))
   draw(1,'headlights')
   for(const m of panels) {
     assert.ok(m.geometry.index.count>0 && m.material.transparent && m.parent.visible)

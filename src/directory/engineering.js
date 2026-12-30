@@ -1,3 +1,7 @@
+import {hondaCVT,hondaAutomatic} from '../cars/hondaTransmissions.js'
+import {gr86Manual} from '../cars/toyotaManual.js'
+import {toyotaCVT} from './toyotaCVT.js'
+import {uaAutomatic} from '../cars/toyotaAutomatic.js'
 import {ascentWheel} from './ascentWheel.js'
 import {sportBrakes} from './is350Sport.js'
 import {ultimateFrontBrake} from './is500Brake.js'
@@ -302,10 +306,25 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
       tip:[rear-.041,.344,.578],tipRadius:.043,radiatorX:-2.206,radiatorY:.561,radiatorWidth:.729})
   }
   if(id==='rogue')design.linkage=compressionLinkage
+  if(id==='gr86'){
+    Object.assign(motor,{finalDrive:4.1,wheelRate:1/4.1})
+    design.transmission=gr86Manual
+  }
   if(cvt)design.transmission=variator
+  if(motor.launchGear){
+    motor.finalDrive=id==='corollacross'?4.014:3.79
+    motor.wheelRate=1/motor.finalDrive
+    design.transmission=toyotaCVT
+  }
+  if(id==='highlander'||id==='grandhighlander'){
+    Object.assign(motor,{finalDrive:3.33,wheelRate:1/3.33})
+    design.transmission=uaAutomatic
+  }
   if(boxer)design.plumbing=boxerManifolds
   if(boxer&&drive==='awd'&&transmission==='manual')design.transfer=manualCentreDrive
   if(beam)design.rearSuspension=torsionBeam
+  if(['civic','hrv','accord'].includes(id))design.transmission=hondaCVT(id)
+  if(id==='pilot'||id==='passport')design.transmission=hondaAutomatic
   if(id==='elantra'&&v.trim==='SE')elantraHardware(motor,running,design,clearance)
   if(id==='kona'&&v.trim==='SE'&&drive==='fwd')konaHardware(motor,running,design,clearance)
   if(id==='venue'&&v.trim==='SE'&&drive==='fwd')venueHardware(motor,running,design,axis,tire,clearance)

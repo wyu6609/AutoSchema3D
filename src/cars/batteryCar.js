@@ -65,10 +65,10 @@ const charging=({port:[x,y,z],portSlope,suv})=>item=>{
   ac.path(0xeb6a10,[[x,y,z-s*.05],[x,y-.011,s*.58],[x,.665,s*.48],[x,.635,s*.36],[x*.78,.357,s*.216]],.015,15)
 }
 
-export function batteryCar(studio,id,dimensions,ends){
+export function batteryCar(studio,id,dimensions,ends,buildMotor=teslaMotors){
   return mechanicalViewer(studio,{
     id,chapters:['all','battery','hybrid','gearbox','drive','suspension','brakes','charging','all'],
-    motor:p=>teslaMotors({...p,dimensions}),
+    motor:p=>buildMotor({...p,dimensions}),
     chassis:p=>teslaChassis({...p,dimensions,wheelBuilder:wheelBuilder(dimensions.suv),brakeBuilder:brakes,chargeBuilder:charging(dimensions)}),
     exterior:p=>electricShell(p,dimensions,ends),
     tourSpans:{battery:3.31,hybrid:4.17,gearbox:4.14,drive:4.14,charging:1.521},

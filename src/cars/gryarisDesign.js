@@ -1,3 +1,4 @@
+import {grFourManual} from './toyotaManual.js'
 import {curve,material,mix,seq} from './bodyKit.js'
 import {wheel,transfer,auxiliaries} from './grcorollaChassis.js'
 import {interior} from './grcorollaCabin.js'
@@ -134,6 +135,7 @@ function details(c){
 }
 
 export const design={
+  transmission:grFourManual,
   coupe:true,rhd:true,smoke:true,darkRoof:true,lightPillars:true,manual:true,quarterDivider:false,
   mirrorHalfSpan:1.022,roofStart:-.172,roofFinish:1.075,deck:1.582,division:.345,
   sideEnd:1.154,quarterSweep:.148,quarterTip:.171,pillarRake:.113,firstDoor:-.892,

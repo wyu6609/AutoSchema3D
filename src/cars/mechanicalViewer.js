@@ -1,3 +1,5 @@
+import {models} from './models.js'
+import {installBrakeCircuit} from './brakeHydraulics.js'
 import {vehicleActivity} from '../audio/activity.js'
 import {createIdle,exhaustPorts} from '../animation/idle.js'
 import {fleetSource} from './fleetSource.js'
@@ -21,7 +23,7 @@ const shell=new Set(['body','cab'])
 const landmarks=new Set(['body','wheels','frame'])
 const frontLeft=/^(front left|driver front) /i
 function visibleIn(part,mode) {
-  if(mode==='all')return true
+  if(mode==='all'||mode===part.group.userData.inspection)return true
   if(mode==='headlights')return /head(?:light|lamp)$/i.test(part.name)
   if(mode==='taillights')return /(?:tail|rear) (?:light|lamp)$/i.test(part.name)
   if(mode==='seats')return part.system==='cab'&&/seat/i.test(part.name)
@@ -45,6 +47,7 @@ function visibleIn(part,mode) {
 // Keep original finishes by reference so a cutaway never changes stored colors.
 export async function mechanicalViewer({renderer,profile,scene,camera,shadow,grid,progress,glassFade,frameCamera,handoff},
     {id,motor:createEngine,chassis,cabin,exterior,chapters,flow,panels:buildPanels=createPanelMotion,tourSpans={},rearSuspensionView=false}) {
+  const inspectInternals=['Tesla','Toyota','Honda'].includes(models[id]?.make)
   const parts=[], materials=new Set(), geometry=new Set(), hits=[]
   const skin=glassMaterial(.84,1,glassFade)
   const tires=glassMaterial(1.03,.58,glassFade)
@@ -57,10 +60,10 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   const lifting=glass(0x768ca2,1)
   const veil=glass(0x7994ae,.074), cast=glass(0x456b90,.028), ghost=glass(0x617994,.041)
   const fadeCutaway=wholeCarFade(veil,cast,ghost)
-  function part(name,system,offset) {
+  function part(name,system,offset,description) {
     const group=new T.Group()
     group.name=name
-    const entry={key:parts.length,group,name,system,offset:new T.Vector3(...offset),meshes:[]}
+    const entry={key:parts.length,group,name,system,description:typeof description==='string'?description:undefined,offset:new T.Vector3(...offset),meshes:[]}
     parts.push(entry)
     scene.add(group)
     return group
@@ -79,6 +82,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   const runningGear=await stage(.33,'Assembling the chassis',ctx=>chassis({...ctx,bodyReady:body,
     collectExhaust:running=>{ports=exhaustPorts(id,running)}}))
   const idle=createIdle(ports)
+  installBrakeCircuit(id,part,parts)
   if(cabin)await stage(.60,'Fitting the cab and cooling pack',cabin)
   const adapted=await body
   await stage(.71,'Fitting the body and glass',async ctx=>{
@@ -120,7 +124,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   // rims. Copies share textures and never mutate the original materials.
   const fading=new Map()
   let painted=false, glassTour=false, tourGlass, rs3BoostContext=0, rs3HousingOpacity=1
-  const boostFinishes=new Map(),ductFinishes=new Map()
+  const boostFinishes=new Map(),ductFinishes=new Map(),inspectionFinishes=new Map()
   function boostFinish(base,opacity,cache=boostFinishes){
     if(opacity>=.999)return base
     if(Array.isArray(base))return base.map(m=>boostFinish(m,opacity,cache))
@@ -192,7 +196,14 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       }
       // Decide what can be picked before applying the surrounding finish.
       // Glass must never change which parts the X-ray lets us reach.
-      const pickable=!inCar && match && (highlight || !override || override===focus)
+      // Keep installed internals accessible through the cover. Bring
+      // the case back as a selectable part once the stack separates.
+      const inspect=inspectInternals && !inCar && !override && match && group.userData.housing && (
+        mode===group.userData.inspection ||
+        ((mode==='hybrid'||mode==='gearbox') && (system==='hybrid'||system==='gearbox')) ||
+        ((mode==='battery'||mode==='pack') && system==='battery' &&
+          (group.userData.inspection || /battery cover and stamped ribs|^High-voltage battery enclosure$/i.test(p.name))))
+      const pickable=(!inspect||amount>.18) && !inCar && match && (highlight || !override || override===focus)
       if(surrounding)override=surroundingGlass(p)
       if(inCar && (override===cast || override===ghost))override=structure
       const fade=mix!==null && (shell.has(system)||landmarks.has(system)) && (!inCar || override?.isShaderMaterial)
@@ -211,6 +222,10 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
         const duct=rs3Boost&&/cooler|pipe|inlet/i.test(p.name)
         if(id==='rs3'&&/turbocharger housings/i.test(p.name))mesh.renderOrder=casing?12:0
         mesh.material=casing?boostFinish(base,rs3HousingOpacity):duct?boostFinish(base,.12+.88*rs3BoostContext,ductFinishes):fade && opacity>0 ? (opacity===1?base:softened(base,opacity)) : override===focus ? finishes.get(base) : override||base
+        if(inspect){
+          const lid=system==='battery'
+          mesh.material=boostFinish(base,.045+(lid?.28:.77)*T.MathUtils.smoothstep(amount,.04,.82),inspectionFinishes)
+        }
         if(pickable && mesh.visible)hits.push(mesh)
       }
       if(context && !match){
@@ -473,8 +488,8 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       ray.setFromCamera({x,y},camera)
       const hit=ray.intersectObjects(hits,false)[0]
       if(!hit)return null
-      const {key,name}=parts[hit.object.userData.part]
-      return {key,name}
+      const {key,name,description}=parts[hit.object.userData.part]
+      return description ? {key,name,description} : {key,name}
     },
     dispose(){
       idle.dispose()
@@ -483,7 +498,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       current?.dispose()
       finishes.dispose()
       for(const g of geometry)g.dispose()
-      for(const m of [...materials,...fading.values(),...boostFinishes.values(),...ductFinishes.values(),veil,cast,ghost,lifting,skin,tires,hardware,structure])m.dispose()
+      for(const m of [...materials,...fading.values(),...boostFinishes.values(),...ductFinishes.values(),...inspectionFinishes.values(),veil,cast,ghost,lifting,skin,tires,hardware,structure])m.dispose()
       scene.clear()
     }
   }

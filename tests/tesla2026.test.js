@@ -81,8 +81,12 @@ for(const id of ['modelx','cybertruck'])test(id+' nominal axle spacing, body geo
       g.geometry.dispose()
       g.material.dispose()
     })
-    assert.ok(meshes< (truck?180:290),meshes)
-    assert.ok(tris<(truck?210000:tier==='Low'?250000:290000),tris)
+    // Count the extra selectable HV contactors, module samples, control
+    // boards, secondary shafts and separated brake hardware explicitly.
+    assert.equal(groups('battery').filter(g=>/cylindrical cells/.test(g.name)).length,truck?4:5)
+    assert.equal(groups('gearbox').filter(g=>/countershaft/.test(g.name)).length,truck?2:3)
+    assert.ok(meshes< (truck?215:320),meshes)
+    assert.ok(tris<(truck?210000:tier==='Low'?276000:350000),tris)
     measures.push({tier,meshes,tris})
   }
   console.log(id,measures)
