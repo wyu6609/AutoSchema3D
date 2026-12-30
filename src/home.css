@@ -75,7 +75,10 @@
 }
 .stripPreview{position:relative;display:block;width:100%;aspect-ratio:2;pointer-events:none}
 .quickPreview{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat}
-.cutaway:not([data-ready]){opacity:0}
+.loadingCar{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:4px;color:#545e6c;text-align:center;font-size:clamp(13px,1.1vw,18px);line-height:1.2;pointer-events:none}
+.loadingCar svg{width:35%;height:auto;max-height:22vh;color:#8995a6}
+.stripPreview .loadingCar svg{width:50%}
+.cutaway:not([data-ready]),.draftCutaway:not([data-ready]){opacity:0}
 .draftCutaway{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:-1}
 .cutaway{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
 @media(min-width:831px){
