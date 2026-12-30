@@ -45,39 +45,48 @@ const path = (start, guide, full, detail = 0, mount = zero) => ({
   detail, mount: new Vector3(...mount),
 })
 const fixed = path(0, zero, zero)
-const canopy = path(0, [0, 0.48, 0], [0, 1.06, 0])
-const glass = path(0.09, [-0.1, 0.28, 0], [-0.39, 1.23, 0])
+const canopy = path(0, [0, 0.48, 0], [0, 1.76, 0])
+const glass = path(0.09, [-0.1, 0.28, 0], [-0.85, 1.92, 0])
 const gateGuide = [0.39, 0.24, 0]
-const nose = path(0.06, [-0.38, 0, 0], [-0.86, 0, 0], 0.24, [-1.05, 0.73, 0])
+const nose = path(0.06, [-0.38, 0, 0], [-1.38, 0, 0], 0.24, [-1.05, 0.73, 0])
 const tail = path(0.06, [0.38, 0, 0], [0.86, 0, 0], 0.24, [0.92, 0.62, 0])
-const motor = path(0.23, [-0.03, 0.15, 0], [-0.12, 0.54, -0.07], 0.16, [-0.1, -0.64, -0.44])
-const gearbox = path(0.23, [-0.03, 0.15, 0], [-0.12, 0.54, 0.13], 0.18, [0.23, -0.62, 0.53])
-const rail = path(0, [0, 0.48, 0], [0, 1.38, 0])
-const kit = path(0, [0, 0.48, 0], [0, 1.61, 0])
+// Extract the power unit together, then move the electronics to either
+// side and lift the intake and harness above the castings.
+const engineBay = (y, z, detail, mount) => path(0.23, [-0.03, 0.15, 0], [-0.59, y, z], detail, mount)
+const gearbox = engineBay(0.89, 0.15, 0.2, [0.23, -0.62, 0.53])
+const axleDrop = -0.74
+const rail = path(0, [0, 0.48, 0], [0, 2.08, 0])
+const kit = path(0, [0, 0.48, 0], [0, 2.31, 0])
 const paths = {
   shell: fixed, mount: fixed, chassis: fixed, distribution: fixed,
-  hood: path(0, [-0.26, 0.59, 0], [-1.09, 1.51, 0]),
-  roofSkin: canopy, moonroof: path(0, [0, 0.48, 0], [0, 1.28, 0]),
+  hood: path(0, [-0.26, 0.59, 0], [-1.63, 2.06, 0]),
+  roofSkin: canopy, moonroof: path(0, [0, 0.48, 0], [0, 2.02, 0]),
   windscreen: glass, forwardCamera: glass,
-  rearSeat: path(0.2, [0, 0.14, 0], [0, 0.52, 0]),
-  frontSeat: path(0.2, [0, 0.09, 0], [0, 0.38, 0]),
+  rearSeat: path(0.2, [0, 0.14, 0], [0, 1.47, 0]),
+  frontSeat: path(0.2, [0, 0.09, 0], [-0.1, 1.34, 0]),
   liftgate: path(0, gateGuide, [0.89, 0.64, 0], 0.26, [1.2, 1.55, 0]),
   liftgateGlass: path(0, gateGuide, [0.96, 1.1, 0]),
-  frontBumper: nose, frontRadar: nose, sportFront: nose, trailGrille: nose, trailGuard: nose,
+  frontBumper: nose, sportFront: nose, trailGrille: nose, trailGuard: nose,
+  frontRadar: path(0.06, [-0.38, 0, 0], [-1.61, 0, 0]),
   rearBumper: tail, leftRadar: tail, rightRadar: tail, sportRear: tail,
-  engine: motor, engineWiring: motor, engineHardware: motor, bay: motor,
-  inverter: path(0.23, [-0.03, 0.15, 0], [-0.11, 0.69, 0.15], 0.17, [0, 0, 0.33]),
+  engine: engineBay(0.65, -0.1, 0.16, [-0.1, -0.64, -0.44]),
+  engineWiring: engineBay(1.86, 0),
+  engineHardware: engineBay(0.7, -1.32),
+  bay: engineBay(1.23, 0),
+  inverter: engineBay(0.75, 1.2, 0.17, [0, 0, 0.33]),
   MG1: gearbox, MG2: gearbox, transaxle: gearbox, powerSplit: gearbox,
-  cooling: path(0.23, [-0.09, 0, 0], [-0.34, 0, 0], 0.13, [-0.5, 0, 0]),
-  manifold: path(0.23, [0, 0.08, 0], [0.03, 0.26, -0.1]),
-  fuel: path(0.24, [0, -0.03, 0], [0, -0.16, 0], 0.12),
-  battery: path(0.24, [0, 0, 0], [0, 0.18, 0], 0.17, [-0.2, -0.55, 0]),
-  rear: path(0.24, [0, -0.09, 0], [0, -0.27, 0], 0.21, [0, -0.58, 0]),
-  cables: path(0.24, [0, -0.04, 0], [0, -0.15, 0]),
-  suspension: path(0.16, [0, -0.09, 0], [0, -0.27, 0], 0.15, [0, -0.6, 0]),
-  exhaust: path(0.14, [0, -0.15, 0], [0, -0.44, 0]),
-  floor: path(0.14, [0, -0.19, 0], [0, -0.55, 0], 0.21, [0, -1.39, 0]),
-  underCover: path(0.14, [0, -0.19, 0], [0, -0.69, 0], 0.21, [0, -1.73, 0]),
+  cooling: path(0.23, [-0.09, 0, 0], [-0.96, -0.03, 0], 0.13, [-0.5, 0, 0]),
+  manifold: path(0.23, [0, 0.08, 0], [-0.59, 0.12, -0.64]),
+  fuel: path(0.24, [0, -0.03, 0], [-0.54, -0.42, 0], 0.12),
+  battery: path(0.24, [0, 0, 0], [0, -0.54, 0], 0.17, [-0.2, -0.55, 0]),
+  rear: path(0.24, [0, -0.09, 0], [0.58, -0.67, 0], 0.21, [0, -0.58, 0]),
+  cables: path(0.24, [0, -0.04, 0], [0, -1.39, 0]),
+  suspension: path(0.16, [0, -0.09, 0], [0, axleDrop, 0], 0.15, [0, -0.6, 0]),
+  exhaust: path(0.14, [0, -0.15, 0], [0, -1.76, 0]),
+  floor: path(0.14, [0, -0.19, 0], [0, -2.24, 0], 0.21, [0, -1.39, 0]),
+  underCover: path(0.14, [0, -0.19, 0], [0, -2.4, 0], 0.21, [0, -1.73, 0]),
+  brakeControls: path(0.16, [0, 0, 0.1], [-0.37, 0.74, 0.71]),
+  hydraulics: path(0.16, [0, -0.09, 0], [0, -0.37, 0]),
   bars: rail, trailRoof: rail, trailLights: rail, roofkit: kit, tentkit: kit,
 }
 for (const [side, sign] of [['Left', 1], ['Right', -1]]) {
@@ -88,19 +97,19 @@ for (const [side, sign] of [['Left', 1], ['Right', -1]]) {
     paths[end + side] = path(0.04, guide, [0.39 * x, 0.45, 1.17 * sign], 0.3, mount)
     paths[end + side + 'Glass'] = path(0.04, guide, [0.41 * x, 1.14, 1.2 * sign])
   }
-  paths['roofRail' + side] = path(0, [0, 0.48, 0], [0, 1.21, 0.1 * sign], 0.4, [0, 2.16, 0.3 * sign])
-  paths['lamp' + side] = path(0.06, [-0.33, 0.1, 0.15 * sign], [-2.78, 1.51, 0.44 * sign])
+  paths['roofRail' + side] = path(0, [0, 0.48, 0], [0, 1.91, 0.16 * sign], 0.4, [0, 2.16, 0.3 * sign])
+  paths['lamp' + side] = path(0.06, [-0.33, 0.1, 0.15 * sign], [-2.95, 2.17, 0.5 * sign])
   paths['rearLamp' + side] = path(0.06, [0.33, 0.1, 0.15 * sign], [1.76, 0.66, 0.55 * sign])
   paths['rearLamp' + side + 'Gate'] = path(0, gateGuide, [1.60, 1.03, 0.22 * sign])
-  paths[side.toLowerCase() + 'Trim'] = path(0.12, [0, 0, 0.07 * sign], [0, 0, 0.22 * sign])
+  paths[side.toLowerCase() + 'Trim'] = path(0.12, [0, 0, 0.07 * sign], [0, 0.19, 0.62 * sign])
   // Keep each tire, rim and lug set coaxial with its rotor and hub.
-  paths['strut' + side] = path(0.16, [0, -0.09, 0], [0, -0.27, 0.09 * sign])
+  paths['strut' + side] = path(0.16, [0, -0.09, 0], [0, axleDrop, 0.4 * sign])
   paths['brakes' + side] = path(0.16, [0, -0.09, 0.09 * sign],
-    [0, -0.27, 0.33 * sign], 0.24, [0, -0.532, 0.68 * sign])
+    [0, axleDrop, 0.56 * sign], 0.24, [0, -0.532, 0.68 * sign])
   paths['wheel' + side] = path(0.16, [0, -0.09, 0.34 * sign],
-    [0, -0.27, 0.66 * sign], 0.64, [0, -0.49, 1.24 * sign])
+    [0, axleDrop, 0.9 * sign], 0.64, [0, -0.49, 1.24 * sign])
   paths['wide' + side] = path(0.16, [0, -0.09, 0.34 * sign],
-    [0, -0.27, 0.66 * sign], 0.64, [0, -0.532, 1.395 * sign])
+    [0, axleDrop, 0.9 * sign], 0.64, [0, -0.532, 1.395 * sign])
 }
 
 export function separationPath(key, offset) {
@@ -111,11 +120,18 @@ export function separationPath(key, offset) {
   return paths[key]
 }
 
+// From the middle detent, clear the larger shells first. The smaller
+// service details can keep separating smoothly right up to the stop.
+export function moduleSpread(amount) {
+  const t = MathUtils.smoothstep(amount, 0.5, 1)
+  return 1 - (1 - t) ** 3
+}
+
 export function separateAssembly(mesh, amount) {
   const { separation, rigid, ranges, travel, origin } = mesh.userData
   const { guide, full, start, detail, mount } = separation
   const open = MathUtils.smoothstep(amount, start, 0.5)
-  const spread = MathUtils.smoothstep(amount, 0.5, 1)
+  const spread = moduleSpread(amount)
   const weight = detail * MathUtils.smoothstep(amount, 0.5 + start, 1)
   travel.copy(guide).multiplyScalar(open).lerp(full, spread).addScaledVector(mount, -weight)
   if (rigid) {

@@ -21,13 +21,17 @@ const graphite = 0x2d3137,
   rubber = 0x181c21
 const pivot = new T.Vector3(1.2, 0.742, 0)
 const floorTravel = [0.1, 0.559, 0]
+const wholeCarTravel = [0.24, 1.32, 0]
 const smooth = T.MathUtils.smoothstep
 
 // Lift the board first, then the contents. Keep the center screw on its
 // own axis until its shank clears the hub, including during reassembly.
 export function cargoPose(id, t, delta, deck, wholeCar = false) {
-  delta.fromArray(floorTravel).multiplyScalar(t)
+  // In the full vehicle, clear the quarter panels with the whole stack.
+  // Keep the wheel above its well and raise the deck clear of its guides.
+  delta.fromArray(wholeCar ? wholeCarTravel : floorTravel).multiplyScalar(t)
   if (id === 'cargoDeck') {
+    if (wholeCar) delta.y += 0.11 * t
     const angle = 1.505 * smooth(t, 0, 0.4)
     const seat = smooth(t, 0.31, 0.41)
     const x = pivot.x + delta.x - 0.012 * seat
@@ -37,13 +41,6 @@ export function cargoPose(id, t, delta, deck, wholeCar = false) {
     deck.setPosition(x - delta.x, y - delta.y, 0)
     delta.set(0, 0, 0)
     return
-  }
-  // In the full vehicle separate the removable stack diagonally, clear of
-  // the rear glass, quarter panels and the rack. Keep the pan in the floor.
-  if (wholeCar && id !== 'sparePan' && id !== 'spareTrim') {
-    const clear = smooth(t, 0.77, 1)
-    delta.x += 1.17 * clear
-    delta.z += 2.09 * clear
   }
   const extract = smooth(t, 0.58, 1)
   switch (id) {

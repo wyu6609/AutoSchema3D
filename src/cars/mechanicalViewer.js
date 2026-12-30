@@ -1,5 +1,6 @@
 import {explodedPitch} from '../explodedPitch.js'
 import {prepareExterior,placeExterior} from './exteriorSpread.js'
+import {prepareClearance} from './explodedClearance.js'
 import {operatingFlow} from './operatingFlow.js'
 import {installBrakeCircuit} from './brakeHydraulics.js'
 import {vehicleActivity} from '../audio/activity.js'
@@ -363,6 +364,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   const size=resolution(profile)
   const annotate=createMechanicalAnnotations(parts,rearSuspensionView,id)
   const panels=buildPanels(parts,id,chapters)
+  prepareClearance(parts,id,panels.separate)
   const cutaway=createCutaways(parts)
   const electricDrive=chapters.includes('battery')
   const plaid=id==='modelx'||id==='models'

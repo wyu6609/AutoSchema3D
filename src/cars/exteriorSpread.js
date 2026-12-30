@@ -88,8 +88,16 @@ function motion(part){
 
 // Motion overlaps, but the glass and lights lead the stamped parts and
 // the hinges and structure follow. The main slider already eases time.
-const lead={lamp:.76,glass:.56,roof:.31,door:.04,lid:.12,trim:-.14,lower:-.32,structure:-.52}
-function progress(phase,t){return t+lead[phase]*t*(1-t)}
+const lead={lamp:.76,glass:.56,roof:.31,door:.04,mechanical:0,lid:.12,trim:-.14,lower:-.32,structure:-.52}
+function progress(phase,t){
+  const release=t*(2-t)
+  return release+lead[phase]*release*(1-release)
+}
+
+function travel(position,path,t,sign=1){
+  position.addScaledVector(path.to,sign*progress(path.phase,t))
+  if(path.fan)position.addScaledVector(path.fan,sign*t*t)
+}
 
 export function prepareExterior(parts,plaid){
   const moving=[]
@@ -136,6 +144,10 @@ export function prepareExterior(parts,plaid){
     }
     if(panes.length){
       p.panes=panes
+      p.solidBounds=new Box3()
+      for(const child of p.group.children){
+        if(!panes.some(pane=>pane.mesh===child))p.solidBounds.expandByObject(child)
+      }
       p.windowBounds=new Box3()
       moving.push(p)
     }
@@ -145,12 +157,12 @@ export function prepareExterior(parts,plaid){
     if(!amount&&!active)return
     active=!!amount
     for(const p of moving){
-      p.windowBounds.copy(p.bounds)
+      p.windowBounds.copy(active?p.solidBounds:p.bounds)
       for(const {mesh,rest,path,bounds} of p.panes){
         mesh.position.copy(rest)
         if(!active)continue
-        mesh.position.addScaledVector(path.to,progress(path.phase,amount))
-          .addScaledVector(p.spread.to,-progress(p.spread.phase,amount))
+        travel(mesh.position,path,amount)
+        travel(mesh.position,p.spread,amount,-1)
         p.windowBounds.expandByPoint(delta.copy(bounds.min).add(mesh.position).sub(rest))
         p.windowBounds.expandByPoint(delta.copy(bounds.max).add(mesh.position).sub(rest))
       }
@@ -159,6 +171,5 @@ export function prepareExterior(parts,plaid){
 }
 
 export function placeExterior(part,amount){
-  const {phase,to}=part.spread
-  part.group.position.copy(to).multiplyScalar(progress(phase,amount))
+  travel(part.group.position.set(0,0,0),part.spread,amount)
 }

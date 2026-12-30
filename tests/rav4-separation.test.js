@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BoxGeometry, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, Vector3 } from 'three'
+import { Box3, BoxGeometry, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, Vector3 } from 'three'
 import { makeExploded, prepareMechanics } from '../src/model/exploded.js'
 import { createLiftgateSupports } from '../src/model/rav4Supports.js'
 import { panels as hinges } from '../src/inspection.js'
@@ -102,6 +102,25 @@ test('RAV4 progressive separation stays aligned through scrubbing, picks and fil
     assert.equal(motion(byKey('spareWheel')).z, 0)
     frame(0.5)
     parts.forEach((m, i) => near(motion(m), halfway[i]))
+  })
+
+  await t.test('the full-car layout clears both seat rows, the cargo deck and the battery', () => {
+    frame(1)
+    const bounds = key => {
+      const box = new Box3()
+      for (const mesh of parts) {
+        if (!mesh.visible || mesh.userData.assemblyKey !== key) continue
+        for (const p of mesh.userData.ranges) box.union(p.bounds.clone().translate(motion(mesh, p)))
+      }
+      assert.ok(!box.isEmpty(), key)
+      return box
+    }
+    const frameBox = bounds('chassis')
+    for (const key of ['frontSeat', 'rearSeat', 'sparePan', 'spareTrim']) {
+      assert.ok(bounds(key).min.y > frameBox.max.y, key + ' must clear the upper rails')
+    }
+    assert.ok(bounds('cargoDeck').min.y > bounds('spareTrim').max.y)
+    assert.ok(bounds('battery').max.y < frameBox.min.y)
   })
 
   await t.test('telescoping supports pivot from fixed body sockets, including X-ray copies', () => {

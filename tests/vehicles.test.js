@@ -369,7 +369,8 @@ for(const [id,model] of Object.entries(models)) {
     const heads=installedParts.filter(g=>/head(lamp|light)$/i.test(g.name))
     const tails=installedParts.filter(g=>/(tail|rear) (lamp|light)$/i.test(g.name))
     const screen=installedParts.find(g=>/^(laminated |panoramic )?wind(shield|screen)( and |$)/i.test(g.name))
-    const hood=installedParts.find(g=>/\b(hood|bonnet)( and |$)/i.test(g.name))
+    // The Captiva's instrument cluster hood belongs to the dashboard.
+    const hood=installedParts.find(g=>/\b(hood|bonnet)( and |$)/i.test(g.name)&&!/cluster hood/i.test(g.name))
     const gate=installedParts.find(g=>/^(liftgate( lower)? panel|liftgate$|rear liftgate|trunk (lid|outer)|.*tailgate( and | outer|$)|hatch and|liftback|.*decklid|rear clamshell)/i.test(g.name))
     assert.ok(heads.length>=2&&tails.length>=2&&screen&&hood&&gate,id+' complete exterior')
     const panels=[...fronts,...rears,...heads,...tails,screen,hood,gate]
