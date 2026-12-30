@@ -97,7 +97,7 @@ function brakes({item,running:r,low},{front,x,z,radius:y,brake:R,pistons,sign:d}
   if(r.drilled)circle(low?12 : 22,a=>{
     for(let j=0;j<3;j++) {
       const b=a+.071*j, rad=R*(.667+j*.126)
-      disc.disk(slate,point(Math.cos(b)*rad,Math.sin(b)*rad,.0151),Z,.003,.0008,6)
+      disc.disk(slate,point(Math.cos(b)*rad,Math.sin(b)*rad,half+.0001),Z,.003,.0008,6)
     }
   })
   const cal=item(label+pistons+'-piston brake caliper','brakes',[-d*.282,.171,s*.598])

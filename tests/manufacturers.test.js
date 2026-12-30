@@ -31,7 +31,8 @@ test('manufacturer filter covers the full picker and preserves vehicle identity'
     assert.ok(matches.length)
     for(const car of matches) {
       assert.equal(car,cars[car.id])
-      assert.ok(car.name.startsWith((make==='Mercedes-Benz'?'Mercedes-AMG':make)+' '))
+      if(make==='Mercedes-Benz')assert.match(car.name,/^Mercedes-(?:Benz|AMG) /)
+      else assert.ok(car.name.startsWith(make+' '))
     }
     return matches.map(car=>car.id)
   })

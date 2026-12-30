@@ -5,17 +5,41 @@ import {createIdle,exhaustPorts} from '../src/animation/idle.js'
 import {renderProfile} from '../src/renderQuality.js'
 import {loaders} from '../src/vehicleLoaders.js'
 import {lexusExhaustOutlets} from '../src/cars/lexusExhaust.js'
+import g63 from '../src/cars/g700.json' with {type:'json'}
+import {design as g63Design} from '../src/cars/g700Design.js'
+import {performanceChassis} from '../src/cars/performanceChassis.js'
 import {vehicleActivity} from '../src/audio/activity.js'
 
 test('vapor follows side pipes, offset finishers, stacked tips and concealed outlets',()=>{
   const running={tip:[2.5,.36,.6],tips:4,tipRadius:.04,tipPitch:.12,outerTipInset:.03}
   assert.deepEqual(exhaustPorts('rs7r',running).map(o=>o.center[0]),[2.47,2.5,2.5,2.47])
   assert.deepEqual(exhaustPorts('is500',running),[1,-1].flatMap(s=>lexusExhaustOutlets('is500',s)))
-  const side=exhaustPorts('g700',running)
+  const side=exhaustPorts('g700',g63.running)
   assert.equal(side.length,4)
-  assert.ok(side.every(({center,dir})=>dir[0]===0&&Math.sign(center[2])===dir[2]))
+  for(const s of [-1,1]){
+    const pair=side.filter(({center})=>center[2]===s*.916)
+    assert.deepEqual(pair.map(({center})=>Math.round(1000*center[0])),[572,717])
+    assert.ok(pair.every(({center,dir})=>center[1]===.2935&&dir[0]>.42&&dir[2]*s>.90))
+  }
   const single=exhaustPorts('civic',{tip:[2.164,.248,-.543],tips:1})
   assert.deepEqual(single,[{center:[2.164,.248,-.543],dir:[.8,-.6,0]}])
+})
+
+test('AMG G 63 exhaust flaps follow the narrated cue and reset on a seek or idle',()=>{
+  const flaps=[]
+  const run=performanceChassis({id:'g700',config:{...g63,design:g63Design},profile:{tier:'Low'},part(name){
+    const group=new Group()
+    if(name.includes('exhaust flap'))flaps.push(group)
+    return group
+  }})
+  assert.equal(flaps.length,2)
+  for(const [time,phase,op,expected] of [[84,'exhaust',null,0],[85.5,'exhaust',null,.5],
+    [90,'exhaust',null,1],[83,'exhaust',null,0],[.3,null,{key:'launch'},1],[.3,null,{key:'idle'},0]]){
+    run(time,0,phase,op)
+    const [left,right]=flaps.map(g=>g.children[0].rotation.y)
+    assert.ok(Math.abs(left+right)<1e-6)
+    assert.ok(Math.abs(Math.abs(left)-expected*Math.PI/2)<1e-6)
+  }
 })
 
 test('mist follows the playback clock, reuses a single draw, and leaves no resources on eviction',()=>{

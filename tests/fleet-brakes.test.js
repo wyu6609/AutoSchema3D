@@ -3,10 +3,33 @@ import assert from 'node:assert/strict'
 import {Box3,Group,Vector3} from 'three'
 import {castingKit} from '../src/cars/castings.js'
 import {rearDrum} from '../src/cars/nissanDrum.js'
-import {brakeHydraulics} from '../src/cars/brakeHydraulics.js'
+import {brakeHydraulics,installBrakeCircuit} from '../src/cars/brakeHydraulics.js'
+import {performanceChassis} from '../src/cars/performanceChassis.js'
+import {design as g63Design} from '../src/cars/g700Design.js'
+import g63 from '../src/cars/g700.json' with {type:'json'}
 
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' vs '+b)
 const bounds=node=>new Box3().setFromObject(node,true)
+
+test('AMG G 63 rear brake lines stay on the frame above the side silencers',()=>{
+  const parts=[]
+  function part(name,system){
+    const group=new Group()
+    group.name=name
+    parts.push({group,name,system})
+    return group
+  }
+  performanceChassis({part,id:'g700',config:{...g63,design:g63Design},profile:{tier:'Low'}})
+  installBrakeCircuit('g700',part,parts)
+  const find=name=>parts.find(p=>p.name===name).group
+  const rails=bounds(find('Boxed ladder frame rails'))
+  for(const [side,label] of [['left','Driver'],['right','Passenger']]){
+    const pipe=bounds(find('Brake line and flex hose - rear '+side))
+    const exhaust=bounds(find(label+' rear silencer and tailpipe'))
+    assert.ok(pipe.min.y>exhaust.max.y+.01,side+' brake pipe must clear the silencer')
+    assert.ok(pipe.min.y>=rails.min.y&&pipe.min.y<rails.max.y,side+' pipe follows frame height')
+  }
+})
 
 for(const [id,diameter,width,lugs] of [['kicks',.2032,.03,4],['versa',.2032,.03,4],['sentra',.2286,.04,5]]){
   for(const low of [true,false])test(id+' rear shoes, fixed cylinders and rotating drums at '+(low?'low':'high')+' detail',()=>{

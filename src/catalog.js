@@ -68,7 +68,7 @@ export function vehiclesForMake(make) {
 
 export function home(mode, film = false, id) {
   if (film) return {yaw: 0, pitch: 0, zoom: 1}
-  if(id==='wrx'||Object.hasOwn(collectionModels,id)){
+  if(id==='wrx'||id==='g700'||Object.hasOwn(collectionModels,id)){
     if(mode==='cab')return {yaw:id==='gt86'?-74:74,pitch:36,zoom:1}
     if(mode==='seats')return {yaw:id==='gt86'?-40:40,pitch:22,zoom:1}
   }

@@ -100,6 +100,7 @@
  .studio360 .stage{--top:130px;--foot:16px;--bottom:calc(239px + env(safe-area-inset-bottom))}
  .studio360 .identity{top:14px;right:var(--pad);flex-wrap:nowrap}
  .studio360 .identity h1{font-size:clamp(26px,6.7vw,34px)}
+ .studio360 .vehicleName[data-long] h1{font-size:clamp(16px,4.8vw,29px)}
  .studio360 .vehicleName{max-width:100%}
  .studio360 .byline{margin-top:0}
  .studio360 .spec{font-size:14px;margin-right:6px}

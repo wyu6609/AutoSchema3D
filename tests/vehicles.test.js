@@ -85,7 +85,7 @@ test('every trim has sourced specs with the appropriate efficiency units',()=>{
       assert.equal(mpg??mpge,undefined)
       assert.ok(specDetails(id).market)
       assert.deepEqual(metrics[1],{
-        amggt3:['Wheelbase',2625,'mm'],gryaris:['Combined',13.6,'km/L'],g700:['Torque',950,'N·m'],
+        amggt3:['Wheelbase',2625,'mm'],gryaris:['Combined',13.6,'km/L'],g700:['Torque',850,'N·m'],
         u9:['Range (CLTC)',450,'km'],seal:['Range (WLTP)',520,'km'],
         everest:['Combined',8.5,'L/100 km'],nx350h:['Combined',5,'L/100 km'],rs7r:['Torque',920,'N·m'],
       }[id])

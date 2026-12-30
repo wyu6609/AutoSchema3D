@@ -43,7 +43,7 @@ export const factoryFitments={
   civictyper:fit('265/30R19',9.5,5,'split',5,'black','performance'),
   bz4x:fit('235/50R20',7.5,5,'twin',5,'machined'),
   gryaris:fit('225/40R18',8,5,'forged',10,'black','performance'),
-  g700:fit('295/35R24',10,5,'aero',10,'black','performance'),
+  g700:fit('295/40R22',10,5,'mesh',7,'black','performance'),
   amggt3:fit('325/680R18',12,1,'twin',10,'graphite','slick','325/705R18',13),
   u9:fit('275/35R21',0,0,'mesh',5,'machined','performance','325/30R21',0),
   seal:fit('235/45R19',8,5,'aero',5,'machined'),

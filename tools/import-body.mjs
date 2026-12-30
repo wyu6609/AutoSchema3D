@@ -2,10 +2,11 @@ import {createRequire} from 'node:module'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
+import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 
-const require=createRequire(process.cwd()+'/package.json')
+const require=createRequire(resolve(process.env.AUTO_BUILD||'.','package.json'))
 const {MeshoptEncoder:encoder,MeshoptSimplifier:simplifier}=await import(pathToFileURL(require.resolve('meshoptimizer')))
 await Promise.all([encoder.ready,simplifier.ready])
 
@@ -29,9 +30,10 @@ export function readBody(path,checksum){
 
 // Connected faces, welding UV and normal seams solely for classification.
 // Retain each corner's original vertex when writing the selected faces.
-function regions(p,indices){
+export function regions(p,indices,weld=true){
   const link=new Uint32Array(p.length/3),keys=new Map(),chunks=new Map()
   for(let i=0;i<link.length;i++){
+    if(!weld){link[i]=i;continue}
     const key=[0,1,2].map(j=>Math.round(p[i*3+j]*1e5)).join(',')
     if(!keys.has(key))keys.set(key,i)
     link[i]=keys.get(key)
@@ -103,6 +105,10 @@ export function packBody({doc,data},{fit,label,protectedMaterials,uvMaterials,mi
   }
   visit(0,new T.Matrix4())
   finish?.(bins)
+  return encodeBody(bins,{total,protectedMaterials})
+}
+
+export function encodeBody(bins,{total,protectedMaterials=[],metadata={}}){
   let tris=0
   const sections=[],blobs=[]
   for(const {name,mat,points,normals,uvs,faces} of bins.values()){
@@ -119,6 +125,9 @@ export function packBody({doc,data},{fit,label,protectedMaterials,uvMaterials,mi
     if(!idx.length)continue
     const [map,count]=encoder.reorderMesh(idx,true,true)
     const stride=uvs.length?16:12
+    // Tiled materials can span many repeats. Store the per-section scale
+    // in the decoder's optional eighth field instead of wrapping int16s.
+    const uvScale=Math.min(16000,Math.floor(32767/uvs.reduce((x,v)=>Math.max(x,Math.abs(v)),1)))
     const attrs=new Uint8Array(count*stride),dv=new DataView(attrs.buffer)
     for(let i=0;i<map.length;i++){
       const j=map[i]
@@ -130,15 +139,16 @@ export function packBody({doc,data},{fit,label,protectedMaterials,uvMaterials,mi
         dv.setInt16(ptr+2*a,q,true)
         dv.setInt16(ptr+6+2*a,Math.round(32767*n[i*3+a]),true)
       }
-      if(uvs.length)for(let a=0;a<2;a++)dv.setInt16(ptr+12+2*a,Math.round(uvs[i*2+a]*16000),true)
+      if(uvs.length)for(let a=0;a<2;a++)dv.setInt16(ptr+12+2*a,Math.round(uvs[i*2+a]*uvScale),true)
     }
     const v=encoder.encodeGltfBuffer(attrs,count,stride,'ATTRIBUTES')
     const f=encoder.encodeGltfBuffer(new Uint8Array(idx.buffer,idx.byteOffset,idx.byteLength),idx.length,4,'TRIANGLES')
     sections.push([name,mat,count,stride,idx.length,v.length,f.length])
+    if(uvScale!==16000)sections.at(-1).push(uvScale)
     blobs.push(v,f)
     tris+=idx.length/3
   }
-  const header=Buffer.from(JSON.stringify({sections}))
+  const header=Buffer.from(JSON.stringify({...metadata,sections}))
   const size=Buffer.alloc(4)
   size.writeUInt32LE(header.length)
   const model=Buffer.concat([size,header,...blobs])

@@ -97,15 +97,16 @@ export function factoryFace({wheel,id,fit,low,B,lip,hub}){
     wheel.lathe(paint,[0,0,0],Z,[[.072,z0-.011],[B*.543,lip-.009],[B*.56,lip+.003],[.093,z0+.009],[.073,z0+.002]],64)
   }
   if(id==='g700'){
-    // Nearly closed BRABUS Monoblock disc, short outer ventilation slots.
-    wheel.lathe(paint,[0,0,0],Z,[[.07,z0-.01],[B*.77,lip-.02],[B*.782,lip],
-      [B*.66,lip+.002],[.095,z0+.007],[.07,z0]],60)
+    // W463A option RG4 has a machined lip and a cover over the five bolts.
+    wheel.lathe(paint,[0,0,0],Z,[[.034,hub+.037],[.048,hub+.041],[.073,hub+.037],
+      [.078,hub+.028],[.094,z0+.012],[.094,z0-.008],[.071,z0-.009]],56)
+    wheel.lathe(0xe2e6e9,[0,0,0],Z,[[B-.01,lip+.003],[B-.003,lip+.004],[B,lip+.003]],80)
   }
   circle(count,a=>{
     a+=step/2
     if(id==='g700'){
-      band(a,[[.64,0,.051],[.818,0,.055],[1,0,.057]])
-      band(a,[[.64,.5,.005],[1,.5,.006]])
+      for(const s of [-1,1])band(a,[[.075,s*.223,.024,.004],[.196,s*.307,.017],
+        [.329,s*.341,.012],[.748,s*.371,.01],[1,s*.375,.011]])
     }else if(pattern==='rally'){
       band(a,[[0,0,.042],[.36,0,.046],[.65,0,.031],[1,0,.041]])
       wheel.box(wall,radial(B-.012,a,lip+.003),[.014,.046,.004],0,rot(Z,a))
@@ -167,7 +168,12 @@ export function factoryFace({wheel,id,fit,low,B,lip,hub}){
   })
   // Wheel lip and cap hardware remain with the rim during explosion.
   wheel.lathe(edge,[0,0,0],Z,[[B-.009,lip-.004],[B-.006,lip+.002],[B,lip+.003],[B+.004,lip]],low?48:80)
-  if(lugs===1){
+  if(id==='g700'){
+    const face=hub+.042
+    wheel.disk(0x1a1d24,[0,0,face-.007],Z,.035,.011,36)
+    wheel.lathe(0xe2e6e9,[0,0,face],Z,[[.029,-.002],[.03,.001],[.032,-.001],[.032,-.004]],36)
+    circle(3,a=>wheel.bar(0xe2e6e9,[0,0,face],radial(.03,a+Math.PI/2,face),.003,.003))
+  }else if(lugs===1){
     wheel.disk(0x181b20,[0,0,hub+.028],Z,.052,.019,36)
     wheel.disk(0x50535c,[0,0,hub+.039],Z,.044,.018,12)
     wheel.disk(0x191b1f,[0,0,hub+.047],Z,.033,.006,30)

@@ -91,7 +91,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   installBrakeCircuit(id,part,parts)
   if(cabin)await stage(.60,'Fitting the cab and cooling pack',cabin)
   const adapted=await body
-  await stage(.71,'Fitting the body and glass',async ctx=>{
+  const releaseExterior=await stage(.71,'Fitting the body and glass',async ctx=>{
     if(!adapted)return exterior(ctx)
     // Existing exterior builders also make seats, door cards and charge flaps.
     // Keep those interactive parts while excluding the old shell from the scene.
@@ -567,6 +567,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     dispose(){
       idle.dispose()
       adapted?.dispose()
+      if(typeof releaseExterior==='function')releaseExterior()
       dissolve?.dispose()
       current?.dispose()
       turboLesson?.dispose()

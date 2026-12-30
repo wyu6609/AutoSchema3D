@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {instrumentFinish} from './collectionDisplays.js'
-import {decodeBody} from './importedBody.js'
+import {decodeBody,loadBody} from './importedBody.js'
 import {showroomColors} from '../paint.js'
 
 // All offsets and hinges are in the same axle-centred frame as the powertrain.
@@ -9,6 +9,7 @@ const accents={divo:0x00b8ce,sto:0xff6709,velostern:0xc81b31,ioniq5n:0xee3724}
 // Bolsters, cushion inserts and seams from the distinct upholstery panels.
 // Keep upholstery independent of exterior repainting.
 const upholstery={
+  g700:     [0x48251a,0x945033,0xc59670],
   chiron:   [0x273342,0x384757,0x3faff2],
   divo:     [0x292e35,0x454d58,0x00c5dc],
   durango:  [0x272932,0x55545a,0xc42d37],
@@ -20,7 +21,8 @@ const upholstery={
   grgt:     [0xa11223,0xc02737,0xe94b52],
   gt86:     [0x26282e,0x484952,0xe12d31],
 }
-function materials(id){
+const g63Maps=['badges','palette','engineDetails','grille','speaker','interior','optics','plate','hinge','details']
+function materials(id,textures={}){
   const cache=new Map()
   const [bolster,insert,thread]=upholstery[id]
   const cloth=id==='wrx'||id==='velostern'
@@ -40,10 +42,10 @@ function materials(id){
     screen:[0x11161d,.19,.34,'Center display'],
     cluster:[0x161a20,.15,.37,'Instrument cluster'],
     dial:[0x191c24,.08,.49,'Gauge dial'],
-    paint:[showroomColors[id],.47,.28,'Metallic pearl'],
+    paint:[showroomColors[id],.47,id==='g700'?.19:.28,'Metallic pearl'],
     twoTone:[0x0c2044,.5,.22,'Navy pearl'],
     accent:[accents[id]??0x444a50,.34,.32,'Contrast trim'],
-    window:[0x455c6c,.06,.13,'Tinted window',.21],
+    window:[0x455c6c,.06,.13,'Tinted window',id==='g700'?.38:.21],
     optic:[0xa5bace,.14,.13,'Clear lens',.14],
     projector:[0xc3cbd3,.87,.2,'Projection optic'],
     chrome:[0xc3cbd3,.87,.2,'Bright trim'],
@@ -55,6 +57,16 @@ function materials(id){
     led:[0xdbe6f1,.5,.18,'LED light guide'],
     red:[0xac0f18,.32,.22,'Red tail lamp'],
     badge:[0xc91925,.28,.23,'Bugatti badge'],
+    badges:[0xffffff,.42,.26,'Exterior lettering'],
+    palette:[0xffffff,.37,.34,'Metal trim'],
+    engineDetails:[0xffffff,.33,.45,'Engine shroud'],
+    grille:[0xffffff,.43,.4,'Grille mesh'],
+    speaker:[0xffffff,.4,.49,'Speaker grilles'],
+    interior:[0xffffff,.07,.61,'Cabin fittings'],
+    optics:[0xffffff,.23,.2,'Lamp reflector'],
+    plate:[0xffffff,.12,.44,'License plate'],
+    hinge:[0xffffff,.35,.3,'Hinge trim'],
+    details:[0xffffff,.25,.39,'Exterior fittings'],
   }
   return (kind,key)=>{
     if(kind==='chrome'&&/^head[LR]$/.test(key))kind='projector'
@@ -67,6 +79,10 @@ function materials(id){
       const transparent=opacity<1
       const m=new T.MeshStandardMaterial({color,metalness,roughness,name,side:T.DoubleSide,
         opacity,transparent,depthWrite:!transparent,forceSinglePass:true})
+      if(textures[kind]){
+        m.map=textures[kind]
+        if(kind==='badges')m.alphaTest=.4
+      }
       if(kind==='paint')m.userData.bodyPaint=true
       if(kind==='badge')m.userData.badge=true
       if(kind==='screen'||kind==='cluster'||kind==='dial')m.userData.instrument=kind
@@ -114,11 +130,14 @@ function labels(id){
     sill:['Rocker panels',[0,-.72,0]],
     nose:['Front bumper and grille',[-1.75,.2,0]],
     hood:['Hood',[-.88,1.08,0]],
+    engineBay:['Engine bay surround',[-.41,.96,0]],
     frunk:['Front luggage compartment',[-.47,.52,0]],
     bumper:['Rear bumper',[1.73,.19,0]],
-    lid:[id==='chiron'?'Rear clamshell':liftbacks.has(id)?'Liftgate lower panel':'Trunk lid',[1.29,.98,0]],
+    lid:[id==='g700'?'Liftgate':id==='chiron'?'Rear clamshell':liftbacks.has(id)?'Liftgate lower panel':'Trunk lid',[1.29,.98,0]],
+    spare:['Liftgate spare wheel cover',[2.01,.53,0]],
+    fuelDoor:['Fuel filler flap',[.72,.55,-1.43]],
     wing:['Retractable rear wing',[1.53,2.16,0]],
-    engineCover:['W16 engine cover',[.06,1.16,0],'engine'],
+    engineCover:[id==='g700'?'AMG V8 engine cover':'W16 engine cover',[.06,1.16,0],'engine'],
     tailBar:['Center rear lamp',[1.72,.85,0]],
     windshield:['Windshield',[-.54,1.14,0]],
     backlight:['Rear glass',[.62,1.21,0]],
@@ -156,16 +175,28 @@ function labels(id){
   return map
 }
 
-export async function stockExterior({part,id}){
+async function panels(id){
   const path=id+'/body.bin'
+  if(id==='g700'){
+    const maps=Object.fromEntries(g63Maps.map(key=>[key,key+'.webp']))
+    return loadBody(path,maps,textures=>materials(id,textures))
+  }
   const response=typeof document==='undefined'?
     new Response(process.getBuiltinModule('fs').readFileSync('public/'+path)):await fetch('./'+path)
   if(!response.ok)throw Error('Missing panel set for '+id+' ('+response.status+')')
-  const groups=await decodeBody(await response.arrayBuffer(),materials(id))
+  return {groups:await decodeBody(await response.arrayBuffer(),materials(id))}
+}
+
+export async function stockExterior({part,id}){
+  const {groups,dispose}=await panels(id)
   const lookup=labels(id)
   for(const [key,g] of groups){
     const [name,offset,system='body']=lookup[key]
     const root=part(name,system,offset)
+    if(id==='g700'){
+      if(key==='lid')root.userData.sideHinge=new T.Vector3(2.201,1.07,.60)
+      if(key==='backlight'||key==='spare')root.userData.door='hatch'
+    }
     if(key==='engineCover'){
       root.userData.housing=true
       root.userData.inspection='engine'
@@ -185,4 +216,5 @@ export async function stockExterior({part,id}){
     }
     root.add(...g.children.slice())
   }
+  return dispose
 }

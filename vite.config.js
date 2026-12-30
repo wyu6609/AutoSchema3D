@@ -91,6 +91,9 @@ export function offlineChunks(bundle) {
       files.add(donor+'/body.bin')
     }
     if (Object.hasOwn(collectionModels,name)||name==='wrx') files.add(name+'/body.bin')
+    if(name==='g700'){
+      for(const file of readdirSync('public/g700'))if(/\.(bin|webp)$/.test(file))files.add(name+'/'+file)
+    }
     if (name === 'rav4') {
       for (const file of presets) files.add(file)
       for (const file of code) if (file.startsWith('assets/prepareRav4.worker-')) files.add(file)

@@ -2,6 +2,7 @@ import donors from './cars/donors.json' with {type:'json'}
 
 const exteriorCredits = {
   ...donors,
+  g700:['2020 Mercedes-Benz G-Class AMG G 63','Ddiaz Design','2020-mercedes-benz-g-class-amg-g-63-64db1862be754722bbf4f23695bf06a5',null,'BY-NC-SA'],
   traffic:['Low Poly cars pack','matisosanimation','low-poly-cars-pack-1d942e1a2f564690a5d703fdc08657b3'],
   modelx:['Tesla Model X Plaid (2021)','geyges','tesla-model-x-plaid-2021-10e3e02cb14e40419e54151d2144c01a',null,'Standard'],
   models:['Tesla Model S Plaid (2021)','geyges','tesla-model-s-plaid-2021-1dc136976d8746deb1b90700bbd55232',null,'Standard'],

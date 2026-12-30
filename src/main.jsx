@@ -579,7 +579,7 @@ function App(){
       <div className="glow" ref={v.glow} aria-hidden="true"/>
       {!film&&!inside&&<PartsDrawer key={'parts-'+car.id} {...{car,v,drawer,setDrawer,layout,setLayout,choosePart}}/>}
       <div className="row identity">
-        <div className="vehicleName">
+        <div className="vehicleName" data-long={car.name.length>=27||undefined}>
           {mobile&&<span className="mobile360"><Rotate3D size={14}/>{t('360° Showroom')}</span>}
           <h1><button onClick={()=>open('cars')} aria-haspopup="dialog">{car.name}<ChevronDown/></button></h1>
           <div className="byline">

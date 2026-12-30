@@ -1,0 +1,9 @@
+2020 Mercedes-Benz G-Class AMG G 63 by Ddiaz Design (https://sketchfab.com/ddiaz-design)
+https://sketchfab.com/3d-models/2020-mercedes-benz-g-class-amg-g-63-64db1862be754722bbf4f23695bf06a5
+CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+
+AutoSchema3D aligned the supplied model with the G 63 wheelbase, separated
+the cabin, glass, lights, hinged doors, hood and spare wheel, remapped
+materials and compressed geometry and textures for the interactive viewer.
+Adapted geometry and maps are shared under the same license.
+The working drivetrain, wheels, suspension and brakes are educational models.

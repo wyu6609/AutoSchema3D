@@ -159,6 +159,7 @@
 .cardMeta{grid-area:2/1;overflow-wrap:anywhere}
 .cardMeta{line-height:1.23}
 .cardMeta strong,.cardMeta span{display:block}
+.cardMeta strong,.modelLabel strong{text-wrap:balance}
 .cardMeta strong{font-size:clamp(17px,1.48vw,30px);font-weight:780;letter-spacing:-.045em}
 .cardMeta span{font-size:clamp(14px,1.09vw,21px);font-weight:450;letter-spacing:-.02em;margin-top:3px}
 .cardMeta svg{flex:none;margin-left:auto}

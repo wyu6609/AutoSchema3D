@@ -8,14 +8,17 @@ const slopes={
   elantra:.922,kona:.355,venue:.484,tucson:.873,sonata:.885,pilot:1,
 }
 const sides=[1,-1]
-export function exhaustPorts(id,{tip:[x,y,z],tips,tipRadius:r=.04,tipPitch=2.25*r,outerTipInset=0,downTip}){
+export function exhaustPorts(id,{tip:[x,y,z],tips,tipRadius:r=.04,tipPitch=2.25*r,tipAxis,outerTipInset=0,downTip}){
   const down=slopes[id]??0
   const stream=[Math.sqrt(1-down*down),-down,0]
   const port=(w,dx=0)=>({center:[x+dx,y,w],dir:stream})
   if(id==='is500'||id==='is350')return sides.flatMap(s=>lexusExhaustOutlets(id,s))
   if(id==='4runner')return [{center:[x,y,z],dir:[.614,-.13,-.779]}]
-  if(id==='amggt3'||id==='g700')return sides.flatMap(s=>
-    (id==='g700'?[-.062,.062]:[0]).map(dx=>({center:[x+dx,y,s*z],dir:[0,0,s]})))
+  if(id==='amggt3'||id==='g700'){
+    const [aft,up,out]=tipAxis??[0,0,1]
+    return sides.flatMap(s=>(id==='g700'?[-tipPitch/2,tipPitch/2]:[0]).map(dx=>
+      ({center:[x+dx,y,s*z],dir:[aft,up,s*out]})))
+  }
   if(id==='zr1')return [-.177,-.059,.059,.177].map(w=>port(w))
   if(id==='gt3rs')return sides.map(s=>port(s*.061))
   if(id==='grcorolla')return [port(-z),port(0,.007),port(z)]

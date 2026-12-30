@@ -123,7 +123,14 @@ export function brakeHydraulics(part,corners,id){
     const tap=hose??[ax+.112,ay+.114,az-s*.178]
     const route=[[dx,b+.07,c],[dx,b+.119,c-.019],[dx,b+.115,c-.092],[dx,b+.053,c-.13]]
     if(s!==driver)route.push([a-.06,b-.055,driver*.16],[a-.06,b-.069,s*.335])
-    if(!front)route.push([x+.13,ay+.028,.58*s],[x+.43,ay-.104,.71*s],[ax-.49,ay-.102,.71*s],[ax-.21,ay+.031,.594*s])
+    if(!front){
+      // The G-Class hard lines follow the outside of the ladder rails,
+      // above the side exhausts, before turning out to the rigid rear axle.
+      if(id==='g700')route.push([x+.13,.512,.51*s],[x+.43,.49,.51*s],
+        [ax-.49,.49,.51*s],[ax-.21,.511,.594*s])
+      else route.push([x+.13,ay+.028,.58*s],[x+.43,ay-.104,.71*s],
+        [ax-.49,ay-.102,.71*s],[ax-.21,ay+.031,.594*s])
+    }
     const end=drum?clamp:[clamp[0],clamp[1]+.018,clamp[2]-.037*s]
     const hard=[...route,tap]
     pipe.userData.brakePath=hard

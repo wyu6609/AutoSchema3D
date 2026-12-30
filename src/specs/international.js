@@ -50,10 +50,10 @@ export const international={
   },
   g700:{
     body:'suv',seats:5,drive:'4WD',fuel:'gas',engine:'4.0 L twin-turbo V8',transmission:'automatic',speeds:9,
-    market:'BRABUS 700',powerKW:515,torqueNm:950,sprint:4.3,
+    market:'Germany',powerKW:430,torqueNm:850,sprint:4.5,
     sources:[
-      'https://www.brabus.com/en-int/cars/tuning/based-on-mercedes/overview/article/p/g-klasse/w-463a/amg-g-63-463a/464-b40-700-99.html',
-      'https://www.mercedes-amg.com/en/g-class-suv',
+      'https://www.schade.de/fileadmin/docs/SCHADE/Neuwagen/Pkw/MB/MB-Preisliste-G-Klasse-25-09-2020.pdf#page=5',
+      'https://media.mbusa.com/news/2019-mercedes-amg-g63-specifications',
     ]
   },
   amggt3:{
