@@ -1,3 +1,5 @@
+import {inverterPump} from './evCooling.js'
+import {wheelAngle} from './evOperation.js'
 import {castingKit,circle,rot,Z,Y} from './castings.js'
 import {gear} from './helicalGear.js'
 import {tractionPack} from './toyotaHybridPack.js'
@@ -82,7 +84,9 @@ function electricAxle(item,x,y,front,q610=false){
   }
   const cables=item(label+' HV input cables','hybrid',[k*.14,.13,.22])
   for(const s of sides){
-    cables.path(orange,[[mx-.106*k,iy,z+s*.02],[x,iy-.011,z+s*.02],[x-.196*k,.428,z+s*.02],[k*1.12,.312,-.22+s*.019]],.012)
+    const path=[[k*1.12,.312,-.22+s*.019],[x-.196*k,.428,z+s*.02],[x,iy-.011,z+s*.02],[mx-.106*k,iy,z+s*.02]]
+    cables.path(orange,path,.012)
+    if(s>0)cables.userData.powerPath=path
     cables.box(orange,[mx-.111*k,iy,z+s*.02],[.051,.034,.035],.004)
   }
 }
@@ -102,13 +106,19 @@ export function eFourDriveline(context){
   const route=item('E-Four rear motor phase cables','hybrid',[.015,-.21,.37])
   const [ox,oy,oz]=motor.origin
   route.box(orange,[mx,my,mz],[.091,.038,.061],.005)
-  for(const d of [-.024,0,.024])route.path(orange,[[ox+.19,oy+.219,oz+.405+d],[ox+.356,.491,.27+d],
-    [-.94,.219,.31+d],[.173,.216,.31+d],[.98,.278,.308+d],[x-.197,.502,.25+d],[mx+d,my,mz]],.009,35,7)
+  for(const d of [-.024,0,.024]){
+    const path=[[ox+.19,oy+.219,oz+.405+d],[ox+.356,.491,.27+d],
+      [-.94,.219,.31+d],[.173,.216,.31+d],[.98,.278,.308+d],[x-.197,.502,.25+d],[mx+d,my,mz]]
+    route.path(orange,path,.009,35,7)
+    if(d===0)route.userData.powerPath=path
+  }
+  route.userData.rearMotorPath=true
 }
 
 export function bz4xPower({part,id,dimensions}){
   const {item,finish,spin}=castingKit(part)
   tractionPack({id,item})
+  inverterPump(item)
   for(const k of sides)electricAxle(item,k*dimensions.wheelbase/2,dimensions.tire[k<0?0:1],k<0)
   const aux=item('12 V auxiliary battery and terminals','charging',[-.28,.18,.39])
   aux.box(black,[-1.362,.627,.428],[.226,.163,.16],.012)
@@ -119,5 +129,5 @@ export function bz4xPower({part,id,dimensions}){
   for(let j=-4;j<=4;j++)converter.box(alloy,[-1.043+j*.027,.559,.298],[.008,.013,.246])
   converter.path(black,[[-1.169,.587,.365],[-1.209,.597,.362],[-1.237,.703,.371],[-1.278,.721,.413]],.007)
   finish()
-  return (t,spread,phase)=>spin(phase==='suspension'?0:t*(phase==='regen'?-1.6:1.6))
+  return (t,spread,phase)=>spin(wheelAngle(t,phase))
 }

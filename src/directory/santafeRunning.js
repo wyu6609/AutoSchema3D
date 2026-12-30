@@ -309,7 +309,11 @@ function transmission(rig){
       circle(silver,0,0,s*39,36,8,8,9,10)
     }
   })
-  moving.push(({theta,drive})=>{clutch.rotation.z=input.rotation.z=theta;diff.rotation.z=drive})
+  moving.push(({theta,drive,operation})=>{
+    clutch.rotation.z=theta
+    input.rotation.z=operation?.key==='idle'?0:theta
+    diff.rotation.z=drive
+  })
   const selector=unit('Selector forks and synchronizer sleeves',[-.245,-.267,.338])
   const dist=hypot(x,y),main=atan2(y,x)
   const centers=m.reductions.map((final,i)=>{
@@ -348,18 +352,23 @@ function transmission(rig){
     const n=Math.round(r*.49),count=Math.round(n*ratio)
     surface(pin,t=>t.gear(i%2?steel:cast,0,r,n,9))
     surface(gear,t=>t.gear(steel,0,C-r,count,9))
-    moving.push(({theta})=>{gear.rotation.z=-theta/ratio})
+    moving.push(()=>{gear.rotation.z=-input.rotation.z/ratio})
   })
   electricPump(rig,'High-pressure electric oil pump',-93,79,end-65,[-.409,.124,.353])
   electricPump(rig,'High-flow electric oil pump',-91,-95,end-95,[-.411,-.126,.302])
   const plates=unit('Clutch pressure pistons and return springs',[-.312,.118,.306])
-  surface(plates,({sleeve,circle})=>{
-    for(const r of [77,101]){
+  for(const [i,r] of [77,101].entries()){
+    const piston=joint(plates)
+    surface(piston,({sleeve,circle})=>{
       sleeve(steel,0,0,base+64,r,r-20,5)
       circle(brass,0,0,base+72,r-10,8,9,12,18)
       sleeve(grey,0,0,base+78,r,r-20,4)
-    }
-  })
+    })
+    moving.push(({operation})=>{
+      const key=operation?.key,selected=key==='launch'?1:key==='cruise'||key==='brake'?0:-1
+      piston.position.z=i===selected?-3:0
+    })
+  }
   const driven=centers.map(([u,v],k)=>{
     const bearing=joint(unit('Countershaft '+(k+1)+' bearings and retainers',[.248,-.236,.235+k*.342]),u,v)
     surface(bearing,({circle,sleeve})=>{

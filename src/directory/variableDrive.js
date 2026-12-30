@@ -45,7 +45,7 @@ function subTransmission({surface,moving,gear,sx,sy,center}){
   const low=at('low brake and backing plate',[-.374,.08,.308],-18)
   const reverse=at('reverse brake and backing plate',[-.195,.16,.49],11)
   for(const node of [low,reverse])surface(node,t=>clutch(t,0,99))
-  moving.push(({seconds})=>{unit.rotation.z=high.rotation.z=secondaryAngle(seconds)})
+  moving.push(({seconds,operation})=>{unit.rotation.z=high.rotation.z=secondaryAngle(seconds,operation?.key)})
 }
 
 function transverseReduction(rig){
@@ -77,8 +77,8 @@ function transverseReduction(rig){
     }
   })
   const park=parking(rig,sx,sy,pz-34)
-  moving.push(({seconds})=>{
-    output.rotation.z=park.rotation.z=secondaryAngle(seconds)
+  moving.push(({seconds,operation})=>{
+    output.rotation.z=park.rotation.z=secondaryAngle(seconds,operation?.key)
     final.rotation.z=-output.rotation.z/ratio
   })
   const vertical=code==='CVT-XS'
@@ -116,7 +116,7 @@ function transverseReduction(rig){
       return [42*cos(a),42*sin(a),-16+i*.16]
     }))
   })
-  moving.push(({seconds})=>{piston.rotation.z=secondaryAngle(seconds)})
+  moving.push(({seconds,operation})=>{piston.rotation.z=secondaryAngle(seconds,operation?.key)})
 }
 
 function lineartronic(rig){
@@ -138,7 +138,7 @@ function lineartronic(rig){
       disk(steel,0,0,42,14,98)
     })
     moving.push(({theta})=>{apply.rotation.z=theta;driven.rotation.z=-theta})
-    selector(rig,code,0,sy,center+117,s=>-secondaryAngle(s.seconds))
+    selector(rig,code,0,sy,center+117,s=>-secondaryAngle(s.seconds,s.operation?.key))
   }else selector(rig,code,0,0,center-116,s=>s.theta)
   // The front pinion shaft and rear output meet at the extension gears.
   // The AWD clutch itself is drawn by the chassis on the rear prop shaft.
@@ -170,8 +170,8 @@ function lineartronic(rig){
     sleeve(iron,0,output[1],rearZ,76,68,104)
     circle(steel,0,output[1],rearZ,76,6,6,94,16)
   })
-  moving.push(({seconds})=>{
-    const angle=secondaryAngle(seconds)
+  moving.push(({seconds,operation})=>{
+    const angle=secondaryAngle(seconds,operation?.key)
     secondary.rotation.z=dir*angle
     front.rotation.z=-angle
     back.rotation.z=angle

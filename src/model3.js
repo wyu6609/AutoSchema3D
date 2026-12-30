@@ -6,6 +6,7 @@ import {mechanicalViewer} from './cars/mechanicalViewer.js'
 import {addWindowPanes} from './cars/panelMotionGlass.js'
 import {moveIslands} from './cars/fleetFit.js'
 import {teslaAero} from './cars/teslaAero.js'
+import {wheelAngle} from './cars/evOperation.js'
 import {highland,highlandMotor,highlandChassis,highlandBrakes} from './cars/model3Systems.js'
 
 // Generated from the credited RBLXSupercars geometry by tools/import-model3.mjs.
@@ -148,9 +149,10 @@ export function loadCar(studio){
   return mechanicalViewer(studio,{id:'model3',motor:highlandMotor,
     chassis:options=>{
       const chassis=highlandChassis(options),brakes=highlandBrakes(options)
-      return time=>{
-        chassis(time);brakes(time)
-        for(const mesh of rotating)mesh.rotation.z=time*1.6
+      return (time,spread,phase)=>{
+        chassis(time,spread,phase)
+        brakes(time,spread,phase)
+        for(const mesh of rotating)mesh.rotation.z=wheelAngle(time,phase)
       }
     },
     exterior:options=>highlandBody({...options,rotating}),

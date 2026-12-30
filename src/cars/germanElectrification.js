@@ -133,10 +133,15 @@ export function bmwElectric(rig){
   })
   if(plug){
     const clutch=make('gearbox','Engine disconnect clutch',[-.28,-.12,-.21])
+    const discs=joint(clutch)
     surface(clutch,({disk,sleeve,circle})=>{
       disk(steel,0,0,f+6,103,8)
       circle(iron,0,0,f+9,88,8,9,8,14)
-      for(let j=0;j<5;j++)sleeve(j%2?copper:iron,0,0,f+11+j*3,78,23,2.4)
+      for(let j=0;j<5;j+=2)sleeve(iron,0,0,f+11+j*3,78,23,2.4)
+    })
+    surface(discs,({sleeve,circle})=>{
+      for(let j=1;j<5;j+=2)sleeve(copper,0,0,f+11+j*3,75,21,2.4)
+      circle(steel,0,0,f+17,21,3,5,15,12)
     })
     const drive=machine('Motor reduction gear and carrier',[.233,-.22,.308])
     const ring=joint(drive),carrier=joint(drive)
@@ -162,6 +167,7 @@ export function bmwElectric(rig){
     }
     moving.push(({theta,shaft})=>{
       clutch.rotation.z=theta
+      discs.rotation.z=shaft-theta
       carrier.rotation.z=shaft
       ring.rotation.z=shaft*1.6
     })
@@ -220,13 +226,16 @@ export function beltAlternator(rig){
     for(const s of sides)disk(steel,x+73,y+s*23,at+59,9,34,'x')
   })
   const wire=device('48 V alternator regulator and battery lead',[.14,.13,-.36])
+  const [a,b,c]=store
+  const lead=[[x+45,y,at+168],[355,0,32],[527,-86,496],[636,-117,1664],
+    [638,-82,2486],[617,49,3020],[391,161,3413],[a+135,b,c-109]]
   surface(wire,({box,tube})=>{
     box(iron,x,y,at+166,137,103,29)
     for(let j=-4;j<=4;j++)box(steel,x+j*14,y,at+186,7,95,14)
-    const [a,b,c]=store
-    tube(black,9,[[x+45,y,at+168],[355,0,32],[527,-86,496],[636,-117,1664],
-      [638,-82,2486],[617,49,3020],[391,161,3413],[a+135,b,c-109]],39)
+    tube(black,9,lead,39)
   })
+  // This belt starter recovers on overrun. No propulsion boost is selected.
+  batteryFlow(wire,lead,moving,false,true)
   surface(device('Ribbed starter belt and tensioner',[-.01,.24,-.351]),({beam,disk})=>{
     const phi=Math.atan2(y,x),alpha=Math.acos(42/Math.hypot(x,y)),path=[]
     for(const [cx,cy,r,lo,hi] of [[0,0,75,phi+alpha,phi+2*Math.PI-alpha],[x,y,33,phi-alpha,phi+alpha]]){

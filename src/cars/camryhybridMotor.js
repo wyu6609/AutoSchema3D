@@ -1,5 +1,6 @@
 import {CatmullRomCurve3,Group,Vector3} from 'three'
 import {flowTracer} from '../animation/hybridTracer.js'
+import {batteryFlow} from './performanceMotor.js'
 import {joint} from './motorCore.js'
 
 const steel=0xbac2c8,iron=0x505964,black=0x212a33,cast=0x8596a3,copper=0xd28042
@@ -154,7 +155,7 @@ export function hybridTransaxle({make,moving,surface,crankEnd,local,output,spec}
       }
     }
   })
-  dcHarness({make,surface,spec,local})
+  dcHarness({make,surface,spec,local,moving})
   // Willis equation, (Ns + Nr) * carrier = Ns * sun + Nr * ring.
   moving.push(({theta,drive})=>{
     const counterAngle=-drive*71/32
@@ -189,20 +190,23 @@ function dcLink(spec,side){
     [515,y,z+287+d],[x-218,y,z+287+d]]
 }
 
-function dcHarness({make,surface,spec,local}){
+function dcHarness({make,surface,spec,local,moving}){
   const cable=(name,offset)=>make('cables',name,offset)
   const mm=p=>local(p.map(n=>n/1000))
   const drop=[0,-.39,.14]
   const end=dcLink(spec,0).at(-1)
   const van=spec.frontSeatPack,floor=van?204:184
   const ties=van?[-845,-435]:[-845,-435,24,296]
-  surface(cable('High-voltage battery cables to inverter',drop),({tube,disk})=>{
+  const wire=cable('High-voltage battery cables to inverter',drop)
+  surface(wire,({tube,disk})=>{
     for(const s of sides){
       tube(orange,12,dcLink(spec,s).map(mm))
       for(const x of ties)
         disk(iron,...mm([x,floor,287+s*17]),15,25,'x')
     }
   },true)
+  // The Camry already has a scene-level trace for its narrated chapters.
+  if(spec.hybridUnit==='P810')batteryFlow(wire,dcLink(spec,1).map(mm),moving,false,true)
   surface(cable('Cable saddles and retaining studs',[0,-.265,.14]),({box,disk})=>{
     for(const x of ties){
       box(steel,...mm([x,floor+17,287]),27,5,106)
@@ -230,8 +234,8 @@ export function camryPowerFlow(scene,spec){
   scene.add(group)
   return {
     show(mode,time=0){
-      group.visible=mode==='pack'||mode==='regen'
-      if(group.visible)trace(mode==='pack'?'ev':'regen',time)
+      group.visible=mode==='pack'||mode==='regen'||mode==='combined'||mode==='ev'
+      if(group.visible)trace(mode==='pack'?'ev':mode,time)
     },
     dispose(){
       group.removeFromParent()

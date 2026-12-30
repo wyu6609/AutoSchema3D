@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {factoryFitments} from '../cars/factoryFitments.js'
+import {iceDrive} from '../cars/iceDrive.js'
 import {fitSuperCrew,raptor} from './superCrew.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -561,7 +562,8 @@ function transmission({item}) {
       const center=move(p(t),axis,(j-2)*.006)
       clutches.lathe(j%2?bronze:graphite,center,axis,[[.079,-.002],[.116,-.002],[.116,.002],[.079,.002],[.079,-.002]],24)
     }
-    clutches.lathe(alloy,move(p(t),axis,.019),axis,[[.072,-.004],[.114,-.004],[.114,.004],[.072,.004],[.072,-.004]],24)
+    const piston=group.spin(p(t),axis,i<2?0:4.1,0,null,order[i])
+    piston.lathe(alloy,move(p(t),axis,.019),axis,[[.072,-.004],[.114,-.004],[.114,.004],[.072,.004],[.072,-.004]],24)
     teeth(clutches,steel,p(t),16,.117,.036)
   }
   const cylinder=item('CDF clutch cylinder and retaining rings','gearbox',[.63,.46,-.09]).spin(p(.654),axis,4.1)
@@ -832,10 +834,16 @@ export function chassis({part,gen2,collectExhaust}) {
   const pending=[], moving=[]
   // All rates are relative to wheel speed. A 4.10 axle ratio connects the
   // prop shafts to the wheels in this 1:1 direct-drive demonstration.
-  function rotate(mesh,axis,speed,orbit=0,center) {
+  function rotate(mesh,axis,speed,orbit=0,center,engine=false,input=false,piston) {
     const dir=vector(axis)
     const origin=orbit && vector(center), radius=orbit && mesh.position.clone().sub(origin)
-    moving.push(angle=>{
+    const rest=piston&&mesh.position.clone()
+    moving.push((wheel,crank,key)=>{
+      if(piston){
+        const applied=key==='launch'?'AE':(key==='cruise'||key==='brake')?'CDEF':''
+        mesh.position.copy(rest).addScaledVector(dir,applied.includes(piston)?-.002:0)
+      }
+      const angle=engine||(input&&wheel!==0)?crank:wheel
       mesh.quaternion.setFromAxisAngle(dir,angle*speed)
       if (orbit) mesh.position.copy(radius).applyAxisAngle(dir,angle*orbit).add(origin)
     })
@@ -852,9 +860,11 @@ export function chassis({part,gen2,collectExhaust}) {
       // The spare, receiver and rear outlets already use finished coordinates.
       if(mesh&&(system==='frame'||system==='exhaust')&&!fixed.keepDimensions)fitSuperCrew(mesh.geometry)
     })
-    fixed.spin=(pivot,axis,speed,orbit,center)=>{
+    fixed.spin=(pivot,axis,speed,orbit,center,piston)=>{
       const body=batch()
-      pending.push(()=>rotate(body.finish(group,metal,pivot),axis,speed,orbit,center))
+      const engine=name==='Torque converter impeller and flexplate'||name==='Stator support and gear-driven transmission pump'
+      const input=name==='Turbine, friction lining and lock-up piston'
+      pending.push(()=>rotate(body.finish(group,metal,pivot),axis,speed,orbit,center,engine,input,piston))
       return body
     }
     return fixed
@@ -865,8 +875,9 @@ export function chassis({part,gen2,collectExhaust}) {
     for (const bake of pending) bake()
     pending.length=0
   }
-  return function animate(seconds) {
-    const angle=seconds*tau/4.1
-    for (const spin of moving) spin(angle)
+  return function animate(seconds,amount,phase,operation) {
+    const angle=(operation?.key==='idle'?(operation.time??seconds):seconds)*tau/4.1
+    const wheel=iceDrive(gen2?'raptor':'f150',seconds,operation?.key,{finalDrive:4.1})??angle
+    for (const spin of moving) spin(wheel,angle,operation?.key)
   }
 }

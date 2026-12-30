@@ -125,7 +125,8 @@ export function* buildTour(studio) {
       if (power.root.parent !== parent) parent.add(power.root)
       power.root.visible = true
       power.root.position.y = heave
-      power.update(mode === 'hybrid' ? 'ev' : mode, engineTime, 0, true, state.activity)
+      power.update(mode === 'hybrid' ? 'ev' : mode, state.operation?.time ?? engineTime,
+        0, true, state.activity, state.operation)
       return true
     }
     if (power && power.root.parent === parent) scene.add(power.root)

@@ -1,3 +1,4 @@
+import {wheelAngle} from './evOperation.js'
 import {bydMotors} from './bydDrive.js'
 import {u9Alloy} from './u9Alloy.js'
 import {factoryFitments} from './factoryFitments.js'
@@ -44,7 +45,9 @@ export function u9Chassis({part,profile}){
     charge.box(iron,[1.203,.814,s*.82],[.205,.151,.157],.026)
     charge.disk(dark,[1.203,.82,s*.909],Z,.073,.034,24)
     circle(7,t=>charge.disk(copper,[1.203+.045*Math.cos(t),.82+.045*Math.sin(t),s*.929],Z,.008,.018,8))
-    charge.path(orange,[[1.203,.81,s*.809],[.976,.662,s*.644],[.98,.243,s*.631]],.017)
+    const path=[[.98,.166,s*.657],[.98,.243,s*.631],[.976,.662,s*.644],[1.203,.81,s*.809]]
+    charge.userData.chargePath=path
+    charge.path(orange,path,.017)
   }
   for(const a of sides)for(const s of sides){
     const axle=a<0?fit.front:fit.rear
@@ -98,5 +101,5 @@ export function u9Chassis({part,profile}){
     u9Alloy(wheel,center,w,s)
   }
   finish()
-  return (time,spread,phase)=>spin(phase==='suspension'?0:time*(phase==='regen'?-1.6:1.6))
+  return (time,spread,phase)=>spin(wheelAngle(time,phase))
 }

@@ -41,7 +41,7 @@ export function clutch({surface,moving,crankEnd},part,longitudinal=false,name='F
   moving.push(({theta})=>{fly.rotation.z=disc.rotation.z=cover.rotation.z=theta})
 }
 
-export function synchronizer({surface,moving},part,label,point,z,offset,cones,spin){
+export function synchronizer({surface,moving},part,label,point,z,offset,cones,spin,slots=[],cruise=4){
   const [x,y]=point
   const hub=joint(part(label+' synchronizer and hub sleeve',offset),x,y,z)
   surface(hub,({sleeve,circle})=>{
@@ -54,8 +54,18 @@ export function synchronizer({surface,moving},part,label,point,z,offset,cones,sp
       }
     }
   })
-  moving.push(state=>{hub.rotation.z=spin(state)})
-  surface(part(label+' shift fork and rail',[offset[0]+.06,offset[1]+.17,offset[2]]),({box,disk,tube})=>{
+  const fork=joint(part(label+' shift fork and rail',[offset[0]+.06,offset[1]+.17,offset[2]]))
+  moving.push(state=>{
+    const key=state.operation?.key
+    const selected=key==='launch'?1:key==='cruise'||key==='brake'?cruise:null
+    // Only the sleeve at the selected gear station moves along its shaft.
+    // Recompute from its original station on every seek, including reset.
+    const travel=slots[0]===selected?-5:slots[1]===selected?5:0
+    hub.rotation.z=spin(state)
+    hub.position.z=z+travel
+    fork.position.z=travel
+  })
+  surface(fork,({box,disk,tube})=>{
     tube(cast,4,Array.from({length:10},(_,i)=>{
       const a=-.2+i*(PI+.4)/9
       return [x+35*cos(a),y+35*sin(a),z]
@@ -149,7 +159,8 @@ export function grFourManual(rig){
   for(const [label,d,k,n,offset] of [
     ['1-2',one,62,[3,3],[.03,-.27,.04]],['3-4',one,155,[2,3],[.03,-.27,.29]],
     ['5-6',two,168,[1,1],[.03,.30,.23]],['Reverse',two,82,[1,0],[.03,.30,.03]]
-  ])synchronizer(rig,part,label,[d.u,d.v],z+k,offset,n,({drive})=>-drive*d.final)
+  ])synchronizer(rig,part,label,[d.u,d.v],z+k,offset,n,({drive})=>-drive*d.final,
+    label==='1-2'?[1,2]:label==='5-6'?[5,6]:[],6)
   moving.push(({theta,drive})=>{
     input.rotation.z=theta
     idler.rotation.z=-theta*first/p
@@ -224,7 +235,8 @@ export function gr86Manual(rig){
   surface(idler,({gear})=>gear(brass,0,26,13,14))
   for(const [label,k,n,d] of [['5-R',19,[1,1],-.05],['3-4',98,[1,3],.094],
     ['1-2',191,[3,3],.226],['Sixth',261,[0,1],.356]]){
-    synchronizer(rig,part,label,[0,0],z+k,[.08,.21,d+.12],n,({shaft})=>shaft)
+    synchronizer(rig,part,label,[0,0],z+k,[.08,.21,d+.12],n,({shaft})=>shaft,
+      label==='1-2'?[2,1]:label==='5-R'?[5,0]:[],5)
   }
   moving.push(({theta,shaft})=>{
     input.rotation.z=theta

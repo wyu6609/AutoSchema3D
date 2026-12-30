@@ -124,9 +124,14 @@ export function transmission({make,surface,crankEnd,output,moving}){
     box(iron,81,92,start+199,94,82,397)
     disk(iron,0,rise,end-39,72,66)
   })
-  moving.push(({theta,shaft:rotation})=>{
+  moving.push(({theta,shaft:rotation,operation})=>{
     clutch.rotation.z=shaft.rotation.z=input.rotation.z=theta
-    for(const dog of dogs)dog.rotation.z=-rotation
+    for(const [i,dog] of dogs.entries()){
+      const key=operation?.key
+      const slide=key==='idle'?0:key==='launch'?(i===0?-4:0):(i===2?4:0)
+      dog.rotation.z=-rotation
+      dog.position.z=start+73+i*116+slide
+    }
     idler.rotation.z=-theta*17/19
     reverse.rotation.z=theta*17/46
     counter.rotation.z=-rotation

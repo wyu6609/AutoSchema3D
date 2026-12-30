@@ -1,3 +1,4 @@
+import {batteryFlow} from './performanceMotor.js'
 import {joint} from './motorCore.js'
 
 const brass=0xc89345,iron=0x46505b,cast=0x8d969e,steel=0xb9c1c5,copper=0xc67940,blue=0x275d88,orange=0xf37719
@@ -107,8 +108,11 @@ export function multiStage({surface,make,moving,local,spec,output,crankEnd}){
     for(const z of [264,492])for(const d of [-1,0,1])tube(orange,7,[[40,121,z+18*d],[181,163,z+18*d],[206,169,155+19*d],[239,167,129+19*d]])
   })
   const [,y,z]=local(spec.battery)
-  surface(motor('Shielded high voltage cables',[.517,-.181,.031]),({tube})=>{
-    for(const s of sides)tube(orange,9,[[339,164,195+23*s],[284,50,353],[231,-135,734],
-      [225,-132,1450],[226,-132,2320],[286,-132,2690],[285,y,z-181]].map(([a,b,c])=>[a+15*s,b,c]))
+  const cable=motor('Shielded high voltage cables',[.517,-.181,.031])
+  const lead=s=>[[339,164,195+23*s],[284,50,353],[231,-135,734],
+    [225,-132,1450],[226,-132,2320],[286,-132,2690],[285,y,z-181]].map(([a,b,c])=>[a+15*s,b,c])
+  surface(cable,({tube})=>{
+    for(const s of sides)tube(orange,9,lead(s))
   })
+  batteryFlow(cable,lead(1),moving,false,true)
 }

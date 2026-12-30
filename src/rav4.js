@@ -8,6 +8,7 @@ import { disposeTree } from './model/renderResources.js'
 import { prepareRav4 } from './prepareRav4.js'
 import { panelPose } from './animation/rav4Motion.js'
 import { buildTour, createRigCache } from './animation/studio.js'
+import { rav4RoadPose } from './animation/rav4RoadPose.js'
 
 export async function loadCar(studio) {
   const {build,scene,camera,profile,progress}=studio
@@ -58,8 +59,9 @@ export async function loadCar(studio) {
   const rad=Math.PI/180
   const internals=model.root.children.filter(mesh=>mesh.userData.internal)
   const borrowed=[]
+  const road=rav4RoadPose(model.root,scene)
   return {
-    renderFilm:tour.render,
+    renderFilm(...args){road.reset();return tour.render(...args)},
     panelPose(t){
       const {frontLeft,rearLeft}=panelPose(t)
       return {front:frontLeft,rear:rearLeft}
@@ -69,6 +71,7 @@ export async function loadCar(studio) {
       const {mode,amount,selected,xray,highlight,context,mobile,transparency,doors}=state
       // Keep the original installed batches for camera fit and part picking.
       // Return them before a selection, mode change or component separation.
+      road.reset()
       for(const mesh of borrowed)mesh.visible=true
       borrowed.length=0
       const moving=tour.inspect(scene,state)
@@ -81,9 +84,11 @@ export async function loadCar(studio) {
         if(!mesh.visible || mesh.userData.pickThrough || mesh.material.isShaderMaterial)continue
         // The engine rig leaves the adjacent transaxle and inverter installed.
         if(mode==='engine' && mesh.name!=='engine')continue
+        if(mesh.name==='hydraulics'||mesh.name==='brakeControls')continue
         borrowed.push(mesh)
         mesh.visible=false
       }
+      road.update(state)
       studio.frameCamera?.(camera,radius)
     },
     pick(x,y) {
@@ -91,6 +96,7 @@ export async function loadCar(studio) {
       return name?{name}:null
     },
     dispose() {
+      road.dispose()
       tour.dispose()
       rigCache.dispose()
       model.dispose()

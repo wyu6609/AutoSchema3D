@@ -1,6 +1,7 @@
 import {commonText} from './commonText.js'
 import {vehiclePreview} from './vehiclePreview.js'
 import {localizedPart} from './partText.js'
+import {OperatingModes} from './OperatingModes.jsx'
 import {DoorControls} from './DoorControls.jsx'
 import {PaintPicker} from './PaintPicker.jsx'
 import {DirectoryDownload} from './directory/Download.jsx'
@@ -491,9 +492,9 @@ function App(){
     const dy=b.clientY-a.clientY
     if(Math.abs(dy)>32 && Math.abs(dy)>Math.abs(b.clientX-a.clientX))setFocus(dy>0)
   }
-  function choosePart(name) {
+  function choosePart(name,keepOperation=false) {
     if(mobile && name==='all'){
-      setFade(false)
+      setFade(keepOperation)
       v.setTransparency(undefined)
     }
     if(models[car.id]){
@@ -502,7 +503,7 @@ function App(){
       else url.searchParams.delete('part')
       history.replaceState(null,'',url)
     }
-    v.system(name)
+    v.system(name,keepOperation)
   }
   useLayoutEffect(()=>{
     if(!v.loading&&!v.error)registerCache()
@@ -628,6 +629,12 @@ function App(){
           <Icon label={t(focus?'Exit expanded view':'Expand view')} icon={focus?Minimize:Maximize} onClick={()=>setFocus(!focus)}/>
         </div>
       </div>
+      {!inside&&!film&&!modeDisabled&&<OperatingModes key={car.id} car={car} v={v}
+        choose={choosePart} onEnd={()=>{if(mobile)setFade(v.inspecting||!!v.operation?.priorXray)}}
+        onStart={()=>{
+          if(v.mode!=='all')choosePart('all')
+          if(mobile)setFade(true)
+        }}/>}
       <div className="viewport" aria-busy={v.loading}>
         <canvas onDoubleClick={mobile?v.reset:undefined} style={{visibility:v.loading||v.error?'hidden':'visible'}} ref={v.canvas} tabIndex={0} role="img" aria-label={inside?t('Drag or use arrows to look around'):t('{name} 3D model. Drag or use arrows to orbit, pinch or use plus and minus to zoom.',{name:car.name})}/>
         <div key={car.id} ref={v.markers} className="markers" data-language={lang} hidden={v.loading||!film||!labels} aria-hidden="true">

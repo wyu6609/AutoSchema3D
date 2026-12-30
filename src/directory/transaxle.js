@@ -1,21 +1,19 @@
 import {InstancedMesh,Object3D} from 'three'
 import {joint} from '../cars/motorCore.js'
 import {turboBoxer} from './boxerDrive.js'
+import {beltRate,secondaryAngle,finalTeeth,k120Final,k120State} from '../cars/iceDrive.js'
+export {secondaryAngle}
 
 const steel=0x9eabb4,metal=0x525f68,iron=0x404850,black=0x262d34,bronze=0xc0914c
 const {PI,cos,sin,sqrt,asin}=Math,tau=2*PI
 const sides=[-1,1],spacing=166,radius=62
 const circumference=2*spacing+tau*radius
 
-// Demonstration ratio, not a calibration map. Integrate the ratio explicitly
-// so seeking never changes belt speed or the angle of the driven wheels.
-const cycle=PI/4
-export const secondaryAngle=t=>tau*(t+.32*sin(t*cycle)/cycle)
 
 // The two straight spans are common external tangents. Solve for pitch
 // radii at fixed loop length, including the changing wrap on each pulley.
-export function variatorGeometry(t) {
-  const ratio=1+.32*cos(t*cycle)
+export function variatorGeometry(t,key) {
+  const ratio=beltRate(key)||1+.32*cos(t*PI/4)
   let b=2*radius/(1+ratio)
   for(let i=0;i<3;i++) {
     const delta=b*(1-ratio), angle=asin(delta/spacing)
@@ -140,7 +138,7 @@ export function variator({spec,surface,make,moving,crankEnd,transverse,output,lo
   if(!transverse)diff.rotation.y=-PI/2
   const carrier=joint(diff)
   surface(carrier,({gear,disk,circle})=>{
-    gear(steel,0,74,51,20)
+    gear(steel,0,74,spec.launchGear?finalTeeth(spec)[3]:51,20)
     disk(iron,0,0,0,53,94)
     disk(steel,0,0,0,18,302)
     for(const s of sides){
@@ -160,7 +158,7 @@ export function variator({spec,surface,make,moving,crankEnd,transverse,output,lo
       gear(bronze,0,pitch,15,15)
       disk(steel,0,0,(transverse?-1:1)*(z-center+74)/2,14,Math.abs(z-center+74)+37)
     })
-    moving.push(({seconds})=>{pin.rotation.z=secondaryAngle(seconds)})
+    moving.push(({seconds,operation})=>{pin.rotation.z=secondaryAngle(seconds,operation?.key)})
     if(!transverse) {
       const transfer=joint(outputShaft,0,0,z)
       surface(transfer,({disk,gear})=>{
@@ -169,18 +167,22 @@ export function variator({spec,surface,make,moving,crankEnd,transverse,output,lo
         disk(metal,0,0,output[2]-z,41,19)
       })
       surface(outputShaft,({tube})=>tube(iron,17,[[0,sy,center-76],[0,sy,z+71],[0,0,z+57]]))
-      moving.push(({seconds})=>{transfer.rotation.z=secondaryAngle(seconds)})
+      moving.push(({seconds,operation})=>{transfer.rotation.z=secondaryAngle(seconds,operation?.key)})
     }
   }
-  moving.push(({seconds,theta})=>{
-    const geometry=variatorGeometry(seconds), driven=secondaryAngle(seconds)
+  moving.push(({seconds,theta,operation})=>{
+    const key=operation?.key,held=key==='idle'
+    const geometry=variatorGeometry(held?0:seconds,key),driven=secondaryAngle(seconds,key)
     converter.rotation.z=theta
     const direction=reverseRotation?-1:1
-    pulleys[0](geometry.a,direction*theta)
+    pulleys[0](geometry.a,held?0:direction*theta)
     pulleys[1](geometry.b,direction*driven)
     const progress=((seconds%8+8)%8)*32,i=Math.floor(progress)
-    advance(direction*(Math.floor(seconds/8)*travel[256]+travel[i]+(progress-i)*(travel[i+1]-travel[i])),geometry)
-    carrier.rotation.z=driven/spec.finalDrive
+    const distance=beltRate(key)===null
+      ?Math.floor(seconds/8)*travel[256]+travel[i]+(progress-i)*(travel[i+1]-travel[i])
+      :held?0:theta*geometry.a
+    advance(direction*distance,geometry)
+    carrier.rotation.z=spec.launchGear?k120State(seconds,key).driven/k120Final(spec):driven/spec.finalDrive
   })
 }
 

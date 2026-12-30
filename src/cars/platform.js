@@ -1,5 +1,6 @@
 import {factoryFitments} from './factoryFitments.js'
 import {factoryTire} from './factoryTire.js'
+import {camryDrive} from './iceDrive.js'
 import {crvBattery} from './crvBattery.js'
 import {crvRatio,crvMotorRate} from './hybridFlow.js'
 import * as T from 'three'
@@ -448,8 +449,9 @@ export function platform({part,profile,id,trdBody=false,collectExhaust}) {
   }
   // Keep road wheels and half shafts phased with the output stubs of the
   // transaxle in powertrain.js, including the hybrid's EV and regen modes.
-  return function animate(seconds,amount,phase) {
-    const outputRate=c.honda?crvMotorRate(phase)/crvRatio.motor/crvRatio.final:.54*.46
-    spin(seconds*tau*outputRate)
+  return function animate(seconds,amount,phase,operation) {
+    const wheel=c.honda?seconds*tau*crvMotorRate(phase)/crvRatio.motor/crvRatio.final:
+      camryDrive(seconds,operation?.key)??seconds*tau*.54*.46
+    spin(wheel)
   }
 }

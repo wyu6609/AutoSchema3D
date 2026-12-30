@@ -109,7 +109,9 @@ export function modelXCharger(item){
   const charge=item('Onboard charger and high voltage harness','charging',[.51,.35,.64])
   charge.box(0x89929a,[1.1025,.476,.46],[.31,.128,.27],.014)
   charge.box(0x181a20,[2.11,.963,.815],[.131,.09,.058],.012)
-  charge.path(0xff791e,[[2.11,.963,.797],[1.58,.58,.58],[1.1025,.486,.46],[.93,.366,.29]],.014,18,8)
+  const path=[[1.0705,.427,.217],[1.1025,.486,.46],[1.58,.58,.58],[2.11,.963,.797]]
+  charge.userData.chargePath=path
+  charge.path(0xff791e,path,.014,18,8)
 }
 
 // Keep the same two-link motion and chapter timing as the shared Plaid rig.

@@ -6,7 +6,7 @@ import {gear as helical} from './helicalGear.js'
 const steel=0xb2bec7,cast=0x818f9a,iron=0x4a5662,black=0x20272f,brass=0xd29b4e
 const {PI,hypot,sin,cos,atan2}=Math
 
-// FK8 and FL5: constant-mesh fourth gear. First/second synchronize on
+// FK8 and FL5: first at launch and fourth in cruise. First/second synchronize on
 // the countershaft, third/fourth and fifth/sixth on the mainshaft.
 export function typeRManual({spec,output,make,moving,surface,crankEnd}){
   const part=(name,offset,housing=false)=>make('gearbox',name,offset,housing)
@@ -96,7 +96,11 @@ export function typeRManual({spec,output,make,moving,surface,crankEnd}){
       tube(cast,5,Array.from({length:15},(_,j)=>[u+38*cos(j*PI/14),v+38*sin(j*PI/14),at]))
       beam(cast,at,[u,v+38],[axisX,v+83],12,10)
     })
-    moving.push(({theta})=>{synchro.rotation.z=i?theta:-theta/spec.ratios[3]})
+    moving.push(({theta,drive,operation})=>{
+      synchro.rotation.z=i?theta:-drive*spec.finalDrive
+      const selected=operation?.key==='launch'?1:operation&&operation.key!=='idle'?4:0
+      synchro.position.z=at+(selected===i+1?-6:selected===i+2?6:0)
+    })
   }
   const rev=joint(part('Reverse shaft, idler and synchronizer',[.304,.293,.36]),70,59,z+57)
   surface(rev,({disk,gear,sleeve,circle})=>{
@@ -127,7 +131,7 @@ export function typeRManual({spec,output,make,moving,surface,crankEnd}){
     }
   })
   moving.push(({theta,drive})=>{
-    const lay=-theta/spec.ratios[3]
+    const lay=-drive*spec.finalDrive
     input.rotation.z=fly.rotation.z=disc.rotation.z=pressure.rotation.z=theta
     counter.rotation.z=lay
     ring.rotation.z=drive

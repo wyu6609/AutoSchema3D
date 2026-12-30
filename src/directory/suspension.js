@@ -106,9 +106,9 @@ export function articulation(build,{part,config,...params}) {
       }else node.position.y=rest.y+bump
     })
   }
-  return (seconds,spread,phase)=>{
+  return (seconds,spread,phase,operation)=>{
     const variable=config.motor.transmission==='cvt'
-    animate(variable?secondaryAngle(seconds)/tau:seconds,spread)
+    animate(variable&&!operation?secondaryAngle(seconds)/tau:seconds,spread,phase,operation)
     const amplitude=phase==='suspension'?maxTravel*Math.sin(PI*(seconds%10)/10)**2:0
     for(const move of travel)move(seconds,amplitude)
   }

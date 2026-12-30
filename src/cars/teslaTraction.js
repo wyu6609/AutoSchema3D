@@ -1,4 +1,5 @@
 import {teslaDrives} from '../animation/teslaDrive.js'
+import {wheelAngle} from './evOperation.js'
 import {addTeslaEquipment} from './teslaBattery.js'
 import {gear} from './helicalGear.js'
 import {castingKit,circle,rot,Z,Y} from './castings.js'
@@ -91,8 +92,10 @@ function driveUnit(item,{label,ax,y,z,k,split,id,highland,pack}){
   const lead=item(label+' high voltage cables','battery',[k*.18,.16,split?s*.49:-.39])
   for(const u of signs){
     const startZ=split?s*.14:0
-    lead.path(orange,[[k*pack.L*.46,pack.base+pack.h,startZ+u*.033],[ax-k*.17,y+.113,z+u*.04],
-      [ax,y+.215,z+u*.037],[ax1-k*.136,y1+.193,z+u*.032]],.011,13,7)
+    const path=[[k*pack.L*.46,pack.base+pack.h,startZ+u*.033],[ax-k*.17,y+.113,z+u*.04],
+      [ax,y+.215,z+u*.037],[ax1-k*.136,y1+.193,z+u*.032]]
+    lead.path(orange,path,.011,13,7)
+    if(u>0)lead.userData.powerPath=path
   }
   return {ax,y,z,ax1,y1,label,k,s,split,zo}
 }
@@ -120,7 +123,7 @@ function buildAxles({part,id,dimensions:d}){
     }
   }
   finish()
-  const move=(time,spread,phase)=>spin(phase==='suspension'?0:time*(phase==='regen'?-1.6:1.6))
+  const move=(time,spread,phase)=>spin(wheelAngle(time,phase))
   return {pack,units,move}
 }
 

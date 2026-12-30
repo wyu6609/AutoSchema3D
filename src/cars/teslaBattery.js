@@ -1,17 +1,79 @@
-import {CircleGeometry} from 'three'
+import {BufferAttribute,CircleGeometry,Color,CylinderGeometry,InstancedMesh,Matrix4,MeshStandardMaterial} from 'three'
+import {packConnections} from './evCooling.js'
 import {castingKit,X,Y,Z} from './castings.js'
 
 const signs=[-1,1],steel=0xc2cbd0,alloy=0x8898a5,graphite=0x344152,black=0x161d25
 const copper=0xe18445,orange=0xff7019,blue=0x377caa,pcb=0x12584f
 
-// Show a real-size sample behind an opening in each module's insulating
-// sheet. The uncut portions stand in for thousands of additional cells.
-function moduleStack(item,{L,W,base,h},plaid,truck,low){
+// The Plaid teardown gives five modules of 22 x 72. Cybertruck has
+// four fields of 48 x 7. Share one can mesh across all modules and let
+// each field explode and pick independently. Pitches are schematic.
+function cylinderBank(part,plaid,low){
+  const radius=plaid?.009:.023,height=plaid?.065:.08
+  const geometry=new CylinderGeometry(radius,radius,height,low?6:plaid?9:13)
+  const normals=geometry.attributes.normal
+  const colors=new Float32Array(normals.count*3)
+  const body=new Color(0x628ca6),cap=new Color(steel),base=new Color(0x374a60)
+  for(let i=0;i<normals.count;i++){
+    const ny=normals.getY(i)
+    const color=ny>.5?cap:ny<-.5?base:body
+    color.toArray(colors,i*3)
+  }
+  geometry.setAttribute('color',new BufferAttribute(colors,3))
+  const material=new MeshStandardMaterial({vertexColors:true,roughness:.44,metalness:.49})
+  const matrix=new Matrix4(),tint=new Color()
+  return (i,point,offset,coolant,links,length,width)=>{
+    const rows=plaid?22:48,columns=plaid?72:7
+    const group=part('Module '+(i+1)+' cylindrical cells','battery',[offset[0],.216,offset[2]])
+    const cells=new InstancedMesh(geometry,material,rows*columns)
+    const position=(row,col)=>{
+      if(plaid){
+        // Stagger adjacent pairs so that a cooling ribbon fits between
+        // the two aligned rows of each pair.
+        const pair=row>>1
+        const a=(col-35.5)*.01925+(pair%2?.5:-.5)*.009625
+        const b=(pair-5)*.03455+(row%2?.5:-.5)*.0191
+        return point(a,height*.5,b)
+      }
+      return point((row-23.5)*.05,height*.5,(col-3)*.0466)
+    }
+    for(let row=0;row<rows;row++){
+      tint.setHex(row%2?0xe3eaf6:0xffffff)
+      for(let col=0;col<columns;col++){
+        const index=row*columns+col
+        cells.setMatrixAt(index,matrix.makeTranslation(...position(row,col)))
+        cells.setColorAt(index,tint)
+      }
+      if(plaid){
+        const z=((row>>1)-5)*.03455+(row%2?.5:-.5)*.0191
+        links.box(copper,point(0,height+.002,z),[.005,.002,length-.025])
+        if(row%2===0){
+          const center=z+.0191/2
+          for(const at of [.023,.046])
+            coolant.box(blue,point(0,at,center),[.0009,.019,length+.014])
+        }
+      }else{
+        const x=(row-23.5)*.05
+        links.box(copper,point(x,height+.002,0),[.009,.003,width-.027])
+        if(row%2===0)coolant.box(blue,point(x+.025,.036,0),[.002,.047,width])
+      }
+    }
+    cells.computeBoundingBox()
+    cells.computeBoundingSphere()
+    group.add(cells)
+  }
+}
+
+// The Highland reference is from an earlier battery revision. Keep a
+// labeled cell window on that variant instead of assuming supplier counts.
+function moduleStack(item,part,pack,plaid,truck,low){
+  const {L,W,base,h}=pack
   const n=plaid?5:4,across=plaid
-  const length=across?1.404:L-(truck?.32:.13),pitch=across?.404:(W-.106)/n
-  const width=across?.39:pitch-.012, y=base+(truck?.057:.023)
+  const length=across?1.404:truck?2.407:L-.13,pitch=across?.404:(W-.106)/n
+  const width=across?.39:pitch-.012,y=base+(truck?.057:.023)
   const diameter=plaid?.018:truck?.046:.021, height=plaid?.065:truck?.08:.07
-  const terminal=new CircleGeometry(diameter*.34,low?6:9).rotateX(-Math.PI/2)
+  const bank=plaid||truck?cylinderBank(part,plaid,low):null
+  const terminal=!bank&&new CircleGeometry(diameter*.34,low?6:9).rotateX(-Math.PI/2)
   const coolant=item('Module cooling ribbons and manifolds','battery',[0,-.315,0])
   const links=item('Battery bus bars and insulated terminals','battery',[0,.36,0])
   const monitors=item('Module monitoring boards and sense harness','battery',[0,.49,-.16])
@@ -21,29 +83,32 @@ function moduleStack(item,{L,W,base,h},plaid,truck,low){
     const size=(a,b,c)=>across?[c,b,a]:[a,b,c]
     const offset=across?[u*.35,.065,0]:[0,.065,u*.54]
     const mod=item('High-voltage cell module '+(i+1)+' (cutaway)','battery',offset)
-    const sample=(low?3:6)*(diameter+.001)
-    const can=item('Module '+(i+1)+' cylindrical cells (sample)','battery',[offset[0],.216,offset[2]])
-    const opening=-length*.25
-    const left=opening-sample*.5-.003,right=opening+sample*.5+.003
     mod.box(graphite,point(0,-.004,0),size(length,.008,width))
-    for(const [a,b] of [[-length/2,left],[right,length/2]]){
-      mod.box(0x466378,point((a+b)*.5,height/2,0),size(b-a,height,width-.012))
-      const count=Math.max(2,Math.floor((b-a)/.116))
-      for(let j=0;j<count;j++){
-        const x=a+(j+.5)*(b-a)/count
-        mod.box(j%2?0x8097a3:0x627e90,point(x,height+.002,0),size((b-a)/count-.007,.004,width-.025))
-        mod.box(steel,point(x,height+.005,0),size(.015,.003,width-.06))
+    if(bank)bank(i,point,offset,coolant,links,length,width)
+    else{
+      const sample=(low?3:6)*(diameter+.001)
+      const can=item('Module '+(i+1)+' cylindrical cells (sample)','battery',[offset[0],.216,offset[2]])
+      const opening=-length*.25
+      const left=opening-sample*.5-.003,right=opening+sample*.5+.003
+      for(const [a,b] of [[-length/2,left],[right,length/2]]){
+        mod.box(0x466378,point((a+b)*.5,height/2,0),size(b-a,height,width-.012))
+        const count=Math.max(2,Math.floor((b-a)/.116))
+        for(let j=0;j<count;j++){
+          const x=a+(j+.5)*(b-a)/count
+          mod.box(j%2?0x8097a3:0x627e90,point(x,height+.002,0),size((b-a)/count-.007,.004,width-.025))
+          mod.box(steel,point(x,height+.005,0),size(.015,.003,width-.06))
+        }
+      }
+      const rows=Math.floor((width-.026)/(diameter+.001))
+      for(let j=0;j<(low?3:6);j++)for(let l=0;l<rows;l++){
+        const x=opening-sample*.5+(j+.5)*(diameter+.001),z=(l-(rows-1)/2)*(diameter+.001)
+        can.disk(j%2?0x7c99ac:0x456680,point(x,height/2,z),Y,diameter*.487,height,low?6:9)
+        can.put(terminal.clone(),steel,point(x,height+.0005,z))
       }
     }
-    const rows=Math.floor((width-.026)/(diameter+.001))
-    for(let j=0;j<(low?3:6);j++)for(let l=0;l<rows;l++){
-      const x=opening-sample*.5+(j+.5)*(diameter+.001),z=(l-(rows-1)/2)*(diameter+.001)
-      can.disk(j%2?0x7c99ac:0x456680,point(x,height/2,z),Y,diameter*.487,height,low?6:9)
-      can.put(terminal.clone(),steel,point(x,height+.0005,z))
-    }
     for(const s of signs){
-      const edge=s*(width/2-.005)
-      mod.box(alloy,point(0,height/2,edge),size(length,height+.01,.01))
+      const wall=bank?.003:.01,edge=s*(width-wall)/2
+      mod.box(alloy,point(0,height/2,edge),size(length,height+.01,wall))
       coolant.box(blue,point(0,height*.48,s*(width/2+.001)),size(length,.04,.004))
       links.box(copper,point(0,height+.009,s*(width*.5-.023)),size(length-.018,.006,.018))
       for(const t of signs){
@@ -63,6 +128,7 @@ function moduleStack(item,{L,W,base,h},plaid,truck,low){
     const z=s*(length*.5+.008)
     coolant.disk(blue,across?[0,y+.031,z]:[z,y+.031,0],across?X:Z,.01,pitch*n,12)
   }
+  packConnections(coolant,pack,length,W,plaid,truck)
   const lid=item(truck?'Structural pack top and seat crossmembers':'Sealed battery lid and perimeter gasket','battery',[-.27,1.05,-1.09],{housing:true,inspection:'battery'})
   lid.box(truck?0x956643:0x7e8e98,[0,base+h,0],[L-.018,.009,W-.04],.004)
   for(const s of signs)lid.box(black,[0,base+h-.006,s*(W/2-.025)],[L-.036,.006,.01])
@@ -160,7 +226,7 @@ function powerElectronics(item,{label,ax,y,z,ax1,y1,k,s,split,zo},truck){
 export function addTeslaEquipment({part,profile,id},pack,units){
   const {item,finish}=castingKit(part)
   const truck=id==='cybertruck'
-  moduleStack(item,pack,id==='models'||id==='modelx',truck,profile?.tier==='Low')
+  moduleStack(item,part,pack,id==='models'||id==='modelx',truck,profile?.tier==='Low')
   ancillary(item,pack,truck)
   for(const unit of units)powerElectronics(item,unit,truck)
   finish()

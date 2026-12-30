@@ -32,7 +32,22 @@ export function converter({surface,moving},gear,start,longitudinal=false){
     sleeve(iron,0,0,start+35,28,17,15)
     circle(brass,0,0,start+35,37,19,6,15,14)
   })
-  moving.push(({theta})=>{pump.rotation.z=theta;turbine.rotation.z=theta*.94})
+  moving.push(state=>{
+    pump.rotation.z=state.crank??state.theta
+    turbine.rotation.z=turbineAngle(state)
+  })
+}
+
+export const turbineAngle=state=>state.theta*(state.operation?1:.94)
+
+export function applyPiston({surface,moving},node,z,r,first,direct){
+  const piston=joint(node,0,0,z-19)
+  surface(piston,({sleeve})=>sleeve(steel,0,0,0,r+2,r-20,5))
+  moving.push(({operation})=>{
+    const k=operation?.key
+    const applied=k==='launch'?first:(k==='cruise'||k==='brake')&&direct
+    piston.position.z=z-19+(applied?4:0)
+  })
 }
 
 export function pack({sleeve,circle},z,r,brake=false){
@@ -44,7 +59,7 @@ export function pack({sleeve,circle},z,r,brake=false){
 
 // In the rear Ravigneaux set the long pinions extend across both planes
 // and mesh with the short pinions on the second sun's plane.
-export function planetary({surface,moving},node,z,compound,rate=1,angle=state=>state.theta*.94){
+export function planetary({surface,moving},node,z,compound,rate=1,angle=turbineAngle){
   const sun=joint(node,0,0,z),cage=joint(node,0,0,z)
   const separation=compound?23:0
   const r=25,p=22,d=r+p,ring=r+2*p
@@ -149,7 +164,7 @@ function uaFinal({surface,moving,output},gear,z,camry){
     }
   })
   moving.push(({drive:angle})=>{
-    diff.rotation.z=angle*(camry?.46:1)
+    diff.rotation.z=angle
     counter.rotation.z=-diff.rotation.z*ring/q
     drive.rotation.z=diff.rotation.z*ratio
   })
@@ -193,7 +208,7 @@ export function uaAutomatic(rig){
     disk(steel,0,0,start+184,12,340)
     circle(iron,0,0,start+344,14,4,4,39,10)
   })
-  moving.push(({theta})=>{shaft.rotation.z=theta*.94})
+  moving.push(state=>{shaft.rotation.z=turbineAngle(state)})
   planetary(rig,gear('Front planetary train',[-.08,.24,.03]),start+165,false)
   planetary(rig,gear('Compound rear planetary train',[-.10,.28,.22]),start+287,true)
   uaFinal(rig,gear,start+225,camry)
@@ -209,7 +224,16 @@ export function uaAutomatic(rig){
     pack(tools,start+165,103,true)
     pack(tools,start+280,103,true)
   })
-  moving.push(({theta})=>{front.rotation.z=overdrive.rotation.z=theta*.94})
+  // UA80E clutch chart. First uses C1 and B2. Direct sixth uses C2 and C4.
+  // The low-detail V6 already uses its full draw budget. Keep its
+  // bundled apply plates, while preserving the same axle kinematics.
+  if(!rig.low){
+    applyPiston(rig,front,start+191,86,true,false)
+    applyPiston(rig,shaft,start+343,80,false,true)
+    applyPiston(rig,brakes,start+280,103,true,false)
+    applyPiston(rig,overdrive,start+109,61,false,true)
+  }
+  moving.push(state=>{front.rotation.z=overdrive.rotation.z=turbineAngle(state)})
   controls(rig,gear,start+225,221)
 }
 
@@ -250,7 +274,7 @@ export function supraAutomatic(rig){
     const brake=name[0]==='B'
     const plates=gear(name+(brake?' fixed multi-plate brake':' rotating multi-disc clutch'),offset)
     surface(plates,tools=>pack(tools,start+p,r,brake))
-    if(!brake)moving.push(({theta})=>{plates.rotation.z=theta*.94})
+    if(!brake)moving.push(state=>{plates.rotation.z=turbineAngle(state)})
   }
   controls(rig,gear,start+268,307,true)
   surface(gear('Hydraulic impulse accumulator',[-.10,-.21,.43]),({disk,sleeve,circle})=>{
@@ -265,9 +289,9 @@ export function supraAutomatic(rig){
     disk(cast,0,0,-9,46,15)
     circle(steel,0,0,-9,36,11,12,23,6)
   })
-  moving.push(({theta,shaft:outputAngle})=>{
-    rotor.rotation.z=theta
-    shaft.rotation.z=theta*.94
-    out.rotation.z=outputAngle
+  moving.push(state=>{
+    rotor.rotation.z=state.crank??state.theta
+    shaft.rotation.z=turbineAngle(state)
+    out.rotation.z=state.shaft
   })
 }

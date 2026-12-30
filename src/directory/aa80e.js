@@ -7,7 +7,7 @@ const brass=0xd9a454,copper=0xaf653e,trim=0x282d34
 const around=(n,fn)=>{for(let i=0;i<n;i++)fn(2*PI*i/n)}
 
 // Toyota AA80E, technical description CH-3, CH-10 and CH-15.
-// The animation shows converter lock-up and direct sixth (C2 + C4).
+// Gear launch uses C1 + F1. Cruise shows direct sixth (C2 + C4).
 // Tooth and friction counts are from the 2UR-GSE application. Distances
 // and housing ribs are schematic, in mm along the longitudinal crank axis.
 export function aa80e(rig){
@@ -72,8 +72,9 @@ export function aa80e(rig){
   // The carrier is driven at input speed and the sun is fixed. The two
   // pinions reverse twice, so the ring turns at (82-38)/82 of input.
   const reduction=1-38/82
-  moving.push(({theta})=>{
-    input.rotation.z=converter.rotation.z=carrier.rotation.z=theta
+  moving.push(({theta,crank})=>{
+    converter.rotation.z=crank??theta
+    input.rotation.z=carrier.rotation.z=theta
     ring.rotation.z=theta*reduction
   })
   // Two adjacent pinions must be tangent to each other and to their
@@ -94,19 +95,28 @@ export function aa80e(rig){
       }
     })
   })
-  // The middle sun, carrier and ring of the rear Ravigneaux turn
-  // together in sixth. Long pinions engage the middle sun and ring.
+  // In D1, C1 connects the reduction ring to the rear sun and F1 holds
+  // the carrier. Short and long pinions reverse twice into the output.
   const rear=unit(code+' planetary gearset 2 (rear Ravigneaux)',[.27,-.14,.53])
-  surface(rear,({gear,sleeve,circle,disk,beam})=>{
-    gear(brass,588,34,34,18)
-    gear(brass,619,30,30,17)
+  const middleSun=joint(rear),rearSun=joint(rear),outputRing=joint(rear)
+  surface(middleSun,({gear})=>gear(brass,588,34,34,18))
+  surface(rearSun,({gear})=>gear(brass,619,30,30,17))
+  surface(outputRing,({sleeve,circle})=>{
     sleeve(iron,0,0,588,84,76,20)
     circle(steel,0,0,588,74,5,3,18,74)
+  })
+  surface(rear,({disk,beam})=>{
     const offset=separation(54,47,37)
     around(4,a=>{
       const long=[54*cos(a),54*sin(a)],short=[47*cos(a+offset),47*sin(a+offset)]
-      surface(joint(rear,...long,604),({gear})=>gear(steel,0,20,20,49))
-      surface(joint(rear,...short,619),({gear})=>gear(steel,0,17,17,16))
+      const aPin=joint(rear,...long,604),bPin=joint(rear,...short,619)
+      surface(aPin,({gear})=>gear(steel,0,20,20,49))
+      surface(bPin,({gear})=>gear(steel,0,17,17,16))
+      moving.push(({operation,shaft})=>{
+        const motion=operation?.key==='launch'?shaft:0
+        aPin.rotation.z=motion*74/20
+        bPin.rotation.z=-motion*74/17
+      })
       beam(caseGrey,635,[0,0],long,12,7)
       beam(caseGrey,635,long,short,12,7)
       disk(iron,...long,604,5,68)
@@ -120,7 +130,14 @@ export function aa80e(rig){
     disk(iron,0,0,end-12,47,23)
     circle(silver,0,0,end-9,37,10,10,17,6)
   })
-  moving.push(({shaft})=>{rear.rotation.z=flange.rotation.z=shaft})
+  moving.push(({operation,shaft})=>{
+    const launch=operation?.key==='launch'
+    rear.rotation.z=launch?0:shaft
+    flange.rotation.z=shaft
+    outputRing.rotation.z=launch?shaft:0
+    middleSun.rotation.z=launch?-shaft*74/34:0
+    rearSun.rotation.z=launch?shaft*74/30:0
+  })
   for(const [name,z,count,rate] of [['B1',422,5,0],['C4',460,5,1],['C3',494,4,reduction],
     ['C1',531,6,reduction],['B2',676,4,0],['C2',712,6,1]]){
     const brake=name[0]==='B',r=brake?88:72
@@ -134,7 +151,17 @@ export function aa80e(rig){
       disk(iron,0,0,0,r-23,count*5)
       for(let i=0;i<=count;i++)sleeve(steel,0,0,(i-count/2)*5,r-3,r-24,2)
     })
-    moving.push(({theta})=>{drum.rotation.z=theta*rate;hub.rotation.z=theta})
+    // Each clutch disc stack retains its own input and output velocities.
+    // The apply ring moves into the stack on the selected clutch.
+    const piston=joint(pack,0,0,z)
+    surface(piston,({sleeve})=>sleeve(caseGrey,0,0,-count*2.5-6,r+1,r-22,5))
+    moving.push(({theta,operation})=>{
+      const out=name==='C1'?rearSun:name==='B2'||name==='C2'?null:middleSun
+      drum.rotation.z=piston.rotation.z=theta*rate
+      hub.rotation.z=rear.rotation.z+(out?.rotation.z??0)
+      const applied=operation?.key==='launch'?name==='C1':operation?.key!=='idle'&&(name==='C2'||name==='C4')
+      piston.position.z=z+(applied?2.5:0)
+    })
   }
   const sprags=unit(code+' F1 one-way clutch',[.2,.11,.61])
   surface(sprags,({circle,sleeve})=>{

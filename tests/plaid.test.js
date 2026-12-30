@@ -120,7 +120,7 @@ for(const tier of ['Low','High'])test(tier+' Plaid fixed calipers clear both fac
       corners.push({name,disc,caliper,wheel,fixed:caliper.matrixWorld.clone()})
     }
   }
-  for(const [phase,angle] of [['drive',.8],['regen',-.8],['suspension',0]]){
+  for(const [phase,angle] of [['drive',.8],['regen',.8],['brakes',.8],['charge',0],['suspension',0]]){
     drive(.5,0,phase)
     root.updateMatrixWorld()
     for(const {name,disc,caliper,wheel,fixed} of corners){

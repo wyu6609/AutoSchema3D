@@ -1,3 +1,4 @@
+import {wheelAngle} from './evOperation.js'
 import {tractionAssembly} from './teslaTraction.js'
 import {teslaDiscs} from './teslaDiscs.js'
 import * as T from 'three'
@@ -13,72 +14,10 @@ import {teslaDimensions} from './tesla2026Body.js'
 
 const S=[-1,1],side=s=>s>0?'Driver':'Passenger'
 const cast=0x89929a, steel=0xb2babd, charcoal=0x32383e, black=0x181a20,
-  copper=0xc16b35,orange=0xff791e,blue=0x397ca0,red=0xb52028
+  orange=0xff791e,blue=0x397ca0,red=0xb52028
 const isTruck=id=>id==='cybertruck'
 export function teslaMotors(options){
-  const {part,id,dimensions:d=teslaDimensions[id]}=options
-  if(teslaDimensions[id])return tractionAssembly(options,d)
-  // The remaining shared electric donor uses its own envelope.
-  const truck=isTruck(id),a=d.wheelbase/2
-  const {item,finish,spin}=castingKit(part)
-  const packLength=d.wheelbase-.48,packW=truck?1.49:1.53,base=d.clearance+.03,packH=truck?.18:.146
-  const pack=item('Structural high voltage battery enclosure','battery',[0,-.58,0],{housing:true})
-  pack.box(cast,[0,base+packH/2,0],[packLength,packH,packW],.028)
-  for(const s of S){
-    pack.box(steel,[0,base+packH*.48,s*(packW/2+.014)],[packLength+.025,packH*.72,.046],.009)
-    for(let i=0;i<14;i++)pack.rod(steel,[-packLength*.45+packLength*.9*i/13,base+packH,s*packW*.49],
-      [-packLength*.45+packLength*.9*i/13,base+packH+.013,s*packW*.49],.01,.01,7)
-  }
-  // Repeating cell-block visualization documents topology, not proprietary
-  // module counts or cell chemistry. The enclosure opens independently.
-  const cells=item('High voltage cell assemblies (schematic)','battery',[0,.52,0])
-  const nx=truck?12:10,nz=4,L=packLength-.134,W=packW-.124
-  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
-    const x=-L/2+(i+.5)*L/nx,z=-W/2+(j+.5)*W/nz
-    cells.box((i+j)%2?0x597b8e:0x7893a2,[x,base+packH*.52,z],[L/nx-.014,packH*.65,W/nz-.014],.011)
-    cells.box(copper,[x,base+packH*.88,z],[.03,.006,W/nz-.045],.002)
-  }
-  const bus=item('Battery bus bars and high voltage disconnect','battery',[0,.68,0])
-  for(const s of S)bus.box(copper,[0,base+packH*.94,s*packW*.37],[packLength-.20,.009,.021],.002)
-  bus.box(charcoal,[packLength*.43,base+packH*.85,0],[.18,.073,.27],.012)
-  bus.box(orange,[packLength*.43,base+packH*1.03,0],[.09,.028,.12],.008)
-  const dual=truck||d.dual
-  const units=[[-a,0,true],...(dual?[[a,0,false]]:[[a,-.38,false],[a,.38,false]])]
-  for(const [ax,z,front] of units){
-    const y=d.tire[front?0:1]+.015,x=ax+(front?.046:-.064)
-    const name=front?'Front':dual?'Rear':side(z)+' rear'
-    const housing=item(name+' electric motor casing','hybrid',[front?-.49:.44,.31,z===0?.39:z*.87],{housing:true})
-    housing.disk(cast,[x,y,z],[0,0,1],.151,.29,32)
-    for(const s of S)housing.disk(steel,[x,y,z+s*.146],[0,0,1],.156,.021,32)
-    for(let i=0;i<12;i++){const t=i*Math.PI/6;housing.box(cast,[x+.151*Math.cos(t),y+.151*Math.sin(t),z],[.018,.018,.266],.003)}
-    const stator=item(name+' stator windings','hybrid',[0,.38,z>=0?.73:-.73])
-    stator.lathe(steel,[x,y,z],[0,0,1],[[.119,-.125],[.142,-.125],[.142,.125],[.119,.125],[.119,-.125]],32)
-    circle(24,theta=>{
-      const px=x+.125*Math.cos(theta),py=y+.125*Math.sin(theta)
-      stator.rod(copper,[px,py,z-.132],[px,py,z+.132],.011,.011,7)
-    })
-    const rotor=item(name+' motor rotor','hybrid',[0,.10,z>=0?.91:-.91],{pivot:[x,y,z],dir:[0,0,1],speed:4.2})
-    rotor.disk(steel,[x,y,z],[0,0,1],.099,.251,32)
-    rotor.rod(steel,[x,y,z-.225],[x,y,z+.225],.032,.032,16)
-    circle(10,t=>rotor.box(0x687887,[x+.082*Math.cos(t),y+.082*Math.sin(t),z],[.025,.025,.217]))
-    const inverter=item(name+' traction inverter','hybrid',[front?-.25:.27,.49,z===0?-.25:z*.7])
-    inverter.box(cast,[x,y+.19,z],[.25,.105,.26],.014)
-    for(let i=0;i<9;i++)inverter.box(steel,[x-.099+i*.024,y+.249,z],[.009,.013,.223],.002)
-    inverter.box(orange,[x+.14,y+.18,z],[.055,.057,.11],.008)
-    const gz=z+(z===0?.22:Math.sign(z)*.22)
-    const gearCase=item(name+' reduction drive housing','gearbox',[front?-.41:.38,-.25,gz*.55],{housing:true})
-    gearCase.box(cast,[x-.087,y-.023,gz],[.31,.272,.16],.04)
-    for(const [gx,gy,ra,speed] of [[x,y,.065,4.2],[x-.14,y-.04,.108,-1.9]]){
-      const gear=item(name+' '+(ra<.1?'input pinion':'reduction gear'),'gearbox',[0,.39,gz>0?.81:-.81],{pivot:[gx,gy,gz],dir:[0,0,1],speed})
-      gear.disk(steel,[gx,gy,gz],[0,0,1],ra,.038,30)
-      circle(ra<.1?15:23,t=>gear.box(steel,[gx+ra*Math.cos(t),gy+ra*Math.sin(t),gz],[.014,.017,.037],0,rot([0,0,1],t)))
-    }
-    const hv=item(name+' high voltage cables','battery',[0,.26,z>=0?.35:-.35])
-    const px=(front?-1:1)*packLength*.44
-    for(const s of S)hv.path(orange,[[px,base+packH*.9,s*.14],[px+(front?-.08:.08),y+.02,z+s*.064],[x+.18,y+.18,z+s*.044]],.013,12,7)
-  }
-  finish()
-  return (time,spread,phase)=>spin(time*(phase==='regen'?-3:3))
+  return tractionAssembly(options,teslaDimensions[options.id])
 }
 
 export function teslaChassis({part,id,profile,wheelBuilder,brakeBuilder,chargeBuilder,dimensions:d=teslaDimensions[id]}){
@@ -198,7 +137,12 @@ export function teslaChassis({part,id,profile,wheelBuilder,brakeBuilder,chargeBu
   cool.disk(steel,[f+.44,.59,.41],[1,0,0],.10,.19,20)
   for(const s of S){
     const circuit=item(side(s)+' glycol cooling pipes','cooling',[0,-.33,s*.43])
-    circuit.path(blue,[[f+.44,.52,s*.34],[-a+.28,low+.14,s*.52],[a-.35,low+.14,s*.52],[a,.45,s*.29]],.015,24,8)
+    if(truck||id==='models'||id==='modelx'){
+      const port=[-a+.24,d.clearance+.03+(truck?.088:.054),s*(truck?.067:.372)]
+      circuit.path(black,[port,[port[0]-.069,port[1],port[2]],
+        [port[0]-.136,port[1]+.115,s*.41],[f+.56,.538,s*.377],[f+.44,.52,s*.34]],.011,20,7)
+    }
+    circuit.path(blue,[[f+.44,.52,s*.34],[-a+.28,low+.14,s*.64],[a-.35,low+.14,s*.64],[a,.45,s*.29]],.015,24,8)
   }
   if(chargeBuilder)chargeBuilder(item)
   else{
@@ -207,10 +151,14 @@ export function teslaChassis({part,id,profile,wheelBuilder,brakeBuilder,chargeBu
     charge.box(black,[x,y,z-.04],[.139,.112,.09],.016)
     for(const k of [-1,1])charge.disk(steel,[x+k*.029,y+.006,z+.009],[0,0,1],.014,.009,12)
     charge.box(cast,[a-.38,low+.23,.46],[.31,.128,.27],.014)
-    charge.path(orange,[[x,y,z-.07],[truck?a+.48:a+.09,truck?.84:.58,truck?.64:.58],[a-.38,low+.24,.46],[a-.55,low+.12,.29]],.014,18,8)
+    const bayX=a-.24-.172,bayY=d.clearance+.03+(truck?.18:.146)+.085
+    const path=[[bayX,bayY,.217],[bayX,bayY,.32],[a-.38,low+.24,.46],
+      [truck?a+.48:a+.09,truck?.84:.58,truck?.64:.58],[x,y,z-.07]]
+    charge.path(orange,path,.014,18,8)
+    charge.userData.chargePath=path
   }
   finish()
-  return (time,spread,phase)=>spin(phase==='suspension'?0:time*(phase==='regen'?-1.6:1.6))
+  return (time,spread,phase)=>spin(wheelAngle(time,phase))
 }
 export function cybertruckCabin({part,profile}){
   const base=teslaDimensions.cybertruck.clearance+.29

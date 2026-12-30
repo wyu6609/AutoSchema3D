@@ -5,7 +5,7 @@ import {addFactoryTire} from './factoryTire.js'
 import {centerCap} from '../model/wheelCap.js'
 import {bydMark} from './sealEnds.js'
 import {mechanicalViewer} from './mechanicalViewer.js'
-import {teslaMotors,teslaChassis} from './tesla2026Systems.js'
+import {teslaChassis} from './tesla2026Systems.js'
 import {Casting,circle} from './castings.js'
 import {electricShell} from './electricShell.js'
 
@@ -118,17 +118,24 @@ const charging=({port:[x,y,z],portSlope,suv},id)=>item=>{
   if(id==='seal'){
     // The charger and converter sit on the rear 8-in-1 unit.
     const feed=item('Rear charge inlet to power distribution unit','charging',[.372,.093,-.32])
-    for(const t of [-1,1])feed.path(0xeb6a10,[[x+t*.021,y,z+.036],[x+t*.026,y-.019,-.621],
-      [1.663+t*.046,.704,-.419],[1.663+t*.047,.657,-.301]],.011,16)
+    for(const t of [-1,1]){
+      const path=[[1.663+t*.047,.657,-.301],[1.663+t*.046,.704,-.419],
+        [x+t*.026,y-.019,-.621],[x+t*.021,y,z+.036]]
+      feed.path(0xeb6a10,path,.011,16)
+      if(t>0)feed.userData.chargePath=path
+    }
     return
   }
   const ac=item('Onboard charger and high voltage link','charging',[x*.25,.39,s*.29])
   ac.box(0x69747c,[x,.67,.298*s],[.295,.11,.33],.023)
   for(let j=0;j<14;j++)ac.box(metal,[x-.132+j*.02,.73,.298*s],[.01,.013,.292])
-  ac.path(0xeb6a10,[[x,y,z-s*.05],[x,y-.011,s*.58],[x,.665,s*.48],[x,.635,s*.36],[x*.78,.357,s*.216]],.015,15)
+  const path=[[-1.009,.313,-.22],[-1.039,.417,-.17],[x,.635,s*.36],[x,.665,s*.48],
+    [x,y-.011,s*.58],[x,y,z-s*.05]]
+  ac.path(0xeb6a10,path,.015,15)
+  ac.userData.chargePath=path
 }
 
-export function batteryCar(studio,id,dimensions,ends,buildMotor=teslaMotors){
+export function batteryCar(studio,id,dimensions,ends,buildMotor){
   return mechanicalViewer(studio,{
     id,chapters:['all','battery','hybrid','gearbox','drive','suspension','brakes','charging','all'],
     motor:p=>buildMotor({...p,dimensions}),

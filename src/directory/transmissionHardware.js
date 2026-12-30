@@ -101,9 +101,9 @@ export function oilPump({make,surface,moving},label,z,chain=false){
         circle(steel,0,0,12,23,5,4,9,22)
       })
   }
-  moving.push(({theta})=>{
-    rotor.rotation.z=theta
-    if(drive)drive.rotation.z=theta
+  moving.push(({theta,crank})=>{
+    rotor.rotation.z=crank??theta
+    if(drive)drive.rotation.z=crank??theta
   })
 }
 

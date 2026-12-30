@@ -14,6 +14,10 @@ function chassis(options){
     if(system==='charging')socket=group
     return group
   }})
+  socket.userData.chargePath=socket.userData.chargePath.map(([x,y,z])=>{
+    const shift=MathUtils.smoothstep(z,.60,.78)
+    return [x-.012*shift,y-.018*shift,z-.105*shift]
+  })
   socket.traverse(mesh=>{
     if(!mesh.isMesh)return
     const p=mesh.geometry.attributes.position

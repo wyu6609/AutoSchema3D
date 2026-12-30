@@ -1,3 +1,4 @@
+import {wheelAngle} from './evOperation.js'
 import {castingKit,circle,rot,X,Y,Z} from './castings.js'
 import {gear} from './helicalGear.js'
 
@@ -194,10 +195,15 @@ function drive(item,pack,{x,y,z,k,s,e4,label}){
   const cable=motor('shielded DC supply',[.067*k,.05,-s*.193])
   for(const j of sides){
     const w=z+j*.022
-    cable.path(orange,[[k*pack.length*.498,pack.y,w],[x-.263*k,y-.069,w],[x-.082*k,iy-.062,w],[mx-.129*k,iy,w]],.012,19)
+    const path=[[k*pack.length*.498,pack.y,w],[x-.263*k,y-.069,w],[x-.082*k,iy-.062,w],[mx-.129*k,iy,w]]
+    cable.path(orange,path,.012,19)
+    if(j>0)cable.userData.powerPath=path
     cable.box(orange,[mx-.127*k,iy,w],[.042,.039,.038],.006)
   }
   if(k>0&&!e4){
+    // Mains input terminates at the charger in the rear 8-in-1 unit.
+    // Its DC output returns over the pack feed shared with the inverter.
+    cable.userData.chargePath=cable.userData.powerPath
     const board=motor('8-in-1 vehicle and powertrain controllers',[.197,.447,-.22])
     board.box(pcb,[mx,iy+.058,z],[.24,.009,.227])
     for(let i=-2;i<=2;i++)board.box(black,[mx+i*.044,iy+.068,z],[.03,.014,.051])
@@ -219,5 +225,5 @@ export function bydMotors({part,id,dimensions}){
     drive(item,pack,{x,y,z:e4?s*.212:-.074,k,s,e4,label})
   }
   finish()
-  return (t,spread,phase)=>spin(phase==='suspension'?0:t*(phase==='regen'?-1.6:1.6))
+  return (t,spread,phase)=>spin(wheelAngle(t,phase))
 }

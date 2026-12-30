@@ -1,3 +1,4 @@
+import {wheelAngle} from './evOperation.js'
 import {tractionAssembly} from './teslaTraction.js'
 import {teslaDiscs} from './teslaDiscs.js'
 import {castingKit,Z,Y} from './castings.js'
@@ -66,15 +67,19 @@ export function highlandChassis({part,profile}){
   thermal.box(cast,[-1.839,.472,-.359],[.185,.16,.214],.015)
   for(const s of signs){
     const line=item((s>0?'Left':'Right')+' glycol cooling loop','cooling',[0,-.36,s*.41])
+    line.path(dark,[[-1.105,.192,s*.372],[-1.158,.192,s*.372],[-1.222,.266,s*.445],
+      [-1.28,.337,s*.523]],.011,16,7)
     line.path(blue,[[-1.87,.485,s*.346],[-1.28,.337,s*.523],[-.93,.296,s*.653],[.97,.299,s*.653],[1.38,.47,s*.259]],.014,28,7)
   }
   const charge=item('Rear left charging socket and onboard charger','charging',[.51,.36,.68])
   charge.box(black,[2.026,.854,.704],[.131,.133,.09],.017)
   for(const s of signs)for(const [x,y,r] of [[.028,.867,.012],[.017,.832,.008]])charge.disk(steel,[2.026+s*x,y,.752],Z,r,.008,14)
   charge.box(cast,[1.004,.379,.36],[.255,.122,.25],.015)
-  charge.path(hv,[[2.026,.854,.671],[1.819,.657,.563],[1.004,.38,.486],[.93,.29,.18]],.013,20,7)
+  const path=[[.933,.345,.217],[1.004,.38,.486],[1.819,.657,.563],[2.026,.854,.671]]
+  charge.userData.chargePath=path
+  charge.path(hv,path,.013,20,7)
   finish()
-  return (time,spread,phase)=>spin(phase==='suspension'?0:time*(phase==='regen'?-1.6:1.6))
+  return (time,spread,phase)=>spin(wheelAngle(time,phase))
 }
 
 // The exterior asset has wheels but no mechanical brake stack.
@@ -84,5 +89,5 @@ export function highlandBrakes({part,profile}){
     teslaDiscs(item,{hub:[k*axle,radius,s*(track-.024)],s,front:k<0,name:side(k,s),profile})
   }
   finish()
-  return time=>spin(time*1.6)
+  return (time,spread,phase)=>spin(wheelAngle(time,phase))
 }

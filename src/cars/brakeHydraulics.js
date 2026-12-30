@@ -123,10 +123,14 @@ export function brakeHydraulics(part,corners,id){
     if(s!==driver)route.push([a-.06,b-.055,driver*.16],[a-.06,b-.069,s*.335])
     if(!front)route.push([x+.13,ay+.028,.58*s],[x+.43,ay-.104,.71*s],[ax-.49,ay-.102,.71*s],[ax-.21,ay+.031,.594*s])
     const end=drum?clamp:[clamp[0],clamp[1]+.018,clamp[2]-.037*s]
-    pipe.path(steelLine,[...route,tap],.0036,front?26:44,6)
+    const hard=[...route,tap]
+    pipe.userData.brakePath=hard
+    pipe.path(steelLine,hard,.0036,front?26:44,6)
     pipe.disk(steel,tap,Y,.011,.025,6)
     if(hose)return
-    pipe.path(black,[tap,[ax+.153,ay+.167,az-s*.108],[end[0],end[1]+.086,end[2]-s*.037],end],.007,15,7)
+    const flex=[tap,[ax+.153,ay+.167,az-s*.108],[end[0],end[1]+.086,end[2]-s*.037],end]
+    pipe.userData.brakeFlex=flex
+    pipe.path(black,flex,.007,15,7)
     pipe.disk(brass,end,Z,.011,.026,8)
     pipe.disk(steel,[end[0],end[1],end[2]-s*.016],Z,.007,.009,6)
   })

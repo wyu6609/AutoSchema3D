@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mechanismTime } from '../operatingModes.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { addEngineInternals } from '../model/engineInternals.js'
 import { flowTracer } from './hybridTracer.js'
@@ -291,7 +292,7 @@ function frontDrive(split, transmission, mg1, mg2, add, prepared, capture) {
     if (/^(Axle seal|Differential side)/.test(name)) return transmission
   }
   let planetIndex = 0
-  function update(crank, road, spread, view) {
+  function update(crank, road, spread, view, windingView) {
     const shaft = -road * 78 / 20
     const rim = -shaft * 49 / 53
     // Willis equation for the carrier, 30-tooth sun and 78-tooth ring.
@@ -301,7 +302,7 @@ function frontDrive(split, transmission, mg1, mg2, add, prepared, capture) {
     sun.rotation.z = generator.rotation.z = (108 * crank - 78 * rim) / 30
     for (const planet of planets) planet.rotation.z = (rim - crank) * 78 / 23
     output.rotation.z = traction.rotation.z = -shaft * 49 / 16
-    field.update(view, traction.rotation.z)
+    field.update(windingView || view, traction.rotation.z)
     counter.rotation.z = shaft
     diff.rotation.z = road
     const open = view === 'split' ? spread : 0
@@ -378,6 +379,12 @@ function electricalRig(pack, inverter, prepared, capture) {
   return { body, update }
 }
 
+// Fixed, reduced demonstration speed. Regeneration reverses electrical
+// current while both motor reductions still follow forward road travel.
+export function rav4Road(operation) {
+  return operation.phase === 'charge' ? 0 : mechanismTime(operation) * .48
+}
+
 export function createPowertrain(prepared, capture) {
   const root = new T.Group()
   root.name = 'Powertrain'
@@ -429,7 +436,7 @@ export function createPowertrain(prepared, capture) {
   }
   finish()
 
-  function update(view, seconds, spread = 0, installed = false, activity) {
+  function update(view, seconds, spread = 0, installed = false, activity, operation) {
     const all = view === 'all'
     const hybrid = all || view === 'awd' || view === 'regen' || view === 'ev'
     const assembled = view === 'transaxle' || hybrid
@@ -444,14 +451,18 @@ export function createPowertrain(prepared, capture) {
     pack.visible = hybrid || view === 'battery'
     inverter.visible = hybrid || view === 'inverter'
     cables.visible = hybrid
-    const road = seconds * (view === 'regen' || view === 'generator' ? 0.32 : 0.48)
+    const road = operation ? rav4Road(operation)
+      : seconds * (view === 'regen' || view === 'generator' ? 0.32 : 0.48)
     // Vary engine speed around 3.4 rad/s at fixed road speed so the
     // electronic CVT demonstration changes MG1 speed independently of MG2.
     // In whole-car X-ray, keep the installed pistons visible when the
     // hybrid shuts the engine down. The electric drive keeps turning.
     const engineOff = all && activity?.combustion === 0
     const electric = engineOff || view === 'ev' || view === 'regen' || isolatedMotor
-    const crank = (all && activity?.crank != null) ? activity.crank
+    // An operating state changes the shafts independently of the camera.
+    // A stationary charge locks the differential, leaving MG1 to turn.
+    const crank = operation ? (operation.combustion ? seconds * 3.4 : 0)
+      : (all && activity?.crank != null) ? activity.crank
       : electric ? 0 : seconds * 3.4 + 1.5 * (1 - cos(0.75 * seconds))
     const open = hybrid ? 0 : spread
     crankshaft.rotation.z = crank
@@ -459,11 +470,14 @@ export function createPowertrain(prepared, capture) {
     const seated = installed && view === 'shaft'
     front.shaftPose(seated ? 'all' : view, crank, engine.visible || seated)
     if (engine.visible) combustion.update(crank, open)
-    if (split.visible || mg2.visible) front.update(crank, road, open, view)
+    if (split.visible || mg2.visible) front.update(crank, road, open, view,
+      operation && (operation.phase === 'regen' ? 'generator'
+        : ['ev', 'combined', 'awd'].includes(operation.phase) ? 'motor' : 'idle'))
     if (rear.visible) axle.update(road, open)
     if (pack.visible || inverter.visible) electrical.update(road, open)
     details.update(view, road, crank, open)
-    if (hybrid) for (const pulse of pulses) pulse(engineOff ? 'ev' : view, seconds)
+    const route = operation ? operation.phase : engineOff ? 'ev' : view
+    if (hybrid) for (const pulse of pulses) pulse(route, seconds)
   }
   update('all', 0)
   return { root, update }

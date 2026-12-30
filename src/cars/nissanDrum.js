@@ -41,6 +41,7 @@ export function rearDrum({id,item,running,low},{x,z,radius:y},s,label){
   // Each shoe has an arc of friction material, a steel table and a web.
   for(const u of signs){
     const shoe=item(label+(u<0?'leading':'trailing')+' brake shoe','brakes',[u*.205,.018,s*.38])
+    shoe.userData.shoeTravel=u*.0007
     const sector=(color,inside,outside,half,depth)=>{
       const a=u>0?0:Math.PI
       const shape=new Shape()

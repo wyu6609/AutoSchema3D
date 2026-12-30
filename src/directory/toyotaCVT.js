@@ -1,35 +1,44 @@
 import {joint} from '../cars/motorCore.js'
 import {variator} from './transaxle.js'
+import {launchTeeth,finalTeeth,k120State} from '../cars/iceDrive.js'
 
 const iron=0x4d5966,cast=0x8b989e,steel=0xc4cccf,brass=0xdbac5a,copper=0xb75d2e,black=0x1e2c38
 const {PI,cos,sin,atan2,hypot,acos}=Math
 
-// K120. The existing animation demonstrates the belt sweep, so C2 carries
-// drive and the two launch pairs are separated at the synchronizer.
+// K120. Gear launch uses C1 and S1. After handoff the C2 clutch
+// carries torque from the secondary pulley and S1 is open.
 // Toyota NCF X140920C01 and X140707C01. Dimensions are schematic.
-function directShift({gear,surface,start,sx,sy,x,y,z,tilt,secondaryAngle,moving,spec}){
+function directShift({gear,surface,start,sx,sy,x,y,z,tilt,moving,spec}){
   const make=(name,offset,u=0,v=0)=>joint(gear(name,offset),u,v)
   const first=start+77,second=start+152,reduction=start+104
   const a=tilt+acos(83/95),u=95*cos(a),v=95*sin(a)
+  const [d1,f1,d2,f2]=launchTeeth,[da,fa,dp,fr]=finalTeeth(spec)
+  const r1=95*d1/(d1+f1),r2=95*d2/(d2+f2),b=atan2(sy-v,sx-u)
   const launcher=make('Direct Shift launch gear and input shaft',[-.32,.17,-.07])
   surface(launcher,({gear,disk})=>{
-    gear(brass,first,35,21)
+    gear(brass,first,r1,d1,13,a)
     disk(steel,0,0,first+17,18,53)
   })
   const free=make('No. 1 driven gear and needle bearing',[-.20,.28,.03],u,v)
   surface(free,({gear,circle})=>{
-    gear(steel,first,60,36)
+    gear(steel,first,95-r1,f1,13,a+PI-PI/f1)
     circle(brass,0,0,first+13,19,6,6,10,13)
   })
   const sleeve=make('Synchronizer ring, hub sleeve and No. 2 drive gear',[-.16,.32,.18],u,v)
   surface(sleeve,({gear,disk,circle,sleeve})=>{
     disk(steel,0,0,first+39,13,112)
-    gear(brass,second,38,22)
-    for(const p of [first+27,first+42])sleeve(steel,0,0,p,29,18,8)
-    sleeve(brass,0,0,first+21,27,15,5)
+    gear(brass,second,r2,d2,13,b)
+    sleeve(steel,0,0,first+36,23,14,26)
     circle(iron,0,0,first+33,22,6,5,28,14)
   })
-  surface(make('Launch shift fork, hydraulic servo and stroke sensor',[-.25,.41,.09],u,v),({disk,tube,box})=>{
+  const dog=joint(sleeve,0,0,first+34)
+  surface(dog,({sleeve,circle})=>{
+    sleeve(steel,0,0,0,28,24,16)
+    sleeve(brass,0,0,-9,26,18,3)
+    circle(iron,0,0,-13,24,4,4,7,14)
+  })
+  const fork=make('Launch shift fork, hydraulic servo and stroke sensor',[-.25,.41,.09],u,v)
+  surface(fork,({disk,tube,box})=>{
     const p=first+34
     tube(cast,4,Array.from({length:8},(_,i)=>{
       const angle=i*PI/7
@@ -60,27 +69,33 @@ function directShift({gear,surface,start,sx,sy,x,y,z,tilt,secondaryAngle,moving,
   const brake=make('B1 reverse brake',[-.40,-.22,-.02])
   const output=make('No. 2 driven gear and secondary reduction drive',[.21,.09,-.10],sx,sy)
   const c2=make('C2 belt-mode clutch',[.13,-.43,-.04],sx,sy)
+  const c1Apply=joint(clutch),c2Apply=joint(c2),secondary=joint(c2)
   for(const [node,p,r] of [[clutch,start+136,46],[brake,reduction,75],[c2,start+184,55]]){
+    if(node!==brake)surface(node===clutch?c1Apply:c2Apply,({sleeve})=>sleeve(cast,0,0,p-16,r+1,r-16,5))
+    if(node===c2)surface(secondary,({sleeve})=>{
+      for(const k of [-1,1])sleeve(copper,0,0,p+k*4,r,r-14,3)
+    })
     surface(node,({sleeve,circle})=>{
-      for(let k=-2;k<=2;k++)sleeve(k%2?copper:steel,0,0,p+k*4,r,r-14,3)
+      for(let k=-2;k<=2;k++)if(node!==c2||k%2===0)sleeve(k%2?copper:steel,0,0,p+k*4,r,r-14,3)
       circle(iron,0,0,p,r,4,6,24,12)
       sleeve(cast,0,0,p+13,r+1,r-16,5)
     })
   }
   // Final reduction uses a separate intermediate shaft and drive pinion.
-  const d=hypot(x-sx,y-sy),span=105,pinion=28,ring=74
+  const d=hypot(x-sx,y-sy),span=105,pinion=74*dp/fr,ring=74
   const angle=atan2(y-sy,x-sx)+acos((d*d+span*span-(pinion+ring)**2)/(2*d*span))
-  const r=span/(1+spec.finalDrive*pinion/ring)
+  const r=span*da/(da+fa)
   const cx=sx+span*cos(angle),cy=sy+span*sin(angle)
   surface(output,({gear,disk})=>{
-    gear(steel,second,57,33,14)
-    gear(steel,reduction,r,25)
+    gear(steel,second,95-r2,f2,14,b+PI-PI/f2)
+    gear(steel,reduction,r,da,13,angle)
     disk(iron,0,0,start+146,16,124)
   })
   const counter=make('Reduction driven gear and differential pinion',[.22,.27,-.40],cx,cy)
   surface(counter,({disk,gear,circle})=>{
-    gear(steel,z,pinion,19,16)
-    gear(brass,reduction,span-r,36,18)
+    const phi=atan2(y-cy,x-cx)
+    gear(steel,z,pinion,dp,16,phi+(fr*(phi+PI)-PI)/dp)
+    gear(brass,reduction,span-r,fa,18,angle+PI-PI/fa)
     disk(iron,0,0,(z+reduction)/2,16,reduction-z+51)
     circle(steel,0,0,reduction+15,20,5,6,11,12)
   })
@@ -104,13 +119,19 @@ function directShift({gear,surface,start,sx,sy,x,y,z,tilt,secondaryAngle,moving,
       box(black,-93,-116,p,14,17,13)
     }
   })
-  moving.push(({theta,seconds})=>{
-    const driven=secondaryAngle(seconds)
-    launcher.rotation.z=carrier.rotation.z=clutch.rotation.z=theta
-    free.rotation.z=-theta*21/36
+  moving.push(({seconds,operation})=>{
+    const state=k120State(seconds,operation?.key)
+    const {input,belt,driven}=state
+    launcher.rotation.z=carrier.rotation.z=clutch.rotation.z=input
+    free.rotation.z=-input*d1/f1
     output.rotation.z=c2.rotation.z=driven
-    sleeve.rotation.z=-driven*33/22
-    counter.rotation.z=-driven*ring/(spec.finalDrive*pinion)
+    secondary.rotation.z=belt-driven
+    sleeve.rotation.z=-driven*f2/d2
+    counter.rotation.z=-driven*da/fa
+    dog.position.z=first+34-11*state.fork
+    fork.position.z=-11*state.fork
+    c1Apply.position.z=4*state.c1
+    c2Apply.position.z=4*state.c2
   })
 }
 

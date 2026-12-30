@@ -1,3 +1,4 @@
+import {iceDrive} from './iceDrive.js'
 import {CatmullRomCurve3,Vector3,Mesh,MeshBasicMaterial,SphereGeometry} from 'three'
 import {joint,tooling,combustionCore} from './motorCore.js'
 
@@ -109,17 +110,26 @@ export function performanceMotor({part,profile,id,config}){
   const manifolds=config.design?.plumbing??plumbing
   const gearbox=config.design?.transmission??transmissionRig
   manifolds(rig)
+  const gearStart=moving.length
   gearbox(rig)
+  const gearEnd=moving.length
   if(electric)(config.design?.electrification??electrification)(rig)
   // Fixed demonstration speeds. No integration step, so seeking, reversing
   // and switching chapters reproduce exactly the same physical pose.
-  function animate(seconds,spread=0,phase='powered',combustion){
+  function animate(seconds,spread=0,phase='powered',combustion,operation){
     const disconnected=(electric==='phev'||spec.parallelHybrid)&&(phase==='ev'||phase==='regen')
     const launch=spec.parallelHybrid&&(phase==='hybrid'||phase==='pack'||(phase==='all'&&seconds<10))
     const running=combustion??(!disconnected&&!launch)
-    const drive=seconds*TAU*(spec.wheelRate??.33)
-    const state={seconds,theta:running?seconds*TAU:0,drive,shaft:drive*(spec.finalDrive??3),spread,phase,running}
-    for(const move of moving)move(state)
+    const drive=operation?.key==='charge'?0:
+      iceDrive(id,seconds,operation?.key,spec)??seconds*TAU*(spec.wheelRate??.33)
+    // The crank keeps turning with fuel cut on a mechanically connected overrun.
+    const theta=running||operation?.overrun?seconds*TAU:0
+    const state={seconds,theta,drive,shaft:drive*(spec.finalDrive??3),spread,phase,running,operation}
+    if(id==='g90'&&running&&operation)state.theta=state.shaft
+    // A held turbine does not stop the crank-driven pump or impeller.
+    const held=operation?.key==='idle'&&transmission==='automatic'
+      ? {...state,theta:0,seconds:0,crank:theta} : null
+    for(let i=0;i<moving.length;i++)moving[i](held&&i>=gearStart&&i<gearEnd?held:state)
   }
   animate(0)
   return animate
@@ -413,9 +423,12 @@ function transmissionRig({spec,s63,crossBank,surface,make,moving,crankEnd,transv
       circle(silver,0,0,face+46,65,57,5,17,23)
     }
   })
-  moving.push(({theta,shaft})=>{
-    clutch.rotation.z=theta
-    input.rotation.z=electric==='phev'?shaft:theta*(auto?.92:1)
+  moving.push(({theta,shaft,operation})=>{
+    // With the truck's K0 open the motor still drives the whole converter.
+    // Use a coupled transmission section for a consistent teaching ratio.
+    const coupled=operation&&spec.bellhousingMotor
+    clutch.rotation.z=coupled?shaft:theta
+    input.rotation.z=coupled||electric==='phev'?shaft:theta*(auto?.92:1)
   })
   if(auto){
     // The F90 uses the four planetary sets and five shift elements of the ZF 8HP.
@@ -609,7 +622,7 @@ function electrification({mounts,surface,make,local,moving,crankEnd,transverse,e
   if(plug || electric==='48v')batteryFlow(power,lead,moving,plug)
 }
 
-export function batteryFlow(power,lead,moving,plug){
+export function batteryFlow(power,lead,moving,plug,operationOnly=false){
   const path=new CatmullRomCurve3(lead.map(p=>new Vector3(...p)))
   // A screen-readable overlay keeps energy direction visible from both sides of the tunnel.
   const material=new MeshBasicMaterial({color:0xffab17,toneMapped:false,transparent:true,depthTest:false,depthWrite:false})
@@ -621,12 +634,13 @@ export function batteryFlow(power,lead,moving,plug){
     power.add(bead)
     return bead
   })
-  moving.push(({seconds,phase})=>{
+  moving.push(({seconds,phase,spread,operation})=>{
     const reverse=phase==='regen'
+    const active=reverse||phase==='combined'||phase==='ev'||phase==='awd'||phase==='pack'||(!plug&&phase==='hybrid')
     material.color.setHex(reverse?0x00b47e:0xffab17)
     for(const [i,bead] of pulses.entries()){
-      bead.visible=reverse||phase==='combined'||phase==='ev'||phase==='pack'||(!plug&&phase==='hybrid')
-      if(!bead.visible){bead.position.set(0,0,0);continue}
+      bead.visible=active&&(!operationOnly||!!operation)&&(!operation||!spread)
+      if(!bead.visible){bead.position.copy(path.points[0]);continue}
       const t=(i/pulses.length+seconds*.68)%1
       path.getPointAt(reverse?t:1-t,bead.position)
     }

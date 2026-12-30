@@ -1,5 +1,5 @@
 import {joint} from './motorCore.js'
-import {converter,planetary,pack} from './toyotaAutomatic.js'
+import {applyPiston,converter,planetary,pack,turbineAngle} from './toyotaAutomatic.js'
 
 // Family-specific gear trains. Positions are fractions of the gear chamber
 // between the pump and the tail support. See docs/performance-transmission-internals.md.
@@ -108,7 +108,11 @@ function automatic(rig,family){
   const base=face+35,len=end-base-63
   const at=t=>base+t*len
   const label=family.code
-  const angle=phev?state=>state.shaft:state=>state.theta*.94
+  const angle=phev?state=>state.shaft:turbineAngle
+  const apply=(node,z,r,name)=>{
+    if(family.code==='8HP')applyPiston(rig,node,z,r,'ABC'.includes(name),'CDE'.includes(name))
+    if(family.ford)applyPiston(rig,node,z,r,'AE'.includes(name),'CDEF'.includes(name))
+  }
   if(!phev)converter(rig,part,id==='x6'?crankEnd+76:front,true)
   const shell=part(label+' case, bellhousing and extension',[.43,.4,.40],true)
   surface(shell,({sleeve,circle,disk,box})=>{
@@ -125,7 +129,7 @@ function automatic(rig,family){
     disk(steel,0,0,at(.47),13,len+67)
     for(const t of [.02,.83])circle(iron,0,0,at(t),14,4,4,64,12)
   })
-  oilSupply(rig,part,family,face+13,phev?angle:state=>state.theta)
+  oilSupply(rig,part,family,face+13,phev?angle:state=>state.crank??state.theta)
   for(const [i,pos] of family.stages.entries()){
     const compound=family.compound&&i===0
     const name='Planetary gearset '+(i+1)+(compound?' with long and short pinions':'')
@@ -135,10 +139,12 @@ function automatic(rig,family){
   for(const [j,[name,pos]] of family.brakes.entries()){
     const plates=part(name+' stationary multi-plate brake',[.25,.29,-.36+j*.215])
     surface(plates,tools=>pack(tools,at(pos),105,true))
+    apply(plates,at(pos),105,name)
   }
   for(const [j,[name,pos]] of family.clutches.entries()){
     const plates=part(name+' rotating clutch pack and piston',[-.25,-.015,.015+j*.174])
     surface(plates,tools=>pack(tools,at(pos),88))
+    apply(plates,at(pos),88,name)
     moving.push(state=>{plates.rotation.z=angle(state)})
   }
   if(family.ford){

@@ -69,6 +69,10 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
     const [hit]=new Raycaster(new Vector3(x,1.25,z),new Vector3(0,-1,0)).intersectObject(liner)
     assert.ok(hit?.point.y>limit,'Cargo liner must cover hardware at '+[x,z])
   }
+  const couplers=visible.filter(m=>m.userData.finish==='coupling')
+  assert.deepEqual(couplers.map(m=>m.userData.key).sort(),['packCooling','pcs'])
+  // Two pairs, each port has four 16-sided cylinders and three clip bars.
+  const couplingTriangles=4*(4*16*4+3*12)
   for(const amount of [0,.18,.23,.25,.5,1,0]){
     draw(amount)
     let triangles=0
@@ -93,7 +97,7 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
     })
     assert.equal(hydraulicCount,8)
     const hidden=data.sections.filter(s=>s.key.startsWith('shell_') && amount<=.23)
-    assert.equal(triangles,linerTriangles+(data.indices-archived+fitted-2667-hidden.reduce((n,s)=>n+s.count,0))/3)
+    assert.equal(triangles,couplingTriangles+linerTriangles+(data.indices-archived+fitted-2667-hidden.reduce((n,s)=>n+s.count,0))/3)
   }
   // Use both opaque instances and transparent surfaces when checking
   // actual clearances. The rear lamp used to cut through the cargo liner.

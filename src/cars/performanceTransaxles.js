@@ -39,10 +39,18 @@ function dualInput({make,surface,moving,crankEnd,gears},tip,endOfEven){
       const r=i?67:97
       for(let j=-3;j<=3;j++)sleeve(j%2?copper:steel,0,0,crankEnd+37+j*4,r,r-19,3)
       circle(iron,0,0,crankEnd+37,r,5,7,36,16)
-      sleeve(brass,0,0,crankEnd+56,r+2,r-23,5)
-      circle(cast,0,0,crankEnd+58,r/2,r-36,8,6,6)
     })
-    moving.push(({theta})=>{stack.rotation.z=shaft.rotation.z=theta})
+    const piston=joint(stack,0,0,crankEnd+56)
+    surface(piston,({sleeve,circle})=>{
+      const r=i?67:97
+      sleeve(brass,0,0,0,r+2,r-23,5)
+      circle(cast,0,0,2,r/2,r-36,8,6,6)
+    })
+    moving.push(({theta,operation})=>{
+      const key=operation?.key,selected=key==='launch'?0:key==='cruise'||key==='brake'?1:-1
+      piston.position.z=crankEnd+56-(i===selected?3:0)
+      stack.rotation.z=shaft.rotation.z=key==='idle'?0:theta
+    })
   }
   moving.push(({theta})=>{drum.rotation.z=theta})
   return [even,odd]
@@ -145,7 +153,7 @@ export function twinOutput(rig){
         gear(steel,0,span-r,Math.round((span-r)*.57),14)
         circle(brass,0,0,0,19,5,5,22,14)
       })
-      moving.push(({theta})=>{node.rotation.z=-theta/ratio})
+      moving.push(({theta,operation})=>{node.rotation.z=!manual&&operation?.key==='idle'?0:-theta/ratio})
     }
     const pairs=id==='k5'&&!rowIndex?[[2,0],[1,5],[6]]:
       [row.slice(0,2),row.slice(2)]
@@ -154,7 +162,8 @@ export function twinOutput(rig){
       const label=[left,right].filter(n=>n!=null).map(n=>n||'R').join('-')
       const p=right==null?at(left)-15:(at(left)+at(right))/2
       synchronizer(rig,part,label,[u,v],p,[-.01,rowIndex?.30:-.29,i*.20+.015],
-        [1,right==null?0:1],({drive})=>-drive*finals[rowIndex])
+        [1,right==null?0:1],({drive})=>-drive*finals[rowIndex],
+        right!=null&&at(left)>at(right)?[right,left]:[left,right])
     }
   }
   const [u,v]=hubs[0]
@@ -168,7 +177,7 @@ export function twinOutput(rig){
       disk(iron,0,0,-14,19,29)
     })
     surface(reverseNode,({gear})=>gear(steel,0,distance-r,Math.round((distance-r)*.63)))
-    moving.push(({theta})=>{second.rotation.z=-theta/ratios[1]})
+    moving.push(({theta,operation})=>{second.rotation.z=operation?.key==='idle'?0:-theta/ratios[1]})
   }else{
     surface(reverseNode,({gear,circle})=>{
       gear(steel,0,68,39)
@@ -182,7 +191,7 @@ export function twinOutput(rig){
       moving.push(({theta})=>{idler.rotation.z=-theta*r/s})
     }
   }
-  moving.push(({theta})=>{reverseNode.rotation.z=theta/reverse})
+  moving.push(({theta,operation})=>{reverseNode.rotation.z=!manual&&operation?.key==='idle'?0:theta/reverse})
   if(manual){
     const lock=joint(part('Electronic limited-slip differential clutch plates',[.28,-.35,.33]),x,y,z+72)
     surface(lock,({sleeve,circle})=>{
@@ -243,14 +252,15 @@ export function pdk(rig){
       surface(idler,({gear})=>gear(brass,0,radius,17))
       moving.push(({theta})=>{idler.rotation.z=-theta*a/radius})
     }
-    moving.push(({theta,shaft})=>{
-      loose.rotation.z=n>=4?shaft*ratio:(n?-1:1)*theta/ratio
+    moving.push(({theta,shaft,operation})=>{
+      loose.rotation.z=n>=4?shaft*ratio:operation?.key==='idle'?0:(n?-1:1)*theta/ratio
     })
   }
   for(const [i,label] of ['4-6','2-R','1-3','7-5'].entries()){
     const mainAxis=i===1||i===2
     synchronizer(rig,part,label,[0,mainAxis?-span:0],at(i*2+.5),
-      [.13,.29,.04+i*.19],mainAxis?[3,3]:[1,1],({theta,shaft})=>mainAxis?-shaft:theta)
+      [.13,.29,.04+i*.19],mainAxis?[3,3]:[1,1],({theta,shaft,operation})=>mainAxis?-shaft:operation?.key==='idle'?0:theta,
+      [[4,6],[2,0],[1,3],[7,5]][i])
   }
   surface(part('Seven-speed PDK case and final-drive cover',[.50,.25,-.05],true),({disk,sleeve,circle})=>{
     sleeve(cast,0,0,crankEnd+49,132,121,95)

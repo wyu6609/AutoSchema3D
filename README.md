@@ -15,6 +15,7 @@ Explore how **90+ vehicles** work in an interactive 3D viewer. See through the b
 ## Explore the viewer
 
 - **Find a vehicle.** The showroom starts with the Model Y and remembers your last featured vehicle in that browser. Open **Vehicles** to search the catalog, filter by manufacturer and compare specifications.
+- **Run a demonstration.** Open [Operating modes](docs/operating-modes.md) in 3D Explorer. Select a step in the power path to inspect its assembly, pause the motion, or replay the sequence.
 - **Inspect an assembly.** Rotate and zoom, adjust **X-ray** transparency, or drag **Explode** to separate parts. Select a component to isolate it. Choose **Full car** to return to the complete vehicle. On mobile, collapse the controls to give the model more room.
 - **Try the exterior controls.** Change the paint or open **Doors and lights** on an assembled vehicle. **Driving lights** switches on the headlights and taillights. **High beams** extends the front beams while the taillights stay on. Available panels and controls vary by model.
 - **Watch and listen.** Powertrain audio follows the tour or X-ray view. Tailpipe vapor appears while the combustion engine runs. In full vehicle view, full hybrids and plug-in hybrids alternate between engine charging and electric operation. Adjust **Vehicle sounds** in **Display settings** independently of narration.

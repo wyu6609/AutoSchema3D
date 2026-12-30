@@ -52,7 +52,7 @@ export function wrxManual(rig){
   for(const i of [0,2,4]){
     const label='WRX '+(i+1)+'-'+(i+2)
     synchronizer(rig,part,label,[0,i?0:-span],z+59*i+29.5,[.152,.162,-.142+.156*i],[1,1],
-      ({shaft,theta})=>i?theta:-shaft)
+      ({shaft,theta})=>i?theta:-shaft,[i+1,i+2])
   }
   const reverse=joint(part('Reverse idler, pin and selector',[.268,-.211,-.07]),63,-49,z+327)
   surface(reverse,({gear,disk,beam})=>{

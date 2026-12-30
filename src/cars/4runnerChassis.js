@@ -1,4 +1,5 @@
-import {X,Y,Z,add,axis,rot,circle} from './castings.js'
+import {MeshStandardMaterial} from 'three'
+import {X,Y,Z,add,axis,rot,circle,Casting} from './castings.js'
 import {tractionPack} from './toyotaHybridPack.js'
 
 const black=0x17191c,slate=0x373d47,iron=0x5e6266,silver=0xb3bdc3,steel=0x868e95
@@ -105,7 +106,8 @@ export function cooling({item,motor,low}){
   })
 }
 
-export function auxiliaries({item,axis:a,tire,motor}){
+export function auxiliaries(context){
+  const {item,axis:a,tire,motor}=context
   const center=[a,tire,0],hub=add(center,Z,.115)
   const collar=item('Rear differential locking sleeve','drive',[.337,.173,.237],{pivot:hub,dir:Z})
   collar.disk(brass,hub,Z,.058,.035,26)
@@ -130,7 +132,7 @@ export function auxiliaries({item,axis:a,tire,motor}){
     skid.bar(iron,[-1.311,.257,.348*s],[-1.306,.503,.472*s],.027,.038)
   }
   for(const z of [-.246,-.082,.082,.246])skid.box(iron,[-2.037,.342,z],[.089,.007,.083],0,rot(Z,-.434))
-  hybridDrive(item,motor)
+  hybridDrive(context)
   const intake=item('Driver airbox and mass airflow sensor','intake',[-.162,.314,-.351],{housing:true})
   const [u,v,w]=motor.airbox
   const air=[motor.origin[0]+w*.001,motor.origin[1]+v*.001,-u*.001]
@@ -154,19 +156,36 @@ export function auxiliaries({item,axis:a,tire,motor}){
 
 // The motor sits on the transmission input in the 88 mm pocket between
 // crank flange and converter. The engine disconnect sits inside the rotor.
-function hybridDrive(item,motor){
+function hybridDrive(context){
+  const {item,motor,part}=context
   const [x,y]=motor.origin
   const hub=[x+motor.spacing*.002+.006+.061,y,0]
   const rotor=item('Traction motor rotor','hybrid',[.268,.136,.055],{pivot:hub,dir:X,speed:motor.finalDrive})
   rotor.lathe(steel,hub,X,[[.069,-.026],[.086,-.026],[.086,.026],[.069,.026],[.069,-.026]],36)
-  const clutch=item('L580F K0 engine disconnect clutch','gearbox',[-.23,.16,.21],{pivot:hub,dir:X,speed:motor.finalDrive})
-  clutch.disk(iron,hub,X,.019,.082,24)
-  clutch.lathe(steel,hub,X,[[.016,-.028],[.034,-.028],[.034,.029],[.016,.029],[.016,-.028]],24)
+  // The K0 hub and steel plates stay on the engine side. The outer drum
+  // and its alternating discs remain on the motor side with K0 released.
+  const clutch=part('L580F K0 engine disconnect clutch','gearbox',[-.23,.16,.21])
+  const hubSide=new Casting(),motorSide=new Casting(),piston=new Casting()
+  hubSide.disk(iron,hub,X,.019,.082,24)
+  hubSide.lathe(steel,hub,X,[[.016,-.028],[.034,-.028],[.034,.029],[.016,.029],[.016,-.028]],24)
+  circle(12,t=>hubSide.box(steel,[hub[0],y+.034*Math.cos(t),.034*Math.sin(t)],[.053,.004,.004],0,rot(X,t)))
   for(let j=-4;j<=4;j++){
-    const r=j%2?.064:.059
-    clutch.lathe(j%2?0x98512c:silver,add(hub,X,j*.005),X,[[.033,-.002],[r,-.002],[r,.002],[.033,.002],[.033,-.002]],28)
+    const r=j%2?.064:.059,w=j%2?.037:.033
+    const stack=j%2?motorSide:hubSide
+    stack.lathe(j%2?0x98512c:silver,add(hub,X,j*.005),X,[[w,-.002],[r,-.002],[r,.002],[w,.002],[w,-.002]],28)
   }
-  circle(14,t=>clutch.box(iron,[hub[0],y+.065*Math.cos(t),.065*Math.sin(t)],[.058,.006,.008],0,rot(X,t)))
+  circle(14,t=>motorSide.box(iron,[hub[0],y+.065*Math.cos(t),.065*Math.sin(t)],[.058,.006,.008],0,rot(X,t)))
+  piston.lathe(steel,hub,X,[[.036,-.027],[.062,-.027],[.062,-.022],[.036,-.022],[.036,-.027]],28)
+  const finish=new MeshStandardMaterial({vertexColors:true,metalness:.54,roughness:.435})
+  const hubNode=hubSide.bake(clutch,finish,hub)
+  const drumNode=motorSide.bake(clutch,finish,hub)
+  const pistonNode=piston.bake(clutch,finish,hub)
+  context.auxiliaryPose=(seconds,amount,phase,operation)=>{
+    const closed=operation?.combustion??true
+    drumNode.rotation.x=seconds*2*Math.PI*motor.wheelRate*motor.finalDrive
+    hubNode.rotation.x=closed?drumNode.rotation.x:0
+    pistonNode.position.x=hub[0]-(closed?0:.004)
+  }
   const stator=item('i-FORCE MAX stator and copper windings','hybrid',[-.236,.253,-.133])
   stator.lathe(iron,hub,X,[[.096,-.032],[.134,-.032],[.134,.032],[.096,.032],[.096,-.032]],36)
   circle(24,a=>{
@@ -185,6 +204,10 @@ function hybridDrive(item,motor){
   const power=item('Inverter and high voltage cables','hybrid',[-.09,.34,-.406])
   power.box(steel,[hub[0],y+.186,0],[.226,.084,.243],.016)
   const [px,py,pz]=tractionPack({item,id:'4runner'})
-  for(const s of sides)power.path(0xfe701a,[[hub[0],y+.164,s*.044],[hub[0]+.19,.616,-.195+s*.015],
-    [0,.42,-.369+s*.015],[.965,.482,-.375+s*.015],[1.409,.737,-.329+s*.015],[px,py,pz+s*.019]],.012,32)
+  for(const s of sides){
+    const lead=[[px,py,pz+s*.019],[1.409,.737,-.329+s*.015],[.965,.482,-.375+s*.015],
+      [0,.42,-.369+s*.015],[hub[0]+.19,.616,-.195+s*.015],[hub[0],y+.164,s*.044]]
+    power.path(0xfe701a,lead,.012,32)
+    if(s>0)power.userData.powerPath=lead
+  }
 }

@@ -1,3 +1,4 @@
+import {camryDrive} from './iceDrive.js'
 import {uaAutomatic} from './toyotaAutomatic.js'
 import {crvRatio,crvMotorRate} from './hybridFlow.js'
 import * as T from 'three'
@@ -25,6 +26,7 @@ export function powertrain({part,profile,id}) {
   const centers=hybrid?[-145.5,-48.5,48.5,145.5]:[-108,0,108]
   const surface=tooling(profile?.tier==='Low')
   const moving=[]
+  let gearStart
   function unit(name,offset,housing=false,system='engine'){
     const group=part(name,system,offset)
     if(housing)group.userData.housing=true
@@ -193,14 +195,24 @@ export function powertrain({part,profile,id}) {
       circle(silver,0,0,crankEnd+43,134,12,12,13,20)
       circle(steel,0,0,295,122,10,8,97,18)
     })
-    const clutch=(node,z,r,n)=>{
-      surface(node,({sleeve,circle})=>{
-        for(let j=0;j<n;j++)sleeve(j%2?copper:steel,0,0,z+j*5,r,29,4)
-        circle(iron,0,0,z+n*2.5,r,6,10,n*5+6,12)
-        sleeve(cast,0,0,z-7,r+3,18,9)
-        sleeve(iron,0,0,z+12,25,18,38)
-        circle(steel,0,0,z+12,27,5,5,35,15)
+    // Steel separators run with the engine-side drum. The splined friction
+    // discs follow their own gear and can coast independently when open.
+    const clutch=(drum,z,r)=>{
+      const friction=joint(drum,0,0,0),piston=joint(drum,0,0,z-9)
+      surface(drum,({sleeve,circle})=>{
+        for(let j=0;j<6;j+=2)sleeve(steel,0,0,z+j*5,r,29,4)
+        circle(iron,0,0,z+13,r,6,10,36,12)
       })
+      surface(friction,({sleeve,circle})=>{
+        for(let j=1;j<6;j+=2)sleeve(copper,0,0,z+j*5,r-4,24,4)
+        sleeve(iron,0,0,z+12,25,18,38)
+        circle(steel,0,0,z+12,26,4,5,35,15)
+      })
+      surface(piston,({sleeve})=>sleeve(cast,0,0,0,r+3,18,9))
+      return (angle,engaged)=>{
+        friction.rotation.z=angle-drum.rotation.z
+        piston.position.z=z-(engaged?6.5:10)
+      }
     }
     const damper=gearset('Drive plate and torsional damper',[-.34,.12,.11])
     surface(damper,({circle,sleeve,disk,tube})=>{
@@ -221,14 +233,14 @@ export function powertrain({part,profile,id}) {
     const input=gearset('Engine input shaft and generator coupling',[-.22,-.13,.2])
     const lockHigh=gearset('High-speed lock-up clutch pack',[-.29,.11,.33])
     const lockLow=gearset('Low-speed lock-up clutch pack',[-.157,-.195,.524])
-    clutch(lockHigh,273,51,6)
-    clutch(lockLow,332,47,6)
+    const highPack=clutch(lockHigh,273,51)
+    const lowPack=clutch(lockLow,332,47)
     surface(input,({disk})=>{
       disk(steel,0,0,319,17,212)
       disk(iron,0,0,382,30,18)
     })
     // Both reduction gears freewheel on the input with the clutches open.
-    // The high-speed pack engages during the direct-drive chapter.
+    // Low and highway lock-up are mutually exclusive.
     const high=gearset('High lock-up driven gear',[-.09,-.324,-.04])
     const low=gearset('Low lock-up driven gear',[-.086,-.326,.256])
     const plate=joint(high,0,0,303)
@@ -250,7 +262,9 @@ export function powertrain({part,profile,id}) {
       damper.rotation.z=input.rotation.z=lockHigh.rotation.z=lockLow.rotation.z=theta
       middle.rotation.z=-drive/crvRatio.motor
       high.rotation.z=phase==='direct'?theta:-middle.rotation.z*crvRatio.high
-      low.rotation.z=-middle.rotation.z*crvRatio.low
+      low.rotation.z=phase==='low'?theta:-middle.rotation.z*crvRatio.low
+      highPack(high.rotation.z,phase==='direct')
+      lowPack(low.rotation.z,phase==='low')
       plate.position.z=phase==='direct'?305:309
     })
     for(const traction of [false,true]){
@@ -315,15 +329,17 @@ export function powertrain({part,profile,id}) {
       }
     })
   }else{
+    gearStart=moving.length
     uaAutomatic({surface,make:(system,name,offset,housing)=>unit(name,offset,housing,system),
-      moving,crankEnd,output:[225,-61,323],camry:true})
+      moving,crankEnd,output:[225,-61,323],camry:true,low:profile?.tier==='Low'})
   }
-  function move(seconds,spread=0,phase='powered',combustion){
-    const running=combustion??(!hybrid || (phase!=='ev' && phase!=='regen'))
-    const theta=running?seconds*TAU:0
-    const drive=seconds*TAU*(hybrid?crvMotorRate(phase):.54)
-    const state={theta,drive,spread,running,phase}
-    for(const fn of moving)fn(state)
+  function move(seconds,spread=0,phase='powered',combustion,operation){
+    const running=combustion??(!hybrid || (phase!=='ev' && phase!=='regen' && phase!=='brakes'))
+    const theta=running||(!hybrid&&operation?.overrun)?seconds*TAU:0
+    const drive=hybrid?seconds*TAU*crvMotorRate(phase):camryDrive(seconds,operation?.key)??seconds*TAU*.54*.46
+    const state={theta,drive,spread,running,phase,operation}
+    const held=!hybrid&&operation?.key==='idle'?{...state,theta:0,crank:theta}:null
+    for(let i=0;i<moving.length;i++)moving[i](held&&i>=gearStart?held:state)
   }
   move(0)
   return move

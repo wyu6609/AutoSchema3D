@@ -1,3 +1,4 @@
+import {startOperation,mechanismTime} from './operatingModes.js'
 import {createVehicleSound} from './audio/vehicleSound.js'
 import {vehicleActivity,vehicleProfile} from './audio/activity.js'
 import {read,persist} from './storage.js'
@@ -26,6 +27,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   const [progress,setProgress]=useState(3)
   const [status,setStatus]=useState('Starting viewer')
   const [loading,setLoading]=useState('startup'), [error,setError]=useState('')
+  const [operation,setOperation]=useState(null)
   const [mode,setMode]=useState('all'), [spin,setSpin]=useState(false)
   const [selected,setSelected]=useState(null), [amount,setAmount]=useState(0)
   const [doorTargets,setDoorTargets]=useState(null)
@@ -102,17 +104,45 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     setXray(enabled)
     select(null)
   }
+  function operate(key,paused){
+    if(key&&(!s.ready||s.film||s.look))return
+    const previous=s.operation
+    const op=key?startOperation(s.carId,key,paused??!!s.reducedMotion?.matches):null
+    if(key&&!op)return
+    if(op){
+      op.priorXray=previous?.priorXray??s.xray
+      closeDoors()
+      select(null)
+      spread(0)
+      if(s.mode==='all')cutaway(true)
+      s.sound?.activate()
+    }else if(previous&&s.mode==='all')cutaway(previous.priorXray)
+    s.sound?.quiet()
+    s.operation=op
+    setOperation(op?{...op}:null)
+    paint()
+  }
+  function pauseOperation(){
+    if(!s.operation)return
+    s.operation={...s.operation,paused:!s.operation.paused}
+    setOperation({...s.operation})
+    if(s.operation.paused)s.sound?.quiet()
+    else s.sound?.activate()
+    paint()
+  }
   function toggleXray(){
     // Jump out of isolated trim or suspension views to reveal the whole system.
     const cutawayModes=['all','engine','hybrid','gearbox','blower','boost','drive','frame',
       'valves','intake','exhaust','differential','thermal','cooling',
       'battery','transaxle','inverter','rear','front','frontUnit','rearUnit','pack','cut','charging']
+    if(s.operation&&s.mode==='all'&&s.xray){operate(null);cutaway(false);return}
     if(!s.xray&&!cutawayModes.includes(s.mode))system('all')
     cutaway(!s.xray)
   }
-  function system(name){
+  function system(name,keepOperation=false){
+    if(name==='all'&&s.operation&&!keepOperation)operate(null)
     closeDoors()
-    cutaway(['engine','blower','boost','hybrid','valves','frontUnit','rearUnit'].includes(name)||
+    cutaway(!!s.operation&&name==='all'||['engine','blower','boost','hybrid','valves','frontUnit','rearUnit'].includes(name)||
       car.id==='juniper'&&['cut','front','rear'].includes(name))
     s.mode=name
     s.orbit=home(name,s.film)
@@ -202,14 +232,19 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
       }
     }
     const inspection=!s.film&&!s.look&&!s.reducedMotion.matches
-    const trace=inspection&&s.carId==='camryhybrid'&&s.mode==='pack'&&!s.amount&&!s.selected&&!s.highlight
-    const live=inspection&&s.xray&&
+    const trace=!s.operation&&inspection&&s.carId==='camryhybrid'&&s.mode==='pack'&&!s.amount&&!s.selected&&!s.highlight
+    const op=!s.film&&!s.look&&s.operation
+    const live=op?!op.paused:inspection&&s.xray&&
       (s.carId!=='rav4'||!s.selected&&!s.amount&&!s.transition)
-    const parked=inspection&&!s.xray&&!s.selected&&!s.amount&&!s.transition&&
+    const parked=!op&&inspection&&!s.xray&&!s.selected&&!s.amount&&!s.transition&&
       (s.mode==='all'||s.mode==='exhaust')&&vehicleProfile(s.carId).kind!=='ev'
     // A complex shell on a slow GPU can miss the orbit clock's 400 ms
     // cutoff for every frame. Bound the idle step instead of freezing it.
-    if(live||parked||trace)s.engineTime=(s.engineTime||0)+Math.min(.4,Math.max(0,gap))
+    const step=Math.min(.4,Math.max(0,gap))
+    if(op){
+      if(live)op.time+=step
+      s.engineTime=mechanismTime(op)
+    }else if(live||parked||trace)s.engineTime=(s.engineTime||0)+step
     const running=s.film && !audio.current.paused
     if(running) {
       s.time=Math.min(s.duration,audio.current.currentTime)
@@ -389,6 +424,10 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     if(s.look)sit(false)
     s.sound?.stop()
     const sameCar=s.carId===car.id
+    if(!sameCar||film){
+      s.operation=null
+      setOperation(null)
+    }
     if(!sameCar){
       s.inspection=null
       setHeadlights('off')
@@ -469,7 +508,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     s.viewer.repaint(rgb)
     paint()
   }
-  return {canvas,audioProps,repaint,muted,toggleMute,effects,changeEffects,
+  return {canvas,audioProps,operation,operate,pauseOperation,repaint,muted,toggleMute,effects,changeEffects,
     captureSound:stream=>s.sound?.capture(stream),captureFrame,markers,glow,loading:!!loading,switching:loading==='switch',progress,status,error,mode,spin,selected,amount,time,playing,audioError,
     inspectionMode:s.inspection?.mode,follow,toggleFollow:()=>setFollow(on=>!on),inspecting,transparency,setTransparency,automatic:override===undefined,
     seated,sit,panels,doorTargets,moveDoor,headlights,switchLights,xray,toggleXray,select,rotate,system,spread:adjustSpread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),

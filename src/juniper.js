@@ -1,5 +1,10 @@
 import {explodedPitch} from './explodedPitch.js'
 import {refinePaint} from './model/panelNormals.js'
+import {Casting} from './cars/castings.js'
+import {coolantCoupler} from './cars/evCooling.js'
+import {mechanismTime} from './operatingModes.js'
+import {brakePressure,pressureDirection} from './brakePressure.js'
+import {wheelAngle} from './cars/evOperation.js'
 import {brakeHydraulics} from './cars/brakeHydraulics.js'
 import {teslaAero} from './cars/teslaAero.js'
 import {factoryFitments} from './cars/factoryFitments.js'
@@ -231,9 +236,9 @@ function contextBatch(mesh,parts,glass,veil,finishes) {
     this.material=finish
     try {cast.call(this,ray,hits)} finally {this.material=drawn}
   }
-  return (xray,highlight)=>{
+  return (xray,highlight,braking)=>{
     const mixed=members.some(p=>p.layer!==members[0].layer)
-    pair[0]=(highlight && landmark && landmark!==highlight)||xray&&!power ? veil : finish
+    pair[0]=(highlight && landmark && landmark!==highlight)||xray&&(!power||braking) ? veil : finish
     mesh.sortObjects=mixed
     if(members.some(p=>p.layer===2))pair[2]=finishes.get(finish)
     else pair.length=2
@@ -509,6 +514,18 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     for(const i of geometry.index.array)part.bounds.expandByPoint(extremum.fromBufferAttribute(geometry.attributes.position,i))
     addSection(root,null,part,geometry,materials[finish],finish)
   }
+  // Anchor both hose connections to the receiving cutaway, independent
+  // of its cooling loop. These coordinates follow the imported tubing.
+  const {batteryFeed,batteryReturn,pcsFeed,rearInverter}=data.thermalPaths
+  materials.coupling=new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.4})
+  for(const [key,feed,outlet,sign] of [['packCooling',batteryFeed,batteryReturn,-1],['pcs',pcsFeed,rearInverter,1]]){
+    const p=parts.get(key),coupling=new Casting()
+    for(const port of [feed.at(-1),outlet[0]])coolantCoupler(coupling,port.map(x=>x*.001),sign)
+    const mesh=coupling.bake(p.node,materials.coupling)
+    mesh.userData={key,finish:'coupling'}
+    mesh.geometry.computeBoundingBox()
+    p.bounds.union(mesh.geometry.boundingBox)
+  }
   // Attach the missing
   // pressure circuit using the fitted caliper centres, before pivot setup.
   const corners=['fl','fr','rl','rr'].map(prefix=>{
@@ -547,12 +564,46 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
   const dotGeometry=new T.SphereGeometry(.021,10,8)
   const energy=new T.MeshBasicMaterial({color:0xff9636})
   const coolant=new T.MeshBasicMaterial({color:0x1bcbff})
-  for(const [name,points] of Object.entries({...data.paths,...data.thermalPaths})) {
-    const mode=name==='charge'?'charging':name in data.paths?'cut':'thermal'
-    const curve=new T.CatmullRomCurve3(points.map(v=>new T.Vector3(...v).multiplyScalar(.001)))
-    const bead=new T.Mesh(dotGeometry,mode==='thermal'?coolant:energy)
+  // Use the actual cable, hydraulic and thermal centerlines for operating
+  // modes. Tap the exported paths in millimetres and native pipes in metres.
+  const pulse=new T.MeshBasicMaterial({depthTest:false,depthWrite:false,toneMapped:false,transparent:true,opacity:.95})
+  // Add smaller evenly spaced pulses to the long runs in a single draw.
+  // Short flex hoses keep just their leading bead.
+  const repeat=new T.InstancedMesh(dotGeometry,pulse,24)
+  repeat.frustumCulled=false
+  repeat.renderOrder=12
+  repeat.visible=false
+  repeat.name='Flow indicators'
+  root.add(repeat)
+  const stamp=new T.Matrix4(),sample=new T.Vector3()
+  const accents=[],tint=new T.Color()
+  // Preserve each section's original per-instance color. A given hardware
+  // finish can share a batch with unrelated trim or a different wheel.
+  for(const {key,instances} of parts.values()){
+    const mode=/_caliper$/.test(key)?'brakes':/^(inlet|chargeHarness|pcs|fastContactor)$/.test(key)?'charging':
+      /_(inverter|windings)$/.test(key)?'cut':null
+    if(mode)for(const {mesh,instance} of instances){
+      const original=new T.Color()
+      mesh.getColorAt(instance,original)
+      accents.push({mesh,instance,original,mode,frontLeft:key==='fl_caliper',level:0})
+    }
+  }
+  function tracePath(name,mode,points,scale=1){
+    const curve=new T.CatmullRomCurve3(points.map(v=>new T.Vector3(...v).multiplyScalar(scale)))
+    const base=mode==='thermal'?coolant:energy
+    const bead=new T.Mesh(dotGeometry,base)
+    bead.userData.route=name
     root.add(bead)
-    paths.push({mode,curve,bead})
+    const count=mode==='thermal'?1:Math.min(4,Math.ceil(curve.getLength()/.88))
+    paths.push({mode,curve,bead,base,count,frontLeft:/front left$/.test(name)})
+  }
+  for(const [name,points] of Object.entries(data.paths))
+    tracePath(name,name==='charge'?'charging':'cut',points,.001)
+  for(const [name,points] of Object.entries(data.thermalPaths))tracePath(name,'thermal',points,.001)
+  for(const {name,node} of hydraulicParts){
+    const {brakePath,brakeFlex}=node.userData
+    if(brakePath)tracePath(name,'brakes',brakePath)
+    if(brakeFlex)tracePath(name,'brakes',brakeFlex)
   }
   scene.add(root)
   const inspection=selectionFinishes()
@@ -564,7 +615,7 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
   const skin=glassMaterial(.86,1,glassFade), tires=glassMaterial(.92,.56,glassFade), hardware=glassMaterial(.7,.55,glassFade)
   const contextBatches=batches.map(m=>contextBatch(m,parts,
     m.userData.landmark==='body'?skin:m.userData.landmark==='wheels'?tires:hardware,veil,inspection))
-  let lastXray, lastHighlight
+  let lastXray,lastHighlight,lastBraking
   const visible=[]
   const out=new T.Vector3(), right=new T.Vector3(), up=new T.Vector3(), point=new T.Vector3()
   const box=new T.Box3(), sectionBox=new T.Box3(), center=new T.Vector3(), delta=new T.Vector3()
@@ -579,8 +630,10 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     const {film=false,time,selected,cue=time}=state
     const xray=!film && !!state.xray
     const pose=film?shot(time):state
-    const {angle=0,reversing}=pose
-    const turning=xray&&state.activity?.motor ? (state.activity.drive?.time??state.engineTime)*.84 : 0
+    const op=!film&&state.operation
+    const angle=op?wheelAngle(mechanismTime(op),op.phase):pose.angle??0
+    const reversing=op?op.key==='regen':pose.reversing
+    const turning=!op&&xray&&state.activity?.motor ? (state.activity.drive?.time??state.engineTime)*.84 : 0
     const [azimuth,elevation,fx,fy,fz,span,weight]=film ? juniperCamera(time) : []
     const painted=film && (state.painted??paintedShot(state.transparency,pose.exterior && juniperReveal(time)===0))
     const mode=painted?'all':(cue===time?pose.mode:shot(cue).mode)
@@ -591,7 +644,8 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     const panels=doors ? juniperPanels(doors)
       : film && state.transparency!==0 && time<144 ? openJuniper(time) : null
     const highlight=(!film && state.highlight) ? mode : undefined
-    let regroup=lastXray!==xray || lastHighlight!==highlight
+    const braking=op?.key==='brake'&&mode==='all'&&xray
+    let regroup=lastXray!==xray || lastHighlight!==highlight || lastBraking!==braking
     const yaw=(orbit.yaw+(azimuth??pose.yaw??0))*rad
     const tilt=mode==='all'&&amount&&!state.vision?explodedPitch(orbit.pitch,amount):orbit.pitch
     const pitch=T.MathUtils.clamp(tilt+(elevation??pose.pitch??0),-82,82)*rad
@@ -601,7 +655,45 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     shadow.visible=!installed&&!inspecting&&!highlight&&!xray&&mode==='all'&&amount<.18
     shadow.material.opacity=Math.max(0,1-amount/.18)
     energy.color.setHex(reversing?0x0ecb89:0xff9636)
+    const route=op&&(op.key==='charge'?'charging':op.key==='brake'?'brakes':'cut')
+    pulse.color.setHex(reversing?0x12bf78:route==='brakes'?0xef4136:0x168dff)
+    for(const a of accents){
+      const level=route!==a.mode||amount>0?0:route==='brakes'?.82*brakePressure(op,a.frontLeft):
+        .42+.21*Math.sin(op.time*4)
+      if(!level&&!a.level)continue
+      a.mesh.setColorAt(a.instance,tint.copy(a.original).lerp(pulse.color,level))
+      a.level=level
+    }
+    let dots=0
     for(const p of paths) {
+      if(op){
+        // Never project an installed line across separated components.
+        const live=mode==='thermal'?p.mode==='thermal' && route!=='brakes'
+          :p.mode===route && (mode==='all'||mode===route||mode==='cut'&&route==='brakes')
+        p.bead.visible=amount===0 && live
+        p.bead.material=p.mode==='thermal'?coolant:pulse
+        p.bead.renderOrder=12
+        if(p.bead.visible){
+          const t=op.time*.66%1
+          const pressure=p.mode==='brakes'?brakePressure(op,p.frontLeft):1
+          const direction=p.mode==='brakes'?pressureDirection(op,p.frontLeft):1
+          if(!direction){p.bead.visible=false;continue}
+          const size=.35+.65*pressure
+          const reverse=(reversing&&p.mode==='cut')||direction<0
+          p.bead.scale.setScalar(size)
+          p.curve.getPointAt(reverse?1-t:t,p.bead.position)
+          for(let j=1;j<p.count;j++){
+            const f=(t+j/p.count)%1
+            p.curve.getPointAt(reverse?1-f:f,sample)
+            const r=size*.73
+            repeat.setMatrixAt(dots++,stamp.makeScale(r,r,r).setPosition(sample))
+          }
+        }
+        continue
+      }
+      p.bead.scale.setScalar(1)
+      p.bead.material=p.base
+      p.bead.renderOrder=0
       p.bead.visible=amount===0 && (film ? p.mode===mode&&(mode!=='cut'||time<144)
         : xray && p.mode==='cut' && (mode==='all'||mode==='cut'))
       if(p.bead.visible) {
@@ -611,17 +703,21 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
         p.curve.getPointAt(reversing?1-t:t,p.bead.position)
       }
     }
+    repeat.visible=dots>0
+    repeat.count=dots
+    if(dots)repeat.instanceMatrix.needsUpdate=true
     box.makeEmpty()
     visible.length=0
     for(const p of parts.values()) {
       const match=state.compute ? p.key==='aiComputer' : installed && mode==='all' ? includesPart(p,'cut',0,cue) : highlight==='cut' ? powerPart(p) : includesPart(p,mode,amount,film ? cue : null)
       const shell=landmark(p)
       const context=installed ? shell||!match : !!inspecting && (!match || (mode==='all' && p.key!==selected.key))
-      p.pickable=!film && match && (!xray||powerPart(p))
+      const activeBrake=braking&&includesPart(p,'brakes',0)
+      p.pickable=!film && match && (!xray||(braking?activeBrake:powerPart(p)))
       const framed=match||!!(highlight&&shell)
       p.node.visible=installed ? !p.key.startsWith('shell_') : framed||!!(inspecting&&!p.key.startsWith('shell_'))
       const highlighted=!film && (selected ? p.key===selected.key : !!(highlight&&match))
-      const layer=context?1:highlighted?2:0
+      const layer=context?1:highlighted||activeBrake?2:0
       if(p.layer!==layer)regroup=true
       p.layer=layer
       if(!p.node.visible) {
@@ -671,7 +767,7 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
           if(panel)m.applyMatrix4(panel)
           m.position.sub(p.center)
         }
-        if(m!==p.marker) m.material=context ? (shell?skin:hardware) : highlighted?inspection.get(materials[m.userData.finish]):!match||xray&&!powerPart(p)?veil:materials[m.userData.finish]
+        if(m!==p.marker) m.material=context ? (shell?skin:hardware) : highlighted?inspection.get(materials[m.userData.finish]):!match||xray&&!(braking?activeBrake:powerPart(p))?veil:materials[m.userData.finish]
       }
       if(inspecting&&!framed)continue
       visible.push(p)
@@ -700,7 +796,8 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
       box.expandByPoint(point.copy(p.framing.max).add(delta))
     }
     if(regroup) {
-      for(const update of contextBatches)update(xray,highlight)
+      for(const update of contextBatches)update(xray,highlight,braking)
+      lastBraking=braking
       lastXray=xray
       lastHighlight=highlight
     }
@@ -797,6 +894,7 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
       tires.dispose()
       hardware.dispose()
       veil.dispose()
+      energy.dispose()
       inspection.dispose()
     }
   }

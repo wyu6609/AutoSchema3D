@@ -14,8 +14,8 @@ export function flowTracer(parent, path, rear) {
   parent.add(lights, halo)
   const matrix = new T.Matrix4(), p = new T.Vector3()
   return (view, seconds) => {
-    const regen = view === 'regen'
-    lights.visible = halo.visible = view === 'awd' || (!rear && (view === 'ev' || regen))
+    const regen = view === 'regen' || view === 'charge'
+    lights.visible = halo.visible = view === 'awd' || (!rear && (view === 'ev' || view === 'combined' || regen))
     if (!lights.visible) return
     material.color.setHex(regen ? 0x64ff97 : 0x6dfaff)
     halo.material.color.copy(material.color)

@@ -1,5 +1,6 @@
 import {explodedPitch} from '../explodedPitch.js'
 import {prepareExterior,placeExterior} from './exteriorSpread.js'
+import {operatingFlow} from './operatingFlow.js'
 import {installBrakeCircuit} from './brakeHydraulics.js'
 import {vehicleActivity} from '../audio/activity.js'
 import {createIdle,exhaustPorts} from '../animation/idle.js'
@@ -123,6 +124,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
   const visible=[]
   const current=flow?.(scene)
   const positionWindows=prepareExterior(parts,id==='modelx'||id==='models')
+  const signals=operatingFlow(scene,parts)
   // Paint is opaque, while the tour's glass shader sits behind the active
   // mechanism. Ease the actual finishes out before bringing up the glass
   // rims. Copies share textures and never mutate the original materials.
@@ -157,7 +159,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     if(system==='cab'||system==='frame'||group.userData.housing)return structure
     return hardware
   }
-  function layout(mode,amount,{xray=false,selected,highlight=false,inCar=false,context=false,frameBody=false,focusBrake=false,spread=false}) {
+  function layout(mode,amount,{xray=false,selected,highlight=false,inCar=false,context=false,frameBody=false,focusBrake=false,spread=false,operation}) {
     panels.restore()
     positionWindows(spread?amount:0)
     visible.length=hits.length=0
@@ -193,7 +195,9 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
         override=lifting
       } else if(p.key===selected?.key)override=focus
       else if(xray) {
-        if(shell.has(system))override=system==='body'?veil:ghost
+        if(mode==='all'&&operation?.key==='brake'&&system!=='brakes')override=ghost
+        else if(mode==='all'&&operation?.key==='brake'&&system==='brakes')override=null
+        else if(shell.has(system))override=system==='body'?veil:ghost
         else if(group.userData.housing)override=cast
         else if(mode==='all'&&['cooling','wheels','frame','suspension','brakes'].includes(system))override=ghost
         else if(system==='engine'&&/manifold|alternator|timing chains/i.test(p.name))override=cast
@@ -232,6 +236,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
           const lid=system==='battery'
           mesh.material=boostFinish(base,.045+(lid?.28:.77)*T.MathUtils.smoothstep(amount,.04,.82),inspectionFinishes)
         }
+        if(operation&&mesh.material===base)mesh.material=signals.accent(base,operation,p)
         if(pickable && mesh.visible)hits.push(mesh)
       }
       if(context && !match){
@@ -303,23 +308,27 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     // Layout resets every group to its authored position before this pass.
     if(heave)for(const {group} of powerMounts)group.position.y+=heave
   }
-  function animate(t,spread,phase,combustion,parked=false) {
-    motor(t,spread,phase,combustion)
-    runningGear?.(parked?0:t,spread,phase)
+  function animate(t,spread,phase,combustion,parked=false,operation) {
+    motor(t,spread,phase,combustion,operation)
+    runningGear?.(parked||operation?.stationary?0:t,spread,phase,operation)
   }
   function draw(state,orbit) {
     const {mode,amount,selected,xray,highlight,context,engineTime=0,thumbnail,mobile}=state
     fadeCutaway(state)
     painted=mode==='all' && !xray && !highlight && !context && !selected
     const parked=!xray&&!state.vision&&(painted||mode==='exhaust')
-    animate(state.activity?.drive?.time??engineTime,amount,undefined,state.activity?.combustion,parked)
-    current?.show(!amount&&!thumbnail&&!highlight&&!selected&&(mode==='pack'||(mode==='all'&&xray))?'pack':null,engineTime)
+    const operation=thumbnail?null:state.operation
+    animate(state.activity?.drive?.time??engineTime,amount,operation?.phase,operation?.combustion??state.activity?.combustion,parked,operation)
+    const trace=!amount&&!thumbnail&&!highlight&&!selected
+    const flowMode=operation?mode==='all'?operation.phase:null:(mode==='pack'||mode==='all'&&xray)?'pack':null
+    current?.show(trace?flowMode:null,operation?.time??engineTime)
     const frameBody=mobile && context && mode==='drive' && !thumbnail
     // The AI board belongs to the survey overlay. During that cutaway
     // everything in this model, including the battery, is context.
     const spread=mode==='all'&&amount>0&&!state.film&&!state.vision&&!state.compute
     layout(state.compute?'computer':mode,amount,
-      {xray,selected,highlight,context,frameBody,spread,inCar:state.vision&&xray})
+      {xray,selected,highlight,context,frameBody,spread,inCar:state.vision&&xray,operation})
+    signals.show(operation,mode,!trace)
     if(xray||highlight||context)shadow.visible=false
     const doors=panels.set && painted && !amount && !state.vision && state.doors
     if(doors)posedBounds(doors)
@@ -406,6 +415,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       span:T.MathUtils.lerp(shot.span,shot.circuit.span,amount)}
   },id)
   function renderFilm(time,orbit,dt,markers,labels,follow=true,transparency,activity) {
+    signals.show(null)
     fadeCutaway({film:true})
     const {clientWidth:w,clientHeight:h}=renderer.domElement
     const ratio=size(w,h,dt,true)
@@ -505,6 +515,8 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       adapted?.dispose()
       dissolve?.dispose()
       current?.dispose()
+      signals.dispose()
+      for(const p of parts)for(const {mesh} of p.meshes)if(mesh.isInstancedMesh)mesh.dispose()
       finishes.dispose()
       for(const g of geometry)g.dispose()
       for(const m of [...materials,...fading.values(),...boostFinishes.values(),...ductFinishes.values(),...inspectionFinishes.values(),veil,cast,ghost,lifting,skin,tires,hardware,structure])m.dispose()

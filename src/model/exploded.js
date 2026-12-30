@@ -586,7 +586,10 @@ export function* assembleExploded(parts, wheels, trail = null, trailerRoots = nu
         ownedMaterials.add(material)
         g.computeBoundingBox()
         const range = {name,offset,bounds:g.boundingBox.clone(),first:0,end:g.attributes.position.count,indexStart:0,until:g.index.count}
-        output(group.userData.inspection ?? 'hydraulics',g,material,[range],null,true).userData.internal = true
+        const mesh=output(group.userData.inspection ?? 'hydraulics',g,material,[range],null,true)
+        mesh.userData.internal = true
+        mesh.userData.brakePath = group.userData.brakePath
+        mesh.userData.brakeFlex = group.userData.brakeFlex
       }
     }
     for (const mesh of equipment) {

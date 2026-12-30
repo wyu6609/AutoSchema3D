@@ -1,3 +1,5 @@
+import {damperInternals,fanConnector,waterCircuit} from './thermalAndDampers.js'
+import {iceDrive} from './iceDrive.js'
 import * as T from 'three'
 import {factoryFitments} from './factoryFitments.js'
 import {factoryFace,factoryFinish} from './factoryAlloy.js'
@@ -105,6 +107,7 @@ function brakes({item,running:r,low},{front,x,z,radius:y,brake:R,pistons,sign:d}
   const height=Math.min(R*.991,.168),faceWidth=vented?half:.006
   const fixed=pistons>=4
   const count=fixed?pistons/2:pistons
+  pads.userData.padCentre=hub[2]
   const padHalf=height*.39
   for(const face of sides){
     // The friction surface follows the swept annulus. Leave the disc free
@@ -239,8 +242,7 @@ function suspension({item,floor,style,running:r,low},{front,x,radius:y,z,width,s
 
   const damper=item(label+(r.leaf?'damper with magnetic ride control':strut?'MacPherson strut and coil':'damper and coil spring'),'suspension',[d*.354,.165,s*.352])
   const dir=axis(base,top)
-  damper.rod(r.damper,base,lerp(base,top,.591),.029)
-  damper.rod(silver,lerp(base,top,.569),top,.011)
+  damperInternals(item,damper,label,base,top,d,s,low,r.damper)
   for(let i=0;i<6;i++)damper.disk(black,lerp(base,top,.634+.034*i),dir,.024,.01)
   damper.disk(iron,top,Y,.062,.026,18)
   if(r.adaptive){
@@ -750,6 +752,7 @@ function cooling(c) {
     air.box(iron,[x-.053,y+shift*.923,0],[.006,.005,w*.954])
   }
   const shroud=item('Fan shroud and motor mounts','cooling',[-.19,.232,0])
+  waterCircuit(c,ports)
   const hose=item('Coolant supply and return hoses','cooling',[-.142,.158,-.307])
   for(const s of sides) {
     core.box(black,[x,y,w*.508*s],[.047,h+.028,.048],.008)
@@ -759,12 +762,21 @@ function cooling(c) {
     const route=c.design?.coolantPath?.(start,mount,s>0)??[start,add(start,X,.056),
       [x+.102,mount[1],start[2]*.896],add(mount,X,-.042),mount]
     hose.path(black,route,.017,17,10)
-    for(const p of [start,mount])hose.disk(steel,p,X,.021,.017)
+    if(['corolla','corollacross','corollahatch','is500'].includes(c.id))
+      hose.userData[s>0?'hotPath':'returnPath']=s>0?[...route].reverse():route
+    for(const p of [start,mount]){
+      hose.disk(steel,p,X,.021,.017)
+      for(const sign of sides)hose.disk(iron,add(p,X,sign*.007),X,.022,.002)
+      hose.box(steel,add(p,Y,.021),[.014,.009,.014],.002)
+      hose.disk(iron,add(add(p,Y,.021),Z,.008),Z,.003,.009,6)
+    }
     const p=[x+.053,y,w*.238*s], rad=h*.441
     shroud.lathe(slate,p,X,[[rad,-.029],[rad+.01,-.029],[rad+.01,.029],[rad,.029],[rad,-.029]],32)
     shroud.disk(iron,add(p,X,.033),X,.044,.039)
+    fanConnector(shroud,p,s)
     for(const k of sides)shroud.bar(slate,[x+.084,y-h*.44,p[2]-k*.129],[x+.084,y+h*.44,p[2]+k*.129],.009,.009)
     const fan=item(side(s)+'electric cooling fan','cooling',[-.293,-.187,s*.261],{pivot:p,dir:X,speed:9})
+    fan.userData.radiatorFan=true
     fan.disk(black,p,X,.041,.032,16)
     circle(7,a=>{
       const base=add(add(p,Y,.031*Math.cos(a)),Z,.031*Math.sin(a))
@@ -898,7 +910,7 @@ function settings(id,config) {
 
 export function performanceChassis({part,profile,id,config,collectExhaust}) {
   const kit=castingKit(part)
-  const c={...settings(id,config),...kit,low:profile?.tier==='Low'}
+  const c={...settings(id,config),...kit,part,low:profile?.tier==='Low'}
   collectExhaust?.(c.running)
   c.axles=[axleSpec(c,true),axleSpec(c,false)]
   c.floorLayout=floorLayout(c)
@@ -931,7 +943,8 @@ export function performanceChassis({part,profile,id,config,collectExhaust}) {
     kit.finish()
   }
   const rate=c.motor.wheelRate?? .33
-  return function animate(seconds,amount) {
-    kit.spin(c.design?.wheelAngle?.(seconds)??seconds*tau*rate)
+  return function animate(seconds,amount,phase,operation) {
+    kit.spin(iceDrive(id,seconds,operation?.key,c.motor)??c.design?.wheelAngle?.(seconds)??seconds*tau*rate)
+    c.auxiliaryPose?.(seconds,amount,phase,operation)
   }
 }

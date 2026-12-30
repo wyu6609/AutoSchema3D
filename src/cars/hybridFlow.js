@@ -3,7 +3,8 @@ import * as T from 'three'
 // US 2026 Sport Touring FDU reduction ratios. The direct-drive chapter
 // is highway lock-up. Only the free-running motor speed is illustrative.
 export const crvRatio={motor:2.231,low:1.409,high:.708,final:4.438}
-export const crvMotorRate=phase=>phase==='direct'?crvRatio.motor/crvRatio.high:1.62
+export const crvMotorRate=phase=>phase==='low'?crvRatio.motor/crvRatio.low
+  :phase==='direct'?crvRatio.motor/crvRatio.high:1.62
 
 // One shared centreline keeps animated current on the physical HV loom.
 export const crvCable=[[1.437,.704,-.164],[1.409,.703,-.305],[1.379,.684,-.318],
@@ -25,7 +26,9 @@ export function flow(scene) {
     ev:[...battery,...motor,...drive],
     regen:[...drive].reverse().concat([...motor].reverse(),[...battery].reverse()),
     series:[[-1.553,.62,-.182],[-1.553,.462,.308],[-1.553,.646,.30],battery.at(-1),...motor,...drive],
-    direct:[[-1.553,.46,-.182],[-1.553,.462,.135],...drive],
+    // The low and highway drive pairs lie in different transverse planes.
+    low:[[-1.553,.462,-.182],[-1.553,.462,.132],[-1.435,.425,.132],...drive],
+    direct:[[-1.553,.462,-.182],[-1.553,.462,.071],[-1.435,.425,.071],...drive],
   }
   for(const [key,points] of Object.entries(routes)){
     routes[key]=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)))
@@ -43,8 +46,9 @@ export function flow(scene) {
       const route=routes[mode]
       group.visible=!!route
       if(!route)return
-      material.color.setHex(mode==='regen'?0x00da86:mode==='direct'?0xffa117:0x008ff5)
-      const count=mode==='direct'?5:mode==='series'?8:12
+      const lock=mode==='direct'||mode==='low'
+      material.color.setHex(mode==='regen'?0x00da86:lock?0xffa117:0x008ff5)
+      const count=lock?5:mode==='series'?8:12
       for(const [i,bead] of group.children.entries()){
         bead.visible=i<count
         if(bead.visible)route.getPointAt((t*.36+i/count)%1,bead.position)

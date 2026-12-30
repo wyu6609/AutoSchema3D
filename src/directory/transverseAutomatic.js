@@ -1,4 +1,5 @@
 import {InstancedMesh,Object3D} from 'three'
+import {applyPiston} from '../cars/toyotaAutomatic.js'
 import {joint} from '../cars/motorCore.js'
 import {hondaAutomatic as zfTransaxle} from '../cars/hondaTransmissions.js'
 import {steel,bright,cast,iron,brass,copper,black,hydraulics,clutch,planetary,oilPump,parking} from './transmissionHardware.js'
@@ -139,6 +140,7 @@ export function transverseAutomatic(rig,transferZ){
     const pack=group(code+' '+name+' pack',[i%2?.192:-.173,.323,.062+Math.floor(i/2)*.245])
     const brake=name.includes('brake')
     surface(pack,t=>clutch(t,center-67+27*i,brake?94:81))
+    if(mazda&&i<2)applyPiston(rig,pack,center-67+27*i,81,i===0,true)
     if(!brake)rotating.push(pack)
   }
   if(mazda||ford){
@@ -159,7 +161,9 @@ export function transverseAutomatic(rig,transferZ){
   }
   oilPump(rig,code,face+88,!mazda&&!ford)
   hydraulics(rig,code,mazda?0:-139,mazda?-121:0,center,{vertical:!mazda,count:mazda?6:8})
-  moving.push(({shaft})=>{for(const node of rotating)node.rotation.z=shaft})
+  moving.push(({theta,crank,shaft})=>{
+    for(const node of rotating)node.rotation.z=node===converter?(crank??theta):node===input||node===turbine?theta:shaft
+  })
   const diff=joint(group('Front differential and output stubs',[.42,-.249,.131]),x,y,z)
   surface(diff,({disk,circle})=>{
     disk(iron,0,0,ford?-25:0,44,ford?35:72)
@@ -174,7 +178,9 @@ export function transverseAutomatic(rig,transferZ){
   const R=72,r=R/spec.finalDrive,d=hypot(x,y),mid=(d-R-r)/2
   const idler=joint(group('Final reduction idler',[.318,-.058,.368]),x*(r+mid)/d,y*(r+mid)/d,plane)
   surface(diff,({gear})=>gear(steel,plane-z,R,59,18))
-  surface(input,({gear})=>gear(steel,plane,r,Math.round(59/spec.finalDrive),16))
+  const outputPinion=joint(input)
+  surface(outputPinion,({gear})=>gear(steel,plane,r,Math.round(59/spec.finalDrive),16))
+  moving.push(({shaft,theta})=>{outputPinion.rotation.z=shaft-theta})
   surface(idler,({gear,sleeve})=>{
     gear(brass,0,mid,Math.round(59*mid/R),15)
     sleeve(iron,0,0,15,23,15,9)

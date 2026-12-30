@@ -281,11 +281,11 @@ function batteryCircuit({surface,make,local,mounts,moving,crankEnd},z){
     wire.add(bead)
     return bead
   })
-  moving.push(({phase,seconds})=>{
+  moving.push(({phase,seconds,operation,spread})=>{
     const charging=phase==='regen'
     material.color.setHex(charging?0x00b47e:0xffaa17)
     for(const [i,pulse] of pulses.entries()){
-      pulse.visible=charging||phase==='pack'||phase==='ev'||phase==='hybrid'
+      pulse.visible=(!operation||!spread)&&(charging||phase==='pack'||phase==='ev'||phase==='combined'||phase==='hybrid')
       const t=(seconds*.41+i/pulses.length)%1
       path.getPointAt(charging?t:1-t,pulse.position)
     }

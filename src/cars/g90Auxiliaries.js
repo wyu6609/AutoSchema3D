@@ -78,6 +78,19 @@ export function auxiliaries(c){
     port.disk(aluminium,[a+u,b+v,.91],z,.003,.006)
   }
   const [bx,by,bz]=motor.battery
-  port.path(orange,[[a,b,.818],[a+.07,.682,.752],[-.75,.54,.693],[-.673,.289,.684],
-    [-.489,.245,.566],[bx-.45,by,bz+.449]],.009,19,7)
+  // The two pack-side points align with the AC coupling and CCU sockets
+  // in germanElectrification. The DC pair returns to the safety box across
+  // the forward edge of the two floor modules. See docs/hybrid-operation.md.
+  const ac=[[a,b,.818],[a+.07,.682,.752],[-.75,.54,.693],[-.673,.289,.684],
+    [-.489,.245,.566],[bx-.447,by-.002,bz+.441],[bx-.486,by-.003,bz+.365],
+    [bx-.43,by-.003,bz+.294]]
+  port.path(orange,ac,.009,24,7)
+  port.box(dark,[a,b+.037,.832],[.039,.019,.033],.003)
+  port.path(dark,[[a,b+.037,.832],[a+.033,b+.012,.82],[a+.047,b-.034,.773]],.003)
+  const dc=[[bx-.43,by-.003,bz+.246],[bx-.478,by+.009,bz+.217],
+    [bx-.506,by+.063,bz+.166],[bx-.506,by+.073,bz-.166],
+    [bx-.477,by+.024,bz-.296],[bx-.421,by,bz-.353]]
+  for(const s of [-1,1])port.path(orange,dc.map(([u,v,w])=>[u,v+s*.009,w]),.007,22,7)
+  // The shared overlay walks charge paths backwards, from socket to pack.
+  port.userData.chargePath=[[a,b,.91],...ac,[bx-.347,by,bz+.27],...dc].reverse()
 }

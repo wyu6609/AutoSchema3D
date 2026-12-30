@@ -146,7 +146,7 @@ export function performanceManual(rig){
     const onCounter=remote&&left===7
     const cones=n=>n?(remote&&n<=2?3:2):1
     synchronizer(rig,part,label,[0,onCounter?-span:0],at(i+.5),[.08,.21,.055+i*.078],
-      [cones(left),right==null?0:cones(right)],({theta,shaft})=>onCounter?-theta*step:shaft)
+      [cones(left),right==null?0:cones(right)],({theta,shaft})=>onCounter?-theta*step:shaft,[left,right],slots[0])
   }
   if(id==='m2')surface(part('Dry sump, oil collection tray and feed galleries',[.10,-.35,.28]),({box,tube})=>{
     box(iron,0,-188,start+146,118,12,298)

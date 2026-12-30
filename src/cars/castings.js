@@ -86,6 +86,7 @@ export function castingKit(part) {
     if(hydraulicPort)root.userData.hydraulicPort=hydraulicPort
     if(housing)root.userData.housing=true
     const casting=new Casting()
+    casting.userData=root.userData
     pending.push(()=>{
       const node=casting.bake(root,housing?material.clone():material,pivot)
       if(dir)rotate(node,dir,speed)

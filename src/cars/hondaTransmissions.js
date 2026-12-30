@@ -132,9 +132,9 @@ function hondaReduction({gear,spec,surface,moving,secondaryAngle,x,y,z,sx,sy,cen
       box(black,-127,-80,center+18,39,19,40)
     })
   }
-  moving.push(({theta,seconds})=>{
+  moving.push(({theta,seconds,operation})=>{
     clutch.rotation.z=carrier.rotation.z=theta
-    secondary.rotation.z=secondaryAngle(seconds)
+    secondary.rotation.z=secondaryAngle(seconds,operation?.key)
     final.rotation.z=-secondary.rotation.z/ratio
   })
 }
@@ -234,7 +234,8 @@ export function hondaAutomatic({spec,surface,moving,make,crankEnd,output,gears})
   })
   const span=hypot(x,y)/2,ratio=sqrt(spec.finalDrive),r=span/(1+ratio)
   const transfer=joint(gear('Final reduction idler',[.321,-.12,.325]),x/2,y/2,z)
-  surface(input,({gear})=>gear(steel,start+85,r,29,14))
+  const outputPinion=joint(input)
+  surface(outputPinion,({gear})=>gear(steel,start+85,r,29,14))
   surface(transfer,({disk,gear})=>{
     const gap=start+85-z
     disk(iron,0,0,gap/2,17,gap+48)
@@ -251,9 +252,10 @@ export function hondaAutomatic({spec,surface,moving,make,crankEnd,output,gears})
       disk(iron,0,0,s*132,29,36)
     }
   })
-  moving.push(({theta,drive})=>{
-    for(const node of spinning)node.rotation.z=theta
-    transfer.rotation.z=-theta/ratio
+  moving.push(({theta,drive,crank,shaft})=>{
+    for(const node of spinning)node.rotation.z=node===cover?(crank??theta):theta
+    outputPinion.rotation.z=shaft-theta
+    transfer.rotation.z=-shaft/ratio
     differential.rotation.z=drive
   })
 }

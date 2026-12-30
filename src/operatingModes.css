@@ -1,0 +1,52 @@
+.operation{
+  position:absolute;left:var(--pad);top:clamp(94px,12vh,119px);z-index:1;
+  display:flex;align-items:flex-start;flex-direction:column;gap:6px;
+  max-width:calc(100% - var(--pad) * 2);font-size:13px;pointer-events:none;--op:var(--red)
+}
+.operation[data-open]{z-index:4}
+.operation [data-kind=mechanical],.operation[data-kind=mechanical]{--op:#a85808}
+.operation [data-kind=recovery],.operation[data-kind=recovery]{--op:#067253}
+.operation [data-kind=electric],.operation[data-kind=electric]{--op:#126ac2}
+.operation [data-kind=combined],.operation[data-kind=combined]{--op:#7741b7}
+.opControls,.opChoices,.opStatus{
+  pointer-events:auto;border-radius:22px;background:var(--floating);border:1px solid var(--line);
+  box-shadow:var(--lift);backdrop-filter:blur(18px);max-width:100%
+}
+.opControls{display:flex;align-items:center;padding:2px}
+.opControls button{height:34px;border-radius:20px;gap:6px}
+.opControls button:hover,.opChoices button:hover{background:var(--fill)}
+.opTrigger{padding:0 11px;min-width:0}
+.opTrigger span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opTrigger svg:first-child,.opChoices svg,.opStatus svg{color:var(--op)}
+.opTrigger[aria-expanded=true] svg:last-child{rotate:180deg}
+.opIcon{width:35px;flex:none}
+.opStatus{padding:3px 8px}
+.opStatus button{min-height:26px;font-weight:600;padding:0 3px;border-radius:7px;font-size:12px}
+.opStatus button:hover,.opStatus button[aria-pressed=true]{color:var(--op);background:var(--fill)}
+.opStatus button:focus-visible{outline-offset:0}
+.opRoute{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:11.5px;line-height:1.25;font-weight:550}
+.opRoute svg{flex:none}
+.opChoices{
+  width:316px;max-height:calc(100dvh - 290px);min-height:100px;padding:6px;border-radius:18px;overflow:auto;
+  overscroll-behavior:contain;scrollbar-width:thin;background:var(--paper)
+}
+.opCaption{padding:6px 10px 9px;font-size:12px;color:var(--muted)}
+.opChoices button{width:100%;text-align:left;display:flex;gap:10px;padding:9px 10px;justify-content:flex-start;border-radius:12px}
+.opChoices button[aria-pressed=true]{background:color-mix(in srgb,var(--op) 8%,var(--paper))}
+.opChoices button>span{flex:1}
+.opChoices button strong{font-weight:650;font-size:14px}
+.opChoices .opRoute{margin-top:3px;color:var(--muted);font-weight:500}
+.opChoices .opRoute svg{color:var(--muted)}
+.mobileViewer .operation{top:76px;right:12px;left:auto;align-items:flex-end;max-width:calc(100% - 24px)}
+.mobileViewer .operation[data-kind] .opControls{max-width:calc(100vw - 112px)}
+.mobileViewer .opChoices{max-height:calc(100dvh - 258px)}
+.mobileViewer .opControls button{height:36px}
+.mobileViewer .opStatus button{min-height:30px;padding:0 2px}
+.mobileViewer .opStatus .opRoute{column-gap:2px;justify-content:flex-end}
+@media(max-height:580px){
+  .operation{top:71px}
+  .operation .opChoices{max-height:calc(100dvh - 202px)}
+  .mobileViewer .operation{top:54px}
+  .mobileViewer .opChoices{max-height:calc(100dvh - 162px)}
+  .opStatus{max-width:clamp(220px,32vw,310px)}
+}

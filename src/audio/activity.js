@@ -1,3 +1,4 @@
+import {mechanismTime,mechanismRate} from '../operatingModes.js'
 import {teslaDrives,teslaRun} from '../animation/teslaDrive.js'
 import {models} from '../cars/models.js'
 import {specs} from '../specs/index.js'
@@ -111,6 +112,21 @@ function idleCycle(t,mild){
 export function vehicleActivity(id,state){
   const {kind,rpm}=vehicleProfile(id)
   const {film,time=0,engineTime=0}=state
+  if(!film&&state.operation){
+    const {key,combustion,time:t,stationary}=state.operation
+    const firing=Number(combustion)
+    const moving=!stationary,regen=key==='regen'
+    const motor=Number((kind==='ev'||kind==='hybrid'||kind==='mild'||id==='rs7r')&&
+      key!=='brake'&&key!=='cruise'&&key!=='idle'&&(key!=='charge'||id==='rav4'))
+    const bench=teslaDrives[id]
+    const drive=bench&&moving&&motor ? {
+      time:mechanismTime(state.operation),shaftHz:bench.outputHz*bench.ratio*mechanismRate(state.operation)
+    } : null
+    return {combustion:firing,rpm:rpm*firing,crank:firing*t*2*Math.PI,machinery:.68*firing,
+      boost:key==='launch'?.4:0,cooling:.18,gears:moving?.54:0,motor,
+      drive,motorSpeed:drive?drive.shaftHz/40:motor?(stationary?.18:regen?mechanismRate(state.operation):.68):0,
+      engineGain:firing,engineRate:key==='idle'?1:key==='launch'?1.45:1.2}
+  }
   const t=film?time:engineTime
   const view=subject(id,state)
   const inspection=!film && view==='all'
