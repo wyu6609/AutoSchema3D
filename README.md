@@ -2,7 +2,7 @@
 
 Explore how **90+ vehicles** work in an interactive 3D viewer. See through the bodywork, separate mechanical assemblies, and follow the flow of power from an engine or battery to the wheels. AutoSchema3D runs in a desktop or mobile browser.
 
-**[Open the showroom](https://wyu6609.github.io/AutoSchema3D/) · [Watch the RAV4 tour](https://wyu6609.github.io/AutoSchema3D/rav4/animation/en/) · [Browse MP4 releases](https://github.com/wyu6609/AutoSchema3D/releases)**
+**[Open the showroom](https://wyu6609.github.io/AutoSchema3D/) · [Watch the Tesla Model Y Juniper tour](https://wyu6609.github.io/AutoSchema3D/juniper/animation/en/)**
 
 ## Compare three powertrains
 
