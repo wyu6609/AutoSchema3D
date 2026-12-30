@@ -29,6 +29,7 @@
     "finalDrive": 3.842,
     "accent": 12849700
   },
+  "fittedRunning": {"tip": [2.204,0.272,0], "tipPitch": 0.119},
   "running": {
     "style": "Matte black ten-spoke",
     "rim": 19,
@@ -50,9 +51,9 @@
     "rearSuspension": "multi",
     "groundClearance": 0.12192,
     "tips": 3,
-    "tip": [2.204,0.272,0],
+    "tip": [2.262,0.235,0],
     "tipRadius": 0.047,
-    "tipPitch": 0.119,
+    "tipPitch": 0.107,
     "tipColor": 11842740
   }
 }

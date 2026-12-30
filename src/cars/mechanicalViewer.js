@@ -72,7 +72,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     console.warn('Using fallback body for '+id,error)
   }):null
   const motor=await stage(.12,'Building the powertrain',createEngine)
-  const runningGear=await stage(.33,'Assembling the chassis',chassis)
+  const runningGear=await stage(.33,'Assembling the chassis',ctx=>chassis({...ctx,bodyReady:body}))
   if(cabin)await stage(.60,'Fitting the cab and cooling pack',cabin)
   const adapted=await body
   await stage(.71,'Fitting the body and glass',async ctx=>{

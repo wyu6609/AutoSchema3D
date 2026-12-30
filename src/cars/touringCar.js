@@ -5,8 +5,13 @@ import {performanceChassis} from './performanceChassis.js'
 
 export function touringCar(studio,id,config,design,chapters){
   const build=fn=>args=>fn({...args,config:{...config,design}})
+  // Only wait for the asset if its cutouts differ from the fallback fascia.
+  const chassis=config.fittedRunning?async args=>{
+    const running=(await args.bodyReady)?{...config.running,...config.fittedRunning}:config.running
+    return performanceChassis({...args,config:{...config,design,running}})
+  }:build(performanceChassis)
   return mechanicalViewer(studio,{
-    id,chapters,motor:build(performanceMotor),chassis:build(performanceChassis),
+    id,chapters,motor:build(performanceMotor),chassis,
     exterior:build(performanceBody),
   })
 }

@@ -56,6 +56,15 @@ for(const [id,sign,base] of [['bz4x',1,2.85],['seal',-1,2.92]]){
   })
 }
 
+test('FL5 fitted body seats the three outlet lips in the donor diffuser',async t=>{
+  const {get}=await assemble(t,'civictyper')
+  const outlets=get(/^Exhaust outlet trim$/)
+  const bounds=new Box3().setFromObject(outlets,true)
+  assert.ok(Math.abs(bounds.max.x-2.204)<.002)
+  assert.ok(Math.abs(bounds.max.z-.166)<.002)
+  assert.ok(Math.abs(bounds.getCenter(new Vector3()).y-.272)<.002)
+})
+
 test('LS has two machines in line with the V6 and mechanically drives the rear wheels',async t=>{
   const ls=await assemble(t,'ls500h')
   const generator=station(ls.get(/^MG1 generator rotor/)),traction=station(ls.get(/^MG2 traction motor rotor/))
