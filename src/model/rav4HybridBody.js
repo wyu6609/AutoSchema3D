@@ -1,3 +1,4 @@
+import {unpackPanels} from '../panelDownload.js'
 import {insetPanorama} from './rav4Panorama.js'
 import {brightwork,finishXA50} from './rav4Trim.js'
 import {refinePaint} from './panelNormals.js'
@@ -48,13 +49,13 @@ function finish(id, m, map, assembly) {
   return mat
 }
 
-export async function loadHybridBody() {
+export async function loadHybridBody(report,signal) {
   const local = typeof document === 'undefined'
   const res = local
     ? new Response(process.getBuiltinModule('fs').readFileSync('public/rav4/hybrid-v2.dat'))
-    : await fetch('./rav4/hybrid-v2.dat')
+    : await fetch('./rav4/hybrid-v2.dat',{signal})
   if (!res.ok) throw new Error('Unable to load RAV4 body '+res.status)
-  const buf = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  const buf = await unpackPanels(res,report)
   const head = new DataView(buf).getUint32(0,true)
   const { images, parts } = JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,head-4)))
   const maps = new Map(), materials = new Map(), loader = new T.TextureLoader()

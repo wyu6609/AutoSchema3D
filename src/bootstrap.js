@@ -22,6 +22,27 @@ document.querySelector('base').href=root.href
 const home=location.pathname===root.pathname || location.pathname===root.pathname+'index.html'
 
 if(home)document.getElementById('intro').hidden=true
+else{
+  // A slow viewer download should never trap someone on a blank screen.
+  const id=location.pathname.slice(root.pathname.length).split('/')[0]
+  const identity=document.getElementById('loadIdentity')
+  if(/^[a-z0-9]+$/.test(id)){
+    const poster=new Image()
+    poster.className='loadPoster'
+    poster.alt=''
+    poster.onerror=()=>poster.remove()
+    poster.src='./showroom/strip/'+id+'.webp'
+    const name=document.createElement('strong')
+    name.className='loadName'
+    name.textContent=document.title.includes(' · ')?document.title.split(' · ')[0]:id.toUpperCase()
+    identity.append(poster,name)
+  }
+  const exit=document.createElement('a')
+  exit.href='./#vehicles'
+  exit.className='loadExit'
+  exit.textContent=({cmn:'全部车辆',hi:'सभी गाड़ियाँ','bn-BD':'সব গাড়ি'})[ui]??'All vehicles'
+  identity.parentElement.append(exit)
+}
 
 ;(home?import('./home.jsx'):import('./main.jsx')).catch(error=>{
   console.error(error)

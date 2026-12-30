@@ -29,7 +29,8 @@ function donorChassis({part,...options}){
 }
 
 export async function loadCar(studio){
-  const imported=await loadModelXBody()
+  const imported=await loadModelXBody(studio.download,studio.signal)
+  studio.signal?.throwIfAborted()
   const chassis=imported?donorChassis:options=>teslaChassis({...options,wheelBuilder:plaidWheel})
   const body=imported??{cabin:plaidCabin,exterior:plaidBody,panels:plaidPanels}
   return mechanicalViewer(studio,{id:'modelx',motor:teslaMotors,chassis,...body,

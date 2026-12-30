@@ -96,9 +96,9 @@ export function createViewer(canvas,quality,invalidate) {
     if(slots.size>=capacity)release(slots.values().next().value)
     const job={id,fraction:0,report}
     slots.set(id,job)
-    function progress(value,stage) {
+    function progress(value,stage,transfer) {
       job.fraction=Math.max(job.fraction,value)
-      job.report?.(job.fraction,stage)
+      job.report?.(job.fraction,stage,transfer)
     }
     const group=new T.Group()
     group.visible=false
@@ -110,7 +110,16 @@ export function createViewer(canvas,quality,invalidate) {
         signal?.throwIfAborted()
         progress(.06,'Preparing components')
         shadow.scale.set(1,1,1)
-        job.car=await mod.loadCar({renderer,profile,shadow,grid,glassFade,environment:map.texture,scene:group,camera,build,progress,prepared,
+        // The two largest compressed panel sets stream before assembly. Give
+        // the download its own range without regressing as builders report.
+        const weight=id==='rav4' ? .53 : id==='modelx' ? .34 : 0
+        const expected=typeof __PANEL_SIZES__==='undefined'?0:__PANEL_SIZES__[id]
+        const download=(bytes,size)=>{
+          const total=size||expected
+          progress(.06+weight*(total?Math.min(1,bytes/total):0),'Downloading model',{bytes,total})
+        }
+        const assemble=(fraction,stage)=>progress(weight+fraction*(1-weight),stage)
+        job.car=await mod.loadCar({renderer,profile,shadow,grid,glassFade,environment:map.texture,scene:group,camera,build,progress:assemble,prepared,download,signal,
           frameCamera:handoff.frameCamera,handoff})
         // Builders own intermediate resources. Let them finish, then use
         // the normal disposal path if a newer selection superseded this one.

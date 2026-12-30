@@ -21,10 +21,14 @@ export function Icon({icon:Symbol,label,active=false,...props}){
 export function Sheet({title,close,children}){
   const t=useText(commonText)
   const dialog=useRef()
-  useEffect(()=>{
+  React.useLayoutEffect(()=>{
     const node=dialog.current
+    const opener=document.activeElement
     node.showModal()
-    return ()=>node.close()
+    return ()=>{
+      node.close()
+      if(opener?.isConnected)opener.focus({preventScroll:true})
+    }
   },[])
   return <dialog ref={dialog} aria-label={title} onCancel={close} onClick={e=>{if(e.target===e.currentTarget)close()}}>
     <div className="sheet">

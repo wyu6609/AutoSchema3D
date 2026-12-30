@@ -14,7 +14,8 @@ export async function loadCar(studio) {
   const {build,scene,camera,profile,progress}=studio
   // Assemble the painted exterior in parallel with the transferable meshes.
   const prepared=studio.prepared ?? prepareRav4(undefined,profile)
-  const shell=loadHybridBody().catch(error=>{
+  const shell=loadHybridBody(studio.download,studio.signal).catch(error=>{
+    if(studio.signal?.aborted)throw error
     console.warn('Using procedural RAV4 body',error)
     return null
   })
@@ -27,8 +28,17 @@ export async function loadCar(studio) {
     seats:[.44,'Fitting seats'],
     surfaces:[.49,'Applying finishes'],
   }
-  const exterior=await shell
-  const {body}=await build(assemblePearl({keepPart:exterior?retainHybridPart:undefined}),phase=>progress(...stages[phase]))
+  // Build the retained interior while the large exterior archive is in
+  // flight. Fall back to a complete procedural body only if that file fails.
+  const [exterior,interior]=await Promise.all([
+    shell,build(assemblePearl({keepPart:retainHybridPart}),()=>{}),
+  ])
+  let {body}=interior
+  if(!exterior){
+    disposeTree(body)
+    const fallback=await build(assemblePearl(),phase=>progress(...stages[phase]))
+    body=fallback.body
+  }
   progress(.55,'Preparing body geometry')
   indexParts(body)
   if(exterior)body.add(...exterior)

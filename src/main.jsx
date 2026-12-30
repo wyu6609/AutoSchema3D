@@ -82,6 +82,7 @@ function VehiclePicker({car,choose,close}){
   const searchText=useText(homeText)
   const [query,setQuery]=useState(()=>car.make||'')
   const input=useRef(null)
+  const list=useRef(null)
   // A make typed into search is also the selected manufacturer. Keep the
   // initial filter editable so browsing another brand needs no extra reset.
   const queryMake=manufacturers.find(name=>name.toLowerCase()===query.trim().toLowerCase())||''
@@ -115,8 +116,12 @@ function VehiclePicker({car,choose,close}){
         onChange={e=>changeQuery(e.target.value)}
         onKeyDown={e=>{
           if(e.nativeEvent.isComposing)return
-          if(e.key==='Escape'&&query){e.preventDefault();e.stopPropagation();clearQuery()}
-          if(e.key==='Enter')e.currentTarget.blur()
+          if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}
+          if(e.key==='Enter'){
+            e.preventDefault()
+            if(results.length===1){choose(results[0]);close()}
+            else list.current?.querySelector('button')?.focus()
+          }
         }}/>
       {query&&<button type="button" aria-label={searchText('Clear search')} onClick={clearQuery}><X size={17}/></button>}
     </div>
@@ -124,7 +129,7 @@ function VehiclePicker({car,choose,close}){
       <MakeFilter value={activeMake} onChange={changeMake}/>
       <span role="status">{t(results.length===1?'{n} vehicle':'{n} vehicles',{n:results.length})}</span>
     </div>
-    <div className="vehicleList" key={activeMake+'|'+query}>
+    <div ref={list} className="vehicleList" key={activeMake+'|'+query}>
       {!results.length&&<p className="pickerEmpty">{searchText('No vehicles found')}</p>}
       {results.map(c=><button key={c.id} className="option vehicle" aria-current={car===c?'true':undefined}
         onClick={()=>{choose(c);close()}}>
@@ -303,32 +308,59 @@ function Chapters({v,track,lang,index,film,cc,focus}){
 
 // Keep the initial markup mounted through the first model download. React
 // only updates the meter, so bootstrapping never restarts the drawing.
-function useIntro(startup,progress,status,error,label) {
+function useIntro(startup,progress,status,error,label,car) {
   useLayoutEffect(()=>{
     const intro=document.getElementById('intro')
     if(!intro)return
     if(error){intro.remove();return}
+    const name=intro.querySelector('.loadName')
+    if(name)name.textContent=car.name
     const meter=intro.querySelector('progress')
     meter.value=progress
     meter.setAttribute('aria-label',label)
     intro.querySelector('b').textContent=progress+'%'
     intro.querySelector('[role=status]').textContent=status
     if(startup)return
+    intro.inert=true
     intro.classList.add('ready')
     intro.setAttribute('aria-hidden','true')
     const timer=setTimeout(()=>intro.remove(),200)
     return ()=>clearTimeout(timer)
-  },[startup,progress,status,error,label])
+  },[startup,progress,status,error,label,car])
 }
 
-function VehicleLoading({progress,status}){
+function LoadFailure({car,error}){
+  const t=useText(viewerText)
+  const [online,setOnline]=useState(navigator.onLine)
+  useEffect(()=>{
+    const sync=()=>setOnline(navigator.onLine)
+    window.addEventListener('online',sync)
+    window.addEventListener('offline',sync)
+    sync()
+    return ()=>{
+      window.removeEventListener('online',sync)
+      window.removeEventListener('offline',sync)
+    }
+  },[])
+  const message=online&&error==='You’re offline. Reconnect to load this vehicle.'?'Back online. Retry this vehicle.':error
+  return <div className="error" role="alert">
+    <strong>{car.name}</strong>
+    <span>{t(message)}</span>
+    <button className="primary" onClick={()=>location.reload()}>{t('Try again')}</button>
+    <a className="loadExit" href="./#vehicles">{t('All vehicles')}</a>
+  </div>
+}
+
+function VehicleLoading({car,progress,status}){
   const t=useText(viewerText)
   return <div className="loader">
     <div className="loadPanel">
-      <strong>{t('Loading vehicle')}</strong>
+      <img key={car.id} className="loadPoster" alt="" {...vehiclePreview(car.id)}/>
+      <strong className="loadName">{car.name}</strong>
       <progress className="loadMeter" aria-label={t('Loading vehicle')} aria-describedby="loadStage"
         value={progress} max={100} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}/>
-      <div className="loadInfo"><span id="loadStage" role="status">{t(status)}</span><b>{progress}%</b></div>
+      <div className="loadInfo"><span id="loadStage" role="status">{status}</span><b>{progress}%</b></div>
+      <a className="loadExit" href="./#vehicles">{t('All vehicles')}</a>
     </div>
   </div>
 }
@@ -481,7 +513,8 @@ function App(){
   const staged=car.id==='rav4' && v.mode==='all' && !film
   const percentage=Math.round(v.amount*100)
   const startup=v.loading&&!v.switching
-  useIntro(startup,v.progress,t(v.status),v.error,t('Loading AutoSchema3D'))
+  const status=v.transfer?t(v.status)+' · '+(v.transfer.bytes/1e6).toFixed(1)+' MB':t(v.status)
+  useIntro(startup,v.progress,status,v.error,t('Loading AutoSchema3D'),car)
   useEffect(()=>{
     if(startup)return
     let entry
@@ -562,7 +595,7 @@ function App(){
         <div key={car.id} ref={v.markers} className="markers" data-language={lang} hidden={v.loading||!film||!labels} aria-hidden="true">
           {[0,1,2].map(i=><div key={i} hidden><i/><span/></div>)}
         </div>
-        {v.error&&<div className="error" role="alert">{t(v.error)}<button className="primary" onClick={()=>location.reload()}>{t('Reload')}</button></div>}
+        {v.error&&<LoadFailure car={car} error={v.error}/>}
       </div>
       {inside&&<div className="seatControls">
         <button type="button" className="leaveSeat" onClick={()=>v.sit(false)}><ArrowLeft size={18}/>{t('Exit cockpit')}</button>
@@ -590,7 +623,7 @@ function App(){
       <div className="dock" hidden={!film}>
         <Transport {...{car,v,track,lang,index,film,cc,setCC}}/>
       </div>
-      {v.switching&&<VehicleLoading {...v}/>}
+      {v.switching&&<VehicleLoading car={car} progress={v.progress} status={status}/>}
     </section>
     <div className="tray" hidden={!film}>
       <Chapters {...{v,track,lang,index,film,cc,focus}}/>

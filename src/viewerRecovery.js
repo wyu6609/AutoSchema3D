@@ -1,3 +1,11 @@
+// Network availability alone is not evidence of a WebGL failure.
+export function viewerFailure(error,graphics,online){
+  if(graphics||/graphics context|WebGL context/i.test(error?.message))
+    return '3D graphics unavailable. Check WebGL or try another browser.'
+  if(online===false)return 'You’re offline. Reconnect to load this vehicle.'
+  return 'Vehicle files could not be loaded. Try again or choose another vehicle.'
+}
+
 // A tab may still reference a hashed vehicle chunk removed by a Pages
 // release. A rejected module is cached for this document's lifetime.
 // Reload the selected route once, never loop on a broken/offline release.

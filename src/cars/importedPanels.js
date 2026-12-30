@@ -1,15 +1,16 @@
+import {unpackPanels} from '../panelDownload.js'
 import {refinePaint} from '../model/panelNormals.js'
 import * as T from 'three'
 
 // Offline-baked panels from tools/import_panels.py. Never register a partial
 // car if the asset was omitted from an offline export or cannot be decoded.
-export async function importedPanels(path,parts,materials,decorate){
+export async function importedPanels(path,parts,materials,decorate,report,signal){
   try{
     const response=typeof document==='undefined'
       ?new Response(process.getBuiltinModule('fs').readFileSync('public/'+path))
-      :await fetch(path)
+      :await fetch(path,{signal})
     if(!response.ok)throw new Error('HTTP '+response.status)
-    const bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+    const bytes=await unpackPanels(response,report)
     const size=new DataView(bytes).getUint32(0,true)
     const [table,images]=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,size)))
     const groups=new Map()

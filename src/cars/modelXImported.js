@@ -141,8 +141,8 @@ function panels(parts){
   }
   return {...motion,set}
 }
-export async function loadModelXBody(){
-  const install=await importedPanels('./modelx/geometry.dat',parts,finishes())
+export async function loadModelXBody(report,signal){
+  const install=await importedPanels('./modelx/geometry.dat',parts,finishes(),undefined,report,signal)
   if(!install)return
   function exterior({part}){
     wheelhouses(part)

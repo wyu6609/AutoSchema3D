@@ -28,6 +28,16 @@
       font-size:clamp(24px,8vw,36px);line-height:1;font-weight:720;letter-spacing:-.045em}
     .introBrand svg{width:1.28em;height:1.28em;flex:none}
     #intro .loadMeter{height:5px}
+    .loadPoster{width:100%;height:clamp(56px,18dvh,146px);object-fit:contain;display:block;margin:auto}
+    .loadName{display:block;text-align:center;font:650 16px/1.3 DM,system-ui,sans-serif;margin:2px 0 20px}
+    .loadExit{display:flex;justify-content:center;align-items:center;min-height:44px;margin-top:14px;font:600 14px/1.3 DM,system-ui,sans-serif;color:#414851;text-underline-offset:4px}
+    #intro{overflow:auto;padding-block:12px;box-sizing:border-box}
+    #intro .introBrand{margin-bottom:14px}
+    @media(max-height:450px){
+      #intro .introBrand{font-size:22px;margin:0 0 4px}
+      .loadExit{margin-top:4px}
+      .loadName{margin-bottom:10px}
+    }
     @media(prefers-reduced-motion:no-preference){
       .introBrand svg :is(rect,path:first-child){stroke-dasharray:1;animation:trace .65s ease-out both}
       .introBrand span{animation:arrive .45s .1s cubic-bezier(.2,.7,.25,1) both}
@@ -55,6 +65,7 @@
         </svg>
         <span>AutoSchema3D</span>
       </div>
+      <div id="loadIdentity"></div>
       <progress class="loadMeter" aria-label="Loading AutoSchema3D" aria-describedby="introStatus" value="1" max="100"></progress>
       <div class="loadInfo"><span id="introStatus" role="status">Starting viewer</span><b>1%</b></div>
     </div>

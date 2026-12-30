@@ -6,7 +6,7 @@ import {ids,modelName} from './src/cars/models.js'
 import {defineConfig} from 'vite'
 import react from '@vitejs/plugin-react'
 import {createHash} from 'node:crypto'
-import {cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
+import {cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {parseRoute, routeDirectories} from './src/routes.js'
 
@@ -39,6 +39,10 @@ export function routeDocument(template, directory, preload) {
   if (route) {
     const {id} = route
     tags.push(preload.main, preload.viewer, preload[id])
+    // The browser can start the current car's large archive while parsing
+    // modules. Keep other vehicles, Home and the catalog off this path.
+    const panels = id === 'rav4' ? 'rav4/hybrid-v2.dat' : id === 'modelx' ? 'modelx/geometry.dat' : null
+    if (panels) tags.push('<link rel="preload" as="fetch" crossorigin href="./' + panels + '">')
     // Link previews request static HTML without running React.
     const vehicle = modelName(id)
     const names = {en:'English',cmn:'Mandarin',zh:'Cantonese',hi:'Hindi','bn-BD':'Bengali'}
@@ -156,6 +160,14 @@ function offlineAssets() {
   }
 }
 
+// A proxy or service worker can omit Content-Length. These are sizes of
+// the packed files before any extra HTTP content encoding.
 export default defineConfig({ base: './',
+  define: {
+    __PANEL_SIZES__: JSON.stringify({
+      rav4:statSync(new URL('./public/rav4/hybrid-v2.dat',import.meta.url)).size,
+      modelx:statSync(new URL('./public/modelx/geometry.dat',import.meta.url)).size,
+    }),
+  },
   build:{rollupOptions:{input:{index:'index.html',plaid:'plaid/index.html'}}},
   plugins: [react(),devRoutes(),offlineAssets()] })

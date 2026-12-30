@@ -2,7 +2,7 @@ import {startOperation,mechanismTime} from './operatingModes.js'
 import {createVehicleSound} from './audio/vehicleSound.js'
 import {vehicleActivity,vehicleProfile} from './audio/activity.js'
 import {read,persist} from './storage.js'
-import {retryModuleLoad} from './viewerRecovery.js'
+import {retryModuleLoad,viewerFailure} from './viewerRecovery.js'
 import {forwardLook} from './driverView.js'
 import {playbackFile} from './playbackFile.js'
 import {tourRate} from './tourTiming.js'
@@ -30,6 +30,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   const canvas=useRef(), audio=useRef(), markers=useRef(), glow=useRef()
   const [restore,setRestore]=useState(0)
   const [progress,setProgress]=useState(3)
+  const [transfer,setTransfer]=useState(null)
   const [status,setStatus]=useState('Starting viewer')
   const [loading,setLoading]=useState('startup'), [error,setError]=useState('')
   const [operation,setOperation]=useState(null)
@@ -308,7 +309,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     s.markers=markers.current
     let transitioning
     // Waiting for the next wisp is not a slow orbit. Keep full still resolution.
-    try {transitioning=s.viewer.draw(s,parkedTick?0:dt)} catch(e){fail(e);return}
+    try {transitioning=s.viewer.draw(s,parkedTick?0:dt)} catch(e){fail(e,true);return}
     captureFrame.current?.()
     if(transitioning||orbiting||s.transition||s.doorMoves||running||live||trace)paint()
     else if(parked && !document.hidden){
@@ -323,12 +324,12 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
       s.timer=setTimeout(()=>{if(!s.raf&&s.ready){s.last=0;paint()}},420)
     }
   }
-  function fail(err) {
+  function fail(err,graphics=false) {
     s.sound?.stop()
     console.error(err)
     s.ready=false
     audio.current?.pause()
-    setError('The 3D view could not load. Check your connection and WebGL support.')
+    setError(viewerFailure(err,graphics,navigator.onLine))
     setLoading(false)
   }
   useEffect(()=>{
@@ -407,14 +408,16 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     const load=s.load=new AbortController()
     const {signal}=load
     const warm=s.viewer?.ready(car.id)
-    const report=(fraction,stage)=>{
+    const report=(fraction,stage,bytes)=>{
       if(signal.aborted || warm)return
       setProgress(Math.min(99,Math.round(8+fraction*92)))
+      setTransfer(bytes??null)
       if(stage)setStatus(stage)
     }
     s.ready=false
     s.duration=car.duration
     setLoading(warm ? false : s.viewer || restore ? 'switch' : 'startup')
+    setTransfer(null)
     setProgress(warm?100:3)
     setStatus(s.viewer ? 'Preparing components' : 'Starting viewer')
     setError('')
@@ -430,7 +433,8 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
         if(signal.aborted)return
         setProgress(7)
         setStatus('Setting up 3D graphics')
-        s.viewer=createViewer(canvas.current,preset,paint)
+        try{s.viewer=createViewer(canvas.current,preset,paint)}
+        catch(error){fail(error,true);return}
       }
       const available=await s.viewer.load(car.id,report,prepared,signal)
       if(signal.aborted)return
@@ -441,7 +445,8 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
       setPanels(available)
       s.ready=true
       s.markers=markers.current
-      s.viewer.draw(s)
+      try{s.viewer.draw(s)}catch(error){fail(error,true);return}
+      persist('featuredVehicle',car.id)
       // A cached vehicle can switch without a loading-state change or resize.
       // Start its own idle loop even when no React effect needs to repaint.
       paint()
@@ -553,7 +558,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     paint()
   }
   return {heading,compass,views,steer,canvas,audioProps,operation,operate,pauseOperation,repaint,muted,toggleMute,effects,changeEffects,
-    captureSound:stream=>s.sound?.capture(stream),captureFrame,markers,glow,loading:!!loading,switching:loading==='switch',progress,status,error,mode,spin,selected,amount,time,playing,audioError,
+    captureSound:stream=>s.sound?.capture(stream),captureFrame,markers,glow,loading:!!loading,switching:loading==='switch',progress,status,transfer,error,mode,spin,selected,amount,time,playing,audioError,
     inspectionMode:s.inspection?.mode,follow,toggleFollow:()=>setFollow(on=>!on),inspecting,transparency,setTransparency,automatic:override===undefined,
     seated,sit,panels,doorTargets,moveDoor,headlights,switchLights,xray,toggleXray,select,rotate,system,spread:adjustSpread,toggle,seek,startFilm,play,zoom:factor=>s.controls.zoom(factor),
     reset:()=>{if(!s.look){closeDoors();setHeadlights('off')}s.controls.reset()}}
