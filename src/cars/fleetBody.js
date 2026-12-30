@@ -91,10 +91,24 @@ export async function loadFleet(id){
     },10000)
     const details=id==='bz4x'?await import('./bz4xDetails.js'):null
     details?.bz4xRoof(groups,materials.get(23))
+    const move=(from,to,k,select)=>{
+      if(!groups.has(to))groups.set(to,new T.Group())
+      moveIslands(groups.get(from),groups.get(to),materials.get(k),select)
+    }
     if(id==='sienna'){
       hatchLights(groups,(x,y,z)=>y>1.42||x>2.49&&y>.59&&Math.abs(z)<.67)
     }
     if(id==='bz4x'){
+      // Anchor the door apertures, quarter panels and cargo floor to the body.
+      for(const side of ['L','R']){
+        for(const k of [9,13])move('front'+side,'shell',k,b=>b.max.x>.6)
+        move('rear'+side,'shell',9,b=>b.min.x>.96&&b.max.y<.35)
+        for(const k of [1,9,12])move('lid','tail'+side,k,b=>side==='L'?b.min.z>.615:b.max.z<-.615)
+      }
+      move('lid','bumper',13,b=>b.max.y<1.05&&b.min.x>2&&Math.max(b.max.z,-b.min.z)>.66)
+      move('lid','shell',13,b=>b.min.x<1.2)
+      move('lid','shell',9,b=>b.max.z>.68||b.min.y<.65||b.max.x<1.75)
+      move('lid','shell',29,b=>b.max.x<1.75)
       // The middle LED strip is mounted on the hatch, the outer lenses
       // and the bumper reflectors stay fixed to the rear quarters.
       hatchLights(groups,(x,y,z)=>y>1.03&&x>2.19&&Math.abs(z)<.626,materials.get(17))
@@ -126,10 +140,6 @@ export async function loadFleet(id){
       for(const side of [1,-1]){
         transfer(gate,groups.get(side>0?'tailL':'tailR'),(x,y,z)=>z*side>0,materials.get(5))
       }
-    }
-    const move=(from,to,k,select)=>{
-      if(!groups.has(to))groups.set(to,new T.Group())
-      moveIslands(groups.get(from),groups.get(to),materials.get(k),select)
     }
     if(id==='is350'){
       move('lid','shell',0,b=>b.max.y>1.15)

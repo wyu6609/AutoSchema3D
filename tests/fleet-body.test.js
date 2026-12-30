@@ -58,7 +58,11 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
       assert.ok(Math.abs(pivot.y-new Box3().setFromObject(gate).max.y)<.015)
     }
     if(id==='bz4x'){
+      const gate=new Box3().setFromObject(root.getObjectByName('Liftgate lower panel'))
+      assert.ok(gate.min.y>.61&&gate.max.z<.66&&gate.min.z>-.66)
       for(const side of ['Driver','Passenger']){
+        const door=new Box3().setFromObject(root.getObjectByName(side+' front door'))
+        assert.ok(door.max.x<.4)
         const lamp=root.getObjectByName(side+' rear lamp')
         assert.ok(lamp.children.some(m=>m.userData.door==='hatch'))
         const lens=lamp.children.find(m=>!m.userData.door&&m.material.color.getHex()===0xfd0000)
