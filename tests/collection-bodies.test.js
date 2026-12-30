@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {Box3,Group} from 'three'
+import {Box3,Group,Raycaster,Vector3} from 'three'
+import {createPanelMotion} from '../src/cars/panelMotion.js'
 import {collectionModels} from '../src/cars/collectionModels.js'
 import {stockExterior} from '../src/cars/stockExterior.js'
 import {createVehicleLights} from '../src/vehicleLights.js'
@@ -29,6 +30,34 @@ test('packed panels are distinct source scenes with complete matching sections',
       assert.equal(keys.has('rear'+side),['wrx','gt63','durango','ioniq5n'].includes(id)||id==='velostern'&&side==='R',id)
     }
   }
+})
+
+test('WRX hood, cowl and windshield border cover the engine bay from above',async()=>{
+  const parts=[]
+  await stockExterior({id:'wrx',part(name,system){
+    const group=new Group()
+    parts.push({name,system,group})
+    return group
+  }})
+  for(const p of parts)p.bounds=new Box3().setFromObject(p.group)
+  const hood=parts.find(p=>p.name==='Hood')
+  const cowl=parts.find(p=>p.name==='Windshield wipers and cowl')
+  const glass=parts.find(p=>p.name==='Windshield')
+  assert.ok(glass.group.children.some(m=>m.material.transparent),'keep the viewing area clear')
+  const opaque=[hood,cowl,glass].flatMap(p=>p.group.children).filter(m=>!m.material.transparent)
+  // Sample only the upper shell so the dashboard and engine cannot mask holes.
+  const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0),0,1.14)
+  for(let z=-65;z<=65;z+=5)for(let x=-128;x<=-108;x++){
+    ray.ray.origin.set(x/100,2,z/100)
+    assert.ok(ray.intersectObjects(opaque,false).length,'opening at '+x+', '+z+' cm')
+  }
+  const panels=createPanelMotion(parts,'wrx')
+  const closed=hood.group.matrix.clone(),rest=cowl.group.matrix.clone()
+  panels.set({hood:1})
+  assert.ok(hood.group.rotation.z<0)
+  assert.ok(cowl.group.matrix.equals(rest),'wipers and cowl stay fixed to the body')
+  panels.restore()
+  assert.ok(hood.group.matrix.equals(closed),'hood returns to its original pose')
 })
 
 for(const id of imports)test(id+' has independent headlamps and tails that restore without changing the body',async()=>{

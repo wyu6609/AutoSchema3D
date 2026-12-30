@@ -49,6 +49,14 @@ def classify(id, category, name, side):
             return 'frunk'
         if category == 'SecondaryLights' and stem in ('glassctl','taillightc'):
             return 'stop' if 'brake' in name.lower() else 'tailBar'
+    # The VB source stores the wipers and the trim below them in Engine.
+    # Retain the original mounting points without importing the donor motor.
+    if id == 'wrx' and category == 'Engine':
+        if stem.startswith('wiper'):
+            return 'wipers'
+        # Keep the pivot backing, excluding the screw texture overlays.
+        if stem == 'enginebay' and name.partition(' ')[2] in ('ID08_rubbertrim','ID14_backfacingGeo'):
+            return 'cowl'
     if category in ('Engine', 'Wheels', 'Brakes', 'ControlArm', 'Chassis', 'Plate', 'Plates', 'plate'):
         return
     if category == 'Seats':
@@ -215,6 +223,12 @@ def finish(id, key, name):
             return 'chrome' if mat == 'chrome' else 'black'
     if key in ('dash','wheel','console','pedals','floor','headlining','shelf','overhead','rearview','seat','rearBench') or 'Card' in key:
         return cabin_finish(id,key,tag.partition('_')[0],mat)
+    if id == 'wrx' and key == 'windshield' and mat == 'blackglass':
+        return 'black'  # Opaque ceramic border beneath the clear outer pane.
+    if key == 'cowl':
+        return 'rubber'
+    if id == 'wrx' and key == 'wipers' and 'rivet' in mat:
+        return 'gunmetal'
     if key in ('windshield', 'backlight', 'sunroof') or 'Pane' in key or key.startswith('quarter'):
         return 'window' if 'glass' in mat or 'gls' in mat or mat.isdigit() else 'trim'
     if key.startswith(('head', 'tail')) and key!='headlining' or key=='stop':
@@ -302,6 +316,20 @@ def upholstery_shading(tree, vertices, indices):
     return np.column_stack((vertices,colors.view('<i2')))
 
 
+def wrx_cowl_faces(local, triangles):
+    # Both source objects also contain engine-bay hardware. Select
+    # whole connected islands in the cowl envelope (native metres), rejecting
+    # anything that extends down the firewall or forward along the fenders.
+    inside = (local[:,1] > -1.331) & (local[:,2] > .70)
+    while True:
+        corners = inside[triangles]
+        keep = corners.all(axis=1)
+        crossing = corners.any(axis=1) & ~keep
+        if not crossing.any():
+            return keep
+        inside[triangles[crossing]] = False
+
+
 def wrx_portrait(groups):
     # US 2024 cars have one 11.6-inch display. Retain the width, rake and
     # centre of the source stack. The old centre strip stands 4.3 mm proud.
@@ -381,6 +409,11 @@ def extract(id, dims, src, dest):
         # Keep both optical centres independent for beams and explosion.
         if key in ('seat','rearBench'):
             seat_sections(groups,id,key,surface,faces,local[idx[tris]].mean(axis=1))
+        elif key == 'cowl':
+            # The tray and arms remain fixed to the body when the hood opens.
+            mask = wrx_cowl_faces(local,idx[tris])
+            if mask.any():
+                groups['wipers',surface].append(faces[mask].reshape(-1,6))
         elif key in ('headL','headR','tailL','tailR'):
             left = faces[:,:,2].mean(axis=1) >= 0
             for suffix, mask in (('L',left),('R',~left)):

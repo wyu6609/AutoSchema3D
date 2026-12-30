@@ -123,7 +123,7 @@ function labels(id){
     windshield:['Windshield',[-.54,1.14,0]],
     backlight:['Rear glass',[.62,1.21,0]],
     sunroof:['Panoramic roof glass',[0,1.87,0]],
-    wipers:['Windshield wipers',[-.84,.86,0]],
+    wipers:[id==='wrx'?'Windshield wipers and cowl':'Windshield wipers',[-.84,.86,0]],
     stop:['High mount stop lamp',[1.51,1.27,0]],
     port:['Charge door',[.7,.32,-1.07]],
     dash:['Dashboard and instruments',[-.38,.8,0],'cab'],
