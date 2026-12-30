@@ -19,8 +19,8 @@ import {Specs} from './specs/Specs.jsx'
 import {visionStart,savingsStart} from './animation/teslaSequence.js'
 import {defaultTransparency} from './animation/transparency.js'
 import {engineLink, parseRoute, routePath} from './routes.js'
-import {cars,manufacturers} from './catalog.js'
-import {filterCars} from './showroom.js'
+import {cars} from './catalog.js'
+import {filterCars,searchMake} from './showroom.js'
 import {homeText} from './homeText.js'
 import {useSoundtrack,languages,langCode} from './languages.js'
 import {read} from './storage.js'
@@ -85,12 +85,12 @@ function VehiclePicker({car,choose,close}){
   const list=useRef(null)
   // A make typed into search is also the selected manufacturer. Keep the
   // initial filter editable so browsing another brand needs no extra reset.
-  const queryMake=manufacturers.find(name=>name.toLowerCase()===query.trim().toLowerCase())||''
+  const queryMake=searchMake(query)
   const activeMake=queryMake||make
   const results=filterCars(cars,query,activeMake)
   function changeQuery(next){
     // A typed manufacturer takes precedence over a prior dropdown filter.
-    if(manufacturers.some(name=>name.toLowerCase()===next.trim().toLowerCase()))setMake('')
+    if(searchMake(next))setMake('')
     setQuery(next)
   }
   function changeMake(next){
