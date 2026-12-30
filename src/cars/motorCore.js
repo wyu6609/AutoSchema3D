@@ -121,7 +121,7 @@ export function tooling(low) {
 // transform, cylinder numbering, firing sequence and intake/exhaust layout.
 export function combustionCore({
   surface,unit,intake,moving,block,crank,bore,throwR,rodLength,deck,crankEnd,
-  centers,firing,stride,inline,halfAngle=PI/6,byBank=false,hotV=false,frontExhaust=false,atkinson=false,
+  centers,firing,stride,inline,halfAngle=PI/6,byBank=false,oddLeft=false,hotV=false,frontExhaust=false,atkinson=false,
   diesel=false,dualInjection=false,portOnly=false,accent=rubber,banksNamed=['Rear','Front'],linkage,valvetrain
 }){
   surface(block,({box,disk})=>{
@@ -147,12 +147,15 @@ export function combustionCore({
   const banks=inline?[0]:[1,-1]
   const journals=[]
   for(const side of banks){
-    const lean=-side*halfAngle, shift=-side*12.5
+    // Bank numbering and connecting rod stagger depend on the engine family.
+    // Keep the physical bank angle independent of the firing order.
+    const firstSide=oddLeft?-side:side
+    const lean=-side*halfAngle, shift=-firstSide*12.5
     const bank=side===0?'Inline':side>0?banksNamed[0]:banksNamed[1]
     const head=(name,outward,up,housing=false)=>joint(
       unit(bank+' '+name,[side*outward,up,0],housing),0,0,0,lean)
     const row=centers.map((z,j)=>{
-      const number=inline?j+1:byBank?j+1+(side<0?centers.length:0):2*j+(side>0?1:2)
+      const number=inline?j+1:byBank?j+1+(side<0?centers.length:0):2*j+(firstSide>0?1:2)
       const fire=firing.indexOf(number)*2*TAU/firing.length
       const pin={number,fire,z:z+shift,angle:lean-fire}
       journals.push(pin)
@@ -264,16 +267,17 @@ export function combustionCore({
       })
     }
 
-    if(valvetrain)valvetrain.bank({surface,head,row,deck,side,crankEnd,moving})
+    if(valvetrain?.bank)valvetrain.bank({surface,head,row,deck,side,crankEnd,moving})
     // Cam lobes run at half crank speed. The Atkinson intake stays open
     // into the compression stroke. Each bucket carries two poppets.
     else for(const s of sides){
       const isIntake=inline?(frontExhaust?s>0:s<0):s===(hotV?side:-side)
       const type=isIntake?'intake':'exhaust'
-      const cam=joint(head(type+' camshaft and phaser',.18,.34),s*33,deck+81,0)
+      const cam=joint(head(type+' camshaft and '+(valvetrain?.phasers?.[type]??'phaser'),.18,.34),s*33,deck+81,0)
       surface(cam,({disk,gear})=>{
         disk(steel,0,0,-10,10,crankEnd*2+28)
-        gear(brass,-crankEnd-23,31,25)
+        if(valvetrain?.sprocket)valvetrain.sprocket({disk,gear,crankEnd,isIntake,side})
+        else gear(brass,-crankEnd-23,31,25)
         for(const {z,fire,number} of row){
           const late=atkinson&&isIntake
           const center=fire+PI*(isIntake?(late?2.63:2.5):1.5)

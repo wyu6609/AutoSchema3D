@@ -1,3 +1,4 @@
+import {fleetSource} from './fleetSource.js'
 import donors from './donors.json' with {type:'json'}
 import {driverSeat} from '../driverSeats.js'
 import {detailSurface,selectionFinishes} from '../model/surfaceDetail.js'
@@ -67,7 +68,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
     await new Promise(requestAnimationFrame)
     return create({part,profile,id})
   }
-  const body=Object.hasOwn(donors,id)?import('./fleetBody.js').then(m=>m.loadFleet(id)).catch(error=>{
+  const body=Object.hasOwn(donors,fleetSource(id))?import('./fleetBody.js').then(m=>m.loadFleet(id)).catch(error=>{
     if(typeof document==='undefined')throw error
     console.warn('Using fallback body for '+id,error)
   }):null

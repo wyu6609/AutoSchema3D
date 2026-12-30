@@ -1,3 +1,4 @@
+import {fleetSource} from './fleetSource.js'
 import * as T from 'three'
 import {sealRoof} from './sealRoof.js'
 import {wheelhouses} from './fleetWells.js'
@@ -59,12 +60,12 @@ function finish(d,textures,id){
 // The section directory is followed by meshopt streams and embedded WebP maps.
 // Load the complete set before attaching any objects to the live scene.
 export async function loadFleet(id){
-  const local=typeof document==='undefined',path=id+'/body.bin'
+  const local=typeof document==='undefined',source=fleetSource(id),path=source+'/body.bin'
   const response=local?new Response(process.getBuiltinModule('fs').readFileSync('public/'+path)):await fetch('./'+path)
   if(!response.ok)throw Error('Missing body '+id)
   const bytes=await response.arrayBuffer(),size=new DataView(bytes).getUint32(0,true)
   const header=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,size)))
-  if(header.id!==id)throw Error('Unexpected body '+header.id)
+  if(header.id!==source)throw Error('Unexpected body '+header.id)
   const {sections,images,finishes,lid,first,division,width}=header
   const names=labels(lid),textures=new Map(),materials=new Map()
   const dispose=()=>textures.forEach(t=>t.dispose())
@@ -215,7 +216,7 @@ export async function loadFleet(id){
         for(const k of [9,13])move('rear'+side,'front'+side,k,b=>b.min.y>.96&&b.max.x<.31)
       }
     }
-    if(id==='is350'){
+    if(source==='is350'){
       // The donor's rocker strips and jambs span more than one door.
       for(const side of ['L','R'])for(const row of ['front','rear']){
         for(const k of [3,58])move(row+side,'shell',k,b=>b.min.y<.25)
@@ -229,6 +230,14 @@ export async function loadFleet(id){
       move('lid','shell',2,b=>b.min.x<1.92)
       for(const k of [3,10,14])move('lid','backlight',k,b=>b.min.x<2)
       hatchLights(groups,(x,y,z)=>x>2.22&&Math.abs(z)<.602&&y>.64)
+    }
+    if(id==='is500'){
+      const [{is500Front},{is500Rear},{is500Badges}]=await Promise.all([
+        import('./is500Front.js'),import('./is500Rear.js'),import('./is500Badges.js')
+      ])
+      is500Badges(groups,materials)
+      is500Front(groups,materials)
+      is500Rear(groups,materials)
     }
     if(id==='ls500h'){
       move('backlight','sunroof',12,()=>true)
@@ -421,7 +430,7 @@ export async function loadFleet(id){
         if(id==='gryaris'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.17,1.35,0)
         // Midpoint of the two bent trunk arms at their pivots underneath the parcel shelf.
         if(id==='elantran'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.764,1.098,0)
-        if(id==='is350'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.92,1.058,0)
+        if(source==='is350'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.92,1.058,0)
         if(id==='ls500h'&&key==='lid')target.userData.doorHinge=new T.Vector3(2.155,1.094,0)
         if(id==='nx350h'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.49,1.58,0)
         if(id==='fk8'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.216,1.353,0)

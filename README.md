@@ -43,7 +43,7 @@ AutoSchema3D is an independent educational visualization project, not manufactur
 
 ## Model credits
 
-These Sketchfab models were adapted for AutoSchema3D. Changes include scaling, separating moving panels, adjusting materials and integrating mechanical assemblies. Each license link opens the corresponding attribution and modification notes. The same credits are available under **About AutoSchema3D**.
+These Sketchfab models were adapted for AutoSchema3D. Changes include scaling, separating moving panels, adjusting materials and integrating mechanical assemblies. Each license link opens the corresponding attribution and modification notes. The same credits are available under **About AutoSchema3D**. The [IS 500 Ultimate Edition](docs/references/is500-ultimate.md) uses a second adaptation of DR1KING100K's IS 350, with a raised hood, extended nose, revised badges and a new lower rear valance.
 
 | Original model | Creator | License and notes |
 | --- | --- | --- |

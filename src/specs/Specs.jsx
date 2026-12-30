@@ -22,6 +22,8 @@ function localValue(t,value){
   if(engine)return engine[1]+t(engine[2])
   const gearbox=value.match(/^(\d+)-speed (.+)$/)
   if(gearbox)return t('{n}-speed '+gearbox[2],{n:gearbox[1]})
+  const peak=value.match(/^(.+) at (\d+) rpm$/)
+  if(peak)return t('{power} at {rpm} rpm',{power:peak[1],rpm:peak[2]})
   const combined=value.match(/^(\d+) MPG combined$/)
   if(combined)return t('{n} MPG combined',{n:combined[1]})
   const miles=value.match(/^Up to (\d+) mi$/)

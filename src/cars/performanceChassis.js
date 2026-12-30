@@ -133,12 +133,13 @@ function brakes({item,running:r,low},{front,x,z,radius:y,brake:R,pistons,sign:d}
   disc.disk(iron,hub,Z,R*.486,.052,28)
   disc.disk(steel,point(0,0,.029),Z,R*.57,.017,28)
   const n=low?30 : 52
+  const half=vented&&!front&&r.ventedRearThickness?r.ventedRearThickness/2:.015
   for(const k of vented?[-1,1]:[0]) {
-    const w=vented ? .004 : .006
-    disc.lathe(r.discFinish??silver,point(0,0,k*.011),Z,[[R*.463,-w],[R,-w],[R,w],[R*.463,w],[R*.463,-w]],n)
+    const w=vented ? half*4/15 : .006
+    disc.lathe(r.discFinish??silver,point(0,0,k*(half-w)),Z,[[R*.463,-w],[R,-w],[R,w],[R*.463,w],[R*.463,-w]],n)
   }
   if(vented)circle(low?18 : 34,a=>{
-    disc.box(iron,point(.73*R*Math.cos(a),.73*R*Math.sin(a),0),[.51*R,.004,.015],0,rot(Z,a+.142))
+    disc.box(iron,point(.73*R*Math.cos(a),.73*R*Math.sin(a),0),[.51*R,.004,half],0,rot(Z,a+.142))
   })
   if(r.drilled)circle(low?12 : 22,a=>{
     for(let j=0;j<3;j++) {
@@ -151,7 +152,7 @@ function brakes({item,running:r,low},{front,x,z,radius:y,brake:R,pistons,sign:d}
   const base=(h,w,rad=R-.021)=>point(direction*rad,h,w)
   const height=Math.min(R*.991,.168)
   for(const face of sides) {
-    cal.box(black,base(0,face*.018),[.042,height*.831,.007])
+    cal.box(black,base(0,face*(half+.003)),[.042,height*.831,.007])
     cal.box(r.caliper,base(0,face*.032),[.054,height,.026],.012)
   }
   cal.box(r.caliper,base(0,0,R+.008),[.022,height*.814,.076],.009)
@@ -259,6 +260,11 @@ function suspension({item,floor,style,running:r,low},{front,x,radius:y,z,width,s
   damper.rod(silver,lerp(base,top,.569),top,.011)
   for(let i=0;i<6;i++)damper.disk(black,lerp(base,top,.634+.034*i),dir,.024,.01)
   damper.disk(iron,top,Y,.062,.026,18)
+  if(r.adaptive){
+    damper.disk(black,add(top,Y,.024),Y,.033,.036,18)
+    damper.box(slate,add(add(top,Y,.028),X,.034),[.026,.021,.026],.005)
+    damper.path(black,[add(add(top,Y,.028),X,.04),add(add(top,Y,.029),X,.07),add(top,X,.104)],.004)
+  }
   circle(3,a=>damper.disk(silver,[top[0]+.047*Math.cos(a),top[1]+.016,top[2]+.047*Math.sin(a)],Y,.009,.022,6))
   if(r.leaf){
     if(s===1){
@@ -600,9 +606,11 @@ function differential(c,axle,center,ratio) {
   const split=!front&&c.running.torqueSplitter
   if(split)splitter(c,center,housing)
   const diff=c.item(label+(split?'torque splitter input and crown wheel':'differential carrier and crown wheel'),'drive',[d*.098,.15,.151],{pivot:center,dir:Z})
-  diff.disk(steel,center,Z,.047,.191)
+  if(c.design?.differential)c.design.differential(c,center)
+  else diff.disk(steel,center,Z,.047,.191)
   diff.disk(copper,center,Z,size*.763,.023,32)
-  const count=Math.round(ratio*12)
+  const teeth=c.running.pinionTeeth??12
+  const count=Math.round(ratio*teeth)
   circle(count,a=>{
     const r=size*.777,p=add(add(center,X,r*Math.cos(a)),Y,r*Math.sin(a))
     diff.box(silver,p,[.011,.007,.021],0,rot(Z,a).multiply(rot(Y,.252)))
@@ -613,7 +621,7 @@ function differential(c,axle,center,ratio) {
   pinion.disk(slate,nose,X,.043,.02)
   const gear=add(center,X,-d*.083)
   pinion.disk(gold,gear,X,.026,.027)
-  circle(12,a=>pinion.disk(steel,add(add(gear,Y,.026*Math.cos(a)),Z,.026*Math.sin(a)),X,.004,.024,6))
+  circle(teeth,a=>pinion.disk(steel,add(add(gear,Y,.026*Math.cos(a)),Z,.026*Math.sin(a)),X,.004,.024,6))
   return nose
 }
 
@@ -781,8 +789,11 @@ function cooling(c) {
       fan.bar(slate,base,outer,.016,.047)
     })
   }
-  core.disk(black,[x,y+h/2+.023,w*.505],Y,.03,.023)
-  core.disk(gold,[x,y+h/2+.036,w*.505],Y,.019,.005)
+  if(c.design?.filler)c.design.filler(core,[x,y+h/2,0])
+  else{
+    core.disk(black,[x,y+h/2+.023,w*.505],Y,.03,.023)
+    core.disk(gold,[x,y+h/2+.036,w*.505],Y,.019,.005)
+  }
 }
 
 function exhaust({id,item,floor,axis:a,running:r,motor,drive,design}) {

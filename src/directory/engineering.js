@@ -1,6 +1,10 @@
 import {ascentWheel} from './ascentWheel.js'
 import {sportBrakes} from './is350Sport.js'
 import {ultimateFrontBrake} from './is500Brake.js'
+import {aa80e} from './aa80e.js'
+import {urTiming,urInduction} from './is500Power.js'
+import {torsen,is500Hardware,filler} from './is500Running.js'
+import {is500Silencer} from '../cars/lexusExhaust.js'
 import {lexusWheel} from './lexusWheel.js'
 import {sonataBlueWheel} from './sonataBlueWheel.js'
 import {sonataHybridChapters,sonataHybridPower,sonataSilencer,sonataCradle,sonataStabilizer,sonataTank} from './sonataHybridPower.js'
@@ -259,7 +263,24 @@ export function directoryConfig(id,vehicle=vehicles[id]) {
     Object.assign(running,{frontSuspension:'wishbone',rearSuspension:'multi',rimWidth:8.5,rimWidthRear:9.5,
       finish:v8?0x26272a:0x37393d,edge:v8?0x404246:0x747980,pattern:'split',discFinish:0x666970,
       rotor:v8?.19:.167,rotorRear:v8?.1615:.1485,pistons:v8?6:4,caliper:0xb71922,ventedRear:true,
-      tips:v8?4:2,tip:v8?[rear-.032,.277,width*.35]:[2.305,.264,.544],tipRadius:.036,tipStack:v8,groundClearance:clearance})
+      tips:v8?4:2,tip:v8?[rear-.032,.277,width*.35]:[2.305,.264,.544],tipRadius:v8?.04:.036,tipStack:v8,groundClearance:clearance})
+    if(v8){
+      design.silencer=is500Silencer
+      design.transmission=aa80e
+      design.timing=urTiming
+      design.plumbing=urInduction
+      design.differential=torsen
+      design.auxiliaries=is500Hardware
+      design.filler=filler
+      // Longitudinal input and output shafts share the crank centreline.
+      motor.output[1]=motor.origin[1]
+      motor.exhaust.reverse() // Bank 1 on the left
+      Object.assign(motor,{engineCode:v.engineCode,aspiration:v.aspiration,compression:v.compression,
+        chamberHeight:v.stroke/(v.compression-1),numbering:'oddLeft',chain:true,angle:90,
+        gearbox:v.transmissionCode,ratios:v.ratios,reverse:v.reverse,finalDrive:v.finalDrive,wheelRate:1/v.finalDrive})
+      Object.assign(running,{tipColor:0xdde4eb,ventedRearThickness:.020,pinionTeeth:15,adaptive:true,
+        radiatorWidth:.743,radiatorX:-2.004})
+    }
   }
   if(id==='crosstrek'){
     Object.assign(motor,{compression:12.5,finalDrive:3.9,wheelRate:1/3.9})

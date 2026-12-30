@@ -4,4 +4,6 @@ CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 
 AutoSchema3D adaptations include scaling, remapping surfaces, removing duplicate parts,
 separating and compressing panels, and integrating illustrative mechanical assemblies.
+The IS 500 variant shares this source and adds a sculpted hood, extended nose,
+revised badging, dark trim, rear valance and an illustrative V8 drivetrain.
 Adapted surfaces and maps carry the same license as the source.

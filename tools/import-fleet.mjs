@@ -343,6 +343,8 @@ fs.writeFileSync(out+'CREDITS.txt',localCredit?
   (originalTitle||title)+' by '+author,source,license,'',
   'AutoSchema3D adaptations include scaling, remapping surfaces, removing duplicate parts,',
   'separating and compressing panels, and integrating illustrative mechanical assemblies.',
+  ...(id==='is350'?['The IS 500 variant shares this source and adds a sculpted hood, extended nose,',
+    'revised badging, dark trim, rear valance and an illustrative V8 drivetrain.']:[]),
   ...(id==='u9'?['Ddiaz Design credits GM25 and identifies NFS Mobile as the model basis.']:[]),
   ...(id==='amggt3'?['Racing livery removed. Metallic silver body and unmarked wheels.']:[]),
   'Adapted surfaces and maps carry the same license as the source.',''

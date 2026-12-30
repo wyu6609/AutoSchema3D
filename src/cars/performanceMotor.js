@@ -59,7 +59,10 @@ export function performanceMotor({part,profile,id,config}){
   if(!(rodLength>throwR && stride>bore && halfAngle>=0 && (halfAngle<PI/2 || layout.startsWith('H'))))
     throw Error('Invalid bank angle, rod length or bore spacing for '+id)
   const mounts=motorMounts(spec)
-  const {crankEnd}=mounts, deck=linkage?.deck??rodLength+throwR+31
+  // The charge extends from the 30 mm piston crown to the valve seat
+  // 11 mm above the deck. Match a specified equivalent clearance volume.
+  const deck=linkage?.deck??rodLength+throwR+19+(spec.chamberHeight??12)
+  const {crankEnd}=mounts
   const output=local(mounts.output)
   const [x,y,z]=output
   if((transverse?Math.hypot(x,y)<88:z<crankEnd+(electric?310:220)) ||
@@ -89,7 +92,7 @@ export function performanceMotor({part,profile,id,config}){
   const journals=combustionCore({
     surface,unit,intake,moving,block,crank,bore,throwR,rodLength,deck,crankEnd,
     centers,firing,stride,inline,halfAngle,banksNamed,accent,hotV,linkage,valvetrain:config.design?.timing,
-    frontExhaust:spec.frontExhaust,byBank:spec.numbering==='bank',diesel:spec.diesel,dualInjection:spec.dualInjection,portOnly:spec.portOnly,atkinson:spec.atkinson
+    frontExhaust:spec.frontExhaust,byBank:spec.numbering==='bank',oddLeft:spec.numbering==='oddLeft',diesel:spec.diesel,dualInjection:spec.dualInjection,portOnly:spec.portOnly,atkinson:spec.atkinson
   })
   const coolant=mounts.coolant.map(local)
   surface(unit('Water pump and thermostat necks',[-.22,.06,-.18]),({disk,tube})=>{

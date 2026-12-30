@@ -429,6 +429,8 @@ export const additions={
     make: "Lexus", name: "Lexus IS 500", year: 2025, trim: "Ultimate Edition", kind: "sedan",
     length: 4758, width: 1840, height: 1435, wheelbase: 2800, frontTrack: 1580, rearTrack: 1575, clearance: 140, frontOverhang: 923,
     tire: "235/40R19", rearTire: "265/35R19", drive: "RWD", engine: "5.0L V8", cc: 4969, bore: 94, stroke: 89.5, hp: 472, torque: 395,
+    engineCode: "2UR-GSE", aspiration: "Naturally aspirated", compression: 12.3, valves: 32, injection: "D-4S",
+    hpRpm: 7100, torqueRpm: 4800, transmissionCode: "AA80E", ratios: [4.596,2.724,1.863,1.464,1.231,1,.824,.685], reverse: 2.176, finalDrive: 3.133,
     transmission: "8-speed automatic", frontSuspension: "Double wishbone", rearSuspension: "Multi-link", seats: 5, mpg: [17,25,20],
     sources: ["https://pressroom.lexus.com/2025-lexus-is-500-ultimate-edition-the-culmination-of-greatness/", "https://toyotacanada.scene7.com/is/content/toyotacanada/2025%20Lexus%20IS%20specifications%20TCI%20ENpdf", "https://www.lexus.com/content/dam/lexus/documents/brochures/models/2025/MY25-Lexus-IS-Brochure.pdf"],
     spokes: 5, style: [0xa8a9ab,.305,.456,.552,.743,.798,.669,.912,.675,.84,"shield","hook",.216,.055,.048,.44,1,.017],

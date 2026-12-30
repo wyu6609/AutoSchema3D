@@ -39,12 +39,25 @@ Reviewed on December 30, 2026 using the imported exterior meshes, the app's mech
 - Checked the showroom art and component thumbnails. Isolating the lights exposed grille and bumper pieces on the NX and intake ducts on the AMG that were hard to see with the car assembled.
 - Ran `npm test` with 657 passing tests and `npm run build` successfully.
 
+## Follow-up review
+
+The following work expands the first 23 vehicles to 26. Each follow-up used the same 12-view review. Panel tests covered opening, closing, the animation introduction, explosion, X-ray and reset. Checked the five language routes for captions, track selection, return to the viewer and panel controls.
+
+| Vehicle | Viewer ID | Findings and changes |
+| --- | --- | --- |
+| BYD Yangwang U9 | `u9` | Fitted the sourced seats, carbon wing and butterfly doors to the quad-motor chassis. Removed floating seat guides and separated lighting from bumper trim. |
+| Toyota Camry TRD | `camry` | Adapted the supplied 2023-labeled Blender geometry to the existing 2024 TRD. Reconstructed material finishes, tucked the exhaust sleeves into the valance, closed the wheelhouses and checked the rear wing and trunk motion. |
+| Hyundai Elantra N | `elantran` | Rechecked the existing entry. Separated the moving rear LED bridge from the fixed high stop lamp, returned sensors to the bumpers and corrected trunk and door trim movement. |
+| [Lexus IS 500 Ultimate Edition](references/is500-ultimate.md) | `is500` | Adapted the IS 350 geometry and added the V8, transmission and rear differential details. Resolved a radiator cap protruding through the headlight, obstructed rear outlets, wheel tub interference and a missing transmission annotation at 45 seconds. |
+
+The combined follow-up build passed all 760 tests. The Lexus checks include the hood and liner, cooling pack, all four exhaust outlets, damper mounts, transmission animation and a full 720-degree V8 cycle.
+
 ## Repeat the visual check
 
 Use the project's normal Node setup with Playwright and Chromium. Set `PLAYWRIGHT_PATH` and `CHROME_PATH` when using external installations. From the repository root, run `node tools/fleet-review.mjs` to generate the full set or pass viewer IDs for a subset.
 
 ```sh
-node tools/fleet-review.mjs k5 nx350h camry2020 elantran
+node tools/fleet-review.mjs k5 nx350h camry2020 elantran camry u9 is500
 ```
 
 Each sheet in `dist-frames/fleet-review/` has 12 views in the order listed above. Cells are cropped independently for inspection. Check framing and control clearance in the actual viewer. For isolation checks, use the headlights, taillights, exhaust and body selectors and compare them against the assembled view.

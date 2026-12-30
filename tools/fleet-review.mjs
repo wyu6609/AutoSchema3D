@@ -1,3 +1,4 @@
+import {fleetSource} from '../src/cars/fleetSource.js'
 // Run from the project root with the same browser setup as directory-thumbs.mjs.
 // The camera sheet includes ten exterior angles, open panels and full explosion.
 import {createRequire} from 'node:module'
@@ -7,7 +8,7 @@ import {showroomColors} from '../src/paint.js'
 
 import registry from '../src/cars/donors.json' with {type:'json'}
 
-const supported=['k5',...Object.keys(registry)]
+const supported=['k5','is500',...Object.keys(registry)]
 const ids=process.argv.length>2?process.argv.slice(2):supported
 for(const id of ids)if(!supported.includes(id))throw Error('Unknown vehicle '+id)
 
@@ -95,7 +96,7 @@ try{
   await mkdir(dir,{recursive:true})
   for(const id of ids){
     await page.goto(server.resolvedUrls.local[0]+'capture.html')
-    const asset='/'+id+'/'+(id==='k5'?'geometry.dat':'body.bin')
+    const asset='/'+fleetSource(id)+'/'+(id==='k5'?'geometry.dat':'body.bin')
     const [images,response]=await Promise.all([
       page.evaluate(capture,{id,paint:showroomColors[id]}),
       page.waitForResponse(r=>new URL(r.url()).pathname===asset,{timeout:30000})

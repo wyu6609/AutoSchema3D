@@ -52,7 +52,15 @@ export function specDetails(id) {
   if(car.batteryKWh)rows.push(['Battery capacity',car.batteryKWh+' kWh'])
   if(car.cycle||(car.combinedL||car.combinedKmL)&&car.torqueNm)rows.push(['Torque',car.torqueNm+' N·m'])
   if(car.sprint)rows.push(['0-100 km/h',car.sprint+' s'])
-  if(torque)rows.push(['Torque',torque+' lb-ft'])
+  if(car.engineCode==='2UR-GSE')rows.push(
+    ['Engine code',car.engineCode],['Aspiration',car.aspiration],
+    ['Compression ratio',car.compression+':1'],
+    ['Valvetrain',car.valves+'-valve DOHC, VVT-iE / VVT-i'],['Injection',car.injection+' port and direct'],
+    ['Peak power',hp+' hp at '+car.hpRpm+' rpm'],['Peak torque',torque+' lb-ft at '+car.torqueRpm+' rpm'],
+    ['Gearbox',car.transmissionCode],['Final drive',car.finalDrive+':1 Torsen LSD'],
+    ['Front brakes','380 mm, 6-piston Brembo'],['Rear brakes','323 mm ventilated'],
+  )
+  else if(torque)rows.push(['Torque',torque+' lb-ft'])
   if(efficiency)rows.push(['City / highway',efficiency[0]+' / '+efficiency[1]+' '+unit])
   if(fuel==='phev')rows.push(
     ['Gas only',mpg[2]+' MPG combined'],
