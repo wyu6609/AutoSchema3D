@@ -46,30 +46,37 @@
 .watchLink{border:1.25px solid currentColor}
 .watchLink:hover{background:#fff;color:var(--red)}
 .heroCopy small{display:block;color:#555d67;font-size:clamp(12px,.99vw,16px);line-height:1.35;max-width:36em;margin:5px auto 0}
-.displayCar{grid-area:car;text-decoration:none;min-width:0;overflow:clip;display:flex;align-items:center;cursor:grab;touch-action:pan-y pinch-zoom;user-select:none;padding-top:0}
-/* This inherited progress follows the actual slide position, including a
-   direct drag. Perspective, scale and opacity therefore ease in together. */
-@property --slide-offset{syntax:"<number>";inherits:true;initial-value:0}
-.carTrack{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;width:100%;--slide-offset:0}
-.carPage{grid-area:1/1;--relative:clamp(-1,calc(var(--page-offset,0) + var(--slide-offset,0)),1);--distance:max(var(--relative),calc(-1 * var(--relative)))}
+.displayCar{grid-area:car;text-decoration:none;display:flex;align-items:center;cursor:grab;-webkit-touch-callout:none}
+.displayCar,.vehicleStrip{
+  min-width:0;overflow-x:auto;overflow-y:hidden;overflow-anchor:none;scrollbar-width:none;
+  scroll-snap-type:x mandatory;overscroll-behavior:contain;touch-action:pan-x pan-y pinch-zoom;
+  user-select:none;-webkit-user-select:none;
+}
+/* Chrome can turn an outward swipe into browser history navigation at
+   the boundaries. Only allow panning back into the available range. */
+.hero[data-edge="start"] :is(.displayCar,.vehicleStrip){touch-action:pan-right pan-y pinch-zoom}
+.hero[data-edge="end"] :is(.displayCar,.vehicleStrip){touch-action:pan-left pan-y pinch-zoom}
+.displayCar::-webkit-scrollbar,.vehicleStrip::-webkit-scrollbar{display:none}
+.carPage,.vehicleStrip button{scroll-snap-align:center}
+.carPage{flex:0 0 100%;min-width:0}
+/* Scroll-linked depth stays on the compositor. Plain snapping works
+   unchanged on older browsers and with Reduce Motion. */
 @media(prefers-reduced-motion:no-preference){
-  /* Counter the page translation so the fade stays at the viewport edges.
-     Collapse it at rest to keep the entire bumper and shadow visible. */
-  .carPage{
-    --edge:calc(-100% * var(--relative));
-    --fade:min(13%,calc(100% * var(--distance)));
-    mask-image:linear-gradient(to right,
-      transparent var(--edge),#000 calc(var(--edge) + var(--fade)),
-      #000 calc(100% + var(--edge) - var(--fade)),transparent calc(100% + var(--edge)));
+  @supports (animation-timeline:view(inline)){
+    .carPage[data-near] .displayArt{
+      animation:car-depth linear both;
+      animation-timeline:view(inline);
+    }
+    @keyframes car-depth{
+      from{opacity:.66;transform:perspective(1300px) rotateY(7deg) scale(.91)}
+      49%,51%{opacity:1;transform:none}
+      to{opacity:.66;transform:perspective(1300px) rotateY(-7deg) scale(.91)}
+    }
   }
-  .carPage .displayArt{
-    opacity:calc(1 - var(--distance) * .34);
-    transform:perspective(1300px) translateY(calc(var(--distance) * 2%)) rotateY(calc(var(--relative) * -7deg)) scale(calc(1 - var(--distance) * .09));
-    transform-origin:center center;
-  }
+  .stripPreview{transition:transform .14s ease-out}
+  .vehicleStrip button:not([aria-current]) .stripPreview{transform:scale(.94)}
 }
 .displayCar:focus-visible{outline:3px solid var(--red);outline-offset:-4px;border-radius:12px}
-.displayCar[data-dragging]{cursor:grabbing}
 .displayArt{position:relative;isolation:isolate;width:100%;aspect-ratio:2}
 .displayArt::before{
   content:'';position:absolute;inset:76% 1% 4% 4%;transform:rotate(-5deg);z-index:-1;
@@ -92,13 +99,11 @@
 .featureName,.modelLabel,.heroControls{display:flex;align-items:center}
 .modelLabel{gap:.5em}
 .vehicleStrip{
-  grid-area:strip;position:relative;display:flex;--strip-gap:clamp(6px,.8vw,14px);--strip-cell:clamp(88px,7.7vw,150px);gap:var(--strip-gap);overflow-x:hidden;overflow-anchor:none;
-  scroll-snap-type:none;overscroll-behavior-x:contain;scrollbar-width:none;user-select:none;touch-action:pan-y pinch-zoom;-webkit-user-select:none;
+  grid-area:strip;position:relative;display:flex;--strip-gap:clamp(6px,.8vw,14px);--strip-cell:clamp(88px,7.7vw,150px);gap:var(--strip-gap);
   padding:5px 2px clamp(12px,1.25vw,24px);align-items:center;align-self:end;
 }
-.vehicleStrip::-webkit-scrollbar{display:none}
 .vehicleStrip button{
-  flex:0 0 var(--strip-cell);padding:5px 7px;min-height:46px;touch-action:pan-y pinch-zoom;
+  flex:0 0 var(--strip-cell);padding:5px 7px;min-height:46px;
   border-radius:12px;border:1px solid transparent;background:transparent;
 }
 .vehicleStrip img{display:block;width:100%;height:auto;pointer-events:none}
@@ -112,7 +117,7 @@
 }
 .vehicleStrip button[aria-current]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
 .vehicleStrip button:focus-visible{outline:2px solid var(--ink);outline-offset:0}
-.vehicleStrip[data-dragging]{scroll-snap-type:none;cursor:grabbing}
+.displayCar[data-dragging],.vehicleStrip[data-dragging]{scroll-snap-type:none;cursor:grabbing}
 .featureName{gap:clamp(10px,1vw,21px);font-size:clamp(15px,1.25vw,25px);letter-spacing:-.018em}
 .featureName .makeLogo{width:2em;height:2em}
 .featureName strong{font-size:1.33em;font-weight:800;letter-spacing:-.04em}
@@ -270,7 +275,7 @@
   .heroActions{padding:8px 0;justify-content:flex-start;gap:5px}
   .heroActions a{height:40px;font-size:13px;padding:0 .75em}
   .heroActions svg{display:none}
-  .displayCar{margin:auto;max-width:min(100%,calc(200dvh - 356px))}
+  .displayCar{width:100%;margin:auto;max-width:min(100%,calc(200dvh - 356px))}
   .displayArt{min-width:100%}
   .heroFooter{min-height:50px;width:100%;max-width:none;margin:0}
   .heroControls .icon{width:40px}
@@ -309,15 +314,10 @@
   :root:not(:lang(en)) .heroActions a{padding-inline:.58em;font-size:12px}
 }
 
-/* One native scroll position driven by the shared motion controller.
-   Extra space keeps the elastic travel inside the clipped rail. */
+/* Two empty gutters give the first and last detents a true center. */
 .vehicleStrip::before,.vehicleStrip::after{
-  content:"";flex:0 0 calc((100% + var(--strip-cell))/2);
+  content:"";flex:0 0 calc((100% - var(--strip-cell))/2 - var(--strip-gap));
 }
-.vehicleStrip[data-motion] img{transform:none;transition:none}
-.vehicleStrip[data-motion] button:hover:not([aria-current]){border-color:transparent}
-.displayCar{-webkit-user-select:none;-webkit-touch-callout:none}
-.displayCar[data-motion] .carTrack{will-change:transform}
 .showroom .heroControls .icon[disabled]{color:#a1a4ac;border-color:#e1e4e9;cursor:default}
 
 

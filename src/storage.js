@@ -1,4 +1,5 @@
 const keys = {
+  pickerSound: 'autoschema3d-picker-sound-v1',
   muted: 'autoschema3d-muted-v1',
   effects: 'autoschema3d-effects-v1',
   paint: 'autoschema3d-paint-v1',
