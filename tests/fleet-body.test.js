@@ -46,6 +46,14 @@ for(const [id,[title,author,asset,,license]] of Object.entries(registry)){
         }
       }
     }
+    if(id==='grcorolla'){
+      for(const side of ['Driver','Passenger']){
+        const door=new Box3().setFromObject(root.getObjectByName(side+' front door'))
+        assert.ok(door.max.x<.4&&door.min.y>.22)
+      }
+      const gate=new Box3().setFromObject(root.getObjectByName('Liftgate'))
+      assert.ok(gate.min.z>-.66&&gate.max.z<.66)
+    }
     if(id==='gx550'){
       const gate=new Box3().setFromObject(root.getObjectByName('Liftgate lower panel'))
       assert.ok(gate.min.y>.69&&gate.max.z<.72&&gate.min.z>-.72)

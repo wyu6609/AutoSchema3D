@@ -114,6 +114,13 @@ export async function loadFleet(id){
       hatchLights(groups,(x,y,z)=>y>1.03&&x>2.19&&Math.abs(z)<.626,materials.get(17))
     }
     if(id==='grcorolla'){
+      // The sill spans both doors. The outer lamp cups follow the quarter panels.
+      for(const side of ['L','R']){
+        move('front'+side,'shell',2,b=>b.max.x>.6)
+        for(const k of [13,15])move('lid','tail'+side,k,b=>side==='L'?b.min.z>.6:b.max.z<-.6)
+      }
+      move('lid','shell',2,b=>b.min.x<1.5)
+      move('lid','shell',21,b=>b.min.y<.9)
       // The same white emitter is also used by the headlamps. Tint only the rear segments.
       const red=materials.get(11).clone()
       red.color.setHex(0x9c0b14)
