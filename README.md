@@ -26,6 +26,23 @@ AutoSchema3D is a beta educational project built with AI agents under human prod
 
 AutoSchema3D is independent of vehicle manufacturers. See the [model credits](#model-credits) and [third-party notices](public/THIRD-PARTY-NOTICES.txt).
 
+## Showroom artwork for contributors and agents
+
+Use the BMW M5 G90 (`g90`) as the visual reference for every addition and revision. Start with real vehicle photographs of the correct generation, year and trim. Never use a Three.js capture, imported mesh, viewer screenshot or component thumbnail as production artwork or as the generation reference. Preserve approved artwork when updating geometry.
+
+Create two matching transparent WebPs from the photo reference. Keep the whole car visible, facing left at a low front three-quarter angle. Match the paint, wheels, trim, proportions, lighting and soft contact shadow. Leave the corners transparent and omit text and backgrounds.
+
+| Surface | Path under `public/showroom/` | Artwork |
+| --- | --- | --- |
+| Showroom | `hero/<id>.webp` | Detailed photoreal cutaway, 2:1. Keep the silhouette and reveal the actual powertrain layout and suspension selectively. |
+| Loading preview | `hero/<id>-small.webp` | Resize the finished cutaway to 192 x 96. |
+| All vehicles | `exterior/<id>.webp` | Intact studio exterior, 640 x 360. |
+| Horizontal strip and vehicle picker | `strip/<id>.webp` | Resize the intact exterior onto a transparent 240 x 120 canvas without stretching or cropping. |
+
+Check the cutaway against drivetrain references. For EVs show motors and the battery. For hybrids include both propulsion systems. Check the engine position on mid-engine and rear-engine cars. Compare the four files side by side against G90, then verify the showroom, horizontal strip and catalog on phone and desktop. Run `node --test tests/showroom.test.js` and `node tools/showroom-check.mjs <preview-url>` with Playwright and Chromium available.
+
+`tools/imported-showroom.mjs` generates WebGL review images only in `dist-frames/showroom-review/`. Never copy these into production.
+
 ## Architecture
 
 ![AutoSchema3D high-level infrastructure: GitHub Actions builds the static application with Vite; GitHub Pages serves it; React, model loading, Three.js and WebGL run on the visitor's device.](docs/architecture.svg)

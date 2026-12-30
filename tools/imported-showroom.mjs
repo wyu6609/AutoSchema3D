@@ -1,3 +1,4 @@
+// WebGL review only. Keep production artwork photo-based (see README).
 // From the app root: node tools/imported-showroom.mjs f90 supra
 // CHROME_PATH and PLAYWRIGHT_PATH can select existing local installations.
 // All six transparent images come from the same vehicle and camera. A second
@@ -179,6 +180,7 @@ async function capture({id,paint,base}){
   return images
 }
 
+const reviewDir='dist-frames/showroom-review/'
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||'playwright')
 const server=await createServer({configFile:false,optimizeDeps:{exclude:['three']},cacheDir:'node_modules/.vite-imported-showroom',
   server:{host:'127.0.0.1',port:0,watch:null,hmr:false}})
@@ -191,14 +193,14 @@ try{
   page.on('pageerror',e=>console.error(e.message))
   page.on('console',m=>{if(['error','warning'].includes(m.type()))console.error(m.text())})
   await page.route('**/capture.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
-  for(const folder of ['cards','strip','exterior','hero'])await mkdir('public/showroom/'+folder,{recursive:true})
+  for(const folder of ['cards','strip','exterior','hero'])await mkdir(reviewDir+folder,{recursive:true})
   for(const id of ids){
     await page.goto(server.resolvedUrls.local[0]+'capture.html')
     const images=await page.evaluate(capture,{id,paint:showroomColors[id],base:wheelbase[id]})
     for(const [path,webp] of Object.entries(images)){
       const data=Buffer.from(webp,'base64')
       if(data.toString('ascii',8,12)!=='WEBP')throw Error('Invalid WebP for '+path)
-      await writeFile('public/showroom/'+path+'.webp',data)
+      await writeFile(reviewDir+path+'.webp',data)
     }
     console.log('Rendered',id)
   }

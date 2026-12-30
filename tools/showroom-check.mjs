@@ -6,7 +6,7 @@ import {createRequire} from 'node:module'
 import {ids,models} from '../src/cars/models.js'
 import {duration as rav4Duration} from '../src/animation/timeline.js'
 import {savingsStart,savingsDuration} from '../src/animation/teslaSequence.js'
-import {slides} from '../src/showroom.js'
+import {slides,defaultFeaturedId} from '../src/showroom.js'
 
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||'playwright')
 const root=new URL(process.argv[2]||'http://127.0.0.1:4173/')
@@ -42,7 +42,7 @@ try{
   }
   const current=()=>page.locator('.hero').getAttribute('data-car')
   const selected=rail.locator('button[aria-current]')
-  const initial=slides.findIndex(slide=>slide.id==='rs3')
+  const initial=slides.findIndex(slide=>slide.id===defaultFeaturedId)
   assert.deepEqual(slides.map(s=>s.id).sort(),[...ids].sort())
   assert.equal(await rail.getByRole('button').count(),ids.length)
   assert.equal(await current(),slides[initial].id)
@@ -51,19 +51,20 @@ try{
   assert.equal(await current(),slides[initial-1].id)
   await page.keyboard.press('ArrowRight')
   assert.equal(await current(),slides[initial].id)
+  const adjacent=initial===slides.length-1?initial-1:initial+1
   await page.locator('.exploreLink').focus()
-  await page.keyboard.press('ArrowRight')
-  assert.equal(await current(),slides[initial+1].id)
-  assert.equal(await rail.locator('button').nth(initial+1).getAttribute('aria-current'),'true')
+  await page.keyboard.press(adjacent<initial?'ArrowLeft':'ArrowRight')
+  assert.equal(await current(),slides[adjacent].id)
+  assert.equal(await rail.locator('button').nth(adjacent).getAttribute('aria-current'),'true')
   assert.ok(await page.locator('.exploreLink').evaluate(a=>a===document.activeElement))
-  await checkCutaway(slides[initial+1].id)
+  await checkCutaway(slides[adjacent].id)
   await page.keyboard.press('Shift+ArrowRight')
   await page.click('button.language')
   await page.locator('dialog[open]').waitFor()
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Escape')
   await page.locator('dialog').waitFor({state:'detached'})
-  assert.equal(await current(),slides[initial+1].id)
+  assert.equal(await current(),slides[adjacent].id)
   await selected.focus()
   await page.keyboard.press('Home')
   await page.keyboard.press('ArrowLeft')
@@ -270,6 +271,9 @@ try{
     await page.waitForFunction(()=>document.querySelector('.bar input[type=range]').value==='100')
   }
   await page.locator('h1 button[aria-haspopup=dialog]').click()
+  // The picker initially searches for the current make. Clear it to audit every thumbnail.
+  assert.equal(await page.locator('.pickerSearch input').inputValue(),models.sonatahybrid.make)
+  await page.click('.pickerSearch button')
   const pickerImages=page.locator('.vehicleList .vehicle > img')
   await pickerImages.first().waitFor()
   await pickerImages.evaluateAll(images=>Promise.all(images.map(img=>{img.loading='eager';return img.decode()})))
