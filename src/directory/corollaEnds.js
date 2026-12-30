@@ -1,3 +1,4 @@
+import {Vector3} from 'three'
 import {material,seq,mix,spline,curve} from '../cars/bodyKit.js'
 
 // The transverse parameter follows the bumper around the corner and
@@ -233,7 +234,8 @@ export function corollaTail(ctx){
     bead(seal,marker.map(([y,u])=>at(s*u,y,.009)),.004)
   }
   if(!hatch){
-    begin('Trunk outer panel',[.77,1.12,0])
+    const trunk=begin('Trunk outer panel',[.77,1.12,0])
+    trunk.userData.doorHinge=new Vector3(ctx.deck,belt(ctx.deck)+.051,0)
     full(paint,[.574,bottom])
   }
   for(const s of [-1,1]){

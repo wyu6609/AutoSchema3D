@@ -132,11 +132,27 @@ function ends(c,e){
   const cap=u=>y+(1-u*u)*(front?.049*swell((Math.abs(u)-.791)/.151)-.026:.048)
   const min=u=>front?.177+.012*u*u:.401-.212*curve(.72,1,Math.abs(u))
   begin(front?'Bumper and chin spoiler':'Rear bumper cover',[1.286*e,.146,0])
-  skin(paint,seq(n,v=>xs(-1,1,n*2).map(u=>at(u,mix(min(u),cap(u),v)))))
-  skin(paint,seq(9,t=>xs(-1,1,n*2).map(u=>{
+  const crown=(a,b,count)=>skin(paint,seq(9,t=>xs(a,b,count).map(u=>{
     const [l,h,z]=at(u,cap(u))
     return [mix(x,l,t),h,z]
   })))
+  if(front){
+    skin(paint,seq(n,v=>xs(-1,1,n*2).map(u=>at(u,mix(min(u),cap(u),v)))))
+    crown(-1,1,n*2)
+  }else{
+    // The painted return behind the plate meets the ducktail above the
+    // lamps. Cut around their inside corners, leaving both lamps fixed.
+    const edge=t=>.422+.083*curve(.56,.88,t)+.177*curve(.91,1,t)
+    const section=(t,u)=>at(u,mix(.466,cap(u),t))
+    skin(paint,seq(14,v=>xs(-1,1,n*2).map(u=>at(u,mix(min(u),.466,v)))))
+    for(const s of [-1,1]){
+      skin(paint,seq(n,t=>xs(edge(t),1,n).map(u=>section(t,s*u))))
+      crown(s*edge(1),s,n)
+    }
+    begin('Trunk return',[1.29,.64,0]).userData.door='hatch'
+    skin(paint,seq(n,t=>xs(-edge(t),edge(t),n*2).map(u=>section(t,u))))
+    crown(-edge(1),edge(1),n*2)
+  }
   // Sectioned patches follow the nose curvature even across the outboard ducts.
   function patch(m,l,r,b,t,d,n=32){
     skin(m,seq(10,v=>seq(n,k=>{
@@ -172,11 +188,12 @@ function ends(c,e){
     patch(red,()=>-.154,()=>.154,()=>.208,()=>.251,.016)
     patch(led,()=>-.093,()=>.093,()=>.219,()=>.239,.02)
     begin('Trunk applique and plate inset',[1.29,.64,0])
-    patch(black,()=>-.67,()=>.67,k=>.806+.141*(k-.5)**2,()=>.863,.011,52)
+    patch(black,()=>-.455,()=>.455,k=>.806+.141*(k-.5)**2,()=>.863,.011,52)
     patch(seal,t=>-.335-.076*t,t=>.335+.076*t,()=>.485,()=>.665,.009)
     patch(steel,()=>-.196,()=>.196,()=>.506,()=>.654,.013)
   }
-  begin(front?'Nose oval':'Deck oval',[e*1.509,.635,0])
+  const badge=begin(front?'Nose oval':'Deck oval',[e*1.509,.635,0])
+  if(!front)badge.userData.door='hatch'
   const cy=front?.602:.815
   const oval=(r,d)=>seq(34,t=>at(.086*r*Math.cos(t*6.283),cy+.035*r*Math.sin(t*6.283),d))
   skin(material('Constellation blue',0x16345e,.44,.22),[oval(.001,.031),oval(1,.02)])

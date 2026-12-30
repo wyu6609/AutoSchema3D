@@ -149,7 +149,7 @@ function hatch(c){
 
 function badges(c,door){
   const {begin,satin,pewter,panel}=c
-  begin('Rear badge and lettering',[1.185,.516,0])
+  begin('Rear badge and lettering',[1.185,.516,0]).userData.door='hatch'
   elantraEmblem(c,pewter,(u,v,d=0)=>door(-u,1.13+.926*v,.0002+d),.198)
   elantraEmblem(c,satin,(u,v,d=0)=>door(-u,1.13+.915*v,.0032+d),.19)
   // Centers read from the seven widely separated die-cast letters, with

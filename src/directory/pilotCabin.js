@@ -40,6 +40,8 @@ export function pilotCabin(c){
   for(const s of both){
     bead(seal,[[1.798,.696,s*.541],[2.302,.696,s*.541],[2.302,.696,0]],.003)
     rod(silver,[2.334,.705,.457*s],[2.334,.705,.501*s],.006)
+  }
+  for(const s of both){
     begin(tag(s)+' rear quarter lining',[.811,.451,.887*s],'cab')
     const wall=[[1.131,.572],[1.262,.537],[1.633,.533],[1.823,.557],[2.028,.679],[2.33,.698],[2.394,.631]]
     skin(trim,wall.map(([x,z])=>{

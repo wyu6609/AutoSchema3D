@@ -160,7 +160,7 @@ export {builder,material,seq,mix,curve,clamp}
 export function bodyKit({part},spec){
   const {suv,xle,front,rear,axis,tire,arch,roof,floor,base,deck,roofFront,roofEnd,
     belt,glassLine,windows,roofCurve,roofWidth,windowWidth,color,doorSection,hoodCrown}=spec
-  const {begin,box,rod,bead,skin,panel,finish}=builder(part)
+  const {begin,box,rod,bead,skin,panel,finish,onDoor}=builder(part)
   const paint=material(suv?'Platinum White Pearl':'Wind Chill Pearl',color,.348,.198)
   const black=material('Gloss black',0x101319,.32,.19)
   const dark=material('Mesh backing',0x090a0d,.13,.62)
@@ -267,6 +267,23 @@ export function bodyKit({part},spec){
     const split=suv ? .167:.181
     const left=-axis+arch+.01, right=axis-arch-.01
     const lower=suv ? .296:.185
+    const postIndex=windows[1].length-(suv?5:3)
+    // Mount the waist seals with their glazing. Only the quarter light
+    // behind the division bar and the short B-pillar bridge stay fixed.
+    const beltTrim=outline=>{
+      const bases=outline.map(([x])=>sideGlass(s,x,glassLine(x)))
+      skin(black,[bases,outline.map(([x])=>sidePoint(s,x,belt(x),-.047))])
+      bead(suv?black:gun,bases,.014)
+    }
+    const paneWithTrim=(outline,aft)=>{
+      const glass=outline.map(([x,y])=>sideGlass(s,x,y))
+      // Side glass bows outward between the lower seal and the roof rail.
+      skin(suv&&aft?privacy:pane,glass.map(([x,y])=>seq(6,t=>
+        sideGlass(s,x,mix(glassLine(x),y,t),.009*Math.sin(Math.PI*t)))))
+      bead(black,glass,.019,9)
+      bead(black,outline.map(([x])=>sideGlass(s,x,glassLine(x))),.012)
+      beltTrim(outline)
+    }
     for(const aft of [false,true]){
       const lo=aft?split+.003:left,hi=aft?right:split-.003
       begin(side+(aft?' rear door':' front door'),[aft ? .354:-.337,.079,1.56*s])
@@ -297,13 +314,7 @@ export function bodyKit({part},spec){
       box(trim,(lo+hi)/2-.052,belt(lo)-.339,.786*s,hi-lo-.18,.094,.139,.035)
       box(satin,lo+.23,belt(lo)-.158,.759*s,.117,.023,.029,.011)
       bead(accent,[[lo+.076,belt(lo)-.241,.789*s],[hi-.095,belt(lo)-.214,.789*s]],.003)
-      const outline=windows[aft?1:0]
-      const glass=outline.map(([x,y])=>sideGlass(s,x,y))
-      // Side glass bows outward between the lower seal and the roof rail.
-      skin(suv&&aft?privacy:pane,glass.map(([x,y])=>seq(6,t=>
-        sideGlass(s,x,mix(glassLine(x),y,t),.009*Math.sin(Math.PI*t)))))
-      bead(black,glass,.019,9)
-      bead(black,outline.map(([x])=>sideGlass(s,x,glassLine(x))),.012)
+      paneWithTrim(aft?windows[1].slice(0,postIndex+1):windows[0],aft)
     }
     begin(side+' rocker and roof pillars',[.03,.609,s*.807])
     const trimEdge=suv?trim:black
@@ -314,9 +325,8 @@ export function bodyKit({part},spec){
       window(x,mix(glassLine(x)-.03,h,t),.004+.009*Math.sin(Math.PI*t)))))
     post(split-.051,split+.052,roofCurve(split))
     const rails=windows.flat().map(([x,y])=>window(x,y))
-    const bases=windows.flat().map(([x])=>window(x,glassLine(x)))
-    skin(black,[bases,windows.flat().map(([x])=>sidePoint(s,x,belt(x),-.047))])
-    bead(suv?black:gun,bases,.014)
+    paneWithTrim(windows[1].slice(postIndex),true)
+    beltTrim([windows[0].at(-1),windows[1][0]])
     const pillar=seq(36,t=>{
       const x=mix(base,deck,t)
       return window(x,roofCurve(x))
@@ -331,8 +341,7 @@ export function bodyKit({part},spec){
       return [window(x,roofCurve(x)),sidePoint(s,x,belt(x),-.047)]
     })
     skin(paint,end)
-    const c=windows[1].length-(suv?5:3)
-    const [postX,postY]=windows[1][c]
+    const [postX,postY]=windows[1][postIndex]
     post(postX-.015,postX+.018,postY)
     begin(side+' power mirror',[-.451,.42,1.68*s])
     const x=base+.202,y=belt(x)
@@ -352,7 +361,7 @@ export function bodyKit({part},spec){
       const z=(t*2-1)*.856
       return at(z,mix(low,height,q),bulge*(1-(z/.856)**4))
     }
-    if(spec.cover)spec.cover({ahead,at,skin,paint,low,height})
+    if(spec.cover)spec.cover({ahead,at,skin,paint,low,height,onDoor})
     else skin(paint,[[.032,-.035],[.084,-.004],[.205,.006],[.39,.006],[.45,.002],[.62,-.007],[.911,-.003],[1,-.014]]
       .map(([q,d])=>seq(42,t=>lineAt(t,q,d))))
     skin(suv?trim:black,[[-.06,-.003],[-.049,.023],[.021,.018],[.12,.013],[.124,.001]]
@@ -663,7 +672,7 @@ export function bodyKit({part},spec){
     for(let i=0;i<5;i++)box(trim,x+.018,y-.041+.02*i,z,.009,.012,w-.011)
   }
 
-  return {begin,finish,panel,wrap,honey,box,rod,bead,skin,line,loop,seq,sides,label,
+  return {begin,finish,onDoor,panel,wrap,honey,box,rod,bead,skin,line,loop,seq,sides,label,
     nose,tail,fx,rx,sidePoint,belt,width,roofAt,paint,metal:satin,trim,black,dark,
     gun,satin,alloy,lens,red,led,amber,white,accent}
 }

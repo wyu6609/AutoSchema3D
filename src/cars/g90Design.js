@@ -4,7 +4,7 @@ import {auxiliaries} from './g90Auxiliaries.js'
 import {g90} from './g90Sections.js'
 import {registerTrim} from './panelTools.js'
 import {g90Front} from './g90Front.js'
-import {g90Rear} from './g90Rear.js'
+import {g90Rear,rearFascia} from './g90Rear.js'
 
 function details(c) {
   const {begin,tail,flank,hoodAt,patch,line,strip,skin,oval,black,trim,gun,satin,paint,red}=c
@@ -86,7 +86,7 @@ function details(c) {
 }
 
 export const design={
-  sections:g90,register:registerTrim,headerMatch:true,archPower:2.064,lip:.032,
+  sections:g90,rearFascia,register:registerTrim,headerMatch:true,archPower:2.064,lip:.032,
   bonnet:{dome:.025,wing:.016},mirrorHalfSpan:1.078,mirrorStation:-.493,mirrorRise:-.008,
   wingMirrors:true,flushHandles:true,smoke:true,darkRoof:true,lightPillars:true,
   handles:{height:.068,inset:.006,offset:.219},pillarRake:.124,glassInset:.137,

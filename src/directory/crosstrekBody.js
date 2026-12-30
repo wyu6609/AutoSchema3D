@@ -97,13 +97,13 @@ function greenhouse(c,s){
     skin(m,seq(n,t=>seq(22,u=>q(mix(l(t),h(t),u),t))))
   }
   for(const [i,l,h,m] of [[0,a,b,glass],[1,t=>b(t)+.062,d,privacy],[2,t=>d(t)+.049,rear,privacy]]){
+    begin(tag+' '+['front window','rear window','cargo quarter glass'][i],[i*.513-.385,.722,s*1.254])
     const edge=(v,t)=>mix(l(t),h(t),v)
     const bottom=v=>.042+(i===2?.239*v*v:0)
     const top=v=>.87-(i===0?.093*curve(.16,0,v):i===2?.087*v*v:0)
     for(const [min,max] of [[()=>0,bottom],[top,()=>1]]){
       skin(paint,seq(5,t=>seq(n,v=>{const w=mix(min(v),max(v),t);return q(edge(v,w),w)})))
     }
-    begin(tag+' '+['front window','rear window','cargo quarter glass'][i],[i*.513-.385,.722,s*1.254])
     const at=(u,v)=>{const w=mix(bottom(u),top(u),v);return q(edge(u,w),w)}
     skin(m,seq(n,t=>seq(n,u=>at(u,t))))
     for(const t of [0,1]){

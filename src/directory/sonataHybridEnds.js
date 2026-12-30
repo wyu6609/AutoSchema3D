@@ -1,4 +1,4 @@
-import {material,seq,mix,curve} from '../cars/bodyKit.js'
+import {material,seq,mix,curve,spline} from '../cars/bodyKit.js'
 
 const span=(a,b,n)=>seq(n,t=>mix(a,b,t))
 const graphite=0x343942
@@ -6,7 +6,7 @@ const label=s=>s>0?'Left':'Right'
 
 // Sweep the optical stacks, side blades and grille cells on the same
 // compound curvature as their bumper. Offsets are normal to the end view.
-export function sonataEnds({nose,tail,begin,skin,bead,paint,silver,black,seal,short,side,fx,rx}){
+export function sonataEnds({nose,tail,begin,onDoor,skin,bead,paint,silver,black,seal,short,side,fx,rx}){
   const chrome=material('Bright nickel',0xe4e4ed,.71,.187)
   const smoke=material('Smoked lenses',0x252a36,.464,.137)
   const gun=material('Anthracite',graphite,.502,.273)
@@ -124,7 +124,16 @@ export function sonataEnds({nose,tail,begin,skin,bead,paint,silver,black,seal,sh
   }
 
   begin('Rear bumper and lower diffuser',[1.179,.086,0])
-  band(tail,paint,-1,1,.536,1.034,0,range)
+  // Split the rear stamping along the trunk shut line. The lower plate
+  // recess is built into the bumper, while the script sits on the lid.
+  const cut=spline([[.648,.472],[.654,.541],[.678,.624],[.742,.732],[.792,.742],[1.034,.732]])
+  const left=y=>-cut(y)
+  band(tail,paint,-1,1,.536,.648,0,range)
+  band(tail,paint,-1,left,.648,1.034,0,range/4)
+  band(tail,paint,cut,1,.648,1.034,0,range/4)
+  begin('Trunk return',[1.055,.644,0]).userData.door='hatch'
+  band(tail,paint,left,cut,.648,1.034,0,range)
+  begin('Lower valance and plate surround',[1.179,.086,0])
   band(tail,seal,-1,1,.251,.536,.002,range)
   skin(black,span(-1,1,range).map(u=>[tail(u,.252,.006),tail(u,.245,.014),tail(u,.245,-.014)]))
   band(tail,black,-.987,.987,.492,.527,.01,range)
@@ -145,10 +154,14 @@ export function sonataEnds({nose,tail,begin,skin,bead,paint,silver,black,seal,sh
     return [[.983,.015],[1.028+.027*q,.036],[1.035+.031*q,.008],[1.034,-.044*q],[1.029,-.117*q]]
       .map(([y,d])=>tail(u,y,d))
   }))
-  begin('Trunk lid seam and Hybrid plaque',[1.055,.644,0])
+  begin('Trunk lid seam',[1.055,.644,0]).userData.door='hatch'
   for(const s of [-1,1]){
     const face=(u,y,d)=>tail(s*u,y,d)
     stroke(face,seal,[[.732,1.029],[.742,.792],[.732,.742],[.624,.678],[.541,.654],[.472,.648],[0,.648]],.002,.003)
+  }
+  begin('Rear bumper accents',[1.179,.086,0])
+  for(const s of [-1,1]){
+    const face=(u,y,d)=>tail(s*u,y,d)
     shape(face,black,[[.941,.544],[.994,.424],[.999,.352],[.967,.383]],.012)
     skin(black,seq(22,t=>span(mix(.205,.198,t),.536-.323*t**1.5,17).map(y=>side(s,rx-.153*t,y,.008))))
     skin(black,seq(18,t=>span(.465+.165*t,.535+.095*t,6).map(y=>side(s,rx-.121*t,y,.009))))
@@ -156,7 +169,7 @@ export function sonataEnds({nose,tail,begin,skin,bead,paint,silver,black,seal,sh
     stroke(face,silver,[[.336,.243],[.36,.313],[.436,.352],[.795,.352],[.863,.334],[.93,.25]],.023,.011)
     stroke(face,ruby,[[.402,.317],[.437,.327],[.813,.327],[.852,.316]],.023,.011)
   }
-  begin('Hybrid lettering on passenger lamp garnish',[1.264,.632,-.697])
+  begin('Hybrid lettering on passenger lamp garnish',[1.264,.632,-.697]).userData.door='hatch'
   const marks={H:'0009 0555 5059',Y:'0925 5925 2520',B:'0009 0949 4957 5745 4505 4552 5240 4000',
     R:'0009 0949 4957 5745 4505 2550',I:'2029',D:'0009 0939 3957 5753 5330 3000'}
   ;[...'HYBRID'].forEach((letter,i)=>{
@@ -177,13 +190,21 @@ export function sonataEnds({nose,tail,begin,skin,bead,paint,silver,black,seal,sh
     const face=(u,y,d)=>tail(s*u,y,d)
     begin(label(s)+' tail lamp',[1.264,.632,s*.697])
     const edge=u=>.816+.039*curve(.643,1,u)
-    skin(black,span(0,1,65).map(u=>span(edge(u),.987,11).map(y=>face(u,y,.008))))
-    skin(smoke,span(0,1,65).map(u=>span(edge(u)+.008,.938,10).map(y=>face(u,y,.013))))
-    for(let i=0;i<8;i++)band(face,gun,0,.709,.828+i*.014,.831+i*.014,.014)
-    for(let j=0;j<3;j++){
-      for(const u of [.589,.684,.78])band(face,lens,u-.038,u+.037,.842+j*.032,.86+j*.032,.017,9)
+    // One selectable lamp with an inboard lid segment and a fixed wing.
+    const section=(a,b,cells,n)=>{
+      skin(black,span(a,b,n).map(u=>span(edge(u),.987,11).map(y=>face(u,y,.008))))
+      skin(smoke,span(a,b,n).map(u=>span(edge(u)+.008,.938,10).map(y=>face(u,y,.013))))
+      for(let j=0;j<3;j++){
+        for(const u of cells)band(face,lens,u-.038,u+.037,.842+j*.032,.86+j*.032,.017,9)
+      }
+      band(face,red,a,Math.min(.864,b),.943,.963,.022,n)
     }
-    band(face,red,0,.864,.943,.963,.022,58)
+    const seam=.739
+    onDoor('hatch',()=>{
+      section(0,seam,[.589,.684],48)
+      for(let i=0;i<8;i++)band(face,gun,0,.709,.828+i*.014,.831+i*.014,.014)
+    })
+    section(seam,1,[.78],17)
     band(face,red,.831,.886,.846,.978,.021,13)
     band(face,ruby,.9,1,.923,.957,.019,14)
     skin(black,seq(29,t=>span(mix(.855,.966,t),mix(.987,.966,t),8)
@@ -192,6 +213,6 @@ export function sonataEnds({nose,tail,begin,skin,bead,paint,silver,black,seal,sh
       .map(y=>side(s,rx-.15*t,y,.019-.016*t))))
     band(face,seal,.734,.744,.828,.991,.026,3)
   }
-  begin('Rear Hyundai emblem',[1.443,.648,0])
+  begin('Rear Hyundai emblem',[1.443,.648,0]).userData.door='hatch'
   emblem((u,v)=>tail(u,.884+v,.026),.083,.04)
 }

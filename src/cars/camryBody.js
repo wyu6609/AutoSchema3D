@@ -60,13 +60,24 @@ function trunkDepth(z,y){
   const pocket=curve(.592,.637,y)*curve(.841,.799,y)*curve(half,half-.054,Math.abs(z))
   return (bumper(y)-.052*pocket)*(1-(z/.856)**4)
 }
-function cover({ahead,at,skin,paint,low,height}){
+function cover({ahead,at,skin,paint,low,height,onDoor}){
   if(!ahead){
-    const rows=[low,.204,.24,.29,.327,.364,.424,.47,.495,.532,.578,.592,.604,
-      .624,.637,.677,.718,.756,.799,.809,.827,.841,.846,.869,.886,.949,height]
-    const spans=[...seq(16,t=>.32*t),...seq(16,t=>mix(.32,.856,t)).slice(1)]
-    const zs=[...spans.slice(1).reverse().map(z=>-z),...spans]
-    skin(paint,rows.map(y=>zs.map(z=>at(z,y,trunkDepth(z,y)))))
+    // Follow the TRD lid seam through the plate pocket and inner lamps.
+    const width=spline([[.573,.347],[.592,.396],[.674,.462],[.761,.538],[.82,.55],[height,.55]])
+    const bumperRows=[low,.204,.24,.29,.327,.364,.424,.47,.495,.532,.573]
+    const lidRows=[.573,.578,.592,.604,.624,.637,.674,.718,.756,.761,.799,.809,.82,.827,.841,.846,.869,.886,.949,height]
+    const span=(a,b,y,n)=>seq(n,t=>{
+      const z=mix(a,b,t)
+      return at(z,y,trunkDepth(z,y))
+    })
+    const row=(y,w)=>[span(-.856,-w,y,13),span(-w,w,y,50),span(w,.856,y,13)]
+    skin(paint,bumperRows.map(y=>{
+      const [l,m,r]=row(y,.347)
+      return [...l,...m.slice(1),...r.slice(1)]
+    }))
+    const panels=lidRows.map(y=>row(y,width(y)))
+    for(const i of [0,2])skin(paint,panels.map(row=>row[i]))
+    onDoor('hatch',()=>skin(paint,panels.map(row=>row[1])))
     return
   }
   for(const s of [-1,1]){
@@ -94,7 +105,7 @@ export function body({part,profile,id}){
     bodyKit({part,profile},{...spec,xle:true,floor:.25}).finish()
     return
   }
-  const {begin,finish,panel,wrap,honey,box,rod,bead,skin,line,loop,seq,sides,label,
+  const {begin,finish,onDoor,panel,wrap,honey,box,rod,bead,skin,line,loop,seq,sides,label,
     nose,tail,sidePoint,paint,trim,black,dark,satin,gun,alloy,lens,red,led,amber,white,accent}=bodyKit({part,profile},spec)
   function emblem(at,y,k){
     const face=(u,v)=>at(u*k,y+v*k,.032)
@@ -215,7 +226,7 @@ export function body({part,profile,id}){
     bead(accent,[[-1.023,.15,.944*s],[.796,.157,.944*s],[1.023,.17,.944*s]],.006)
   }
 
-  begin('TRD pedestal rear wing',[1.027,.919,0])
+  begin('TRD pedestal rear wing',[1.027,.919,0]).userData.door='hatch'
   // Factory deck spoiler: low central blade and the swept, integrated
   // outboard uprights, not a tall, uniform aftermarket airfoil.
   for(const s of sides){
@@ -255,14 +266,17 @@ export function body({part,profile,id}){
     begin(label(s)+' wraparound tail light',[.923,.307,.688*s])
     const face=(z,y,d)=>tail(z*s,y,d)
     const side=(x,y,d)=>sidePoint(s,x,y,d)
-    wrap(black,[[.198,.84],[.3,.884],[.427,.872],[.681,.882],[.856,.901],
-      [.86,.82],[.738,.746],[.602,.757],[.291,.767]],face,.024,.008)
-    wrap(red,[[.221,.837],[.31,.868],[.431,.854],[.685,.864],[.854,.882],
-      [.848,.827],[.733,.762],[.602,.772],[.305,.781]],face,.031,.006)
-    wrap(satin,[[.276,.839],[.404,.838],[.508,.83],[.515,.807],[.313,.81]],face,.038,.004)
+    onDoor('hatch',()=>{
+      wrap(black,[[.198,.84],[.3,.884],[.427,.872],[.548,.877],[.548,.759],[.291,.767]],face,.024,.008)
+      wrap(red,[[.221,.837],[.31,.868],[.431,.854],[.548,.859],[.548,.774],[.305,.781]],face,.031,.006)
+      wrap(satin,[[.276,.839],[.404,.838],[.508,.83],[.515,.807],[.313,.81]],face,.038,.004)
+      line(led,[[.239,.833],[.309,.79],[.548,.782]],face,.041,.008)
+    })
+    wrap(black,[[.552,.877],[.681,.882],[.856,.901],[.86,.82],[.738,.746],[.602,.757],[.552,.759]],face,.024,.008)
+    wrap(red,[[.552,.859],[.685,.864],[.854,.882],[.848,.827],[.733,.762],[.602,.772],[.552,.774]],face,.031,.006)
     wrap(alloy,[[.59,.851],[.658,.846],[.71,.802],[.749,.783],[.823,.822],[.846,.856]],face,.037,.004)
     for(let i=0;i<4;i++)line(gun,[[.641+i*.025,.844],[.681+i*.021,.799]],face,.044,.0028)
-    line(led,[[.239,.833],[.309,.79],[.58,.781],[.698,.788]],face,.041,.008)
+    line(led,[[.552,.782],[.58,.781],[.698,.788]],face,.041,.008)
     line(led,[[.607,.861],[.735,.867],[.848,.884]],face,.041,.005)
     wrap(black,[[1.796,.893],[2.063,.88],[2.304,.893],[2.305,.797],[2.218,.751],[1.91,.826]],side,.01,.007)
     wrap(red,[[1.839,.886],[2.069,.866],[2.3,.875],[2.294,.806],[2.219,.768],[1.934,.837]],side,.016,.004)

@@ -2,6 +2,8 @@ import * as T from 'three'
 import {sealRoof} from './sealRoof.js'
 import {wheelhouses} from './fleetWells.js'
 import {alignWinding,hatchLights,moveIslands,transfer} from './fleetFit.js'
+import {fitLids} from './fleetLids.js'
+import {fitDoors} from './fleetDoors.js'
 import {decodeBody} from './importedBody.js'
 import {showroomColors} from '../paint.js'
 
@@ -393,6 +395,8 @@ export async function loadFleet(id){
       for(const side of ['L','R'])move('lid','tail'+side,1,b=>side==='L'?b.min.z>.61:b.max.z<-.61)
       hatchLights(groups,null,null,b=>b.min.y>.84&&b.max.z<.63&&b.min.z>-.63)
     }
+    fitDoors(id,groups,materials)
+    fitLids(id,groups,materials)
     if(groups.has('hatchTrim')){
       names.lid[0]='Liftgate'
       names.bumper[0]='Rear bumper fascia'
@@ -428,6 +432,7 @@ export async function loadFleet(id){
         if(id==='gt3rs'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.569,1.004,0)
         if(id==='amggt3'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.771,0.91,0)
         if(id==='seal'&&key==='lid')target.userData.doorHinge=new T.Vector3(1.941,1.106,0)
+        if(key==='lid'&&group.userData.doorHinge)target.userData.doorHinge=group.userData.doorHinge
         if(/^(front|rear)[LR]$/.test(key)){
           const x=key.startsWith('rear')?division:first
           target.userData.doorHinge=new T.Vector3(x,0,(key.endsWith('L')?1:-1)*(width/2-.08))

@@ -147,7 +147,7 @@ function liftgate(c){
     rod(chrome,blend(root,pin,.659),pin,.0062,8)
   }
 
-  begin('Rear license bracket and camera',[1.164,.319,0])
+  begin('Rear license bracket and camera',[1.164,.319,0]).userData.door='hatch'
   const bracket=(z,y,d=0)=>{
     const h=.911+y
     const x=mix(door(0,.826)[0],door(0,.996)[0],(h-.826)/.17)
@@ -170,7 +170,7 @@ function liftgate(c){
 
 function badges(c,door){
   const {begin,chrome,panel,pewter}=c
-  begin('Rear badge and lettering',[1.106,.697,0])
+  begin('Rear badge and lettering',[1.106,.697,0]).userData.door='hatch'
   elantraEmblem(c,chrome,(u,v,d=0)=>door(-u,1.176+.948*v,.0034+d),.205)
   const glyphs={
     P:[[0,0],[0,1],[.816,1],[.939,.951],[1,.82],[1,.607],[.949,.491],

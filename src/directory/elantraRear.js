@@ -145,7 +145,7 @@ export function elantraRear(c){
     }
   }
 
-  begin('Trunk lid lamp garnish',[1.071,.372,0])
+  begin('Trunk lid lamp garnish',[1.071,.372,0]).userData.door='hatch'
   // The SE connecting strip is a passive dark red garnish. Its lower
   // edge forks into clear inboard lenses on each side of the deck lid.
   const bridge=(z,t,d=0)=>{

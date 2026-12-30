@@ -411,7 +411,8 @@ function trimCabin(c){
       .map(([x,y,z])=>[[x-.021,y,s*z],[x+.021,y,s*z]]))
     for(const fore of [true,false]){
       const start=fore?-.767:.344,end=fore?.186:.848,name=label(s)+(fore?' front':' rear')
-      begin(name+' interior trim',[fore?-.197:.267,.145,s*.976],'cab')
+      const card=begin(name+' interior trim',[fore?-.197:.267,.145,s*.976],'cab')
+      Object.assign(card.userData,{door:fore?'front':'rear',doorSide:s})
       skin(trim,span(start,end,36).map(x=>[
         side(s,x,belt(x)-.016,-.012),[x,belt(x)-.031,s*.756],[x,.898,s*.749],
         [x,.812,s*.774],[x,.617,s*.713],[x,.473,s*.756],[x,.382,s*.683]]))

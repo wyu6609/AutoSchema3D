@@ -213,11 +213,21 @@ function upper(c){
     .map(([x,y,w])=>seq(24,t=>[x,y-.018*(2*t-1)**2,w*(2*t-1)])))
   for(const s of [-1,1]){
     for(let i=0;i<9;i++)bead(black,[[1.362+i*.009,.903+i*.0008,s*.29],[1.362+i*.009,.9+i*.0008,s*.477]],.003)
+  }
+  for(const s of [-1,1]){
+    // Split the inner lining at the raked door cut. The parcel shelf and
+    // quarter trim stay with the rear seats when the doors swing out.
+    const lining=rear=>skin(seal,seq(rear?14:30,t=>{
+      const at=edge=>rear?mix(edge,1.18,t):mix(-.606,edge,t)
+      const top=at(.714)
+      return [side(s,top,belt(top)-.008,-.005),[top,belt(top)-.016,s*.772],
+        [at(.734),.744,s*.796],[at(.678),.524,s*.774],[at(.587),.342,s*.736],[at(.541),.261,s*.578]]
+    }))
     begin(name(s)+' door trim and armrest',[.093,.279,s*1.158],'cab')
-    skin(seal,span(-.63,1.18,38).map(x=>[
-      side(s,x,belt(x)-.008,-.005),[x,belt(x)-.016,s*.772],
-      [x,.744,s*.796],[x,.524,s*.774],[x,.342,s*.736],[x,.261,s*.578]]))
+    lining(false)
     c.box(black,.035,.602,s*.735,.489,.067,.141,.032)
+    begin(name(s)+' rear quarter lining',[.591,.279,s*.912],'cab')
+    lining(true)
   }
   begin('Windshield wipers',[-.71,.655,.069])
   for(const s of [-1,1]){
@@ -262,6 +272,7 @@ function upper(c){
     border(A,.011)
     border(B,.009)
     border(C,.006)
+    for(const t of [.041,.932])bead(black,path(A,C,t,40),.009)
     begin(name(s)+' quarter glass',[.43,.618,s*1.096])
     // Triangular glass ends in a point under the descending sail panel.
     const low=t=>.041+.406*t**1.57,high=t=>.932-.485*t**5
@@ -279,7 +290,6 @@ function upper(c){
     }
     for(const t of [0,1]){
       bead(black,seq(28,k=>point(k,t)),.0085)
-      bead(black,path(A,C,t?.932:.041,40),.009)
     }
   }
 }

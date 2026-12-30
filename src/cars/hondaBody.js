@@ -347,21 +347,33 @@ function greenhouse(c,s){
   const seam=(fn,r,mat=seal,lo=lower,hi=upper)=>bead(mat,span(lo,hi,35).map(t=>sample(fn(t),t)),r)
   const at=(fn,offset)=>t=>fn(t)+offset
   const front=at(mid,-.068),second=at(mid,.068)
+  const division=at(div,.024)
+  const molding=points=>{
+    bead(black,points,.013)
+    bead(seal,points.map(([x,y,z])=>[x,y,z+s*.009]),.005)
+  }
+  // Split the lower sill and seals at the door cuts. The upper rail and
+  // the curved quarter-window trim stay on the body when the doors open.
+  const sill=(a,b,n)=>{
+    cover(paint,a,b,0,lower,n)
+    molding(span(a(lower),b(lower),n).map(x=>sample(x,lower)))
+  }
   begin(p+' roof side and pillar surrounds',[.215,.781,.961*s])
   cover(paint,a,lead)
-  cover(paint,lead,tip,0,lower,57)
+  cover(paint,division,tip,0,lower,16)
   cover(paint,lead,tip,upper,1,57)
   cover(paint,tip,d)
   begin(p+' front door glass',[-.258,.512,1.213*s])
+  sill(lead,mid,29)
   cover(glass,lead,front,lower,upper,39)
   cover(black,front,mid,lower,upper)
   seam(lead,.012)
   seam(front,.007)
   begin(p+' rear door glass',[.249,.532,1.221*s])
+  sill(mid,division,24)
   cover(black,mid,second,lower,upper)
   cover(tint,second,at(div,-.025),lower,upper,39)
   seam(second,.006)
-  const division=at(div,.024)
   begin(p+' C pillar and division bar',[.415,.613,1.101*s])
   cover(black,at(div,-.025),division,lower,upper)
   seam(at(div,-.025),.008)
@@ -385,12 +397,9 @@ function greenhouse(c,s){
   seam(rear,.0027,seal,0,.049)
   seam(rear,.0027,seal,upper,1)
   begin(p+' black belt molding',[.165,.516,s*1.422])
-  for(const [t,fn] of [[lower,base],[upper,header]]){
-    const strip=[...span(lead(t),division(t),57).map(x=>sample(x,t)),
-      ...seq(32,u=>patch(u,fn(u))).slice(1)]
-    bead(black,strip,.013)
-    bead(seal,strip.map(([x,y,z])=>[x,y,z+s*.009]),.005)
-  }
+  molding(seq(32,u=>patch(u,base(u))))
+  molding([...span(lead(upper),division(upper),57).map(x=>sample(x,upper)),
+    ...seq(32,u=>patch(u,header(u))).slice(1)])
   begin(p+' B pillar trim and belt anchor',[.124,.418,s*1.028],'cab')
   skin(seal,seq(46,t=>{
     const y=.397+t*1.14,x=.225+.077*curve(.927,1.534,y)

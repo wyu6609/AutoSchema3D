@@ -48,6 +48,9 @@ export function createPanelMotion(parts,id,chapters=[]) {
     const rear=/rear/i.test(p.name), key=rear?'rear':'front'
     const nodes=filter((name,item)=>{
       if(item===p)return true
+      // Explicit mounts keep model-specific trim independent of its display name.
+      const {door,doorSide}=item.group.userData
+      if(door)return door===key&&doorSide===sign
       if(!prefixes.test(name))return false
       const label=name.replace(prefixes,'').toLowerCase()
       if(label==='front angular side glass')return false
@@ -78,7 +81,7 @@ export function createPanelMotion(parts,id,chapters=[]) {
     if(gate){
       hatchLabel='Tailgate'
       const {min,max}=gate.bounds
-      hinge('hatch',filter((name,p)=>p===gate||name==='Full width rear LED tail light'),Z,
+      hinge('hatch',filter((name,p)=>p===gate||p.group.userData.door==='hatch'||name==='Full width rear LED tail light'),Z,
         new Vector3(max.x,min.y,0),-1.39)
     }
   }else{
@@ -88,7 +91,7 @@ export function createPanelMotion(parts,id,chapters=[]) {
       if(deck)hatchLabel='Trunk'
       const glass=deck?null:parts.find(p=>rearGlass.test(p.name))
       const {min,max}=(glass??lid).bounds
-      const assembly=filter((name,p)=>p===lid||(deck?deckTrim.test(name):p===glass||gateTrim.test(name)))
+      const assembly=filter((name,p)=>p===lid||p.group.userData.door==='hatch'||(deck?deckTrim.test(name):p===glass||gateTrim.test(name)))
       for(const owner of parts){
         if(assembly.includes(owner.group))continue
         for(const mesh of owner.group.children){

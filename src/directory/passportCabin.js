@@ -29,10 +29,12 @@ export function passportCabin(c){
   const well=[[1.154,.475],[1.341,.511],[1.715,.526],[1.881,.626],[2.055,.751],[2.218,.766]]
   skin(carpet,well.map(([x,w])=>run(-w,w,30).map(z=>[x,.833,z])))
   for(const s of signs){
-    const name=s>0?'Left':'Right'
     box(black,2.058,.834,.373*s,.079,.006,.046,.003)
     rod(silver,[2.057,.842,.354*s],[2.057,.842,.39*s],.0055)
     bead(seal,[[1.236,.835,.463*s],[2.133,.835,.463*s],[2.133,.835,0]],.003)
+  }
+  for(const s of signs){
+    const name=s>0?'Left':'Right'
     begin(name+' cargo lining and tie downs',[.602,.414,.973*s],'cab')
     skin(trim,well.map(([x,w])=>[[x,.832,w*s],[x,.94,w*s],[x,.985,(w+.041)*s],
       [x,1.032,.779*s],[x,1.188,.774*s],[x,1.201,.818*s]]))

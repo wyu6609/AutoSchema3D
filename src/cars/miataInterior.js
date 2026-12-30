@@ -60,17 +60,6 @@ function dashboard(c){
   box(trim,x-.038,y-.051,0,.128,.117,1.351,.033)
   box(leather,x-.022,y-.171,0,.123,.109,1.354,.037)
   box(satin,x+.038,y-.111,0,.01,.007,1.295,.003)
-  for(const s of sides){
-    // Body-colour door caps wrap into the cockpit, rising with the belt line.
-    const cap=(t,inset,depth)=>{
-      const x=mix(dash+.023,c.division-.038,t),v=c.belt(x)
-      return c.flank(s,x,v-depth,-inset)
-    }
-    skin(paint,[[0,.005],[.02,.001],[.06,.005],[.074,.016],[.081,.076]].map(
-      ([d,h])=>seq(30,t=>cap(t,d,h))))
-    strip(black,seq(29,t=>cap(t,.08,.078)),.006)
-    strip(satin,seq(7,t=>cap(.36+t*.116,.093,.123)),.008)
-  }
   for(const z of [-.601,.134,.6]){
     const h=-.054
     rod(black,face(z,h),face(z,h,.057),.056,24)
@@ -128,6 +117,18 @@ function dashboard(c){
     rod(satin,face(z,-.181,.077),face(z,-.181,.106),.036,24)
     rod(black,face(z,-.181,.105),face(z,-.181,.109),.031,24)
     strip(white,[face(z,-.153,.111),face(z,-.169,.111)],.002)
+  }
+  for(const s of sides){
+    // Body-colour door caps wrap into the cockpit, rising with the belt line.
+    part((s>0?'Driver':'Passenger')+' door trim',[-.132,.171,1.395*s])
+    const cap=(t,inset,depth)=>{
+      const x=mix(dash+.023,c.division-.038,t),v=c.belt(x)
+      return c.flank(s,x,v-depth,-inset)
+    }
+    skin(paint,[[0,.005],[.02,.001],[.06,.005],[.074,.016],[.081,.076]].map(
+      ([d,h])=>seq(30,t=>cap(t,d,h))))
+    strip(black,seq(29,t=>cap(t,.08,.078)),.006)
+    strip(satin,seq(7,t=>cap(.36+t*.116,.093,.123)),.008)
   }
 }
 

@@ -104,7 +104,7 @@ export function corollaBody({id,part,config,vehicle,profile}){
     if(hatch)bead(paint,seq(30,t=>side(s,mix(first,last,t),low+.013,.017)),.008)
   }
 
-  const common={...kit,paint,trim,black,seal,hatch,front,rear,F,R,W,low,belt,width,side,label,reduced}
+  const common={...kit,paint,trim,black,seal,hatch,front,rear,F,R,W,low,belt,width,side,label,reduced,deck}
   const nose=corollaNose(common),tail=corollaTail(common)
   // A common transverse lattice closes the hood, rear deck and roof.
   // The hatch glass inherits the curved liftgate boundary instead of
@@ -129,7 +129,7 @@ export function corollaBody({id,part,config,vehicle,profile}){
     if(back&&hatch)continue
     const edge=back?tail:nose,x=back?deck:base
     if(!back)begin('Hood and pressed reinforcement',[-.65,1.12,0])
-    else begin('Trunk lid',[.77,1.12,0])
+    else begin('Trunk lid',[.77,1.12,0]).userData.door='hatch'
     const lid=(u,t)=>{
       const [a,y,z]=edge(u),[b,h,w]=roof(x,u)
       const crease=Math.abs(u)-mix(.57,.795,t)

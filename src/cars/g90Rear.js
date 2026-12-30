@@ -1,5 +1,11 @@
 import {material,seq,mix} from './bodyKit.js'
 import {reverseLens} from './f90Optics.js'
+import {splitBmwTail} from './bmwRearPanel.js'
+
+export function rearFascia(c){
+  splitBmwTail(c,[[.47,.646],[.516,.649],[.551,.662],[.593,.694],[.655,.758],
+    [.689,.809],[.714,.867],[.749,.976],[.761,1.019],[.765,1.064]],c.sill,.888)
+}
 
 const sides=[-1,1]
 const close=path=>[...path,path[0]]
@@ -36,28 +42,27 @@ export function g90Rear(c){
       [.745,.977],[.71,.866],[.37,.867],[.332,.873]]
     const quarter=[[.753,.977],[.853,.982],[.909,.985],[.964,.996],
       [1,.993],[1,.871],[.894,.866],[.718,.866]]
-    for(const p of [lid,quarter]){
+    const lamp=(p,bars)=>{
       patch(smoked,face,p,.009,.016)
       line(black,face,close(p),.01,.003)
+      for(const guide of bars){
+        line(red,face,guide,.014,.012)
+        line(led,face,guide,.022,.006)
+      }
+      patch(glass,face,p,.03,0)
     }
-    // The upper and lower red guides converge toward the trunk handle.
     // The wide clear band carries the reverse light within the lid.
-    patch(black,face,[[.33,.909],[.443,.918],[.726,.931],
-      [.719,.904],[.449,.902],[.349,.901]],.011,.006)
-    reverseLens(c,face,[.44,.91],[.697,.917],.013,.007)
+    c.onDoor('hatch',()=>{
+      lamp(lid,[[[.391,.928],[.457,.94],[.575,.944],[.729,.949]],
+        [[.356,.886],[.42,.888],[.707,.889]]])
+      patch(black,face,[[.33,.909],[.443,.918],[.726,.931],
+        [.719,.904],[.449,.902],[.349,.901]],.011,.006)
+      reverseLens(c,face,[.44,.91],[.697,.917],.013,.007)
+    })
+    lamp(quarter,[[[.754,.949],[.896,.954],[.949,.962],[1,.965]],
+      [[.73,.889],[.884,.889],[.952,.892],[1,.895]]])
     line(gun,face,[[.746,.918],[.91,.923],[1,.928]],.013,.008)
-    const bars=[
-      [[.391,.928],[.457,.94],[.575,.944],[.729,.949]],
-      [[.356,.886],[.42,.888],[.707,.889]],
-      [[.754,.949],[.896,.954],[.949,.962],[1,.965]],
-      [[.73,.889],[.884,.889],[.952,.892],[1,.895]]
-    ]
-    for(const guide of bars){
-      line(red,face,guide,.014,.012)
-      line(led,face,guide,.022,.006)
-    }
     line(rubber,face,[[.749,.976],[.714,.867]],.025,.003)
-    for(const p of [lid,quarter])patch(glass,face,p,.03,0)
 
     // The return tapers to a point on the wing above the bumper seam.
     const wing=[[rx,.993],[2.297,.997],[2.267,.991],[2.226,.963],
@@ -78,33 +83,35 @@ export function g90Rear(c){
   }
 
   begin('Trunk lip and rear bumper',[1.178,.624,0])
-  skin(black,[[.116,.001],[.071,.007],[.014,.018],[0,.015],
-    [0,.003],[.116,.001]].map(([a,h])=>seq(54,t=>{
-    const q=t*2-1
-    const [x,y,z]=deckAt(a+.021*q**4,.757*q)
-    return [x,y+h*(1-.82*q**6),z]
-  })))
-  for(const s of sides){
-    const face=(u,y,d)=>rear(s*u,y,d)
-    line(trim,face,[[.749,.976],[.761,1.019],[.765,1.067]],.005,.0025)
-    line(trim,face,[[.714,.867],[.689,.809],[.655,.758],[.593,.694],
-      [.551,.662],[.516,.649],[.47,.646],[0,.646]],.006,.0026)
-    // Slender undercut between the lamps and the recessed US bracket.
-    skin(paint,[[.923,.003],[.908,.013],[.901,.011],[.895,0]].map(([y,d])=>
-      seq(16,t=>face(.312*t,y,d))))
-    line(black,face,[[0,.898],[.229,.898],[.311,.902]],.009,.003)
-    skin(paint,[[.896,.26],[.851,.298],[.831,.332],[.825,.409]].map(([y,u])=>
-      [face(u-.018,y,.002),face(u,y,.006),face(u+.03,y,-.001)]))
-  }
-  const plate=[[-.19,.875],[.19,.875],[.19,.71],[.178,.701],[-.178,.701],[-.19,.71]]
-  patch(trim,rear,plate,.01,.014)
-  line(gun,rear,close(plate),.013,.0024)
-  patch(black,rear,[[-.17,.864],[.17,.864],[.17,.712],[-.17,.712]],.015,.007)
-  patch(rubber,rear,[[-.022,.901],[.022,.901],[.017,.878],[-.017,.878]],.019,.01)
-  oval(gun,(u,y)=>rear(u,y,.02),0,.89,.008,.006,.002)
-  for(const s of sides)for(const y of [.725,.852]){
-    oval(satin,(u,h)=>rear(u,h,.017),s*.102,y,.0035,.0032,.001)
-  }
+  c.onDoor('hatch',()=>{
+    skin(black,[[.116,.001],[.071,.007],[.014,.018],[0,.015],
+      [0,.003],[.116,.001]].map(([a,h])=>seq(54,t=>{
+      const q=t*2-1
+      const [x,y,z]=deckAt(a+.021*q**4,.757*q)
+      return [x,y+h*(1-.82*q**6),z]
+    })))
+    for(const s of sides){
+      const face=(u,y,d)=>rear(s*u,y,d)
+      line(trim,face,[[.749,.976],[.761,1.019],[.765,1.067]],.005,.0025)
+      line(trim,face,[[.714,.867],[.689,.809],[.655,.758],[.593,.694],
+        [.551,.662],[.516,.649],[.47,.646],[0,.646]],.006,.0026)
+      // Slender undercut between the lamps and the recessed US bracket.
+      skin(paint,[[.923,.003],[.908,.013],[.901,.011],[.895,0]].map(([y,d])=>
+        seq(16,t=>face(.312*t,y,d))))
+      line(black,face,[[0,.898],[.229,.898],[.311,.902]],.009,.003)
+      skin(paint,[[.896,.26],[.851,.298],[.831,.332],[.825,.409]].map(([y,u])=>
+        [face(u-.018,y,.002),face(u,y,.006),face(u+.03,y,-.001)]))
+    }
+    const plate=[[-.19,.875],[.19,.875],[.19,.71],[.178,.701],[-.178,.701],[-.19,.71]]
+    patch(trim,rear,plate,.01,.014)
+    line(gun,rear,close(plate),.013,.0024)
+    patch(black,rear,[[-.17,.864],[.17,.864],[.17,.712],[-.17,.712]],.015,.007)
+    patch(rubber,rear,[[-.022,.901],[.022,.901],[.017,.878],[-.017,.878]],.019,.01)
+    oval(gun,(u,y)=>rear(u,y,.02),0,.89,.008,.006,.002)
+    for(const s of sides)for(const y of [.725,.852]){
+      oval(satin,(u,h)=>rear(u,h,.017),s*.102,y,.0035,.0032,.001)
+    }
+  })
 
   // The body-coloured splitter between the two exhaust modules stands
   // proud of the rollover. It narrows into a short horizontal reflector.

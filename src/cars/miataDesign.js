@@ -107,7 +107,7 @@ function details(c){
   patch(satin,tail,pair([[.225,.309],[.225,.113]]),.024)
   oval(lens,(u,v)=>tail(u,v,.01985),0,.434,.014,.017,.009)
   badge(tail,.865)
-  begin('Club trunk spoiler and high brake light',[.831,.788,0])
+  begin('Club trunk spoiler and high brake light',[.831,.788,0]).userData.door='hatch'
   skin(black,[[.147,-.003],[.12,.013],[.068,.026],[.007,.035],[-.012,.019],[.034,0]].map(([t,h])=>
     seq(45,i=>{
       const v=(i*2-1)*.801,[x,y,z]=deckAt(t,v)
@@ -123,6 +123,13 @@ function details(c){
     const v=(t-.5)*.48,[x,y,z]=deckAt(.824,v)
     return [x,y+.012+.005*Math.sin(Math.PI*t),z]
   }),.007)
+  // The separate satellite-radio fin is mounted on the trunk centreline.
+  // Its loft is inferred from photographs; the fender radio mast stays in place.
+  skin(paint,seq(13,t=>seq(17,q=>{
+    const a=q*2*Math.PI,w=.027*Math.sin(Math.PI*t)**.65+.0005
+    const [x,y,z]=deckAt(.29+.16*t,0)
+    return [x,y+.001+.067*Math.sin(Math.PI*t)**1.4*Math.sin(a/2),z+w*Math.cos(a/2)]
+  })))
   begin('Folded black soft top, wind blocker and aerial',[.657,1.031,0])
   for(let n=0;n<3;n++){
     skin(rubber,seq(9,t=>seq(29,i=>{
@@ -144,13 +151,6 @@ function details(c){
   const mast=deckAt(.287,-.87)
   strip(black,[mast,[mast[0]+.006,mast[1]+.036,mast[2]]],.021)
   strip(rubber,[mast,[mast[0]+.073,mast[1]+.296,mast[2]]],.006)
-  // The separate satellite-radio fin is mounted on the trunk centreline.
-  // Its loft is inferred from photographs; the fender radio mast stays in place.
-  skin(paint,seq(13,t=>seq(17,q=>{
-    const a=q*2*Math.PI,w=.027*Math.sin(Math.PI*t)**.65+.0005
-    const [x,y,z]=deckAt(.29+.16*t,0)
-    return [x,y+.001+.067*Math.sin(Math.PI*t)**1.4*Math.sin(a/2),z+w*Math.cos(a/2)]
-  })))
 }
 
 export const design={

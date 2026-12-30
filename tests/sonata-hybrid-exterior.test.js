@@ -72,9 +72,15 @@ for(const tier of ['Low','High'])test(tier+' Blue shell, lamp returns and batter
     assert.ok(left.min.z<=1e-5&&right.max.z>=-1e-5,family+' centerline')
     assert.ok(left.max.z>.829&&right.min.z<-.829,family+' corner sweep')
     for(const lamp of lamps){
-      const guide=lamp.children.find(m=>m.material.name===finish)
-      assert.ok(guide,finish)
-      const {min,max}=bounds(guide)
+      const guides=lamp.children.filter(m=>m.material.name===finish)
+      assert.ok(guides.length,finish)
+      if(family==='tail lamp'){
+        const inner=guides.find(m=>m.userData.door==='hatch')
+        const outer=guides.find(m=>!m.userData.door)
+        assert.ok(inner&&outer,'lid and fixed corner need separate guides')
+        assert.ok(Math.abs(bounds(inner).getCenter(lamp.position.clone()).z)<Math.abs(bounds(outer).getCenter(lamp.position.clone()).z))
+      }
+      const {min,max}=guides.reduce((box,m)=>box.union(bounds(m)),new Box3())
       assert.ok(max.z-min.z>.708,finish+' projected span')
       assert.ok(max.x-min.x>.092,finish+' wrap depth')
     }

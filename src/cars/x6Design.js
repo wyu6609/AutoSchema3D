@@ -4,10 +4,10 @@ import {interior} from './x6Interior.js'
 import {registerTrim} from './panelTools.js'
 import {x6} from './x6Sections.js'
 import {x6Front} from './x6Front.js'
-import {x6Rear} from './x6Rear.js'
+import {x6Rear,rearFascia} from './x6Rear.js'
 
 export const design={
-  sections:x6,register:registerTrim,headerMatch:true,archPower:2.026,lip:.055,
+  sections:x6,rearFascia,register:registerTrim,headerMatch:true,archPower:2.026,lip:.055,
   bonnet:{dome:.029,wing:.023},details,interior,auxiliaries,
   wingMirrors:true,mirrorHalfSpan:1.106,mirrorStation:-.641,mirrorRise:.012,
   smoke:true,lightPillars:true,noRearWiper:true,fuelSide:-1,

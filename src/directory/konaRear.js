@@ -129,7 +129,7 @@ export function konaRear(c){
       -.007-.036*Math.sin(Math.PI*u))),.0076)
   }
 
-  begin('Rear license bracket and camera',[1.254,.132,0])
+  begin('Rear license bracket and camera',[1.254,.132,0]).userData.door='hatch'
   // North American bracket with no dealer advertising or simulated tag.
   const plate=(z,h,d=0)=>[2.05+.116*h+d,.683+h,z]
   const mount=[[-.161,-.075],[-.156,-.081],[.156,-.081],[.161,-.075],
@@ -143,7 +143,7 @@ export function konaRear(c){
   rod(black,pocket(0,.768,-.004),pocket(0,.768,.012),.012,14)
   rod(pewter,pocket(0,.768,.012),pocket(0,.768,.014),.007,10)
 
-  begin('Rear badge and lettering',[1.184,.484,0])
+  begin('Rear badge and lettering',[1.184,.484,0]).userData.door='hatch'
   elantraEmblem(c,satin,(u,v,d=0)=>tail(-u,.968+.942*v,.0028+d),.164)
   // Low and wide satin castings. The O carries an open rounded counter.
   const oval=(a,b)=>seq(32,t=>{

@@ -76,9 +76,19 @@ function shell(c,s){
       for(const k of sides)mesh(clad,8,6,(t,u)=>face(s,axle+k*(r+.052*u),mix(.259,config.tire,t),.005))
     }
   }
-  begin(name+' lower door garnish',[.092,-.196,s*1.139])
-  mesh(clad,48,6,(t,u)=>face(s,mix(-.918,.918,t),mix(.247,.342,u),.004))
-  bead(black,range(-.917,.917,22).map(x=>face(s,x,.287,.009)),.007)
+  // The dark molding lies on the two door skins, with a short fixed
+  // return over the leading fender. Follow the same cuts as the paint.
+  const garnish=[()=>-.918,splits[1],splits[2],()=>.918]
+  for(const [i,row] of [null,'front','rear'].entries()){
+    const panel=begin(name+(row?' '+row+' lower door garnish':' lower fender garnish'),[.092,-.196,s*1.139])
+    if(row)Object.assign(panel.userData,{door:row,doorSide:s})
+    const at=(t,y,d)=>{
+      const cut=j=>garnish[j](Math.max(0,(y-.251)/(belt(garnish[j](0))-.251)))
+      return face(s,mix(cut(i),cut(i+1),t),y,d)
+    }
+    mesh(clad,i?28:4,6,(t,u)=>at(t,mix(.247,.342,u),.004))
+    bead(black,seq(i?14:3,t=>at(t,.287,.009)),.007)
+  }
   const day=spline([[-.753,1.078],[-.52,1.222],[-.201,1.417],[.035,1.491],[.398,1.528],
     [.896,1.525],[1.156,1.502],[1.37,1.457],[1.543,1.363]])
   const ledge=x=>belt(x)+.213*curve(1.153,1.543,x)
@@ -203,7 +213,8 @@ function fascia(c,s){
     begin('Twin outlet bumper insert',[1.276,-.132,0])
     strip(clad,-.658,.658,z=>.282+.051*(z/.658)**6,z=>.391+.019*(z/.658)**2,.016)
   }
-  begin(nose?'Front emblem':'Rear emblem',[s*1.468,.451,0])
+  const badge=begin(nose?'Front emblem':'Rear emblem',[s*1.468,.451,0])
+  if(!nose)badge.userData.door='hatch'
   const cy=nose?.776:1.034,R=nose?.082:.069
   const logo=(u,t)=>at(R*u,cy+R*t,.034)
   rod(black,at(0,cy,.016),at(0,cy,.032),R*.858,36)

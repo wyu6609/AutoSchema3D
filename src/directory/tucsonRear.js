@@ -197,7 +197,7 @@ function gate(c){
 }
 
 function script({begin,panel,alloy,bright},metal){
-  begin('Tucson script',[1.054,.139,.537])
+  begin('Tucson script',[1.054,.139,.537]).userData.door='hatch'
   // Forward rake, extended T and U shared baseline on the driver side.
   const path={
     T:[[0,.72],[.066,1],[1,1],[1,.72],[.653,.72],[.653,0],[.388,0],[.388,.72]],

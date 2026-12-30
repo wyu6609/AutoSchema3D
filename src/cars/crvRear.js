@@ -179,7 +179,7 @@ export function crvRear(c){
       [[y,.821,.927,.028],[y+.004,.822,.924,.028]],9)
   }
 
-  begin('Rear spoiler and high brake light',[.711,.97,0])
+  begin('Rear spoiler and high brake light',[.711,.97,0]).userData.door='hatch'
   const wing=(v,t,h)=>{
     const [x,y,z]=backlight(1,v)
     return [x+(.219+.031*v*v)*t,y+h-.004*t*v*v,z*(1-.028*t)]

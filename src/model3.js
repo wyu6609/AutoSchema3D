@@ -2,6 +2,7 @@ export {createTeslaVision,createParkedCabin} from './animation/teslaVision.js'
 import * as T from 'three'
 import {mechanicalViewer} from './cars/mechanicalViewer.js'
 import {addWindowPanes} from './cars/panelMotionGlass.js'
+import {moveIslands} from './cars/fleetFit.js'
 import {highland,highlandMotor,highlandChassis,highlandBrakes} from './cars/model3Systems.js'
 
 // Generated from the credited RBLXSupercars geometry by tools/import-model3.mjs.
@@ -107,6 +108,13 @@ export async function highlandBody({part,rotating=[]}){
     }
     if(type==='sideGlass')addWindowPanes(parts.get(key),mesh,.367,'front','rear')
     else parts.get(key).add(mesh)
+  }
+  // In the Highland archive each rear door includes two disconnected
+  // sections of the wheel opening: the dark liner and its painted return.
+  // Keep their complete islands on the quarter, including the curved edge.
+  for(const side of ['L','R']){
+    moveIslands(parts.get('rearDoor'+side),parts.get('quarter'+side),null,
+      ({min,max})=>min.x>1&&min.y<.23&&max.y<.65)
   }
   // Recessed grille liner behind the two open slats in the artist mesh.
   const grille=new T.PlaneGeometry(1.175,.12,18,1).rotateY(-Math.PI/2)

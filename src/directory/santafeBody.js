@@ -301,7 +301,7 @@ function upper(c){
     skin(black,run(t,u,7).map(row))
     bead(seal,row(t),.004)
   }
-  begin('Rear defroster',[1.044,.962,0])
+  begin('Rear defroster',[1.044,.962,0]).userData.door='hatch'
   const copper=material('Heating grid',0x8c7254,.263,.419)
   for(const t of run(.103,.789,10)){
     bead(copper,run(-.964,.964,29).map(v=>{
