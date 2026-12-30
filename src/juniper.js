@@ -302,6 +302,40 @@ export function separationFor({key,id},amount) {
   return s
 }
 
+// Carpet wraps the rear dampers and charging loom, then turns out under the
+// quarter glass. Attach both returns to the cargo floor for cutaway views.
+function cargoReturns() {
+  const positions=[],indices=[]
+  for(const side of [-1,1]){
+    let last
+    // Longitudinal station, clear half-width, wheelhouse crown, outer lip.
+    for(const [x,z,h,lip] of [[1.125,.51,1.026,.739],[1.255,.476,1.035,.736],
+      [1.5,.472,1.038,.726],[1.72,.479,1.032,.713],[1.972,.495,1.02,.688],
+      [2.132,.499,1.014,.656]]){
+      const start=positions.length/3
+      for(const [w,y] of [[z,.653],[z,h-.052],[z+.015,h-.018],[z+.051,h],[lip,h],[lip,h-.19]]){
+        positions.push(x,y,w*side)
+        const i=positions.length/3-1
+        if(last!==undefined && i>start){
+          const j=last+i-start
+          indices.push(j-1,i-1,i,j-1,i,j)
+        }
+      }
+      last=start
+    }
+  }
+  // Tuck a short transverse return under the rear cushion at the joint
+  // between the seat pan and the stepped luggage floor.
+  const i=positions.length/3
+  for(const z of [-.56,.56])positions.push(.902,.52,z,1.065,.634,z,1.228,.65,z)
+  indices.push(i,i+1,i+4,i,i+4,i+3,i+1,i+2,i+5,i+1,i+5,i+4)
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+  g.setIndex(indices)
+  g.computeVertexNormals()
+  return g
+}
+
 export async function loadCar({renderer,scene,camera,profile,shadow,environment,glassFade,build,progress=()=>{},frameCamera}) {
   progress(.12,'Reading component data')
   const [data,bytes]=await Promise.all([
@@ -423,6 +457,10 @@ export async function loadCar({renderer,scene,camera,profile,shadow,environment,
     matchGlassEdges(glazing.sunroof,glazing.screenRear)
   }
   await build(assemble(decode(data,bytes)))
+  if(parts.has('cargo')){
+    materials.cargoTrim=new T.MeshStandardMaterial({color:0x22262a,roughness:.92,side:T.DoubleSide})
+    trim.push(['cargo',cargoReturns(),'cargoTrim'])
+  }
   const extremum=new T.Vector3()
   for(const [key,geometry,finish] of trim) {
     const part=parts.get(key)

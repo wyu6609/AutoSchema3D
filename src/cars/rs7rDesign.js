@@ -5,7 +5,7 @@ import {design as audi} from './rs5Design.js'
 // Match the broad C8 shoulders, low rear glass and carbon returns of the
 // supplied RS7-R reference. Keep the driveline and wheel centres independent.
 export const design={
-  ...audi,sections:undefined,register:registerTrim,details,
+  ...audi,seatLogos,sections:undefined,register:registerTrim,details,
   firstDoor:-.963,division:.26,roofStart:-.255,roofFinish:1.246,deck:2.19,
   roofProfile:{frontDrop:.085,peak:.431,rearDrop:.063,glassDrop:.307},
   noseHeight:.555,hoodHeight:.632,cowlHeight:.668,waistHeight:.67,
@@ -15,6 +15,36 @@ export const design={
   mirrorHalfSpan:1.059,mirrorStation:-.634,rake:.414,
   chromeWindow:false,paintedMirrors:false,smoke:true,
   endStamp:(sign,u,v)=>sign>0&&v<.345&&u>.485&&u<.835?.115:0,
+}
+
+// ABT's limited edition has red RS7-R embroidery on each backrest and
+// silver ABT lettering on the head restraints. Follow the leather surface
+// so both logos stay attached when the front seats are isolated or moved.
+function seatLogos({strip,accent,satin},panel,contour,limit){
+  const r=[[0,0],[0,1],[.88,1],[1,.86],[.96,.6],[.81,.51],[.69,.51],[.88,.43],[.92,0]]
+  const bar=[[0,.51],[.8,.51]]
+  const s=[[1,.97],[.87,1],[.24,1],[.08,.93],[0,.8],[0,.69],[.09,.57],[.22,.51],[.8,.51],[.94,.45],[1,.34],[1,.17],[.92,.06],[.74,0],[.1,0],[0,.04]]
+  const seven=[[0,1],[1,1],[.24,0]],dash=[[0,.5],[.71,.5]]
+  function sew(mat,paths,point,radius){
+    for(const [offset,stroke] of paths){
+      strip(mat,stroke.map(([u,v])=>point(offset+u+.24*(v-.5),v)),radius,6)
+    }
+  }
+  sew(accent,[[0,r],[0,bar],[1.22,s],[2.46,seven],[3.65,dash],[4.62,r],[4.62,bar]],(u,v)=>{
+    const p=panel((u-2.81)*.03,limit*.82+(v-.5)*.031)
+    p[0]-=.0016
+    return p
+  },.0034)
+
+  // The front centre of the integrated headrest is sample ten of each ring.
+  const a=contour(limit-.055,.073,.137,.064)[10]
+  const b=contour(limit+.097,.079,.125,.064)[10]
+  const letterA=[[0,0],[.33,1],[1,1],[1,0],[1,.46],[.18,.46]]
+  const letterB=[[0,0],[0,1],[.84,1],[1,.85],[1,.62],[.82,.5],[1,.37],[1,.15],[.84,0],[0,0]]
+  sew(satin,[[0,letterA],[1.16,letterB],[1.16,bar],[2.28,[[0,1],[1,1]]],[2.28,[[.5,1],[.5,0]]]],(u,v)=>{
+    const z=(u-1.64)*.026,t=.71+.17*v
+    return [mix(a[0],b[0],t)+.58*z*z-.0048,mix(a[1],b[1],t),a[2]+z]
+  },.0031)
 }
 
 const sides=[1,-1]

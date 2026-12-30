@@ -151,7 +151,7 @@ export function plaidCabin({part,profile,id}){
   cab('Cowl and windshield kick panels',[-.47,.32,0])
   skin(trim,seq(40,t=>{
     const z=t*2-1
-    return [[-1.235,1.082-.026*z*z,.814*z],[-1.128,.86,.811*z],[-1.008,.786,.811*z]]
+    return [[-1.252,1.084-.026*z*z,.814*z],[-1.235,1.082-.026*z*z,.814*z],[-1.128,.86,.811*z],[-1.008,.786,.811*z]]
   }))
   for(const s of sides)skin(trim,seq(18,t=>{
     const x=-1.235+.26*t

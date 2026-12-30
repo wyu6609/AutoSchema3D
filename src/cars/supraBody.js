@@ -1,5 +1,6 @@
 import {refinePaint} from '../model/panelNormals.js'
 import * as T from 'three'
+import {importedLiner} from './cockpitLiners.js'
 
 // Each assembly uses vehicle-space coordinates. The door, mirror, card
 // and glass share a hinge in the tour but separate independently in Explode.
@@ -143,5 +144,6 @@ export async function supraBody({part}){
     refinePaint(geo,materials[mat])
     groups[name].add(new T.Mesh(geo,materials[mat]))
   }
+  importedLiner(groups['Cabin lining and luggage compartment'],'supra')
   if(typeof document!=='undefined')sportDisplay(groups['Dashboard and instruments'])
 }

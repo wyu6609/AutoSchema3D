@@ -20,6 +20,9 @@ export function addInterior(kit, roofEdge) {
   box(carpet, [0.43, 0.445, 0], [0.594, 0.086, 0.2], 0.035)
   box(carpet, [0.97, 0.531, 0], [0.38, 0.283, 1.184], 0.033)
   box(carpet, [1.032, 0.68, 0], [0.26, 0.152, 1.177], 0.022)
+  // Outer returns under the rear cushion wrap the battery corners.
+  for (const side of [-1, 1])
+    box(carpet, [0.472, 0.497, side * 0.552], [0.155, 0.164, 0.227], 0.018)
   const roofHeight = (x) =>
     at(x, [
       [-0.396, 1.518],

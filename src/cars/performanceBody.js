@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {touringLiners} from './cockpitLiners.js'
 import {builder,material,seq,mix,curve,clamp,spline,perimeter} from './bodyKit.js'
 
 const sides=[-1,1]
@@ -550,6 +551,7 @@ function cabin(c){
   part('Cabin floor and insulation',[0,-.546,0])
   box(rubber,(first+last)/2,floor-.021,0,last-first+.023,.041,w*1.672,.013)
   box(trim,base+.034,(floor+y)/2,0,.056,y-floor,1.037,.019)
+  if(design.exterior)touringLiners(c,last)
   if(design.cargoLiner)design.cargoLiner(c,last)
   else box(trim,(last+c.rx)/2,boot,0,c.rx-last,.033,w*1.536,.012)
   box(leather,last,(floor+boot)/2,0,.018,boot-floor,w*1.485,.008)

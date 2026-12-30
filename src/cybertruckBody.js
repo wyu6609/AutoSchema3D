@@ -82,6 +82,9 @@ function exteriorDetails(groups,m){
   // Detail batches belong to their moving parent, including the tailgate
   // light, the slatted cover and each projector, even when disassembled.
   const b=builder(key=>groups.get(key))
+  // A narrow seal closes the joint between the windshield and roof glass.
+  b.begin('windshield0')
+  b.box(m.trim,-.35,1.779,0,.042,.017,.291,.006)
   const amber=material('Side reflector',0xe7892a,.22,.32,0x622609)
   const optic=material('Projector optics',0x91a9b9,.53,.17,0x344e61)
   for(const side of [-1,1]){

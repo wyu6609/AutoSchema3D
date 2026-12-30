@@ -1,3 +1,4 @@
+import {importedLiner} from './cars/cockpitLiners.js'
 import {refinePaint} from './model/panelNormals.js'
 export {createTeslaVision,createParkedCabin} from './animation/teslaVision.js'
 import * as T from 'three'
@@ -111,6 +112,7 @@ export async function highlandBody({part,rotating=[]}){
     if(type==='sideGlass')addWindowPanes(parts.get(key),mesh,.367,'front','rear')
     else parts.get(key).add(mesh)
   }
+  importedLiner(parts.get('liner'),'model3')
   // In the Highland archive each rear door includes two disconnected
   // sections of the wheel opening: the dark liner and its painted return.
   // Keep their complete islands on the quarter, including the curved edge.

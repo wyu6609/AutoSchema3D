@@ -84,7 +84,7 @@ export async function mechanicalViewer({renderer,profile,scene,camera,shadow,gri
       if(system==='body'&&!/charge door$/i.test(name))return new T.Group()
       return part(name,system,offset)
     }})
-    adapted.install(part)
+    adapted.install(part,parts)
   })
   progress(.9,'Preparing the X-ray view')
   for(const p of parts) {

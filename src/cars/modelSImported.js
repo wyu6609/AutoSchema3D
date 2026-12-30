@@ -1,6 +1,7 @@
 // 2021 Model S Plaid by geyges, adapted for the interactive chassis.
 // Source and license in public/models/CREDITS.txt. See tools/import-models.mjs.
 import * as T from 'three'
+import {moveIslands} from './fleetFit.js'
 import {modelSTimeline} from './modelSPanels.js'
 import {separatePart} from './plaidMotion.js'
 
@@ -124,6 +125,17 @@ export async function loadModelSBody(){
           materials.set(id,material)
         }
         groups.get(name).add(new T.Mesh(geometry,materials.get(id)))
+      }
+      // The donor shares a baked door-card texture with the demister pad,
+      // producing repeated bright scallops across the base of the glass.
+      // Isolate the pad without touching the glass, doors or floor carpet.
+      const lining=groups.get('Cabin floor, pillars and cargo lining'),pad=new T.Group()
+      moveIslands(lining,pad,materials.get(24),({min,max})=>
+        min.x< -1.04&&max.x<-.75&&min.y>.94&&max.y<1&&min.z<-.65&&max.z>.65)
+      for(const mesh of [...pad.children]){
+        mesh.material=new T.MeshStandardMaterial({name:'Dashboard demister pad',color:0x252930,
+          metalness:.025,roughness:.85,side:T.DoubleSide})
+        lining.add(mesh)
       }
     },
     panels:parts=>modelSHinges(parts,joints)

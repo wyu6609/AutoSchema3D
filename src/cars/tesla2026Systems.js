@@ -87,7 +87,11 @@ export function teslaChassis({part,id,profile,wheelBuilder,brakeBuilder,chargeBu
       cradle.box(steel,[ax+(ax<0?-.36:.36),y-.036,s*.44],[.31,.109,.19],.024)
     }
   }
-  for(const x of [-a+.21,0,a-.21])cradle.box(cast,[x,low+.1,0],[.133,.112,1.63],.014)
+  for(const x of [-a+.21,0,a-.21]){
+    // Fit the centre brace below the Model S donor's 325 mm carpet.
+    const y=id==='models'&&x===0?low+.061:low+.1
+    cradle.box(cast,[x,y,0],[.133,.112,1.63],.014)
+  }
   for(const x of [f+.47,r-.43])cradle.box(cast,[x,low+.17,0],[.115,.12,1.36],.018)
   for(const k of [-1,1]){
     const ax=k*a,y=d.tire[k<0?0:1],x=ax-k*.19
@@ -220,7 +224,12 @@ export function cybertruckCabin({part}){
   const front=-1.21,back=1.043
   cab('Passenger floor and sill covers',[0,-.34,0])
   box(carpet,(front+back)/2-.013,base,0,back-front+.026,.07,1.61,.014)
-  for(const s of S)box(trim,(front+back)/2,base+.125,s*.767,back-front,.25,.085,.018)
+  for(const s of S){
+    box(trim,(front+back)/2,base+.125,s*.767,back-front,.25,.085,.018)
+    box(carpet,.011,base+.05,s*.832,2.118,.078,.119,.014)
+    // Kick panel between the rear doorway and bed bulkhead.
+    box(trim,1.046,base+.374,s*.8,.179,.741,.152,.014)
+  }
   box(trim,front-.055,base+.26,0,.09,.50,1.53,.018)
   // The inner skins cover the bare exterior panels visible below the glass.
   for(const s of S){

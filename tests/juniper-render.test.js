@@ -52,6 +52,16 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
     assert.equal(hit.object.userData.key??hit.object.userData.keys[hit.batchId],key)
     assert.ok(hit.distance>.1,key+' must clear the driver’s head')
   }
+  // The procedural luggage trim adds two 5-by-5 quad returns and two floor
+  // quads to the exported mesh. Check both damper towers and the charge loom.
+  const liner=visible.find(m=>m.userData.finish==='cargoTrim')
+  assert.equal(liner.userData.key,'cargo')
+  const linerTriangles=2*5*5*2+4
+  assert.equal(liner.geometry.index.count,linerTriangles*3)
+  for(const [x,z,limit] of [[1.525,-.56,.876],[1.525,.56,.876],[2.067,.54,1.001],[1.075,.15,.414]]){
+    const [hit]=new Raycaster(new Vector3(x,1.25,z),new Vector3(0,-1,0)).intersectObject(liner)
+    assert.ok(hit?.point.y>limit,'Cargo liner must cover hardware at '+[x,z])
+  }
   for(const amount of [0,.18,.23,.25,.5,1,0]){
     draw(amount)
     let triangles=0
@@ -70,7 +80,7 @@ test('Juniper uploads the shell with the assembled car and reuses its buffers fo
     }
     scene.traverseVisible(m=>{if(m.isMesh && !m.isBatchedMesh)triangles+=m.geometry.index.count/3})
     const hidden=data.sections.filter(s=>s.key.startsWith('shell_') && amount<=.23)
-    assert.equal(triangles,(data.indices-2667-hidden.reduce((n,s)=>n+s.count,0))/3)
+    assert.equal(triangles,linerTriangles+(data.indices-2667-hidden.reduce((n,s)=>n+s.count,0))/3)
   }
   // Imported headlights use separate projector emitters and curved lenses.
   const panels=[]

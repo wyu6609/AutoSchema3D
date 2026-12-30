@@ -81,7 +81,15 @@ function details({begin,box,nose,tail,black,red,lens,daylight,led}){
   }
 }
 
+// The radiators are in the nose but the flat six is behind the seats.
+// Route both lines below the footwells, rising only past the bulkheads.
+function coolantPath(start,mount,hot){
+  const z=hot?.241:-.241
+  return [start,[-1.72,.26,z],[-1.42,.171,z],[-1.02,.17,z],
+    [.62,.17,z],[.94,.184,z],[1.15,.26,z],mount]
+}
+
 export function loadCar(studio){
-  return touringCar(studio,'gt3rs',config,{coupe:true,plumbing,exhaust,fuelTank,details,darkRoof:true},
+  return touringCar(studio,'gt3rs',config,{coupe:true,plumbing,coolantPath,exhaust,fuelTank,details,darkRoof:true},
     ['all','engine','valves','intake','gearbox','drive','suspension','brakes','all'])
 }

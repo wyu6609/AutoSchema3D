@@ -51,11 +51,14 @@ function seats(c){
     if(s)quilt(c,panel,width-.008,limit*.695)
     if(!rear){
       // Embroidered RS plaque and integrated sport head restraint.
-      const at=(u,v)=>panel(u,v+limit*.794)
-      strip(accent,[at(-.052,-.015),at(-.038,.014),at(-.027,.014),at(-.042,-.015)],.005)
-      for(const path of [[[-.027,-.016],[-.014,.016],[.008,.016],[0,0],[-.014,0],[0,-.016]],
-        [[.047,.016],[.021,.016],[.014,0],[.036,0],[.03,-.016],[.006,-.016]]]){
-        strip(satin,path.map(([u,v])=>at(u,v)),.0032)
+      if(c.design.seatLogos)c.design.seatLogos(c,panel,contour,limit)
+      else{
+        const at=(u,v)=>panel(u,v+limit*.794)
+        strip(accent,[at(-.052,-.015),at(-.038,.014),at(-.027,.014),at(-.042,-.015)],.005)
+        for(const path of [[[-.027,-.016],[-.014,.016],[.008,.016],[0,0],[-.014,0],[0,-.016]],
+          [[.047,.016],[.021,.016],[.014,0],[.036,0],[.03,-.016],[.006,-.016]]]){
+          strip(satin,path.map(([u,v])=>at(u,v)),.0032)
+        }
       }
       skin(leather,[[-.055,.073,.137],[.097,.079,.125],[.168,.074,.119],
         [.204,.053,.092],[.21,0,0]].map(([dy,depth,w])=>contour(limit+dy,depth,w,.064)))

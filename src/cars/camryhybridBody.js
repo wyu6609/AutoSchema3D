@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {importedLiner} from './cockpitLiners.js'
 import {loadBody} from './importedBody.js'
 
 // Adapted Ddiaz Design XV80, CC BY-NC-SA 4.0. See public/camryhybrid/CREDITS.txt.
@@ -82,6 +83,7 @@ function finishes({decals=null}){
 
 export async function camryBody(){
   const {groups,dispose}=await loadBody('camryhybrid/camry-v1.bin',{decals:'decals.png'},finishes)
+  importedLiner(groups.get('floor'),'camryhybrid')
   return {
     wheel:groups.get('wheel'),
     exterior({part}){

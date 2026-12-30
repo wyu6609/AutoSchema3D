@@ -1,3 +1,7 @@
+import {fitCaptivaCabin} from './captivaCabin.js'
+import {fitSensorMount} from './fleetGlass.js'
+import {fitDoorCards} from './fleetDoorCards.js'
+import {fitFleetCabin} from './fleetCabin.js'
 import {refinePaint} from '../model/panelNormals.js'
 import {fleetSource} from './fleetSource.js'
 import * as T from 'three'
@@ -429,6 +433,8 @@ export async function loadFleet(id){
     }
     fitDoors(id,groups,materials)
     fitLids(id,groups,materials)
+    fitDoorCards(id,groups)
+    fitSensorMount(id,groups.get('windshield'))
     if(groups.has('hatchTrim')){
       names.lid[0]='Liftgate'
       names.bumper[0]='Rear bumper fascia'
@@ -438,7 +444,7 @@ export async function loadFleet(id){
       groups.delete('hatchTrim')
     }
     for(const key of groups.keys())if(!names[key])throw Error('Unknown assembly '+key)
-    return {dispose,includesCabin:[...groups.keys()].some(key=>names[key][2]==='cab'),install(part){
+    return {dispose,includesCabin:[...groups.keys()].some(key=>names[key][2]==='cab'),install(part,parts){
       wheelhouses(id,part)
       if(id==='seal')sealRoof(part)
       details?.bz4xWheelhouses(part)
@@ -470,6 +476,8 @@ export async function loadFleet(id){
           target.userData.doorHinge=new T.Vector3(x,0,(key.endsWith('L')?1:-1)*(width/2-.08))
         }
       }
+      if(id==='captiva'&&parts)fitCaptivaCabin(parts)
+      if(parts)fitFleetCabin(id,parts)
     }}
   }catch(error){dispose();throw error}
 }

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {importedLiner} from '../cars/cockpitLiners.js'
 import {loadBody} from '../cars/importedBody.js'
 
 // ItsDiyor's Civic sedan, adapted for the LX. See public/civic/CREDITS.txt.
@@ -76,6 +77,7 @@ export async function importedCivic(){
   const {groups,dispose}=await loadBody('civic/civic-v1.bin',{
     doors:'doors.png',lights:'lights.png',cockpit:'cockpit.png',seats:'seats.png'
   },finishes)
+  importedLiner(groups.get('liner'),'civic')
   return {dispose,exterior({part}){
     for(const [key,assembly] of groups){
       const [name,offset,system='body']=parts[key]
