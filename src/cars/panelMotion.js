@@ -75,14 +75,24 @@ export function createPanelMotion(parts,id,chapters=[]) {
     hinge(key,nodes,Y,pivot,-sign*(rear ? .65 : .78),rear ? .46 : 0)
   }
 
+  function attachHatch(assembly){
+    for(const owner of parts){
+      if(assembly.includes(owner.group))continue
+      for(const mesh of owner.group.children){
+        if(mesh.userData.door==='hatch')attach(assembly,owner,mesh)
+      }
+    }
+  }
   let hatchLabel='Liftgate'
   if(id==='f150'||id==='raptor'||id==='cybertruck'){
     const gate=parts.find(p=>/^(?:stainless tailgate|tailgate and rear camera)$/i.test(p.name))
     if(gate){
       hatchLabel='Tailgate'
       const {min,max}=gate.bounds
-      hinge('hatch',filter((name,p)=>p===gate||p.group.userData.door==='hatch'||name==='Full width rear LED tail light'),Z,
-        new Vector3(max.x,min.y,0),-1.39)
+      const assembly=filter((name,p)=>p===gate||p.group.userData.door==='hatch')
+      attachHatch(assembly)
+      const {doorHinge,doorAngle}=gate.group.userData
+      hinge('hatch',assembly,Z,doorHinge??new Vector3(max.x,min.y,0),doorAngle??-1.39)
     }
   }else{
     const lid=parts.find(p=>trunk.test(p.name)||liftgate.test(p.name))
@@ -92,12 +102,7 @@ export function createPanelMotion(parts,id,chapters=[]) {
       const glass=deck?null:parts.find(p=>rearGlass.test(p.name))
       const {min,max}=(glass??lid).bounds
       const assembly=filter((name,p)=>p===lid||p.group.userData.door==='hatch'||(deck?deckTrim.test(name):p===glass||gateTrim.test(name)))
-      for(const owner of parts){
-        if(assembly.includes(owner.group))continue
-        for(const mesh of owner.group.children){
-          if(mesh.userData.door==='hatch')attach(assembly,owner,mesh)
-        }
-      }
+      attachHatch(assembly)
       // A sedan pivots at its deck seam. The glass on a liftback is
       // hinged to the roof. Leave both shut in existing narrated shots.
       const sideHinge=lid.group.userData.sideHinge

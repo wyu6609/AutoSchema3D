@@ -2,7 +2,7 @@ export {createTeslaVision,createParkedCabin} from './animation/teslaVision.js'
 import {MathUtils} from 'three'
 import {mechanicalViewer} from './cars/mechanicalViewer.js'
 import {cybertruckWheel} from './cars/cybertruckAero.js'
-import {truckBody} from './cybertruckBody.js'
+import {truckBody,truckPanels} from './cybertruckBody.js'
 import {teslaMotors,teslaChassis,cybertruckCabin} from './cars/tesla2026Systems.js'
 
 // The imported rear flare slopes inboard relative to the procedural body.
@@ -27,7 +27,7 @@ function chassis(options){
 }
 
 export function loadCar(studio){
-  return mechanicalViewer(studio,{id:'cybertruck',motor:teslaMotors,chassis,cabin:cybertruckCabin,exterior:options=>truckBody(options,studio.environment),
+  return mechanicalViewer(studio,{id:'cybertruck',motor:teslaMotors,chassis,cabin:cybertruckCabin,panels:truckPanels,exterior:options=>truckBody(options,studio.environment),
     tourSpans:{battery:3.4,hybrid:4.25,gearbox:4.25,drive:4.25,brakes:4.55,charging:1.5},
     chapters:['all','battery','hybrid','gearbox','drive','suspension','brakes','charging','all']})
 }

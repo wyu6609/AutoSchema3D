@@ -1,3 +1,4 @@
+import {plaidGrip} from './plaidGrip.js'
 import {builder,material,seq,mix,curve,spline} from './bodyKit.js'
 import {modelXCockpit} from './modelXCockpit.js'
 
@@ -181,20 +182,8 @@ export function plaidCabin({part,profile,id}){
   const wheel=(z,y,d=0)=>[-.218-.28*y+d,.98+y,.396+z]
   rod(trim,[-.472,.89,.396],wheel(0,0),.043)
   box(leather,...wheel(0,0),.075,.127,.154,.029)
-  // Sweep a continuous oval grip with capped thumb rests. Following the
-  // spline normal keeps the rim smooth even in the close dashboard shot.
-  const grip=[[0,0,-.122],[.1,.1,-.122],[.15,.15,-.111],[.185,.173,-.082],
-    [.22,.181,-.046],[.31,.181,.047],[.345,.169,.08],[.37,.147,.093],[.399,.118,.091]]
-  const lateral=spline(grip.map(([u,z])=>[u,z])),rise=spline(grip.map(([u,,y])=>[u,y]))
+  plaidGrip({wheel,skin,leather,n})
   for(const s of sides){
-    skin(leather,seq(n*2,t=>{
-      const u=.399*t,dz=lateral(u+.001)-lateral(u-.001),dy=rise(u+.001)-rise(u-.001)
-      const r=Math.sqrt(Math.max(0,1-(Math.max(0,u-.381)/.018)**2))
-      return seq(16,v=>{
-        const q=2*Math.PI*v,h=.021*r*Math.cos(q)/Math.hypot(dz,dy)
-        return wheel((lateral(u)+dy*h)*s,rise(u)-dz*h,.024*r*Math.sin(q))
-      })
-    }))
     const spoke=[[.026,-.119],[.049,-.034],[.167,-.024],[.171,.017],[.067,.036],[.024,-.03]]
     panel(trim,spoke,(z,y,d)=>wheel(z*s,y,d-.018),.044)
     rod(leather,wheel(.103*s,.006,.025),wheel(.103*s,.006,.031),.015,18)

@@ -1,8 +1,9 @@
+import {cybertruckYoke} from './cybertruckYoke.js'
 import {material,mix,seq} from './bodyKit.js'
 
 // The glass starts just behind the hood, almost a metre ahead of the
 // instrument panel. Follow its curved lower edge in the imported body frame.
-export function cybertruckCockpit({cab,skin,box,panel,rod,leather,trim,metal,carpet,screen,accent}){
+export function cybertruckCockpit({cab,skin,box,panel,rod,bead,profile,leather,trim,metal,carpet,screen,accent}){
   const pad=material('Matte dashboard pad',0x454950,.03,.91)
   const decor=material('Satin ceramic trim',0xe1e1dc,.13,.48)
   const slit=material('Recessed air outlet',0x101318,.04,.82)
@@ -69,28 +70,5 @@ export function cybertruckCockpit({cab,skin,box,panel,rod,leather,trim,metal,car
   panel(trim,[[-1.079,.918],[-.932,.918],[-1.03,1.103],[-1.098,1.103]],(x,y,d)=>[x,y,d-.117],.234)
   for(const z of [-.055,.055])rod(metal,[-.929,.925,z],[-1.026,1.10,z],.003)
 
-  cab('Steering wheel and control column',[-.035,.37,.60])
-  const wheel=(u,v,d=0)=>[-.771-.29*v+d,1.196+v,.401+u]
-  rod(trim,[-1.091,1.109,.401],wheel(0,0),.049,16)
-  // Continuous leather rim with rounded corners and a slightly wider top.
-  const path=seq(64,t=>{
-    const a=2*Math.PI*t,c=Math.cos(a),s=Math.sin(a)
-    return [(.165+.009*s)*Math.sign(c)*Math.abs(c)**.42,.134*Math.sign(s)*Math.abs(s)**.42]
-  })
-  skin(leather,path.map(([u,v],i)=>{
-    const [a,b]=path[(i+63)%64],[c,d]=path[(i+1)%64]
-    const r=.019/Math.hypot(d-b,c-a)
-    return seq(10,t=>{
-      const angle=2*Math.PI*t
-      return wheel(u+r*(d-b)*Math.cos(angle),v-r*(c-a)*Math.cos(angle),.022*Math.sin(angle))
-    })
-  }))
-  panel(metal,[[-.054,-.039],[-.032,-.126],[.032,-.126],[.054,-.039]],(u,v,d)=>wheel(u,v,d-.012),.02)
-  for(const s of [-1,1]){
-    panel(trim,[[.054,.038],[.163,.041],[.164,.008],[.061,-.038]],(u,v,d)=>wheel(u*s,v,d-.019),.037)
-    rod(metal,wheel(.118*s,.015,.017),wheel(.118*s,.015,.021),.012,14)
-    rod(trim,wheel(.118*s,.015,.02),wheel(.118*s,.015,.022),.009,14)
-  }
-  panel(leather,[[-.068,.051],[.068,.051],[.078,.023],[.052,-.063],[-.052,-.063],[-.078,.023]],
-    (u,v,d)=>wheel(u,v,d-.036),.071)
+  cybertruckYoke({cab,skin,panel,rod,bead,leather,trim,metal,profile})
 }

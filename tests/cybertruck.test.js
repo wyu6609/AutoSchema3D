@@ -97,12 +97,31 @@ test('Cybertruck uses one cargo floor and keeps the charging inlet inside its le
   assert.ok(bounds('Driver side charge door').min.z>bounds('Rear left charging socket and onboard charger').max.z)
 })
 
+test('Cybertruck uses a single open Plaid yoke with the wordmark on the driver face',async t=>{
+  const {scene,car,orbit}=await assembledTruck(t)
+  const [yoke,...extras]=scene.children.filter(g=>/^Steering (wheel|yoke)/.test(g.name))
+  assert.equal(extras.length,0)
+  const ray=new Raycaster(new Vector3(),new Vector3(-1,0,0))
+  const hit=(y,z)=>{
+    ray.ray.origin.set(-.45,y,z)
+    return ray.intersectObject(yoke)[0]?.object.material.name
+  }
+  assert.equal(hit(1.33,.401),undefined)
+  for(const side of [-1,1])assert.equal(hit(1.196,.401+side*.181),'Black leather')
+  assert.equal(hit(1.206,.437),'Satin TESLA wordmark')
+  assert.equal(hit(1.19,.401),'Black leather')
+  car.draw({mode:'cockpit',amount:1},orbit)
+  scene.updateMatrixWorld()
+  assert.ok(yoke.visible && yoke.position.z>.5)
+  assert.ok(yoke.children.every(m=>m.matrixWorld.equals(yoke.matrixWorld)))
+})
+
 test('Cybertruck dashboard closes the windshield opening from the hood to the cabin',async t=>{
   const {scene,car,orbit}=await assembledTruck(t)
   const dash=scene.getObjectByName('Minimal dashboard and concealed air ducts')
   const glass=scene.getObjectByName('Laminated windshield')
   const screen=scene.getObjectByName('Landscape touchscreen and centre console')
-  const steering=scene.getObjectByName('Steering wheel and control column')
+  const steering=scene.getObjectByName('Steering yoke and control column')
   // Probe the actual tapered glass footprint rather than a rectangular
   // bounding box. Every sampled point must have a solid pad below it.
   const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0))

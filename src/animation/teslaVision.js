@@ -241,6 +241,7 @@ export function createTeslaVision(id,model,invalidate){
   })
   const steering=model.children.find(g=>/^Steering (wheel|yoke) and control/.test(g.name))
   const pivot=new T.Vector3(...body.wheel)
+  const steerAxis=id==='cybertruck'?new T.Vector3(.32,.087,0).normalize():new T.Vector3(1,0,0)
   const glass=new Map()
   function readGlass(){
     model.traverse(mesh=>{
@@ -359,12 +360,14 @@ export function createTeslaVision(id,model,invalidate){
         camera.position.set(ex+.043*portrait+clearance,ey,ez+.036*lean-.072*portrait)
         const span=(tall?94:83)-2*lean
         camera.fov=clamp(2*Math.atan(Math.tan(span*.5*rad)/aspect)/rad,60,119)
-        camera.lookAt(sx,sy+.086+.002*clamp(pitch,-18,18),
+        // Leave space under the open yoke on wide, shallow players.
+        const drop=id==='cybertruck'?.038*smoothstep(aspect,1.4,2.25):0
+        camera.lookAt(sx,sy+.086-drop+.002*clamp(pitch,-18,18),
           .16-.024*lean-.03*portrait+.002*clamp(yaw,-24,24))
       }
       for(const m of glass.keys())m.opacity=.085
       if(steering){
-        steering.rotation.x=steer
+        steering.setRotationFromAxisAngle(steerAxis,steer)
         steering.position.copy(pivot).applyQuaternion(steering.quaternion).negate().add(pivot)
       }
     }else{
@@ -407,7 +410,7 @@ export function createTeslaVision(id,model,invalidate){
       if(inside){
         for(const seat of seats)seat.setDrawRange(0,Infinity)
         for(const [m,opacity] of glass)m.opacity=opacity
-        if(steering){steering.rotation.x=0;steering.position.set(0,0,0)}
+        if(steering){steering.quaternion.identity();steering.position.set(0,0,0)}
       }
     }
   }

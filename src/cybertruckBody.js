@@ -1,5 +1,6 @@
-import {BufferGeometry,BufferAttribute,Mesh} from 'three'
+import {BufferGeometry,BufferAttribute,Mesh,Vector3} from 'three'
 import {builder,material} from './cars/bodyKit.js'
+import {createPanelMotion} from './cars/panelMotion.js'
 import {addWindowPanes} from './cars/panelMotionGlass.js'
 
 // The artist mesh provides the exterior, glass and cargo deck. Keep these
@@ -100,16 +101,15 @@ function exteriorDetails(groups,m){
     }
     b.panel(amber,[[.641,.652],[.846,.652],[.846,.666],[.641,.666]],beam,.003)
   }
-  b.begin('tail0')
+  // Put the lowered liner flush with the 852 mm deck.
+  const gate=groups.get('gate0')
+  gate.userData.doorHinge=new Vector3(2.884,.808,0)
+  gate.userData.doorAngle=-Math.PI/2
+  bedOpening(b,m)
   const rear=(z,y,d=0)=>register(2.938-.007*z*z+d,y,z)
+  b.begin('tail0')
   for(const s of [-1,1]){
-    // Separate, stepped corner optics and a narrow dark break at each end.
     b.panel(m.gloss,[[s*.776,1.214],[s*.789,1.214],[s*.789,1.299],[s*.776,1.299]],rear,.003)
-    b.panel(m.led,[[s*.794,1.278],[s*.894,1.278],[s*.901,1.29],[s*.794,1.29]],rear,.003)
-    for(let i=0;i<4;i++){
-      const z=s*(.8+.026*i)
-      b.panel(m.red,[[z,1.215],[z+s*.021,1.215],[z+s*.021,1.238],[z,1.238]],rear,.002)
-    }
   }
   b.panel(m.led,[[-.34,1.231],[.34,1.231],[.34,1.241],[-.34,1.241]],rear,.003)
   b.rod(m.gloss,rear(0,1.218),rear(0,1.218,.008),.013,16)
@@ -118,17 +118,6 @@ function exteriorDetails(groups,m){
   const lens=register(-2.67,.553,.176)
   b.rod(m.gloss,lens,[lens[0]-.006,lens[1],lens[2]],.019,20)
   b.rod(optic,[lens[0]-.006,lens[1],lens[2]],[lens[0]-.009,lens[1],lens[2]],.011,16)
-  b.begin('cover0')
-  // Twenty-eight folded slats. The centre crown drops slightly at the
-  // shoulders and the lower return of each slat shades the next seam.
-  const slat=(x,z,h=0)=>register(x,1.586-.1618*(x-1.293)-.006*z*z+h,z)
-  for(let i=0;i<28;i++){
-    const x=1.294+(2.83-1.294)*i/28
-    const row=(z,d,h)=>slat(x+d,z,h)
-    b.skin(m.cover,[-.73,-.37,0,.37,.73].map(z=>[row(z,0,.002),row(z,.003,.006),row(z,.051,.006)]))
-    b.skin(m.liner,[-.73,-.37,0,.37,.73].map(z=>[row(z,.051,.006),row(z,.054,.001)]))
-  }
-  for(const s of [-1,1])b.bead(m.gloss,[slat(1.295,s*.735,.005),slat(2.83,s*.735,.005)],.008)
   b.begin('bed0')
   for(const s of [-1,1]){
     const at=(x,z,h)=>register(x,1.610-.156*(x-1.153)+h,s*z)
@@ -142,7 +131,87 @@ function exteriorDetails(groups,m){
       }
     }
   }
+  tonneau(b,m)
   b.finish()
+
+  // Keep a single light bar for inspection, but hinge only its middle.
+  const lamps=groups.get('tail0')
+  for(const mesh of lamps.children)mesh.userData.door='hatch'
+  const corners=builder(()=>lamps)
+  corners.begin('corners')
+  for(const s of [-1,1]){
+    corners.panel(m.lens,[[s*.792,1.201],[s*.906,1.201],[s*.906,1.3],[s*.792,1.3]],
+      (z,y,d)=>rear(z,y,d-.055),.055)
+    corners.panel(m.led,[[s*.794,1.278],[s*.894,1.278],[s*.901,1.29],[s*.794,1.29]],rear,.003)
+    for(let i=0;i<4;i++){
+      const z=s*(.8+.026*i)
+      corners.panel(m.red,[[z,1.215],[z+s*.021,1.215],[z+s*.021,1.238],[z,1.238]],rear,.002)
+    }
+  }
+  corners.finish()
+}
+
+// The outer skin wraps across the rear posts, but only the central lens
+// travels with it. Return the inner liner to the skin on both sides.
+function bedOpening(b,m){
+  b.begin('gate0')
+  for(let k=-8;k<=8;k++)b.box(m.trim,2.839,1.046,.074*k,.009,.487,.031,.003)
+  const end=[[2.842,.754],[2.875,.721],[2.9,.755],[2.918,1.218],[2.918,1.319],[2.842,1.346]]
+  b.panel(m.liner,end,(x,y,d)=>[x,y,d-.783],1.566)
+  for(const s of [-1,1]){
+    b.begin('quarter'+s)
+    // Jamb behind the steel quarter panel, under the fixed corner lamp.
+    const post=[[2.77,.721],[2.87,.721],[2.889,.772],[2.926,1.216],[2.885,1.32],[2.77,1.33]]
+    b.panel(m.trim,post,(x,y,d)=>[x,y,s*(.792+d)],.112)
+    b.box(m.liner,2.792,1.023,s*.726,.082,.604,.135)
+    b.box(m.liner,1.966,.83,s*.649,1.72,.062,.014)
+    b.box(m.gloss,2.913,1.095,s*.848,.015,.045,.067)
+    b.rod(m.rail,[2.911,1.095,s*.848],[2.925,1.095,s*.848],.012)
+  }
+}
+
+// The curtain follows the rails into the existing header above the rear
+// glass. Each folded slat is opaque underneath, so there is no fixed sheet
+// left across the opening. Keep both finish batches in cab-to-gate order.
+const slatCount=28, header=1.291, run=2.838-header, pitch=run/slatCount, rise=.151
+function tonneau(b,m){
+  const at=(x,z,h)=>[x,1.590-rise*(x-header)-.003*z*z+h,z]
+  for(const s of [-1,1])b.bead(m.gloss,[at(header,s*.735,.002),at(header+run,s*.735,.002)],.008)
+  b.begin('cover0')
+  for(let i=0;i<slatCount;i++){
+    const x=header+pitch*i
+    const surface=(material,profile)=>b.skin(material,[-.735,-.37,0,.37,.735].map(z=>
+      profile.map(([dx,h])=>at(x+dx,z,h))))
+    surface(m.cover,[[0,-.004],[.003,0],[pitch-.003,0]])
+    surface(m.liner,[[pitch-.003,0],[pitch,-.004],[pitch,-.011],[0,-.011],[0,-.004]])
+  }
+}
+
+export function truckPanels(parts,id,chapters){
+  const hinges=createPanelMotion(parts,id,chapters)
+  const curtain=parts.find(p=>p.name===locations.cover[0]).group
+  // Each slat disappears only once its trailing edge enters the header.
+  // Advance the batches together without scaling the ribs or adding calls
+  // per blade. The absolute hatch pose handles reversals and Open all.
+  function slide(amount){
+    const travel=run*amount
+    const stowed=Math.floor(slatCount*amount)
+    // Move only the visible mesh batches. Translating the closed part
+    // bounds would raise the camera as hidden slats pass above the cab.
+    for(const {position,geometry} of curtain.children){
+      position.set(-travel,travel*rise,0)
+      const total=geometry.index.count
+      const start=stowed*(total/slatCount)
+      geometry.setDrawRange(start,total-start)
+    }
+  }
+  return {...hinges,set(values){
+    hinges.set(values)
+    slide(values?.hatch??0)
+  },restore(){
+    hinges.restore()
+    if(curtain.children[0].position.x!==0)slide(0)
+  }}
 }
 
 async function readBody(){
@@ -159,18 +228,23 @@ export async function truckBody({part},environment){
   const pieces=await readBody()
   const groups=new Map(),materials=finishes(environment)
   for(const {role,side,finish,points,normals,index} of pieces){
-    if(role==='cover'&&finish==='liner')continue
     const key=role+side
     if(!groups.has(key)){
       const [name,[x,y,z]]=locations[role]
       const prefix=side>0?'Driver ':side<0?'Passenger ':''
       groups.set(key,part(prefix+name,'body',[x,y,side?side*z:z]))
     }
+    if(role==='cover')continue // Replaced by the articulated curtain.
     const group=groups.get(key)
     const geometry=new BufferGeometry()
     const positions=new Float32Array(points.length)
     for(let i=0;i<points.length;i+=3){
       positions.set(register(points[i]*.0001,points[i+1]*.0001,points[i+2]*.0001,role),i)
+    }
+    // The imported lenses span the full truck. Stop them at the gate
+    // seams so the lights at the ends can stay on the fixed bedsides.
+    if(role==='tail'){
+      for(let i=2;i<positions.length;i+=3)positions[i]*=.86
     }
     geometry.setAttribute('position',new BufferAttribute(positions,3))
     geometry.setAttribute('normal',new BufferAttribute(new Int16Array(normals),3,true))

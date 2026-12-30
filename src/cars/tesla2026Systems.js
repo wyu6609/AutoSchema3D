@@ -212,7 +212,7 @@ export function teslaChassis({part,id,profile,wheelBuilder,brakeBuilder,chargeBu
   finish()
   return (time,spread,phase)=>spin(phase==='suspension'?0:time*(phase==='regen'?-1.6:1.6))
 }
-export function cybertruckCabin({part}){
+export function cybertruckCabin({part,profile}){
   const base=teslaDimensions.cybertruck.clearance+.29
   const {begin,box,skin,bead,rod,panel,finish,markRange}=builder(part)
   const carpet=material('Woven carpet',0x27282b,.03,.91),trim=material('Charcoal interior trim',0x292e35,.22,.45),
@@ -246,8 +246,8 @@ export function cybertruckCabin({part}){
   }
   cab('Cargo bed and bulkhead',[.6,.12,0])
   {
-    // Premium AWD vault. The flat load area is 71.84 by 51 inches.
-    const length=1.8246,width=1.2954,x=back+.043+length/2,y=.852-.045
+    // End the floor and side returns just inside the closed tailgate.
+    const length=1.8246,width=1.2954,x=2.836-length/2,y=.852-.045
     box(carpet,x,y,0,length,.09,width,.007)
     for(let k=-8;k<=8;k++)box(trim,x,y+.046,.074*k,length-.032,.009,.031,.003)
     for(const s of S){
@@ -263,8 +263,8 @@ export function cybertruckCabin({part}){
       for(const dx of [-.758,.753])bead(metal,[[x+dx-.026,y+.19,z],[x+dx-.026,y+.151,z-s*.017],
         [x+dx+.026,y+.151,z-s*.017],[x+dx+.026,y+.19,z]],.006)
     }
-    box(trim,x-.879,y+.49,0,.06,.257,1.516,.012)
-    box(trim,x-.929,y+.683,0,.035,.18,1.29,.003)
+    box(trim,1.119,y+.49,0,.06,.257,1.516,.012)
+    box(trim,1.069,y+.683,0,.035,.18,1.29,.003)
   }
   box(trim,back,base+.32,0,.085,.48,1.53,.02)
   const rows=[[-.66,S],[.49,[-1,0,1]]]
@@ -300,7 +300,7 @@ export function cybertruckCabin({part}){
       box(upholstery,x+.28,y+h+.047,z,.146,.173,.259,.043)
     }
   }
-  cybertruckCockpit({cab,skin,box,panel,rod,leather,trim,metal,carpet,screen,accent,upholstery})
+  cybertruckCockpit({cab,skin,box,panel,rod,bead,profile,leather,trim,metal,carpet,screen,accent,upholstery})
   for(const [name,z,w] of [['Brake pedal',.359,.092],['Accelerator pedal',.219,.051]]){
     cab(name,[-.23,-.13,z+.24])
     rod(trim,[front+.066,base+.38,z],[front+.21,base+.15,z],.013)
