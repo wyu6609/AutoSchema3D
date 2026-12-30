@@ -15,6 +15,7 @@ The [collection license](https://github.com/simple-icons/simple-icons/blob/16.42
 - [Kia](https://www.kia.com)
 - [Mazda](https://www.mazda.com/en/about/profile/library/)
 - [Nissan](https://www.nissan-global.com/)
+- [Porsche](https://www.porsche.com)
 - [Subaru](https://www.subaru.com/)
 - [Tesla](https://www.tesla.com/tesla-gallery)
 - [Toyota](https://www.toyota.com/brandguidelines/logo/) ([brand guidelines](https://www.toyota.com/brandguidelines/))
