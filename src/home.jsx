@@ -1,10 +1,10 @@
 import atlas from './showroomAtlas.json'
 import {vehiclePreview} from './vehiclePreview.js'
 import {durationStamp,tourDuration} from './tourTiming.js'
-import React,{useEffect,useState,useLayoutEffect} from 'react'
+import React,{useEffect,useState,useLayoutEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {ArrowLeft,ArrowRight,Box,Car,ChevronDown,ChevronLeft,ChevronRight,Languages,LayoutGrid,Play,Search,Settings2,X} from 'lucide-react'
-import {cars} from './catalog.js'
+import {cars,manufacturers} from './catalog.js'
 import {useCarousel} from './useCarousel.js'
 import {slides,filterCars,summary,resolveFeaturedIndex} from './showroom.js'
 import {LanguageContext,useText,uiLocale} from './uiText.js'
@@ -20,7 +20,6 @@ import './app.css'
 import './home.css'
 
 const tabs={showroom:'Showroom',vehicles:'Vehicles'}
-const desktopShowroom='(min-width:831px) and (min-height:531px)'
 const tabUrl=key=>location.pathname+location.search+'#'+key
 function currentTab(){
   const key=location.hash.slice(1)
@@ -34,6 +33,7 @@ const destination=(car,film,lang)=>'./'+routePath(car.id,film,lang)
 function launch(event,car,film,t,rememberFeatured=false){
   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return
   if(rememberFeatured)saveCar(car.id)
+  if(!read('language',null))persist('language',savedLanguage())
   const intro=document.getElementById('intro')
   intro.querySelector('[role=status]').textContent=t('Loading {name}',{name:car.name})
   intro.hidden=false
@@ -168,7 +168,8 @@ function Hero({lang,index,setIndex,navigate}){
       <div className="heroCopy">
         <div className="eyebrow">{t('Interactive engineering')}</div>
         <h1>{t('Explore what')}{uiLocale(lang)==='zh-Hans'?'':' '}<br/>{t('moves you')}<span>{t('.')}</span></h1>
-        <p>{t('Take cars apart in 3D and see how')}<br className="desktopBreak"/>{t(' their systems work together.')}</p>
+        <p>{t('Tap the car to explore in 3D.')}</p>
+        <small>{t('Illustrative models. Use the manufacturer’s manual for repairs.')}</small>
       </div>
       <div className="heroActions">
         <a className="exploreLink" href={destination(car,false,lang)} onClick={e=>launch(e,car,false,t,true)}>
@@ -178,11 +179,12 @@ function Hero({lang,index,setIndex,navigate}){
           <Play/> {t('Watch animation')}
         </a>
       </div>
-      <div className="displayCar" {...handlers}>
+      <a className="displayCar" {...handlers} href={destination(car,false,lang)} draggable="false"
+        aria-label={t('Explore in 3D')+', '+car.name} onClick={e=>launch(e,car,false,t,true)}>
         <div className="carTrack" ref={track}>
           {slots.map(({at,offset})=><Artwork key={slides[at].id} slide={slides[at]} offset={offset} sheet={sheet} limited={limited} idle={idle} settled={index===settled}/>)}
         </div>
-      </div>
+      </a>
       <div className="heroFooter">
         <div className="featureName">
           <div className="modelLabel" aria-live="polite" aria-atomic="true">
@@ -204,48 +206,75 @@ function Hero({lang,index,setIndex,navigate}){
 }
 
 function savedLanguage(){
-  const value=read('language','en')
-  return typeof value==='string'&&Object.hasOwn(languages,value)?value:'en'
-}
-
-const betaKey='autoschema3d-beta-v1'
-function initialMobileSheet(){
-  if(currentTab()!=='showroom'||!matchMedia('(max-width:830px)').matches)return null
-  try{if(sessionStorage.getItem(betaKey))return null}catch{}
-  return 'beta'
+  const value=read('language',null)
+  if(typeof value==='string'&&Object.hasOwn(languages,value))return value
+  const locale=navigator.language?.split('-')[0]
+  return ({zh:'cmn',yue:'zh',hi:'hi',bn:'bn-BD'})[locale]||'en'
 }
 
 function saveCar(id){
-  persist('featuredVehicle',id)
+  // The viewer persists only successfully loaded cars. A carousel entry is
+  // independent so browser Back can restore it even after switching vehicles.
   if(history.state?.showroomCar!==id)history.replaceState({...history.state,showroomCar:id},'')
+}
+
+function catalogState(){
+  const state=history.state?.catalog
+  return {query:typeof state?.query==='string'?state.query:'',
+    make:manufacturers.includes(state?.make)?state.make:''}
+}
+
+// Keep the shortlist on its own history entry. Works with or without the
+// back/forward cache, without putting a new entry on every keystroke.
+function useCatalogHistory(tab){
+  const library=useRef(null)
+  const [{query,make},setFilters]=useState(catalogState)
+  useLayoutEffect(()=>{
+    const restore=()=>setFilters(catalogState())
+    window.addEventListener('popstate',restore)
+    return ()=>window.removeEventListener('popstate',restore)
+  },[])
+  useLayoutEffect(()=>{
+    if(tab!=='vehicles')return
+    const list=library.current
+    const saved=history.state?.catalog
+    const same=saved?.make===make&&saved?.query===query
+    const selected=same&&Array.from(list.querySelectorAll('a')).find(a=>a.pathname===saved.path)
+    list.scrollTop=same?saved.top:0
+    if(selected)selected.focus({preventScroll:true})
+    let timer
+    function save(event){
+      if(currentTab()!=='vehicles')return
+      const active=event?.target?.closest?.('a')||document.activeElement
+      const path=list.contains(active)?active.pathname:null
+      const catalog={query,make,top:list.scrollTop,path}
+      history.replaceState({...history.state,catalog},'')
+    }
+    const delay=()=>{clearTimeout(timer);timer=setTimeout(save,130)}
+    if(!same)save()
+    list.addEventListener('scroll',delay)
+    list.addEventListener('click',save,true)
+    window.addEventListener('pagehide',save)
+    return ()=>{
+      clearTimeout(timer)
+      list.removeEventListener('scroll',delay)
+      list.removeEventListener('click',save,true)
+      window.removeEventListener('pagehide',save)
+    }
+  },[tab,query,make])
+  return {library,query,make,search:query=>setFilters({query,make}),setMake:make=>setFilters({query,make}),clear:()=>setFilters({query:'',make:''})}
 }
 
 function Home(){
   const [lang,setLang]=useState(savedLanguage)
   const t=useText(homeText,lang)
   const common=useText(commonText,lang)
-  const [sheet,open]=useState(initialMobileSheet)
-  const [query,search]=useState('')
-  const [make,setMake]=useState('')
-  const [index,setIndex]=useState(()=>resolveFeaturedIndex(read('featuredVehicle',history.state?.showroomCar)))
+  const [sheet,open]=useState(null)
+  const [index,setIndex]=useState(()=>resolveFeaturedIndex(history.state?.showroomCar??read('featuredVehicle')))
   const [tab,setTab]=useState(currentTab)
+  const {library,query,make,search,setMake,clear}=useCatalogHistory(tab)
   const results=tab==='showroom'?null:filterCars(cars,query,make)
-  // Include desktop visitors who arrive through a link to the vehicle library.
-  useLayoutEffect(()=>{
-    if(tab!=='showroom'||!matchMedia(desktopShowroom).matches)return
-    try{if(localStorage.getItem(betaKey))return}catch{}
-    try{if(sessionStorage.getItem(betaKey))return}catch{}
-    open('beta')
-  },[tab])
-  const close=()=>{
-    if(sheet==='beta'){
-      try{sessionStorage.setItem(betaKey,'seen')}catch{}
-      if(matchMedia(desktopShowroom).matches){
-        try{localStorage.setItem(betaKey,'seen')}catch{}
-      }
-    }
-    open(null)
-  }
+  const close=()=>open(null)
   function navigate(e,key){
     if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return
     e.preventDefault()
@@ -315,7 +344,7 @@ function Home(){
       </div>
     </header>
     {tab==='showroom'?<Hero lang={lang} index={index} setIndex={setIndex} navigate={navigate}/>:
-    <section key={tab} className="library" aria-label={t('All vehicles')}>
+    <section ref={library} key={tab} className="library" aria-label={t('All vehicles')}>
       <div className="libraryTools">
         <div className="libraryTitle">
           <h1 id="libraryTitle">{t('All vehicles')}</h1>
@@ -355,11 +384,10 @@ function Home(){
       </div>
       {!results.length&&<div className="noResults">
         <h3>{t('No vehicles found')}</h3>
-        <button onClick={()=>{search('');setMake('')}}>{t('Clear filters')}</button>
+        <button onClick={clear}>{t('Clear filters')}</button>
       </div>}
     </section>}
     {sheet==='settings'&&<Settings close={close} showWelcome={()=>open('welcome')}/>}
-    {sheet==='beta'&&tab==='showroom'&&<Welcome close={close} startup/>}
     {sheet==='welcome'&&<Welcome close={close}/>}
     {sheet==='language'&&<LanguageSheet lang={lang} select={setLang} close={close}/>}
   </main></LanguageContext.Provider>

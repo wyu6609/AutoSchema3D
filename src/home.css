@@ -45,7 +45,8 @@
 .exploreLink:hover,.cardActions .cardExplore:hover{background:#c4081b}
 .watchLink{border:1.25px solid currentColor}
 .watchLink:hover{background:#fff;color:var(--red)}
-.displayCar{grid-area:car;min-width:0;overflow:clip;display:flex;align-items:center;cursor:grab;touch-action:pan-y pinch-zoom;user-select:none;padding-top:0}
+.heroCopy small{display:block;color:#555d67;font-size:clamp(12px,.99vw,16px);line-height:1.35;max-width:36em;margin:5px auto 0}
+.displayCar{grid-area:car;text-decoration:none;min-width:0;overflow:clip;display:flex;align-items:center;cursor:grab;touch-action:pan-y pinch-zoom;user-select:none;padding-top:0}
 /* This inherited progress follows the actual slide position, including a
    direct drag. Perspective, scale and opacity therefore ease in together. */
 @property --slide-offset{syntax:"<number>";inherits:true;initial-value:0}
@@ -67,6 +68,7 @@
     transform-origin:center center;
   }
 }
+.displayCar:focus-visible{outline:3px solid var(--red);outline-offset:-4px;border-radius:12px}
 .displayCar[data-dragging]{cursor:grabbing}
 .displayArt{position:relative;isolation:isolate;width:100%;aspect-ratio:2}
 .displayArt::before{
@@ -263,6 +265,7 @@
   .heroCopy{align-self:end;text-align:left;padding:0}
   .heroCopy h1{font-size:min(5vw,10dvh)}
   .heroCopy h1 br{display:inline}
+  .heroCopy h1{margin:.14em 0}
   .heroActions{padding:8px 0;justify-content:flex-start;gap:5px}
   .heroActions a{height:40px;font-size:13px;padding:0 .75em}
   .heroActions svg{display:none}
@@ -301,7 +304,7 @@
   :root:not(:lang(en)) .heroActions a{padding-inline:.64em}
 }
 @media(orientation:landscape) and (max-height:530px) and (min-width:640px){
-  :root:not(:lang(en)) .heroCopy h1{font-size:min(4.7vw,9dvh)}
+  :root:not(:lang(en)) .heroCopy h1{font-size:min(4.4vw,7.6dvh)}
   :root:not(:lang(en)) .heroActions a{padding-inline:.58em;font-size:12px}
 }
 
@@ -512,7 +515,7 @@
   .searchBox{background:#f2f3f6;border-color:transparent;gap:8px}
   .searchBox input{font-size:15px;letter-spacing:-.02em}
   .searchBox svg,.searchBox input::placeholder{color:#646a74}
-  .catalogHint{display:block;margin:-5px 4px 13px;color:var(--muted);font-size:clamp(13px,3.4vw,15px)}
+  .catalogHint{display:block;margin:0 4px 13px;color:var(--muted);font-size:clamp(13px,3.4vw,15px)}
   .vehicleGrid{gap:12px 10px}
   .carCard{border-radius:15px;border-color:#e2e4e9}
   .cardImage{aspect-ratio:1.32;background:linear-gradient(165deg,#f9fafb,#eef0f4)}

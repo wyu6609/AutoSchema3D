@@ -130,7 +130,7 @@ function controller(rail,track,initial,setIndex,count){
     const dx=d.x-e.clientX,dy=d.y-e.clientY
     if(!d.active){
       if(Math.max(Math.abs(dx),Math.abs(dy))<5)return
-      if(Math.abs(dx)<=Math.abs(dy)){finish(e);return}
+      if(Math.abs(dx)<=Math.abs(dy)){ignoreClick=true;finish(e);return}
       d.node.setPointerCapture(e.pointerId)
       d.node.dataset.dragging='true'
       d.active=ignoreClick=true
@@ -148,11 +148,13 @@ function controller(rail,track,initial,setIndex,count){
     gesture=null
     delete d.node.dataset.dragging
     const up=e.type==='pointerup'
-    // Browsers can suppress the compatibility click after a flick. Handle
-    // a stationary touch here and consume any duplicate click on the rail.
-    if(up&&!d.active&&!ignoreClick&&d.tap>=0&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6){
+    if(!up||Math.hypot(e.clientX-d.x,e.clientY-d.y)>=6)ignoreClick=true
+    // A flick can suppress the next compatibility click. Activate the
+    // actual link on a stationary touch and consume its duplicate click.
+    if(up&&!d.active&&!ignoreClick&&e.pointerType==='touch'){
+      if(!d.strip)d.node.click()
+      else if(d.tap>=0)snap(d.tap)
       ignoreClick=true
-      snap(d.tap)
       return
     }
     if(!d.active&&!ignoreClick&&p===current){halt();return}

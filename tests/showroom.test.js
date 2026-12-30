@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createServer} from 'vite'
-import {defaultFeaturedId,featured,filterCars,resolveFeaturedIndex,slides,summary} from '../src/showroom.js'
+import {defaultFeaturedId,featured,filterCars,searchMake,resolveFeaturedIndex,slides,summary} from '../src/showroom.js'
 import {routePath,parseRoute} from '../src/routes.js'
 import {languages} from '../src/languageOptions.js'
 
@@ -15,6 +15,7 @@ function checkImage(folder,id){
 
 test('first showroom visit features the Tesla Model Y and returning visitors resume their last selection',()=>{
   assert.equal(defaultFeaturedId,'juniper')
+  assert.ok(resolveFeaturedIndex()>=4&&resolveFeaturedIndex()<slides.length-4,'allow the first swipe in either direction')
   assert.equal(slides[resolveFeaturedIndex()].id,'juniper')
   assert.equal(slides[resolveFeaturedIndex('m3')].id,'m3')
   assert.equal(slides[resolveFeaturedIndex('cybertruck')].id,'cybertruck')
@@ -70,7 +71,24 @@ test('showroom covers each vehicle and keeps destinations relative to the deploy
   }
   for(const make of manufacturers)
     assert.deepEqual(filterCars(cars,'',make),vehiclesForMake(make))
-  assert.deepEqual(filterCars(cars,' F150 raptor ','Ford'),[cars.f150,cars.raptor])
+  // The exact Raptor model precedes the longer Raptor R trim.
+  assert.deepEqual(filterCars(cars,' F150 raptor ','Ford'),[cars.raptor,cars.f150])
+  for(const [query,id] of Object.entries({
+    'Elantra N':'elantran',ElantraN:'elantran','Tesla Model S':'models',
+    'Chevy Corvette':'zr1','RS 3':'rs3',RS3:'rs3',Juniper:'juniper',
+  }))assert.equal(filterCars(cars,query)[0]?.id,id,query)
+  assert.deepEqual(filterCars(cars,'EV'),filterCars(cars,'Electric'))
+  assert.deepEqual(filterCars(cars,'EV').map(c=>c.id).sort(),
+    items.filter(c=>c.electric||c.id==='juniper').map(c=>c.id).sort())
+  assert.deepEqual(filterCars(cars,'Tesla EV'),vehiclesForMake('Tesla'))
+  assert.ok(filterCars(cars,'Toyota SUV').includes(cars.rav4))
+  for(const [query,make] of Object.entries({丰田:'Toyota',特斯拉:'Tesla',টেসলা:'Tesla',टोयोटा:'Toyota'})){
+    assert.equal(searchMake(query),make)
+    assert.deepEqual(filterCars(cars,query),vehiclesForMake(make))
+  }
+  assert.ok(filterCars(cars,'宝马3').includes(cars.m3))
+  assert.ok(filterCars(cars,'宝马3').every(c=>c.make==='BMW'))
+  assert.deepEqual(filterCars(cars,'未知3'),[])
   assert.deepEqual(filterCars(cars,'model Y 2026',''),[cars.juniper])
   assert.deepEqual(filterCars(cars,'model Y','Honda'),[])
   assert.deepEqual(filterCars(cars,'Mercedes-Benz G700',''),[cars.g700])
