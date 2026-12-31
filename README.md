@@ -6,6 +6,10 @@ Explore how **104 vehicles from 19 manufacturers** work in an interactive 3D vie
 
 **[Current roadmap · Stabilization phases 1–5](docs/stabilization.md)**. Phase 1 focuses on loading speed and reliability. New vehicles are on hold while we improve the existing catalog.
 
+## Animation demo
+
+![RAV4 powertrain and exploded animation](docs/animation-demo.gif)
+
 ## Compare three powertrains
 
 | Open in 3D | What to look for |
