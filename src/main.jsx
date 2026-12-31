@@ -35,6 +35,7 @@ import './app.css'
 import './mobileViewer.css'
 import './showroom360.css'
 import './viewerDesignEight.css'
+import './mobileFilm.css'
 
 // Keep all relative assets (including audio) rooted at the app across pushState.
 const root=new URL('.',document.baseURI)
@@ -272,14 +273,36 @@ function Transport({car,v,track,lang,index,film,cc,setCC}){
   </div>
 }
 
-function Chapters({v,track,lang,index,film,cc,focus}){
+function Chapters({v,track,lang,index,film,cc,focus,transport}){
+  const [expanded,expand]=useState(false)
+  const [idle,setIdle]=useState(false)
+  const compact=!!transport
+  useEffect(()=>expand(false),[compact,lang,focus])
+  const canHide=compact&&v.playing&&!expanded&&!v.audioError
+  useEffect(()=>{
+    setIdle(false)
+    if(!canHide)return
+    let timer
+    function wake(event){
+      clearTimeout(timer)
+      setIdle(false)
+      if(event?.type!=='pointerdown')timer=setTimeout(()=>setIdle(true),4000)
+    }
+    const events=['pointerdown','pointerup','pointercancel','keydown']
+    events.forEach(name=>window.addEventListener(name,wake,true))
+    wake()
+    return ()=>{
+      clearTimeout(timer)
+      events.forEach(name=>window.removeEventListener(name,wake,true))
+    }
+  },[canHide])
   const t=useText(viewerText)
   const rail=useRef()
   const [browsing,setBrowsing]=useState(false)
   const cue=cc?track.captions.find(c=>v.time>=c.start&&v.time<c.end):null
   const move=d=>rail.current.scrollBy({left:d*rail.current.clientWidth*.8,behavior:'smooth'})
   useLayoutEffect(()=>{
-    if(!film)return
+    if(!film||(compact&&!expanded))return
     const list=rail.current
     const active=list.children[index]
     if(!active || focus || browsing)return
@@ -293,18 +316,24 @@ function Chapters({v,track,lang,index,film,cc,focus}){
     const observer=new ResizeObserver(reveal)
     observer.observe(list)
     return ()=>observer.disconnect()
-  },[film,index,track,focus,browsing])
+  },[film,index,track,focus,browsing,compact,expanded])
   const title=track.title(v.time)
   return <section className="player" aria-label={t('Animation chapters')} inert={!film}>
     <div className="row chapter">
-      <h2><ListVideo size={20}/>{t('Chapters')} <small>{index+1} / {track.chapters.length}</small></h2>
+      {!compact&&<h2><ListVideo size={20}/>{t('Chapters')} <small>{index+1} / {track.chapters.length}</small></h2>}
       <div className="caption" lang={langCode[lang]} aria-live="off">{track.retry?<button onClick={track.retry}>{t('Retry captions')}</button>:cue?.text}</div>
-      <div className="arrows">
+      {!compact&&<div className="arrows">
         <Icon label={t('Earlier chapters')} icon={ChevronLeft} onClick={()=>move(-1)}/>
         <Icon label={t('More chapters')} icon={ChevronRight} onClick={()=>move(1)}/>
-      </div>
+      </div>}
     </div>
-    <div className="chapterRail" ref={rail}
+    {transport&&<div className="filmBar" data-idle={idle&&canHide||undefined}>
+      {transport}
+      {!focus&&<button className="chapterToggle" aria-expanded={expanded} aria-controls="filmChapters" onClick={()=>expand(!expanded)}>
+        <ListVideo size={18}/>{t('Chapters')} <small>{index+1} / {track.chapters.length}</small><ChevronDown size={17}/>
+      </button>}
+    </div>}
+    <div className="chapterRail" id="filmChapters" hidden={compact&&!expanded} ref={rail}
       onFocus={e=>{
         if(!e.target.matches(':focus-visible'))return
         setBrowsing(true)
@@ -315,7 +344,7 @@ function Chapters({v,track,lang,index,film,cc,focus}){
       }}
       onBlur={()=>setBrowsing(false)}>
       {track.chapters.map(([start,name],i)=><button key={start} aria-current={index===i?'step':undefined}
-        title={chapterLabel(t,track,i,name)} onClick={()=>v.seek(start)}>
+        title={chapterLabel(t,track,i,name)} onClick={()=>{v.seek(start);expand(false)}}>
         <small>{index===i?<Play size={12} fill="currentColor"/>:String(i+1).padStart(2,'0')} <time>{stamp(start)}</time></small>
         <strong lang={langCode[lang]}>{chapterLabel(t,track,i,i===index?title:name)}</strong>
       </button>)}
@@ -419,11 +448,33 @@ function ViewerMenu({car,v,open,close}){
   </Sheet>
 }
 
+// Keep the recorder mounted while the tools are dismissed during capture.
+function FilmTools({visible,close,children}){
+  const t=useText(viewerText),common=useText(commonText)
+  const ref=useRef(),start=useRef()
+  useLayoutEffect(()=>{
+    const dialog=ref.current
+    if(visible)dialog.showModal()
+    return ()=>dialog.close()
+  },[visible])
+  return <dialog className="filmSheet" ref={ref} aria-label={t('3D tools')} onCancel={close}
+    onClick={e=>{if(e.target===e.currentTarget)close()}}>
+    <div className="sheet">
+      <div className="row" onPointerDown={e=>{if(e.target.closest('button'))return;start.current=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)}}
+        onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId)&&e.clientY-start.current>45)close()}}>
+        <h2>{t('3D tools')}</h2><Icon icon={X} label={common('Close')} onClick={close}/>
+      </div>
+      {children}
+    </div>
+  </dialog>
+}
+
 function App(){
   const [view,setView]=useState(readView)
   const {car,film,lang}=view
   const phoneLayout=usePhone()
   const mobile=phoneLayout&&!film
+  const phoneFilm=phoneLayout&&film
   const t=useText(viewerText,lang)
   const [sheet,open]=useState(null), [expanded,setExpanded]=useState(false), [labels,setLabels]=useState(true)
   const [drawer,setDrawer]=useState(false)
@@ -452,8 +503,8 @@ function App(){
   const manualExterior=film&&!v.automatic&&v.transparency===0
   const following=v.follow&&!manualExterior
   useEffect(()=>{
-    if(!mobile&&sheet==='more')open(null)
-  },[mobile,sheet])
+    if((!phoneLayout&&sheet==='more')||(!phoneFilm&&sheet==='tools'))open(null)
+  },[phoneLayout,phoneFilm,sheet])
   const [cc,setCC]=useState(true)
   const index=track.chapters.findLastIndex(([start])=>v.time>=start)
   const dialogs=React.useMemo(()=>film?tourDialogs(v.audioProps.ref):null,[film,lang,car.id])
@@ -555,10 +606,40 @@ function App(){
   },[startup])
   const displayModel=!film && car.make && car.name.toLowerCase().startsWith(car.make.toLowerCase()+' ')
     ? car.name.slice(car.make.length).trim() : ''
+  const expandButton=<Icon label={t(focus?'Exit expanded view':'Expand view')} icon={focus?Minimize:Maximize} onClick={()=>setFocus(!focus)}/>
+  const filmActions=<>
+      {film&&Number.isFinite(visionStart(car.id))&&<button className="icon visionJump"
+        title={t('Cameras & AI')} aria-label={t('Cameras & AI')} disabled={v.loading||!!v.error}
+        onClick={()=>{
+          v.setTransparency(undefined)
+          if(!v.follow)v.toggleFollow()
+          close()
+          v.seek(visionStart(car.id))
+          if(!v.playing)v.play()
+        }}>
+        <Cpu size={19} aria-hidden="true"/><span>{t('Cameras & AI')}</span>
+      </button>}
+      {film&&car.make!=='Tesla'&&!['bz4x','civictyper','k5','u9','seal','ls500h','nx350h','gx550','m2','rs7r','zr1','raptor','everest','sienna','4runner','g700','amggt3','gryaris','grcorolla'].includes(car.id)&&<DownloadFilm car={car} lang={lang} v={v}/>}
+  </>
+  const orbit=!modeDisabled&&!closing&&<div className="orbit">
+    {film?<button type="button" className={'icon xray followPart'+(following?' active':'')} aria-pressed={following}
+      disabled={manualExterior} title={t(manualExterior?'Full car':following?'Show whole car':'Follow the narrated part')} aria-label={t('Follow part')} onClick={v.toggleFollow}>
+      <ScanSearch aria-hidden="true" size={18}/>{t('Focus')}</button>:
+      <button type="button" className={'icon xray'+(v.xray?' active':'')} aria-label={t('X-ray')} title={t('X-ray')} aria-pressed={v.xray} onClick={v.toggleXray}>
+        <ScanLine size={18}/>{t('X-ray')}
+      </button>}
+    <Icon icon={Plus} label={t('Zoom in')} onClick={()=>v.zoom(1.2)}/>
+    <Icon icon={Minus} label={t('Zoom out')} onClick={()=>v.zoom(1/1.2)}/>
+    {film&&<button type="button" className={'icon xray'+(labels?' active':'')} aria-label={t('Part labels')} title={t('Part labels')}
+      aria-pressed={labels} onClick={()=>setLabels(!labels)}><Tags size={18}/>{t('Labels')}</button>}
+    <Icon icon={RotateCcw} label={t('Reset view')} onClick={v.reset}/>
+  </div>
+  const transport=<Transport {...{car,v,track,lang,index,film,cc,setCC}}/>
   return <LanguageContext.Provider value={lang}>
     <TourDialogs.Provider value={dialogs}>
-  <main inert={startup} aria-busy={startup} className={['designEightViewer',inside?'seated':'',closing?'savings':'',mobile?'mobileViewer':'',film?'film':'studio360',drawer?'partsOpen':'',focus?'focus':'',v.switching?'switching':'',v.error?'loadFailed':''].join(' ')}>
+  <main inert={startup} aria-busy={startup} className={['designEightViewer',inside?'seated':'',closing?'savings':'',mobile?'mobileViewer':phoneFilm?'phoneFilm':'',film?'film':'studio360',drawer?'partsOpen':'',focus?'focus':'',v.switching?'switching':'',v.error?'loadFailed':''].join(' ')}>
     <header>
+      {phoneFilm&&<Icon icon={ArrowLeft} label={t('360° Showroom')} disabled={modeDisabled} onClick={switchMode}/>}
       <Brand/>
       {!phoneLayout&&<div className="viewerModes" role="group" aria-label={t('View mode')}>
         <button className={film?'modeToggle':''} aria-pressed={!film} disabled={!film||modeDisabled} onClick={switchMode}>
@@ -569,11 +650,12 @@ function App(){
         </button>
       </div>}
       <div className="tools">
-        {!mobile&&<><button className="language" onClick={()=>open('language')} aria-label={t('Narration language, {language}',{language:languages[lang]})}><Languages size={20}/><span>{languages[lang]}</span><ChevronDown size={14}/></button>
+        {!phoneLayout&&<><button className="language" onClick={()=>open('language')} aria-label={t('Narration language, {language}',{language:languages[lang]})}><Languages size={20}/><span>{languages[lang]}</span><ChevronDown size={14}/></button>
         <Icon label={t('Display settings')} icon={Settings2} onClick={()=>open('settings')}/></>}
-        {phoneLayout&&film&&<button className="modeToggle" disabled={modeDisabled} onClick={switchMode}>
-          <ArrowLeft size={17}/>{t('360° Showroom')}
-        </button>}
+        {phoneFilm&&<>
+          <Icon icon={Ellipsis} label={t('Viewer options')} aria-haspopup="dialog" onClick={()=>open('more')}/>
+          {expandButton}
+        </>}
         {mobile&&inside&&<button className="phoneTour" aria-label={t('Guided Tour')} disabled={modeDisabled} onClick={switchMode}><Play size={13} fill="currentColor"/>{t('Guided Tour')}</button>}
         {mobile&&<Icon icon={Ellipsis} label={t('Viewer options')} aria-haspopup="dialog" onClick={()=>open('more')}/>}
       </div>
@@ -587,35 +669,28 @@ function App(){
           <h1><button onClick={()=>open('cars')} aria-haspopup="dialog" data-as-model={displayModel || undefined} data-as-make={displayModel ? car.make : undefined} aria-label={displayModel ? car.name : undefined}>{car.name}<ChevronDown/></button></h1>
           <div className="byline">
             <span className="spec">{car.spec}</span>
-            <button type="button" className="specButton" onClick={()=>open('specs')} aria-haspopup="dialog"
+            {!phoneFilm&&<><button type="button" className="specButton" onClick={()=>open('specs')} aria-haspopup="dialog"
               aria-label={t('Specs')} title={t('Specs')}>
               <Info size={21} aria-hidden="true"/>
             </button>
-            <PaintPicker key={car.id} id={car.id} v={v}/>
+            <PaintPicker key={car.id} id={car.id} v={v}/></>}
           </div>
           {/* X-ray toggles off and Assemble closes a spread. Only inspection needs a return button. */}
           {!film&&(v.inspecting /* || v.xray || v.amount>0 */)&&<button className="fullCar" onClick={()=>choosePart('all')}>
             <ArrowLeft size={17}/>{t('Full car')}{v.transparency===0&&v.panels.keys.length>0&&' · '+t('Doors')}
           </button>}
         </div>
+        {phoneFilm?<button className="filmToolsButton" aria-haspopup="dialog" onClick={()=>open('tools')}>
+          <Settings2 size={16}/>{t('3D tools')}
+        </button>:<>
         {film&&!closing&&<Transparency v={v}/>}
         <div className="viewTools">
           {!film&&<SoundToggle v={v}/>}
           {showDoors&&<DoorControls key={car.id} v={v}/>}
-          {film&&Number.isFinite(visionStart(car.id))&&<button className="icon visionJump"
-            title={t('Cameras & AI')} aria-label={t('Cameras & AI')} disabled={v.loading||!!v.error}
-            onClick={()=>{
-              v.setTransparency(undefined)
-              if(!v.follow)v.toggleFollow()
-              v.seek(visionStart(car.id))
-              if(!v.playing)v.play()
-            }}>
-            <Cpu size={19} aria-hidden="true"/><span>{t('Cameras & AI')}</span>
-          </button>}
-          {film&&car.make!=='Tesla'&&!['bz4x','civictyper','k5','u9','seal','ls500h','nx350h','gx550','m2','rs7r','zr1','raptor','everest','sienna','4runner','g700','amggt3','gryaris','grcorolla'].includes(car.id)&&<DownloadFilm car={car} lang={lang} v={v}/>}
+          {filmActions}
           {!mobile&&<Share key={car.id+(film?lang:v.mode)} car={car} lang={film?lang:undefined} directEngine={models[car.id]&&v.mode===(car.electric?'hybrid':'engine')}/>}
-          <Icon label={t(focus?'Exit expanded view':'Expand view')} icon={focus?Minimize:Maximize} onClick={()=>setFocus(!focus)}/>
-        </div>
+          {expandButton}
+        </div></>}
       </div>
       {!inside&&!film&&!modeDisabled&&<OperatingModes key={car.id} car={car} v={v}
         choose={choosePart} onStart={()=>{
@@ -635,32 +710,34 @@ function App(){
         <span>{t('Drag or use arrows to look around')}</span>
         <Icon label={t('Look forward')} icon={RotateCcw} onClick={v.reset}/>
       </div>}
-      {!v.loading&&!v.error&&!closing&&<div className="orbit">
-        {film?<button type="button" className={'icon xray followPart'+(following?' active':'')} aria-pressed={following}
-          disabled={manualExterior} title={t(manualExterior?'Full car':following?'Show whole car':'Follow the narrated part')} aria-label={t('Follow part')} onClick={v.toggleFollow}>
-          <ScanSearch aria-hidden="true" size={18}/>{t('Focus')}</button>:
-          <button type="button" className={'icon xray'+(v.xray?' active':'')} aria-label={t('X-ray')} title={t('X-ray')} aria-pressed={v.xray} onClick={v.toggleXray}>
-            <ScanLine size={18}/>{t('X-ray')}
-          </button>}
-        <Icon icon={Plus} label={t('Zoom in')} onClick={()=>v.zoom(1.2)}/>
-        <Icon icon={Minus} label={t('Zoom out')} onClick={()=>v.zoom(1/1.2)}/>
-        {film&&<button type="button" className={'icon xray'+(labels?' active':'')} aria-label={t('Part labels')} title={t('Part labels')}
-          aria-pressed={labels} onClick={()=>setLabels(!labels)}><Tags size={18}/>{t('Labels')}</button>}
-        <Icon icon={RotateCcw} label={t('Reset view')} onClick={v.reset}/>
-      </div>}
+      {!phoneFilm&&orbit}
       {v.inspecting&&!modeDisabled&&<PartInspector {...{v,car,lang,track,watchChapter,choosePart}}/>}
       {!film&&!inside&&<ShowroomDock {...{car,v,choosePart,staged,focus,percentage}} transparent={<Transparency v={v} inspection/>} tour={mobile&&<button className="scTour" aria-label={t('Guided Tour')} title={t('Guided Tour')} disabled={modeDisabled} onClick={switchMode}><Play size={19}/><span>{t('Guided Tour')}</span></button>}/>}
-      <div className="dock" hidden={!film}>
-        <Transport {...{car,v,track,lang,index,film,cc,setCC}}/>
-      </div>
+      {!phoneFilm&&<div className="dock" hidden={!film}>{transport}</div>}
       {v.switching&&<VehicleLoading car={car} progress={v.progress} status={status}/>}
     </section>
     <div className="tray" hidden={!film}>
-      <Chapters {...{v,track,lang,index,film,cc,focus}}/>
+      <Chapters key={car.id} transport={phoneFilm?transport:null} {...{v,track,lang,index,film,cc,focus}}/>
     </div>
     <audio {...v.audioProps}/>
     {sheet==='specs'&&<Sheet title={t('Vehicle specs')} close={close}>
       <Specs car={car} image={image(car.id)}/>
+    </Sheet>}
+    {phoneFilm&&<FilmTools visible={sheet==='tools'} close={close}>
+      <div className="filmControls">
+        {orbit}
+        {!closing&&<Transparency v={v}/>}
+        <div className="filmPaint"><span>{t('Paint color')}</span><PaintPicker key={car.id} id={car.id} v={v}/></div>
+        {filmActions}
+      </div>
+    </FilmTools>}
+    {phoneFilm&&sheet==='more'&&<Sheet title={t('Viewer options')} close={close}>
+      <div className="viewerMenu">
+        <button onClick={()=>open('language')}><Languages size={19}/>{t('Narration language, {language}',{language:languages[lang]})}</button>
+        <button onClick={()=>open('settings')}><Settings2 size={19}/>{t('Display settings')}</button>
+        <Share car={car} lang={lang} showLabel/>
+        <button onClick={()=>open('specs')}><Info size={19}/>{t('Vehicle specs')}</button>
+      </div>
     </Sheet>}
     {mobile&&sheet==='more'&&<ViewerMenu {...{car,v,open,close}}/>}
     {sheet==='cars'&&<VehiclePicker car={car} choose={c=>navigate({car:c})} close={close}/>}

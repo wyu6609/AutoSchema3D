@@ -1,5 +1,7 @@
 // Simplified Chinese (both narration variants), Hindi, Bengali.
 export const viewerText={
+  '3D tools':['3D 工具','3D टूल','3D টুল'],
+  'Paint color':['车漆颜色','पेंट का रंग','রং'],
   'View mode':['查看模式','दृश्य मोड','ভিউ মোড'],
   'Share showroom':['分享展厅','शोरूम साझा करें','শোরুম শেয়ার করুন'],
   '360° Showroom':['360° 展厅','360° शोरूम','৩৬০° শোরুম'],

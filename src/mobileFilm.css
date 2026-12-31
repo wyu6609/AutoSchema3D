@@ -1,0 +1,82 @@
+/* Mobile guided tour. Reserve a stable area for the canvas while controls fade. */
+main.phoneFilm{--pad:clamp(12px,4vw,22px);--bar-width:min(93%,480px)}
+main.phoneFilm header{height:clamp(48px,8dvh,62px);padding-inline:6px;justify-content:flex-start}
+main.phoneFilm .brand{font-size:clamp(16px,5vw,21px);gap:6px}
+.phoneFilm .brand svg{width:21px}
+main.phoneFilm .tools{margin-left:auto;gap:0}
+main.phoneFilm header .icon{background:transparent;width:44px;height:44px}
+.phoneFilm .stage{background:white;border:0}
+.phoneFilm .identity{top:clamp(8px,2dvh,20px);gap:8px;flex-wrap:nowrap}
+.phoneFilm .vehicleName{flex:1}
+.phoneFilm .identity h1{font-size:clamp(18px,5.6vw,24px)}
+.phoneFilm .identity [data-long] h1{font-size:clamp(15px,4.3vw,18px)}
+.phoneFilm .identity h1 button{gap:6px;text-align:left;line-height:1.15;text-wrap:balance}
+.phoneFilm .identity h1 svg{width:17px}
+.phoneFilm .spec{font-size:13px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.filmToolsButton{flex:none;min-height:37px;font-size:14px;gap:7px;padding:0 12px;border:1px solid var(--line);border-radius:24px;box-shadow:var(--lift)}
+main.phoneFilm:not(.loadFailed) .stage .viewport{inset:76px 0 0}
+.phoneFilm.focus .identity,.phoneFilm.focus header>:not(.tools),.phoneFilm.focus .tools>:first-child{display:none}
+.phoneFilm.focus header{position:absolute;inset:4px 4px auto auto;border:0}
+main.phoneFilm.focus:not(.loadFailed) .stage .viewport{top:0}
+main.phoneFilm .tray{position:static;pointer-events:auto;overflow:visible}
+main.phoneFilm .player{display:flex;flex-direction:column;align-items:center;padding:0 0 max(10px,env(safe-area-inset-bottom));gap:0}
+.phoneFilm .chapter{justify-content:center;width:100%;height:clamp(54px,9dvh,78px);padding:0 14px}
+.phoneFilm .caption{font-size:clamp(14px,4vw,17px);text-align:center;max-height:100%;overflow:auto}
+.filmBar{position:relative;width:var(--bar-width);padding:0 13px;border-radius:18px;background:white;border:1px solid var(--line);box-shadow:0 2px 16px #10182810,0 1px 3px #1018280a}
+.phoneFilm .transport{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:33px 52px;align-items:center;justify-items:center;padding-bottom:5px}
+.phoneFilm .transport .buttons{display:contents}
+.phoneFilm .transport .buttons:last-of-type>:first-child{grid-area:2/1}
+.phoneFilm .transport .buttons .icon,.phoneFilm .play{height:44px;width:44px}
+.phoneFilm .transport .icon.active{background:transparent}
+.phoneFilm .scrub{grid-area:1/1/2/-1;width:100%;gap:14px}
+.phoneFilm .chapterTrack{height:32px}
+.phoneFilm .time{font-size:12px}
+.phoneFilm .retry{position:static;transform:none;grid-column:1/-1}
+.chapterToggle{border-top:1px solid var(--line);width:100%;height:44px;justify-content:flex-start;font-size:14px}
+.chapterToggle small{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.chapterToggle svg:last-child{margin-left:auto}
+.chapterToggle[aria-expanded=false] svg:last-child{transform:rotate(180deg)}
+.phoneFilm .chapterRail[hidden]{display:none}
+.phoneFilm .chapterRail:not([hidden]){width:100%;flex:none;height:78px;grid-auto-columns:155px;margin-top:6px;padding-inline:var(--pad);gap:8px}
+.phoneFilm .chapterRail button{padding:7px 10px}
+.phoneFilm .chapterRail strong{font-size:13px}
+.filmBar[data-idle]:not(:has(:focus-visible)){opacity:0;pointer-events:none}
+
+@media(prefers-reduced-motion:no-preference){.filmBar{transition:opacity .2s}}
+.phoneFilm .filmSheet{margin:auto auto 0;width:min(100%,500px);max-width:100%;border-radius:22px 22px 0 0}
+.filmSheet::backdrop{background:#12192212;backdrop-filter:none}
+.filmSheet .sheet{padding:12px 18px max(18px,env(safe-area-inset-bottom))}
+.filmSheet .sheet>.row{touch-action:none;margin:0}
+.filmSheet .sheet>.row:before{content:'';position:absolute;top:7px;left:calc(50% - 18px);width:36px;height:4px;background:var(--line);border-radius:3px}
+.filmControls .orbit{position:static;gap:4px;transform:none;flex-direction:row;justify-content:space-between;background:none;border:none;box-shadow:none;padding:10px 0}
+.filmControls .orbit .icon{height:46px;width:18%;border-radius:14px;box-shadow:none;background:var(--fill)}
+.filmControls .orbit .icon.active{background:var(--tint)}
+.phoneFilm .filmControls .transparency{position:static;width:100%;display:grid;grid-template-columns:1fr auto auto;gap:0 10px;height:auto;padding:8px 0;margin:0;border-radius:0;border:0;border-block:1px solid var(--line);box-shadow:none}
+.phoneFilm .filmControls .transparency input{grid-area:2/1/3/-1;width:100%;max-width:none;min-width:0}
+.filmPaint{display:flex;align-items:center;justify-content:space-between;min-height:50px;font-weight:600}
+.filmPaint .finishToggle{width:44px;height:44px}
+.filmPaint .finishPanel{position:static;max-height:none;width:100%}
+.filmPaint:has(.finishPanel){display:block}
+.filmPaint:has(.finishPanel)>span{display:none}
+.filmControls>.icon{width:100%;justify-content:flex-start;border-top:1px solid var(--line);border-radius:0;gap:10px;height:46px}
+.filmControls>.icon span{display:inline}
+@media(max-height:540px) and (orientation:landscape){
+  main.phoneFilm header{height:42px}
+  .phoneFilm .identity{top:3px}
+  .phoneFilm .identity h1{font-size:16px}
+  main.phoneFilm:not(.loadFailed) .stage .viewport{inset:36px 0 0}
+  main.phoneFilm .player{padding-bottom:4px}
+  .phoneFilm .chapter{height:38px}
+  .phoneFilm .caption{font-size:13px}
+  .phoneFilm .filmBar{width:96%;display:flex;align-items:center;gap:8px;padding:0 6px}
+  .phoneFilm .transport{flex:1;display:flex;padding:0;min-width:0}
+  .phoneFilm .scrub{gap:10px}
+  .phoneFilm .chapterToggle{width:auto;border:0;font-size:12px}
+  .phoneFilm .chapterToggle small{display:none}
+  .phoneFilm .chapterRail:not([hidden]){height:60px}
+}
+@media(max-height:540px) and (orientation:landscape) and (max-width:600px){
+  .phoneFilm .chapterToggle{font-size:0;gap:2px}
+  .phoneFilm .transport .buttons .icon{width:35px}
+  .phoneFilm .retry{position:absolute;bottom:100%;left:50%;transform:translateX(-50%)}
+}
