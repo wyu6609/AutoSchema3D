@@ -152,7 +152,10 @@
   .revealHero .revealHint{min-height:0;padding:4px 12px;margin:0;align-self:center;font-size:12px;line-height:20px}
   .revealHero .heroActions a,:root:not(:lang(en)) .revealHero .heroActions a{min-height:clamp(44px,5dvh,64px);padding:8px 5px}
   .revealHero .revealCatalog{margin:4px 16px 0;min-height:44px}
-  .revealHero .heroControls .icon{width:44px;height:44px}
+  /* Inset the ring while preserving a 44px touch target. */
+  .revealHero .heroControls{gap:4px;margin-right:-5px}
+  .revealHero .heroControls .icon{position:relative;width:44px;height:44px;background:transparent;border:0}
+  .revealHero .heroControls .icon::before{content:"";position:absolute;inset:5px;border:1px solid #d4d8de;border-radius:50%;pointer-events:none}
   .revealHero .vehicleStrip{align-self:center;margin:0 14px}
   .revealHero .vehicleStrip button{height:clamp(48px,7dvh,96px);min-height:44px}
   .revealHero .stripPreview{height:100%;max-height:100%;width:100%;aspect-ratio:2}
