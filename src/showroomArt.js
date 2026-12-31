@@ -25,7 +25,7 @@ export async function decodePreview(event,ready,allowDetached=false){
 // decoded offscreen pairs avoids rebuilding them on short direction reversals.
 export function artworkWindow(track,placeholder,t){
   const pages=new Map()
-  let sheet,active,settled,warm,prewarmTimer
+  let sheet,active,prewarmTimer
   function preview(item){
     const {art,id}=item
     if(item.art.dataset.pair&&!item.failed)return
@@ -56,7 +56,7 @@ export function artworkWindow(track,placeholder,t){
     art.className='displayArt'
     art.dataset.car=id
     node.append(art)
-    const item={node,art,id}
+    const item={node,art,id,at}
     pages.set(at,item)
     preview(item)
     return item
@@ -84,13 +84,12 @@ export function artworkWindow(track,placeholder,t){
     const index=active
     prewarmTimer=setTimeout(()=>{
       if(active!==index)return
-      warm=index
-      load(index-1,true);load(index+1,true);prune()
+      load(index-1);load(index+1);prune()
     },80)
   }
   function exterior(item){
     if(item.exterior){
-      if(item.id===slides[active]?.id)item.exterior.fetchPriority='high'
+      if(!item.exterior.dataset.ready&&item.id===slides[active]?.id&&item.exterior.fetchPriority!=='high')item.exterior.fetchPriority='high'
       return
     }
     const img=new Image(),layer=document.createElement('div')
@@ -104,60 +103,60 @@ export function artworkWindow(track,placeholder,t){
     layer.append(img)
     item.art.append(layer)
     img.onload=e=>decodePreview(e,()=>{
-      if(![...pages.values()].includes(item))return
+      if(pages.get(item.at)!==item)return
       img.dataset.ready='true'
       pair(item)
     },true)
     img.onerror=()=>{item.exteriorFailed=true;pair(item)}
     img.src='./showroom/exterior/'+item.id+'.webp'
   }
-  function load(at,full){
+  function load(at){
     if(!slides[at])return
-    const item=page(at),{id,art}=item,key=full?'full':'draft'
-    if(full)exterior(item)
-    if(item.full?.dataset.ready)return
-    if(item[key]){
-      if(at===active)item[key].fetchPriority='high'
+    const item=page(at),{id,art}=item
+    exterior(item)
+    if(item.full){
+      if(!item.full.dataset.ready&&at===active&&item.full.fetchPriority!=='high')item.full.fetchPriority='high'
       return
     }
-    const img=full?new Image(1600,800):new Image()
-    item[key]=img
-    img.className=full?'cutaway':'draftCutaway'
-    img.alt=full?t('{name} engineering cutaway',{name:cars[id].name}):''
+    const img=new Image(1600,800)
+    item.full=img
+    img.className='cutaway'
+    img.alt=t('{name} engineering cutaway',{name:cars[id].name})
     img.decoding='async'
     img.fetchPriority=at===active?'high':'low'
     img.onload=e=>decodePreview(e,url=>{
-      if(pages.get(at)!==item||item[key]!==img)return
-      if(full){
-        item.draft?.remove()
-        item.draft=null
-        img.dataset.ready=url.includes('/hero/')?'hero':'fallback'
-        pair(item)
-      }else img.dataset.ready='ready'
+      if(pages.get(at)!==item||item.full!==img)return
+      img.dataset.ready=url.includes('/hero/')?'hero':'fallback'
+      pair(item)
     },true)
     img.onerror=()=>{
       if(pages.get(at)!==item)return
-      if(full&&img.src.includes('/hero/')){
+      if(img.src.includes('/hero/')){
         img.alt=cars[id].name
         img.src=vehiclePreview(id,true).src
       }else{
         img.remove()
-        if(full){item.failed=true;pair(item);preview(item)}
+        item.failed=true;pair(item);preview(item)
       }
     }
     art.prepend(img)
-    img.src='./showroom/hero/'+id+(full?'':'-small')+'.webp'
+    img.src='./showroom/hero/'+id+'.webp'
+  }
+  function cancel(item){
+    for(const img of [item.full,item.exterior]){
+      if(!img)continue
+      img.onload=img.onerror=null
+      if(!img.dataset.ready)img.removeAttribute('src')
+    }
   }
   function prune(){
     for(const [at,item] of pages){
       if(Math.abs(at-active)<=1)continue
       item.node.remove()
       const keep=pages.size<=7
-      if(!keep||(!item.full&&!item.draft)){
+      if(!keep||!item.full){
         pages.delete(at)
-        for(const img of [item.full,item.draft,item.exterior]){
-          if(img&&!img.dataset.ready){img.onload=null;img.onerror=null;img.removeAttribute('src')}
-        }
+        cancel(item)
       }
     }
   }
@@ -175,7 +174,7 @@ export function artworkWindow(track,placeholder,t){
       }
       // Start the visible pair and both reversal neighbors during movement.
       // Existing sharp nodes are reused; requests remain confined to this window.
-      load(index,true)
+      load(index)
       clearTimeout(prewarmTimer)
       if(pages.get(index)?.art.dataset.pair==='ready')scheduleNeighbors()
       prune()
@@ -186,19 +185,18 @@ export function artworkWindow(track,placeholder,t){
       for(const item of pages.values())preview(item)
     },
     focus(index){
-      settled=index
-      load(index,true)
+      load(index)
       // Both full-resolution layers share one readiness boundary; no single-side draft.
       prune()
     },
     neighbors(index){
-      warm=index
-      load(index-1,true)
-      load(index+1,true)
+      load(index-1)
+      load(index+1)
       prune()
     },
     destroy(){
       clearTimeout(prewarmTimer)
+      for(const item of pages.values())cancel(item)
       track.replaceChildren()
       pages.clear()
     }

@@ -195,7 +195,7 @@ export function createViewer(canvas,quality,invalidate) {
   function draw(state,dt) {
       settled=false
       cachedMist=null
-      const w=canvas.clientWidth,h=canvas.clientHeight
+      const w=state.viewport?.width??canvas.clientWidth,h=state.viewport?.height??canvas.clientHeight
       if(!w||!h||!active)return
       const next=handoff.begin(state)
       if(state.film&&!next.film&&state.markers) {

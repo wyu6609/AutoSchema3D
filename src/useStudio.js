@@ -1,3 +1,4 @@
+import {updateBearingDisplay} from './bearingDisplay.js'
 import {startOperation,mechanismTime} from './operatingModes.js'
 import {createVehicleSound} from './audio/vehicleSound.js'
 import {vehicleActivity,vehicleProfile} from './audio/activity.js'
@@ -148,14 +149,9 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     const angle=((Math.round(s.orbit.yaw)%360)+360)%360
     const current=heading.current
     const rotating=s.spin&&!s.handling&&!s.glide&&!(s.returning?.start>performance.now())
-    if(current.textContent===angle+'°'&&current.dataset.spin===String(rotating))return
-    current.dataset.spin=String(rotating)
-    current.textContent=angle+'°'
-    compass.current.style.transform='rotate('+angle+'deg)'
-    for(const btn of views.current.children){
-      btn.setAttribute('aria-pressed',String(!rotating&&angle===Number(btn.dataset.angle)))
-    }
+    updateBearingDisplay(current,compass.current,views.current,angle,rotating)
   }
+
   function closeDoors(){
     if(!s.doorTargets)return
     s.sound?.cancelDoors()
@@ -296,14 +292,14 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
   }
   function paint(){
     s.parkedTick=false
-    if(s.ready && !s.raf){
+    if(s.ready && !s.raf && !document.hidden){
       clearTimeout(s.timer)
       s.raf=requestAnimationFrame(frame)
     }
   }
   function frame(now) {
     s.raf=0
-    if(!s.ready)return
+    if(!s.ready||document.hidden)return
     const parkedTick=s.parkedTick
     s.parkedTick=false
     const gap=s.last?(now-s.last)/1000:0
@@ -409,14 +405,27 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
     // Unlock within a real tap, including direct links into a moving cutaway.
     // An initially blocked autoplay can then join the current film in place.
     const activate=()=>{if(s.ready)sound.activate()}
-    const visibility=()=>{s.last=0;if(document.hidden)sound.stop();else paint()}
+    const visibility=()=>{
+      s.last=0
+      if(document.hidden){
+        sound.stop()
+        clearTimeout(s.timer)
+        cancelAnimationFrame(s.raf)
+        s.raf=0
+        s.parkedTick=false
+      }else paint()
+    }
     const events=['pointerdown','click','keydown']
     for(const event of events)document.addEventListener(event,activate,true)
     document.addEventListener('visibilitychange',visibility)
     window.addEventListener('pagehide',sound.stop)
     window.addEventListener('pageshow',paint)
-    const observer=new ResizeObserver(paint)
+    // ResizeObserver runs after layout. Reuse these dimensions in every draw
+    // instead of forcing geometry reads after bearing/glow DOM updates.
+    const resize=()=>{s.viewport={width:c.clientWidth,height:c.clientHeight};paint()}
+    const observer=new ResizeObserver(resize)
     observer.observe(c)
+    resize()
     s.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
     const onMotion=()=>{if(s.reducedMotion.matches)rotate(false);else paint()}
     s.reducedMotion.addEventListener('change',onMotion)
