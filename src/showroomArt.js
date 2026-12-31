@@ -3,7 +3,7 @@ import {cars} from './catalog.js'
 import {slides} from './showroom.js'
 import {vehiclePreview} from './vehiclePreview.js'
 import alignment from './revealAlignment.json'
-import {artworkAlignment,artworkFamily,artworkPaths,hasRegisteredArtwork,desktopArtworkFamily,observeArtworkFamily,originalArtworkFamily,requestArtworkPair} from './artworkSources.js'
+import {hasDetailOverlay,artworkAlignment,artworkFamily,artworkPaths,hasRegisteredArtwork,desktopArtworkFamily,observeArtworkFamily,originalArtworkFamily,requestArtworkPair} from './artworkSources.js'
 
 const tiles=new Map(atlas.ids.map((id,i)=>[id,i*2]))
 export function tileStyle(id,strip){
@@ -32,7 +32,7 @@ export function artworkWindow(track,placeholder,t){
     const {art,id}=item
     if(item.art.dataset.pair&&!item.failed)return
     let el
-    if(sheet&&tiles.has(id)&&!hasRegisteredArtwork(id)&&!item.failed){
+    if(sheet&&tiles.has(id)&&!hasRegisteredArtwork(id)&&!hasDetailOverlay(id)&&!item.failed){
       el=document.createElement('div')
       el.className='pairPreview'
       el.setAttribute('aria-hidden','true')
@@ -58,7 +58,8 @@ export function artworkWindow(track,placeholder,t){
     art.className='displayArt'
     art.dataset.car=id
     art.dataset.artworkFamily=family
-    if(hasRegisteredArtwork(id))art.dataset.registered='true'
+    if(hasRegisteredArtwork(id)||hasDetailOverlay(id))art.dataset.registered='true'
+    if(hasDetailOverlay(id))art.dataset.overlay='true'
     node.append(art)
     const item={node,art,id,at}
     pages.set(at,item)
@@ -111,7 +112,15 @@ export function artworkWindow(track,placeholder,t){
       img.dataset.ready='true'
       pair(item)
     },true)
-    img.onerror=()=>{item.exteriorFailed=true;pair(item)}
+    img.onerror=()=>{
+      if(hasDetailOverlay(item.id)&&!item.triedStrip){
+        item.triedStrip=true
+        img.src=artworkPaths(item.id,originalArtworkFamily).strip
+        return
+      }
+      item.exteriorFailed=true
+      pair(item)
+    }
     img.src=artworkPaths(item.id,originalArtworkFamily).exterior
   }
   function load(at){

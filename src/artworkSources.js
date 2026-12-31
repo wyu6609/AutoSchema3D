@@ -4,6 +4,8 @@ export const originalArtworkFamily='mobile-original'
 export const desktopArtworkFamily='desktop-high-res'
 // These corrected exteriors share the cutaway's exact 2:1 coordinate system.
 // Phone derivatives stay small; immutable original files remain available.
+// Only mechanical details move across the original, stationary photo.
+export const hasDetailOverlay=id=>id==='supra'||id==='4runner'||id==='chiron'
 export const registeredArtworkIds=Object.freeze(['chiron','gx550','brz','ls500h'])
 export const hasRegisteredArtwork=id=>registeredArtworkIds.includes(id)
 export const desktopArtworkQuery='(min-width:831px) and (hover:hover) and (pointer:fine)'
@@ -21,6 +23,10 @@ export function artworkPaths(id,family=artworkFamily(),manifest=desktopArtworkMa
   const base='./showroom/'+(enhanced?'desktop-high-res/':'')
   const originals=enhanced?manifest.originalViews?.[id]||[]:[]
   const view=(folder,originalView=folder)=>{
+    if(folder==='hero'&&hasDetailOverlay(id)){
+      const size=enhanced?'desktop':'mobile'
+      return './showroom/details/'+size+'/hero/'+id+'.webp'
+    }
     const original=!enhanced||originals.includes(originalView)
     const corrected=original&&hasRegisteredArtwork(id)&&(['exterior','strip'].includes(folder)||(id==='ls500h'&&folder==='hero'))
     const revision=enhanced&&hasRegisteredArtwork(id)?'?v=wheel-pair-1':''
@@ -29,6 +35,7 @@ export function artworkPaths(id,family=artworkFamily(),manifest=desktopArtworkMa
   return {family:enhanced?desktopArtworkFamily:originalArtworkFamily,hero:view('hero'),exterior:view('exterior'),strip:view('strip','exterior')}
 }
 export function artworkAlignment(id,family,original,manifest=desktopArtworkManifest){
+  if(hasDetailOverlay(id)&&!hasRegisteredArtwork(id))return [100,112.5,0,-6.25]
   return hasRegisteredArtwork(id)?[100,100,0,0]:(family===desktopArtworkFamily&&manifest.desktopAlignment?.[id])||original[id]||[100,112.5,0,-6.25]
 }
 export function observeArtworkFamily(change,scope=globalThis,manifest=desktopArtworkManifest){

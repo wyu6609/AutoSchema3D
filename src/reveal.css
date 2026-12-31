@@ -158,3 +158,8 @@
   .revealHero .stripPreview{height:100%;max-height:100%;width:100%;aspect-ratio:2}
   .revealHero .revealMeter{margin:0 16px;align-self:end}
 }
+
+/* The original wheels, glass, body edges and shadow stay on one layer. */
+.revealHero .displayArt[data-overlay=true] .revealExterior{clip-path:none}
+.revealHero .displayArt[data-overlay=true][data-pair=ready] > .cutaway{position:relative;z-index:1;transform:translateZ(0)}
+.revealHero .displayArt[data-overlay=true][data-pair=unavailable] > .cutaway[data-ready=hero]{visibility:hidden}
