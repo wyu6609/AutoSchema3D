@@ -108,6 +108,7 @@ function AboutLinks(){
           </li>)}
       </ul>
     </details>
+    <a href="https://wyu6609.github.io/enhanced-update/" target="_blank" rel="noopener noreferrer"><CarFront size={19} aria-hidden="true"/><span>{t('Alternative UI')}<small>AutoSchema3D V2</small></span><ArrowUpRight size={17} aria-label={t('Opens in a new tab')}/></a>
   </>
 }
 
