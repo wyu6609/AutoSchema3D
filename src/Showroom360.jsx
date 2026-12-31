@@ -1,5 +1,5 @@
 import React,{useRef,useEffect} from 'react'
-import {Play,Pause,Layers,ChevronRight,Combine,MoveHorizontal} from 'lucide-react'
+import {ChevronUp,Play,Pause,Layers,ChevronRight,Combine,MoveHorizontal} from 'lucide-react'
 import {ComponentDaisy} from './ComponentDaisy.jsx'
 import {useText} from './uiText.js'
 import {viewerText} from './viewerText.js'
@@ -71,16 +71,21 @@ export function PartsDrawer({car,v,drawer,setDrawer,layout,setLayout,choosePart}
   </>
 }
 
-export function ShowroomDock({car,v,staged,percentage,transparent}){
+export function ShowroomDock({car,v,staged,percentage,transparent,focus}){
   const t=useText(viewerText)
+  const [expanded,setExpanded]=React.useState(false)
+  useEffect(()=>setExpanded(false),[car.id,focus])
   const active=car.systems.find(([key])=>key===v.mode)
   const rotating=t(v.spin?'Pause rotation':'Auto rotate')
   const disabled=v.loading||!!v.error
-  return <div className="scControls">
+  return <div className="scControls" data-expanded={expanded||undefined}>
     <div className="scHint" hidden={v.inspecting}>
       {v.mode!=='all'?<b>{t(active?.[1]??'Components')}</b>:<><MoveHorizontal size={18} strokeWidth={1.6}/>{t('Drag to rotate')}</>}
     </div>
     <div className="scDock">
+      <button type="button" className="scMore" aria-expanded={expanded}
+        aria-label={t('Camera angles')+' / '+t('Part separation')+' / '+t('X-ray')}
+        onClick={()=>setExpanded(!expanded)}><ChevronUp size={20}/></button>
       <div className="scCamera">
         <div className="scRotation">
           <button className="scSpin" disabled={disabled} aria-label={rotating} title={rotating} aria-pressed={v.spin} onClick={()=>v.rotate(!v.spin)}>
@@ -96,7 +101,7 @@ export function ShowroomDock({car,v,staged,percentage,transparent}){
           </div>
         </div>
         <div ref={v.views} className="scPresets" role="group" aria-label={t('Camera angles')}>
-          {presets.map(([yaw,label,url])=><button type="button" key={yaw} title={t(label)} disabled={disabled} data-angle={yaw} onClick={()=>v.steer(yaw)}>
+          {presets.map(([yaw,label,url])=><button type="button" key={yaw} aria-label={t(label)} title={t(label)} disabled={disabled} data-angle={yaw} onClick={()=>v.steer(yaw)}>
             {car.id==='rav4'?<img src={url} alt="" draggable="false"/>:<AngleIcon yaw={yaw}/>}<span>{t(label)}</span>
           </button>)}
         </div>
@@ -104,7 +109,7 @@ export function ShowroomDock({car,v,staged,percentage,transparent}){
       {!v.wholeCarXray&&<div className="scSliders">
         {v.inspecting&&transparent}
         <div className="scSpread">
-          <button className="primary" disabled={disabled} onClick={v.toggle}>
+          <button className="primary" aria-label={t(percentage?'Assemble':'Explode')} disabled={disabled} onClick={v.toggle}>
             {percentage?<Combine size={18}/>:<Layers size={18}/>}{t(percentage?'Assemble':'Explode')}
           </button>
           <input type="range" list={staged?'rav4-steps':undefined} title={staged?t('50% groups assemblies. Drag farther for individual parts.'):undefined}

@@ -146,81 +146,102 @@ main.designEightViewer.studio360 .scSpread input[type=range]::-webkit-slider-thu
   }
   main.designEightViewer.studio360 .scDock {border-radius:16px}
 }
-@media(max-width:830px) and (orientation:portrait) {
+.scMore {display:none}
+@media(max-width:830px) and (orientation:portrait), (max-width:960px) and (max-height:540px) and (orientation:landscape) and (pointer:coarse) {
   main.designEightViewer.studio360 {
-    --controls08:calc(186px + max(var(--foot),env(safe-area-inset-bottom)));
-    --actions08:clamp(110px,14.1dvh,135px);
-    --pair08:min(47vw - 12px,200px);
-    --tool08:clamp(35px,10.35vw,44px)
+    --dockWidth:min(360px,100vw - 24px);
+    --base:max(8px,env(safe-area-inset-bottom));
+    --edgeButton:calc(50% - var(--dockWidth)*.4 - 22px);
   }
-  main.designEightViewer.studio360 .identity {top:clamp(12px,2.35dvh,25px);bottom:0}
-  main.designEightViewer.studio360 .identity .mobile360 {display:none}
-  main.designEightViewer.studio360 .identity h1 button[data-as-model] {--title08:clamp(32px,9.5vw,45px);gap:6px}
-  main.designEightViewer.studio360 .identity .vehicleName[data-long] h1 button[data-as-model] {--title08:clamp(20px,5.55vw,32px)}
-  main.designEightViewer.studio360 .identity .byline {margin-top:1px}
-  main.designEightViewer.studio360 .identity .spec {font-size:clamp(12px,3.52vw,16px)}
-  main.designEightViewer.studio360 .scParts,
-  main.designEightViewer.studio360 .operation:not([data-kind]) .opControls .opTrigger {
-    width:var(--pair08); height:43px; padding-inline:10px;
-    justify-content:center; gap:6px; font-size:clamp(12px,3.39vw,15px); white-space:nowrap
+  main.designEightViewer.studio360 .phoneTour {width:42px;height:36px;display:flex;background:var(--soft);border-radius:11px;padding:0;font-size:0;gap:0}
+  main.designEightViewer.studio360 .phoneTour svg {width:17px;height:17px}
+  main.designEightViewer.studio360:not(.focus):not(.seated) {
+    & .identity {top:6px;bottom:0}
+    & .scControls {left:50%;right:auto;transform:translateX(-50%);margin:0}
+    & .identity .mobile360, & .scHint, & .scBearing {display:none}
+    & .identity h1 {font-size:22px;max-width:calc(100vw - 76px)}
+    & .identity h1 button[data-as-model] {--title08:clamp(21px,6vw,27px);gap:2px}
+    & .identity .vehicleName[data-long] h1 button[data-as-model] {--title08:clamp(17px,4.8vw,22px)}
+    & .identity h1 button[data-as-model]::before {font-size:10px}
+    & .identity .byline {margin:0;gap:4px}
+    & .identity .spec {font-size:clamp(11px,3vw,13px);min-width:0;white-space:normal}
+    & .identity .fullCar {position:static;margin:2px auto;translate:none;height:36px;font-size:12px}
+    & .stage {--top:90px;--bottom:calc(var(--base) + 64px)}
+    & .stage:has(.fullCar) {--top:132px}
+    & .stage:has(.scControls[data-expanded]) {--bottom:calc(var(--base) + 204px)}
+    & .stage[data-xray]:has(.scControls[data-expanded]) {--bottom:calc(var(--base) + 160px)}
+    & .stage:has(.transparency):has(.scControls[data-expanded]) {--bottom:calc(var(--base) + 238px)}
+    & .stage .viewport {inset:var(--top) 0 var(--bottom)}
+    & .scControls {width:var(--dockWidth);bottom:var(--base)}
+    & .scDock {
+      display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:auto auto auto 44px;
+      justify-items:center;padding:5px 0;gap:0;width:100%;border-radius:18px
+    }
+    & :is(.scCamera,.scRotation,.scSliders,.scSpread) {display:contents}
+    & .scSpin {grid-area:4/2;width:40px;height:40px;min-width:0}
+    & .scSpread .primary, & .scMore {
+      width:44px;height:44px;min-width:0;padding:0;gap:0;font-size:0;border-radius:12px
+    }
+    & .scSpread .primary {grid-area:4/3}
+    & .scMore {display:flex;grid-area:4/4;background:var(--soft)}
+    & .scMore[aria-expanded=true] svg {transform:rotate(180deg)}
+    & .stage[data-xray] .scSpin {grid-column:2/4}
+    & .scParts, & .stage .operation {
+      top:auto;bottom:calc(var(--base) + 6px);left:var(--edgeButton);right:auto
+    }
+    & .stage .operation {right:var(--edgeButton);left:auto;flex-direction:column-reverse;align-items:flex-end;z-index:6}
+    & .scParts, & .operation .opControls .opTrigger {width:44px;height:44px;padding:0;gap:0;justify-content:center}
+    & .scParts :is(span,svg:last-child), & .opTrigger svg:last-child {display:none}
+    & .operation .opTrigger span {position:absolute;clip-path:inset(50%);width:1px;height:1px}
+    & .operation .opTrigger svg:first-child {width:20px;height:20px}
+    & .operation .opChoices {width:min(316px,100vw - 54px);max-height:calc(100dvh - 155px)}
+    & .partInspector {bottom:var(--bottom)}
+    & .stage .operation[data-kind] {bottom:var(--bottom)}
+    & .operation[data-kind] .opChoices {max-height:calc(100dvh - var(--bottom) - 122px)}
+    & .operation[data-kind] .opStatus {max-height:72px;overflow:auto}
+    & .stage:has(.operation[data-kind]) .scMore {grid-column:4/6}
+    & .operation[data-kind] .opIcon {width:44px;height:40px}
+    & .scPresets {grid-area:1/1/2/-1;width:95%;gap:5px;padding-bottom:4px}
+    & .scPresets button {height:42px;flex:1;min-width:0;padding:0}
+    & .scPresets button span {display:none}
+    & .scPresets button svg {width:33px;margin:0}
+    & .scSliders .transparency {grid-area:2/1/3/-1;width:94%;height:34px}
+    & .scSpread input[type=range] {grid-area:3/1/4/5;width:90%;height:44px}
+    & .scSpread output {grid-area:3/5;width:auto;font-size:13px}
+    & .stage .orbit, & .identity .viewTools {
+      position:absolute;top:auto;bottom:calc(var(--bottom) - 48px);transform:none;display:flex;flex-direction:row;
+      padding:1px;gap:0;background:var(--soft);border:0;border-radius:12px;box-shadow:none
+    }
+    & .stage .orbit {left:calc(50% - var(--dockWidth)/2);right:auto}
+    & .identity .viewTools {right:calc(50% - var(--dockWidth)/2)}
+    & .stage .orbit .icon, & .identity .viewTools .icon {
+      width:min(11vw,44px);height:42px;min-width:0;font-size:0;padding:0;gap:0
+    }
+    & .stage .orbit .xray:not(.active) svg {color:var(--red)}
+    @media(orientation:landscape) {
+      & .stage {--dockWidth:min(440px,100vw - 120px);--edgeButton:calc(50% - var(--dockWidth)*.4 - 22px);--top:58px}
+      & .identity .vehicleName h1 button[data-as-model] {--title08:18px;flex-direction:row;gap:6px}
+      & .identity .vehicleName h1 button[data-as-model]::before {letter-spacing:.1em}
+      & .identity .byline .spec {font-size:11px}
+      & .stage:has(.fullCar) {--top:62px}
+      & .identity .fullCar {position:absolute;top:6px;left:0}
+      & .stage .scControls {max-width:none}
+      & .stage:has(.scControls[data-expanded]) {--bottom:calc(var(--base) + 110px)}
+      & .stage:has(.transparency):has(.scControls[data-expanded]) {--bottom:calc(var(--base) + 144px)}
+      & .stage .orbit, & .identity .viewTools {top:auto;bottom:var(--base);flex-direction:column;width:40px}
+      & .stage .orbit {left:max(8px,env(safe-area-inset-left))}
+      & .identity .viewTools {right:0}
+      & .stage .orbit .icon, & .identity .viewTools .icon {width:38px;height:38px}
+      & .scPresets {grid-area:1/1/2/3;gap:2px}
+      & .scPresets button svg {width:26px}
+      & .scSpread input[type=range] {grid-area:1/3/2/6;width:calc(100% - 60px);justify-self:start}
+      & .scSpread output {grid-area:1/5;justify-self:end;margin-right:10px}
+      & .stage[data-xray] .scPresets {grid-column:1/-1}
+      & .operation .opChoices {width:300px;max-height:calc(100dvh - 118px)}
+      & .stage .partInspector {left:56px;right:56px;width:auto;max-height:76px}
+    }
+    & .stage:not(:has(.scControls[data-expanded])) :is(.orbit,.viewTools,.scPresets,.transparency,.scSpread input,.scSpread output) {display:none}
   }
-  main.designEightViewer.studio360 .scParts {top:var(--actions08);left:calc(50% - var(--pair08) - 4px)}
-  main.designEightViewer.studio360 .stage .operation {
-    top:var(--actions08);right:calc(50% - var(--pair08) - 4px);
-    align-items:flex-end;left:auto
-  }
-  main.designEightViewer.studio360 .operation:not([data-kind]) .opTrigger span {
-    position:static; clip-path:none; height:auto; width:auto
-  }
-  main.designEightViewer.studio360 .operation .opChoices {width:min(316px,100vw - 40px)}
-  main.designEightViewer.studio360 .stage:has(.operation[data-kind]) .scParts,
-  main.designEightViewer.studio360 .stage:has(.fullCar) .scParts {width:44px;left:var(--pad)}
-  main.designEightViewer.studio360 .stage:has(.operation[data-kind]) .scParts span,
-  main.designEightViewer.studio360 .stage:has(.operation[data-kind]) .scParts svg:last-child,
-  main.designEightViewer.studio360 .stage:has(.fullCar) .scParts svg:last-child {display:none}
-  main.designEightViewer.studio360 .identity .fullCar {
-    left:calc(50px + var(--pad)); top:calc(var(--actions08) - clamp(12px,2.35dvh,25px));
-    height:43px; translate:none; max-width:calc(50% - 78px); overflow:hidden; white-space:normal; font-size:12px
-  }
-  main.designEightViewer.studio360 .stage:has(.operation[data-kind]) .fullCar {top:calc(var(--actions08) + 24px);left:0}
-  main.designEightViewer.studio360 .stage:not([data-xray]) {--bar08:calc(186px + max(var(--foot),env(safe-area-inset-bottom)))}
-  main.designEightViewer.studio360 .stage[data-xray] {--bar08:calc(99px + max(var(--foot),env(safe-area-inset-bottom)))}
-  main.designEightViewer.studio360 .stage .orbit,
-  main.designEightViewer.studio360:not(.focus) .identity .viewTools {
-    position:absolute; top:auto; bottom:var(--bar08); transform:none;
-    display:flex; align-items:center; padding:2px; gap:0;
-    border:0; border-radius:13px; background:var(--soft); box-shadow:none; backdrop-filter:none
-  }
-  main.designEightViewer.studio360 .stage .orbit {left:max(var(--pad),50% - 205px);right:auto}
-  main.designEightViewer.studio360:not(.focus) .identity .viewTools {right:max(0px,50% - 205px)}
-  main.designEightViewer.studio360.focus .stage .orbit {display:none}
-  main.designEightViewer.studio360 .identity .viewTools .icon,
-  main.designEightViewer.studio360 .stage .orbit .icon {
-    width:var(--tool08); height:42px; background:transparent; box-shadow:none; border:0; border-radius:11px
-  }
-  main.designEightViewer.studio360 .stage .orbit .xray {width:calc(var(--tool08) + 29px);font-size:12px;font-weight:650;gap:4px}
-  main.designEightViewer.studio360 .stage .orbit .xray[aria-pressed=true] {background:var(--red);color:white}
-  main.designEightViewer.studio360 .stage .orbit .icon:not(.active):hover {background:white;color:var(--red)}
-  main.designEightViewer.studio360 .stage .orbit .xray:not(.active) svg {color:var(--red)}
-  main.designEightViewer.studio360 .stage .scHint {bottom:248px}
-  main.designEightViewer.studio360 .stage[data-xray] .scHint {bottom:160px}
-  main.designEightViewer.studio360 .scControls {width:min(calc(100% - var(--pad)*2),410px)}
-  main.designEightViewer.studio360 .scDock {padding:8px 9px 10px;gap:10px}
-  main.designEightViewer.studio360 .scPresets {gap:5px}
-  main.designEightViewer.studio360 .scSliders:not(:has(.transparency)) {min-height:67px;padding:12px 1px 3px}
-  main.designEightViewer.studio360 .scSpread .primary {height:44px;font-size:14px}
-  main.designEightViewer.studio360 .scSpread {gap:10px}
-}
-@media(max-width:830px) and (orientation:portrait) and (max-height:750px) {
-  main.designEightViewer.studio360 {--actions08:92px}
-  main.designEightViewer.studio360 .identity {top:8px}
-  main.designEightViewer.studio360 .identity h1 button[data-as-model] {--title08:30px;gap:3px}
-  main.designEightViewer.studio360 .identity .byline {margin-top:0}
-}
-@media(max-width:359px) and (orientation:portrait) {
-  main.designEightViewer.studio360 {--tool08:33px}
-  main.designEightViewer.studio360 .scParts svg:last-child,
-  main.designEightViewer.studio360 .operation:not([data-kind]) .opTrigger svg:last-child {display:none}
 }
 @media(max-height:620px) and (orientation:landscape) {
   main.designEightViewer.studio360 .identity h1 button[data-as-model] {--title08:21px;gap:1px}

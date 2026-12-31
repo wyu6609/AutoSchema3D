@@ -574,7 +574,7 @@ function App(){
         {phoneLayout&&film&&<button className="modeToggle" disabled={modeDisabled} onClick={switchMode}>
           <ArrowLeft size={17}/>{t('360° Showroom')}
         </button>}
-        {mobile&&<button className="phoneTour" disabled={modeDisabled} onClick={switchMode}><Play size={13} fill="currentColor"/>{t('Guided Tour')}</button>}
+        {mobile&&<button className="phoneTour" aria-label={t('Guided Tour')} disabled={modeDisabled} onClick={switchMode}><Play size={13} fill="currentColor"/>{t('Guided Tour')}</button>}
         {mobile&&<Icon icon={Ellipsis} label={t('Viewer options')} aria-haspopup="dialog" onClick={()=>open('more')}/>}
       </div>
     </header>
