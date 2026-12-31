@@ -1,3 +1,4 @@
+import {fitCivicWindshield} from './civicWindshield.js'
 import {builder,material,seq,mix} from './bodyKit.js'
 
 // The imported glass stops at the camera cutout. The corresponding opaque
@@ -6,11 +7,12 @@ import {builder,material,seq,mix} from './bodyKit.js'
 // Half width of notch, upper edge X at centre, crown height.
 const mounts={
   rs7r:[.188,-.353,1.315],elantran:[.196,-.405,1.306],
-  m2:[.106,-.208,1.272],civictyper:[.125,-.433,1.303],
+  m2:[.106,-.208,1.272],civictyper:[.133125,-.378,1.325],
   gryaris:[.147,-.438,1.367],zr1:[.211,-.054,1.153],gt3rs:[.112,-.254,1.215],
 }
 
 export function fitSensorMount(id,group){
+  if(id==='civictyper')fitCivicWindshield(group)
   if(id==='everest'||id==='fk8'){
     // Only the narrow weatherstrip at the roof header is absent here.
     const {begin,skin,finish}=builder(()=>group)
@@ -60,7 +62,7 @@ export function fitSensorMount(id,group){
   // These donors also omit the header return and the black tray below
   // the wipers. Follow both edges until the last bend under each A-post.
   const limits={rs7r:[.628,.69],elantran:[.634,.705],m2:[.582,.66],
-    civictyper:[.59,.683],gryaris:[.549,.623],zr1:[.605,.69],gt3rs:[.582,.648]}
+    civictyper:[.62835,.727395],gryaris:[.549,.623],zr1:[.605,.69],gt3rs:[.582,.648]}
   const [span,base]=limits[id]
   const header=seq(64,t=>{
     const [x,y,z]=border(span*(2*t-1))
