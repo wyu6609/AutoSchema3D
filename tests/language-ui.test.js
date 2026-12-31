@@ -8,7 +8,7 @@ import {commonText} from '../src/commonText.js'
 import {featured} from '../src/showroom.js'
 import {localizedPart} from '../src/partText.js'
 import {languages} from '../src/languageOptions.js'
-import {routePath} from '../src/routes.js'
+import {routePath,vehicleDirectory} from '../src/routes.js'
 
 test('All interface strings preserve interpolation, independently of speech and caption codes',()=>{
   const slots=key=>(key.match(/\{\w+\}/g)||[]).sort()
@@ -39,7 +39,7 @@ test('Engineering cutaways keep localized alt text and language-specific film UR
     assert.ok(alt.includes(name)&&!alt.includes('{'))
     assert.equal(alt===name+' engineering cutaway',lang==='en',lang)
     for(const {id} of featured){
-      assert.equal(routePath(id,true,lang),id+'/animation/'+lang+'/')
+      assert.equal(routePath(id,true,lang),vehicleDirectory(id)+'/animation/'+lang+'/')
     }
   }
 })

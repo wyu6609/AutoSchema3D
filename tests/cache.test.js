@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
-import {routeDirectories} from '../src/routes.js'
+import {routeDirectories,parseRoute} from '../src/routes.js'
 
 const source = readFileSync(new URL('../tools/cache-worker.js', import.meta.url),'utf8')
 const scope = 'https://example.org/AutoSchema3D/'
@@ -101,7 +101,7 @@ test('offline deep links reuse the installed release and resolve assets from the
       assert.ok(html.includes('<base href="'+scope+'">'))
       assert.ok(html.includes(build.preload.main))
       assert.ok(html.includes(build.preload.viewer))
-      for(const id of ids)assert.equal(html.includes(build.preload[id]),directory.startsWith(id+'/'))
+      for(const id of ids)assert.equal(html.includes(build.preload[id]),parseRoute('/'+directory)?.id===id)
     }
   }
   assert.equal(await navigate('rav4/animation/xx/'),undefined)

@@ -1,3 +1,4 @@
+import {parseRoute} from './routes.js'
 import atlas from './showroomAtlas.json'
 import {read} from './storage.js'
 import {langCode} from './languageOptions.js'
@@ -34,7 +35,7 @@ if(home){
   }
 }else{
   // A slow viewer download should never trap someone on a blank screen.
-  const id=location.pathname.slice(root.pathname.length).split('/')[0]
+  const id=parseRoute(location.pathname,root.pathname)?.id ?? ''
   const identity=document.getElementById('loadIdentity')
   if(/^[a-z0-9]+$/.test(id)){
     const poster=new Image()

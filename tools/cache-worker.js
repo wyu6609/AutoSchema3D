@@ -138,7 +138,8 @@ async function cacheMediaRange(cache, file, live) {
 async function cachedPage(directory) {
   const entry = await caches.match(scope + 'index.html', {cacheName})
   if (!entry || !directory) return entry
-  const id = directory.split('/')[0]
+  const parts = directory.split('/')
+  const id = build.routes.includes(parts[0] + '/') ? parts[0] : parts[1]
   const hints = [build.preload.main, build.preload.viewer, build.preload[id]].filter(Boolean)
   const html = (await entry.text()).replace('<base href="./">', '<base href="' + scope + '">' + hints.join(''))
   return new Response(html, {headers:{'Content-Type':'text/html; charset=utf-8'}})

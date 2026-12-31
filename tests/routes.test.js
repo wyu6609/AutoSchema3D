@@ -1,27 +1,29 @@
 import {ids,models} from '../src/cars/models.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {engineLink, parseRoute, routeDirectories, routePath} from '../src/routes.js'
+import {engineLink, parseRoute, routeDirectories, routePath, vehicleDirectory} from '../src/routes.js'
 import config, {offlineChunks, routeDocument} from '../vite.config.js'
 
 const languages = ['en','cmn','zh','hi','bn-BD']
 const project = '/AutoSchema3D/'
 
 test('vehicle and narrated links round-trip at the domain root and inside Pages', () => {
-  assert.equal(routeDirectories.length, ids.length * 8)
-  assert.equal(new Set(routeDirectories).size, ids.length * 8)
+  assert.equal(routeDirectories.length, ids.length * 16)
+  assert.equal(new Set(routeDirectories).size, ids.length * 16)
   for (const id of ids) {
-    assert.equal(routePath(id,false,'hi'),id+'/exploded/')
-    assert.equal(routePath(id,true),id+'/animation/')
+    assert.equal(routePath(id,false,'hi'),vehicleDirectory(id)+'/exploded/')
+    assert.equal(routePath(id,true),vehicleDirectory(id)+'/animation/')
     for (const base of ['/',project]) {
       const explorer = {id,film:false,lang:null}
-      assert.deepEqual(parseRoute(base+id+'/',base),explorer)
       assert.deepEqual(parseRoute(base+id+'/exploded/',base),explorer)
-      assert.deepEqual(parseRoute(base+id+'/animation/',base),{id,film:true,lang:null})
+      assert.deepEqual(parseRoute(base+vehicleDirectory(id)+'/',base),explorer)
+      assert.deepEqual(parseRoute(base+id+'/',base),explorer)
+      assert.deepEqual(parseRoute(base+vehicleDirectory(id)+'/exploded/',base),explorer)
+      assert.deepEqual(parseRoute(base+vehicleDirectory(id)+'/animation/',base),{id,film:true,lang:null})
       for (const lang of languages) {
         const path = routePath(id,true,lang)
-        assert.equal(path,id+'/animation/'+lang+'/')
-        for (const suffix of [path,path.slice(0,-1),path+'index.html']) {
+        assert.equal(path,vehicleDirectory(id)+'/animation/'+lang+'/')
+        for (const suffix of [path,path.slice(0,-1),path+'index.html',id+'/animation/'+lang+'/']) {
           assert.deepEqual(parseRoute(base+suffix,base),{id,film:true,lang})
         }
       }
@@ -59,7 +61,7 @@ test('all static entries resolve project assets, only vehicle pages preload the 
     assert.ok(page.indexOf('<base') < page.indexOf('<script'))
     assert.equal(page.includes(preload.main),!!directory)
     assert.equal(page.includes(preload.viewer),!!directory)
-    for(const id of ids)assert.equal(page.includes(preload[id]),directory.startsWith(id+'/'))
+    for(const id of ids)assert.equal(page.includes(preload[id]),parseRoute('/'+directory)?.id===id)
     for (const path of [project,'/']) {
       const root = new URL(path,'https://example.org')
       const entry = new URL(directory,root)
