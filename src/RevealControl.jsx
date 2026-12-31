@@ -32,8 +32,6 @@ export function RevealControl({t}){
     gesture.current=null
   }
   return <>
-    <span className="revealLabel exteriorLabel">{t('Exterior')}</span>
-    <span className="revealLabel cutawayLabel">{t('Cutaway')}</span>
     <div className="revealControl" role="slider" tabIndex={0}
       aria-label={t('Reveal the vehicle interior')} aria-valuemin={0} aria-valuemax={100}
       aria-valuenow={Number(value.current.toFixed(1))} aria-valuetext={t('{n}% exterior',{n:Math.round(100-value.current)})}

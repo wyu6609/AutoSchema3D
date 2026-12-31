@@ -1,0 +1,62 @@
+import {desktopArtworkManifest} from './desktopArtworkManifest.js'
+
+export const originalArtworkFamily='mobile-original'
+export const desktopArtworkFamily='desktop-high-res'
+export const desktopArtworkQuery='(min-width:831px) and (hover:hover) and (pointer:fine)'
+
+export function desktopArtworkEligible({matches=false,userAgent='',mobile=false,maxTouchPoints=0,platform=''}={}){
+  return matches&&!mobile&&!/Android|iPhone|iPad|iPod|Mobile|Windows Phone|IEMobile|Opera Mini/i.test(userAgent)&&!(platform==='MacIntel'&&maxTouchPoints>1)
+}
+export function artworkFamily(scope=globalThis,manifest=desktopArtworkManifest){
+  if(!manifest.enabled||manifest.ids.length!==104||new Set(manifest.ids).size!==104)return originalArtworkFamily
+  const n=scope.navigator||{}
+  return desktopArtworkEligible({matches:!!scope.matchMedia?.(desktopArtworkQuery).matches,userAgent:n.userAgent,mobile:n.userAgentData?.mobile,maxTouchPoints:n.maxTouchPoints,platform:n.platform})?desktopArtworkFamily:originalArtworkFamily
+}
+export function artworkPaths(id,family=artworkFamily(),manifest=desktopArtworkManifest){
+  const enhanced=family===desktopArtworkFamily&&manifest.enabled&&manifest.ids.length===104&&manifest.ids.includes(id)
+  const base='./showroom/'+(enhanced?'desktop-high-res/':'')
+  const originals=enhanced?manifest.originalViews?.[id]||[]:[]
+  const view=(folder,originalView=folder)=>(originals.includes(originalView)?'./showroom/':base)+folder+'/'+id+'.webp'
+  return {family:enhanced?desktopArtworkFamily:originalArtworkFamily,hero:view('hero'),exterior:view('exterior'),strip:view('strip','exterior')}
+}
+export function artworkAlignment(id,family,original,manifest=desktopArtworkManifest){
+  return (family===desktopArtworkFamily&&manifest.desktopAlignment?.[id])||original[id]||[100,112.5,0,-6.25]
+}
+export function observeArtworkFamily(change,scope=globalThis,manifest=desktopArtworkManifest){
+  if(!manifest.enabled||!scope.matchMedia)return ()=>{}
+  const media=scope.matchMedia(desktopArtworkQuery)
+  let previous=artworkFamily(scope,manifest)
+  const update=()=>{const next=artworkFamily(scope,manifest);if(next!==previous){previous=next;change(next)}}
+  media.addEventListener('change',update)
+  return ()=>media.removeEventListener('change',update)
+}
+
+// Both decoded images cross the readiness boundary together. A failure in
+// either enhanced layer immediately cancels its partner and retries BOTH originals.
+export function requestArtworkPair(id,{family=artworkFamily(),priority='auto',createImage=()=>new Image(),manifest=desktopArtworkManifest}={}){
+  let stopped=false,attempt=[],images=[]
+  function stopAttempt(){for(const stop of attempt)stop();attempt=[]}
+  function decode(src){
+    return new Promise((resolve,reject)=>{
+      const image=createImage();images.push(image);let settled=false
+      const cancel=()=>{if(settled)return;settled=true;image.onload=image.onerror=null;image.removeAttribute('src');reject(new Error('Artwork cancelled'))}
+      attempt.push(cancel)
+      image.decoding='async';image.fetchPriority=priority
+      image.onerror=()=>{if(settled)return;settled=true;image.onload=image.onerror=null;reject(new Error('Artwork unavailable'))}
+      image.onload=async()=>{
+        try{await image.decode()}catch{if(!image.naturalWidth){image.onerror?.();return}}
+        if(settled||stopped)return
+        settled=true;image.onload=image.onerror=null;resolve(image)
+      }
+      image.src=src
+    })
+  }
+  async function load(paths){const [hero,exterior]=await Promise.all([decode(paths.hero),decode(paths.exterior)]);if(stopped)throw new Error('Artwork cancelled');return {hero,exterior,family:paths.family}}
+  const paths=artworkPaths(id,family,manifest)
+  const promise=load(paths).catch(error=>{
+    stopAttempt()
+    if(stopped||paths.family===originalArtworkFamily)throw error
+    return load(artworkPaths(id,originalArtworkFamily,manifest))
+  })
+  return {promise,setPriority(value){priority=value;for(const image of images)if(!image.complete)image.fetchPriority=value},cancel(){stopped=true;stopAttempt()}}
+}

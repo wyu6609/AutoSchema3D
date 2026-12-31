@@ -3,6 +3,7 @@ import {cars} from './catalog.js'
 import {slides} from './showroom.js'
 import {vehiclePreview} from './vehiclePreview.js'
 import alignment from './revealAlignment.json'
+import {artworkAlignment,artworkFamily,artworkPaths,desktopArtworkFamily,observeArtworkFamily,originalArtworkFamily,requestArtworkPair} from './artworkSources.js'
 
 const tiles=new Map(atlas.ids.map((id,i)=>[id,i*2]))
 export function tileStyle(id,strip){
@@ -26,6 +27,7 @@ export async function decodePreview(event,ready,allowDetached=false){
 export function artworkWindow(track,placeholder,t){
   const pages=new Map()
   let sheet,active,prewarmTimer
+  let family=artworkFamily()
   function preview(item){
     const {art,id}=item
     if(item.art.dataset.pair&&!item.failed)return
@@ -55,6 +57,7 @@ export function artworkWindow(track,placeholder,t){
     node.className='carPage'
     art.className='displayArt'
     art.dataset.car=id
+    art.dataset.artworkFamily=family
     node.append(art)
     const item={node,art,id,at}
     pages.set(at,item)
@@ -108,11 +111,32 @@ export function artworkWindow(track,placeholder,t){
       pair(item)
     },true)
     img.onerror=()=>{item.exteriorFailed=true;pair(item)}
-    img.src='./showroom/exterior/'+item.id+'.webp'
+    img.src=artworkPaths(item.id,originalArtworkFamily).exterior
   }
   function load(at){
     if(!slides[at])return
     const item=page(at),{id,art}=item
+    if(family===desktopArtworkFamily&&!item.originalFallback){
+      if(item.request&&at===active)item.request.setPriority('high')
+      if(item.full||item.request)return
+      item.request=requestArtworkPair(id,{family,priority:at===active?'high':'low'})
+      item.request.promise.then(result=>{
+        if(pages.get(at)!==item)return
+        const img=result.hero,outer=result.exterior,layer=document.createElement('div')
+        item.full=img;item.exterior=outer
+        img.className='cutaway';img.alt=t('{name} engineering cutaway',{name:cars[id].name})
+        img.width=1600;img.height=800;img.dataset.ready='hero'
+        outer.alt='';outer.dataset.ready='true'
+        const [w,h,x,y]=artworkAlignment(id,result.family,alignment)
+        Object.assign(outer.style,{width:w+'%',height:h+'%',left:x+'%',top:y+'%'})
+        layer.className='revealExterior';layer.append(outer)
+        art.prepend(img);art.append(layer);pair(item)
+      }).catch(()=>{
+        if(pages.get(at)!==item)return
+        item.originalFallback=true;item.request=null;load(at)
+      })
+      return
+    }
     exterior(item)
     if(item.full){
       if(!item.full.dataset.ready&&at===active&&item.full.fetchPriority!=='high')item.full.fetchPriority='high'
@@ -133,16 +157,17 @@ export function artworkWindow(track,placeholder,t){
       if(pages.get(at)!==item)return
       if(img.src.includes('/hero/')){
         img.alt=cars[id].name
-        img.src=vehiclePreview(id,true).src
+        img.src=vehiclePreview(id,true,originalArtworkFamily).src
       }else{
         img.remove()
         item.failed=true;pair(item);preview(item)
       }
     }
     art.prepend(img)
-    img.src='./showroom/hero/'+id+'.webp'
+    img.src=artworkPaths(id,originalArtworkFamily).hero
   }
   function cancel(item){
+    item.request?.cancel()
     for(const img of [item.full,item.exterior]){
       if(!img)continue
       img.onload=img.onerror=null
@@ -160,7 +185,14 @@ export function artworkWindow(track,placeholder,t){
       }
     }
   }
-  return {
+  const stopFamily=observeArtworkFamily(next=>{
+    family=next
+    clearTimeout(prewarmTimer)
+    for(const item of pages.values()){cancel(item);item.node.remove()}
+    pages.clear()
+    if(active!==undefined)api.show(active)
+  })
+  const api={
     show(index){
       active=index
       prune()
@@ -195,10 +227,12 @@ export function artworkWindow(track,placeholder,t){
       prune()
     },
     destroy(){
+      stopFamily()
       clearTimeout(prewarmTimer)
       for(const item of pages.values())cancel(item)
       track.replaceChildren()
       pages.clear()
     }
   }
+  return api
 }
