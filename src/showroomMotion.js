@@ -35,8 +35,8 @@ export function advanceOrbit(s, now, gap, home) {
   if (!s.spin) return false
 
   // Keep the user's azimuth. Ease back to the turntable elevation and
-  // distance while blending the release speed into the steady 15s orbit.
-  let speed = 24
+  // distance while blending the release speed into the steady automatic orbit.
+  let speed = 24 * .999 // 0.1% slower; manual gestures and tours keep their rates.
   const ret = s.returning
   if (ret) {
     const elapsed = now - ret.start
