@@ -1,6 +1,7 @@
 import donors from './cars/donors.json' with {type:'json'}
 
 const exteriorCredits = {
+  m3:['BMW M3 Competition, modified','VTX','bmw-m3-competition-641603169bfa4285a297a59883c653de',null,'BY-NC-SA'],
   ...donors,
   santafe:['2024 Hyundai Santa Fe','KOElkast1007','2024-hyundai-santa-fe-a1ee29b80c844b13ba56ac7e28971a53',null,'Standard'],
   g700:['2020 Mercedes-Benz G-Class AMG G 63','Ddiaz Design','2020-mercedes-benz-g-class-amg-g-63-64db1862be754722bbf4f23695bf06a5',null,'BY-NC-SA'],

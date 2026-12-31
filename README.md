@@ -95,6 +95,7 @@ These Sketchfab models were adapted for AutoSchema3D. Changes include scaling, s
 | [2019 Porsche 911 (991.2) GT3 RS Weissach Package](https://sketchfab.com/3d-models/2019-porsche-911-9912-gt3-rs-weissach-package-1ab438e7fc444fedb6f1ee255f21902a) | Ddiaz Design | [CC BY-NC-SA 4.0](public/gt3rs/CREDITS.txt) |
 | [2021 Toyota GR Yaris](https://sketchfab.com/3d-models/2021-toyota-gr-yaris-98e6611ad034451982b6a9908c63fc47) | Ddiaz Design | [CC BY-NC-SA 4.0](public/gryaris/CREDITS.txt) |
 | [2022 ABT Audi RS7-R](https://sketchfab.com/3d-models/2022-abt-audi-rs7-r-4d9818abd05e4d1aa0115c546a489340) | Ddiaz Design | [CC BY-NC-SA 4.0](public/rs7r/CREDITS.txt) |
+| [BMW M3 Competition, modified](https://sketchfab.com/3d-models/bmw-m3-competition-641603169bfa4285a297a59883c653de) | VTX | [CC BY-NC-SA 4.0](public/m3/CREDITS.txt) |
 | [2023 BMW M2 G87 Coupé](https://sketchfab.com/3d-models/2023-bmw-m2-g87-coupe-7a608716b25b4589a8cc323e9cbd1e8d) | Ddiaz Design | [CC BY-NC-SA 4.0](public/m2/CREDITS.txt) |
 | [2023 Honda Civic Type R](https://sketchfab.com/3d-models/2023-honda-civic-type-r-8c9484184a2b4254aafd67418b8c18db) | Ddiaz Design | [CC BY-NC-SA 4.0](public/civictyper/CREDITS.txt) |
 | [2023 Lexus GX 550 h Overtrail](https://sketchfab.com/3d-models/2023-lexus-gx-550-h-overtrail-2c8aadc8d0ea4ec180f758cd1361254b) | Ddiaz Design | [CC BY-NC-SA 4.0](public/gx550/CREDITS.txt) |

@@ -138,3 +138,14 @@ test('the dev server rewrites recognized URLs internally and preserves the query
   }
   assert.equal(plugin.transformIndexHtml()[0].attrs.href,'/')
 })
+
+
+test('M3 deep links prefetch only their rigid model and recover its lazy loader offline',()=>{
+  assert.match(routeDocument('<head></head>','m3/exploded/',{}),/m3\/modified\.glb/)
+  assert.doesNotMatch(routeDocument('<head></head>','',{}),/modified\.glb/)
+  const bundle={'m3.js':{type:'chunk',name:'m3',fileName:'m3.js'},'m3Imported.js':{type:'chunk',name:'m3Imported',fileName:'m3Imported.js',imports:['decoder.js']},'decoder.js':{type:'chunk',name:'decoder',fileName:'decoder.js'}}
+  const {setup,shell}=offlineChunks(bundle)
+  assert.deepEqual(setup.m3,['decoder.js','m3.js','m3/modified.glb','m3Imported.js'])
+  assert.ok(!setup.viewer.includes('m3/modified.glb'))
+  assert.ok(!shell.includes('m3Imported.js'))
+})

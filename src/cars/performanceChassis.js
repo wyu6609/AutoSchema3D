@@ -891,7 +891,7 @@ function settings(id,config) {
     ...config.running,
   }
   // Also support stand-alone chassis builds that supply their own spec.
-  const fit=factoryFitments[id]??{
+  const fit=config.wheelFit??factoryFitments[id]??{
     pattern:running.pattern,count:running.spokes,finish:'silver',lugs:running.lugs,
     tread:running.slick?'slick':running.terrain?'terrain':'touring'
   }
