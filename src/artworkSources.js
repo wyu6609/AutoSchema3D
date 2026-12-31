@@ -23,7 +23,8 @@ export function artworkPaths(id,family=artworkFamily(),manifest=desktopArtworkMa
   const view=(folder,originalView=folder)=>{
     const original=!enhanced||originals.includes(originalView)
     const corrected=original&&hasRegisteredArtwork(id)&&(['exterior','strip'].includes(folder)||(id==='ls500h'&&folder==='hero'))
-    return (corrected?'./showroom/corrections/':original?'./showroom/':base)+folder+'/'+id+'.webp'
+    const revision=enhanced&&hasRegisteredArtwork(id)?'?v=wheel-pair-1':''
+    return (corrected?'./showroom/corrections/':original?'./showroom/':base)+folder+'/'+id+'.webp'+revision
   }
   return {family:enhanced?desktopArtworkFamily:originalArtworkFamily,hero:view('hero'),exterior:view('exterior'),strip:view('strip','exterior')}
 }

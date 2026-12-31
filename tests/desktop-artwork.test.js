@@ -85,3 +85,12 @@ test('registered wheel pairs use matched geometry and small corrected phone asse
     for(const family of [originalArtworkFamily,desktopArtworkFamily])assert.deepEqual(artworkAlignment(id,family,{[id]:[110,120,-5,-10]}),[100,100,0,0])
   }
 })
+
+
+test('corrected desktop pairs bypass cached pre-registration artwork',()=>{
+  for(const id of ['chiron','gx550','brz','ls500h']){
+    const paths=artworkPaths(id,desktopArtworkFamily)
+    for(const view of ['hero','exterior','strip'])assert.match(paths[view],/\?v=wheel-pair-1$/)
+    assert.ok(!artworkPaths(id,originalArtworkFamily).exterior.includes('?'))
+  }
+})
