@@ -5,7 +5,7 @@ main.designEightViewer.studio360 {
   --lift:0 6px 24px #1823310a,0 1px 3px #18233106;
   --font08:'Segoe UI',DM,system-ui,sans-serif;
   --corner08:13px;
-  --action08:clamp(168px,13vw,208px);
+  --action08:clamp(210px,16vw,256px);
   --row08:clamp(16px,3.1vh,42px);
   font-family:var(--font08)
 }
