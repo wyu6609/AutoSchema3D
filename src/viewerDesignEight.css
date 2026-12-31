@@ -273,3 +273,10 @@ main.designEightViewer.studio360 .scSpin svg{width:25px;height:25px;margin:0}
     max-height:calc(100dvh - 70px);overflow-y:auto;overscroll-behavior:contain
   }
 }
+/* Suppress floating showroom shortcuts while paint or vehicle specs are open. */
+@media(max-width:830px){
+ main.designEightViewer.studio360:has(.finishPanel) :is(.scParts,.operation,.specButton),
+ main.designEightViewer.studio360:has(.sheet) :is(.scParts,.operation){visibility:hidden;pointer-events:none}
+}
+main.designEightViewer.studio360.mobileViewer:has(.finishPanel) :is(.scParts,.operation,.specButton),
+main.designEightViewer.studio360.mobileViewer:has(.sheet) :is(.scParts,.operation){visibility:hidden;pointer-events:none}

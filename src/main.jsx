@@ -409,11 +409,8 @@ function ViewerMenu({car,v,open,close}){
       <button onClick={()=>open('settings')}><Settings2 size={19}/>{common('Display settings')}</button>
       <Share car={car} showLabel directEngine={models[car.id]&&v.mode===(car.electric?'hybrid':'engine')}/>
       {v.inspecting&&<button aria-pressed={v.xray} onClick={()=>{v.toggleXray();close()}}><ScanLine size={19}/>{t('X-ray')}</button>}
-      <button onClick={()=>{v.reset();close()}}><RotateCcw size={19}/>{t('Reset view')}</button>
-      {!v.wholeCarXray&&<button onClick={()=>{v.toggle();close()}}><Layers size={19}/>{t(v.amount?'Assemble':'Explode')}</button>}
       {v.inspecting&&<button onClick={()=>{v.setTransparency(undefined);close()}}><RotateCcw size={19}/>{t('Reset transparency')}</button>}
       <div className="row">
-        <button aria-pressed={v.spin} onClick={()=>v.rotate(!v.spin)}><Rotate3D size={19}/>{t('Auto rotate')}</button>
         <Icon icon={Minus} label={t('Zoom out')} onClick={()=>v.zoom(1/1.2)}/>
         <Icon icon={Plus} label={t('Zoom in')} onClick={()=>v.zoom(1.2)}/>
       </div>
@@ -593,7 +590,7 @@ function App(){
               aria-label={t('Specs')} title={t('Specs')}>
               <Info size={21} aria-hidden="true"/>
             </button>
-            <PaintPicker key={car.id} id={car.id} v={v}/>
+            {!film&&<PaintPicker key={car.id} id={car.id} v={v}/>}
           </div>
           {/* X-ray toggles off and Assemble closes a spread. Only inspection needs a return button. */}
           {!film&&(v.inspecting /* || v.xray || v.amount>0 */)&&<button className="fullCar" onClick={()=>choosePart('all')}>

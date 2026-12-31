@@ -526,3 +526,34 @@ main.designEightViewer.film.focus .stage .viewport{position:absolute;inset:0!imp
  .player[data-collapsed=true] .chapter{min-height:32px;padding-right:44px}
 }
 @media(max-width:830px){.player .chapter .chapterCollapse{width:27px;height:24px}.player .chapter .chapterCollapse svg{width:14px!important;height:14px!important}}
+/* Compact portrait animation controls while retaining their original hit areas. */
+@media(max-width:830px) and (orientation:portrait){
+ main.designEightViewer.film:not(.focus) .dock{scale:.85;transform-origin:center bottom}
+ main.designEightViewer.film:not(.focus) .orbit{scale:.85;transform-origin:center bottom;bottom:calc(86px * .85)}
+ main.designEightViewer.film:not(.focus) .viewport{bottom:calc(145px * .85)}
+}
+/* Separate the scaled orbit controls from the playback dock. */
+@media(max-width:830px) and (orientation:portrait){
+ main.designEightViewer.film:not(.focus) .orbit{bottom:calc(13px + 76px * .85 + 10px);gap:14px}
+ main.designEightViewer.film:not(.focus) .viewport{bottom:126px}
+}
+@media(max-width:830px) and (max-height:700px) and (orientation:portrait){
+ main.designEightViewer.film:not(.focus) .orbit{bottom:calc(5px + 76px * .85 + 10px);gap:12px}
+}
+@media(max-width:830px) and (orientation:portrait){
+ main.designEightViewer.film .orbit .xray{font-size:0;gap:0;flex-direction:row;align-items:center;justify-content:center}
+ main.designEightViewer.film .orbit .xray svg{width:20px;height:20px;flex:none}
+}
+/* Compact upper animation chrome on phones without crowding adjacent controls. */
+@media(max-width:830px) and (orientation:portrait){
+ main.designEightViewer.film:not(.focus)>header .brand{font-size:14.5px;gap:4px}
+ main.designEightViewer.film:not(.focus)>header .brand svg{width:16px}
+ main.designEightViewer.film:not(.focus)>header .tools{gap:6px}
+ main.designEightViewer.film:not(.focus)>header .tools .icon,main.designEightViewer.film:not(.focus)>header .language{width:31px;height:31px;min-width:31px}
+ main.designEightViewer.film:not(.focus)>header .modeToggle{font-size:11px;padding-inline:9px;height:30px;gap:5px}
+ main.designEightViewer.film:not(.focus) .identity .viewTools{gap:7px}
+ main.designEightViewer.film:not(.focus) .identity .viewTools .icon{width:31px;height:31px}
+ main.designEightViewer.film:not(.focus) .identity .viewTools .icon svg{width:17px;height:17px}
+ main.designEightViewer.film:not(.focus) .identity .byline{gap:6px}
+ main.designEightViewer.film:not(.focus) .identity .byline :is(.specButton,.finishToggle){width:32px;height:32px}
+}
