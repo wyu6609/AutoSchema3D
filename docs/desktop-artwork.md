@@ -17,3 +17,9 @@ Desktop cutaway and exterior layers use complementary clips over one stationary 
 Targeted photographic corrections address the 4Runner, Supra, M2, RS5 and ModelX wheel registration while retaining the approved cars and mechanical content. ModelY uses its previously approved native cutaway master. These are photographic artwork edits, not 3D-model renders. Lighting, reflections and tire microtexture can still vary between two independently supplied views; registration is not a claim of pixel-identical artwork.
 
 Verification covers all 104 selected pairs, original-file hashes, desktop/mobile request isolation, repeated switching, failed-half fallback, resizing, keyboard/touch interaction, visible clearance and representative rendered split positions. Physical iPhone testing is separate from Chrome touch emulation.
+
+## Targeted wheel-pair corrections
+
+Chiron, GX550, BRZ and LS500h use corrected photographic exteriors registered on the cutaway's 2:1 canvas. LS500h also has a localized front-wheel cutaway correction. Desktop assets retain native 1774×887 detail. Phone/tablet exterior and strip derivatives are 640×320 and 240×120; the LS500h phone cutaway is 1280×640. These nine small overrides live under public/showroom/corrections/; all original files remain unchanged. Other vehicles and the eligibility rules are unchanged.
+
+Both halves are clipped at the divider to prevent the underlying transparent tire edges appearing twice. Old atlas previews are skipped for these four cars until their matching pair is decoded; warm switching reuses the existing bounded cache. No additional full-catalog preloads or rendering loops are introduced.

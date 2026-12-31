@@ -2,6 +2,10 @@ import {desktopArtworkManifest} from './desktopArtworkManifest.js'
 
 export const originalArtworkFamily='mobile-original'
 export const desktopArtworkFamily='desktop-high-res'
+// These corrected exteriors share the cutaway's exact 2:1 coordinate system.
+// Phone derivatives stay small; immutable original files remain available.
+export const registeredArtworkIds=Object.freeze(['chiron','gx550','brz','ls500h'])
+export const hasRegisteredArtwork=id=>registeredArtworkIds.includes(id)
 export const desktopArtworkQuery='(min-width:831px) and (hover:hover) and (pointer:fine)'
 
 export function desktopArtworkEligible({matches=false,userAgent='',mobile=false,maxTouchPoints=0,platform=''}={}){
@@ -16,11 +20,15 @@ export function artworkPaths(id,family=artworkFamily(),manifest=desktopArtworkMa
   const enhanced=family===desktopArtworkFamily&&manifest.enabled&&manifest.ids.length===104&&manifest.ids.includes(id)
   const base='./showroom/'+(enhanced?'desktop-high-res/':'')
   const originals=enhanced?manifest.originalViews?.[id]||[]:[]
-  const view=(folder,originalView=folder)=>(originals.includes(originalView)?'./showroom/':base)+folder+'/'+id+'.webp'
+  const view=(folder,originalView=folder)=>{
+    const original=!enhanced||originals.includes(originalView)
+    const corrected=original&&hasRegisteredArtwork(id)&&(['exterior','strip'].includes(folder)||(id==='ls500h'&&folder==='hero'))
+    return (corrected?'./showroom/corrections/':original?'./showroom/':base)+folder+'/'+id+'.webp'
+  }
   return {family:enhanced?desktopArtworkFamily:originalArtworkFamily,hero:view('hero'),exterior:view('exterior'),strip:view('strip','exterior')}
 }
 export function artworkAlignment(id,family,original,manifest=desktopArtworkManifest){
-  return (family===desktopArtworkFamily&&manifest.desktopAlignment?.[id])||original[id]||[100,112.5,0,-6.25]
+  return hasRegisteredArtwork(id)?[100,100,0,0]:(family===desktopArtworkFamily&&manifest.desktopAlignment?.[id])||original[id]||[100,112.5,0,-6.25]
 }
 export function observeArtworkFamily(change,scope=globalThis,manifest=desktopArtworkManifest){
   if(!manifest.enabled||!scope.matchMedia)return ()=>{}

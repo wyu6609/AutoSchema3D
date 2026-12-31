@@ -333,3 +333,14 @@ test('truncated or malformed audio responses are never stored as the full track'
     assert.equal(files.size,0,span)
   }
 })
+
+
+test('corrected mobile artwork is cached only when requested and remains available offline',async()=>{
+  const file='showroom/corrections/exterior/chiron.webp'
+  const {dispatch,get,requests,self}=worker(undefined,{...build,files:[...build.files,file]})
+  await dispatch('install')
+  assert.ok(!requests.includes(file))
+  await get(file)
+  self.offline=true
+  assert.equal(await (await get(file)).text(),scope+file)
+})

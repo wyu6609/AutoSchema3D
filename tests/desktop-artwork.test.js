@@ -73,3 +73,15 @@ test('desktop alignment overrides never affect mobile or whole-pair original fal
   assert.deepEqual(artworkAlignment('supra',originalArtworkFamily,original,configured),original.supra)
   assert.deepEqual(artworkAlignment('missing',desktopArtworkFamily,original,configured),[100,112.5,0,-6.25])
 })
+
+
+test('registered wheel pairs use matched geometry and small corrected phone assets',()=>{
+  for(const id of ['chiron','gx550','brz','ls500h']){
+    const mobile=artworkPaths(id,originalArtworkFamily)
+    assert.equal(mobile.exterior,'./showroom/corrections/exterior/'+id+'.webp')
+    assert.equal(mobile.strip,'./showroom/corrections/strip/'+id+'.webp')
+    assert.ok(!Object.values(mobile).some(value=>value.includes('desktop-high-res')))
+    assert.equal(mobile.hero,'./showroom/'+(id==='ls500h'?'corrections/':'')+'hero/'+id+'.webp')
+    for(const family of [originalArtworkFamily,desktopArtworkFamily])assert.deepEqual(artworkAlignment(id,family,{[id]:[110,120,-5,-10]}),[100,100,0,0])
+  }
+})

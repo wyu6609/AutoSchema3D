@@ -3,7 +3,7 @@ import {cars} from './catalog.js'
 import {slides} from './showroom.js'
 import {vehiclePreview} from './vehiclePreview.js'
 import alignment from './revealAlignment.json'
-import {artworkAlignment,artworkFamily,artworkPaths,desktopArtworkFamily,observeArtworkFamily,originalArtworkFamily,requestArtworkPair} from './artworkSources.js'
+import {artworkAlignment,artworkFamily,artworkPaths,hasRegisteredArtwork,desktopArtworkFamily,observeArtworkFamily,originalArtworkFamily,requestArtworkPair} from './artworkSources.js'
 
 const tiles=new Map(atlas.ids.map((id,i)=>[id,i*2]))
 export function tileStyle(id,strip){
@@ -32,7 +32,7 @@ export function artworkWindow(track,placeholder,t){
     const {art,id}=item
     if(item.art.dataset.pair&&!item.failed)return
     let el
-    if(sheet&&tiles.has(id)&&!item.failed){
+    if(sheet&&tiles.has(id)&&!hasRegisteredArtwork(id)&&!item.failed){
       el=document.createElement('div')
       el.className='pairPreview'
       el.setAttribute('aria-hidden','true')
@@ -58,6 +58,7 @@ export function artworkWindow(track,placeholder,t){
     art.className='displayArt'
     art.dataset.car=id
     art.dataset.artworkFamily=family
+    if(hasRegisteredArtwork(id))art.dataset.registered='true'
     node.append(art)
     const item={node,art,id,at}
     pages.set(at,item)
@@ -101,7 +102,7 @@ export function artworkWindow(track,placeholder,t){
     img.alt=''
     img.decoding='async'
     img.fetchPriority=item.id===slides[active]?.id?'high':'low'
-    const [w,h,x,y]=alignment[item.id]||[100,112.5,0,-6.25]
+    const [w,h,x,y]=artworkAlignment(item.id,originalArtworkFamily,alignment)
     Object.assign(img.style,{width:w+'%',height:h+'%',left:x+'%',top:y+'%'})
     layer.append(img)
     item.art.append(layer)

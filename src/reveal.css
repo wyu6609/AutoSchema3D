@@ -109,6 +109,12 @@
 .revealHero .previewExterior{clip-path:inset(-100% -100% -100% calc((var(--cut) - 1%) / .98))}
 @media(max-width:830px), (orientation:portrait){.revealHero .previewExterior{clip-path:inset(-100% -100% -100% var(--cut))}}
 
+/* Corrected pairs clip both layers so transparent tire edges cannot ghost. */
+.revealHero .displayArt[data-registered=true][data-pair=ready] > .cutaway{clip-path:inset(-100% calc(100% - ((var(--cut) - 1%) / .98)) -100% -100%)}
+@media(max-width:830px), (orientation:portrait){
+  .revealHero .displayArt[data-registered=true][data-pair=ready] > .cutaway{clip-path:inset(-100% calc(100% - var(--cut)) -100% -100%)}
+}
+
 /* Reserve label and handle space around a proportionally fitted shared canvas. */
 @media(min-width:831px) and (orientation:landscape) and (hover:hover) and (pointer:fine){
   .revealHero .displayCar{container-type:size;min-height:500px}
@@ -117,7 +123,7 @@
   .revealHero .revealLabel{top:22px}
   .revealHero .revealHandle{top:calc(100% - 86px)}
   .revealHero .revealExterior,.revealHero .previewExterior{clip-path:inset(-100% -100% -100% calc(50% + (var(--reveal-ratio) - .5)*100cqw))}
-  .revealHero .displayArt[data-artwork-family=desktop-high-res][data-pair=ready] > .cutaway{clip-path:inset(-100% calc(50% - (var(--reveal-ratio) - .5)*100cqw) -100% -100%)}
+  .revealHero .displayArt:is([data-artwork-family=desktop-high-res],[data-registered=true])[data-pair=ready] > .cutaway{clip-path:inset(-100% calc(50% - (var(--reveal-ratio) - .5)*100cqw) -100% -100%)}
 }
 
 @media(min-width:831px) and (orientation:landscape) and (hover:hover) and (pointer:fine){
@@ -141,7 +147,7 @@
   .revealHero .carTrack{position:absolute;top:8px;bottom:56px;height:auto;margin:0;align-self:auto}
   .revealHero .displayArt{width:min(100%,calc((100cqh - 64px)*2));min-width:0;max-width:none}
   .revealHero .revealExterior,.revealHero .previewExterior{clip-path:inset(-100% -100% -100% calc(50% + (var(--reveal-ratio) - .5)*100cqw))}
-  .revealHero .displayArt[data-artwork-family=desktop-high-res][data-pair=ready] > .cutaway{clip-path:inset(-100% calc(50% - (var(--reveal-ratio) - .5)*100cqw) -100% -100%)}
+  .revealHero .displayArt:is([data-artwork-family=desktop-high-res],[data-registered=true])[data-pair=ready] > .cutaway{clip-path:inset(-100% calc(50% - (var(--reveal-ratio) - .5)*100cqw) -100% -100%)}
   .revealHero .revealHandle{top:calc(100% - 26px);width:44px;height:44px;left:calc(23px + (100% - 46px)*var(--reveal-ratio))}
   .revealHero .revealHint{min-height:0;padding:4px 12px;margin:0;align-self:center;font-size:12px;line-height:20px}
   .revealHero .heroActions a,:root:not(:lang(en)) .revealHero .heroActions a{min-height:clamp(44px,5dvh,64px);padding:8px 5px}

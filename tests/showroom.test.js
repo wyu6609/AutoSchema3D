@@ -37,7 +37,9 @@ test('strip and vehicle picker use small exteriors with a full exterior fallback
   for(const {id} of featured){
     checkImage('strip',id)
     const preview=vehiclePreview(id)
-    assert.equal(preview.src,'./showroom/strip/'+id+'.webp')
+    const folder=['chiron','gx550','brz','ls500h'].includes(id)?'corrections/strip':'strip'
+    checkImage(folder,id)
+    assert.equal(preview.src,'./showroom/'+folder+'/'+id+'.webp')
     const img={src:preview.src,style:{}}
     preview.onError({currentTarget:img})
     assert.equal(img.src,vehiclePreview(id,true).src)
@@ -62,7 +64,9 @@ test('showroom covers each vehicle and keeps destinations relative to the deploy
   for(const car of items){
     const {id}=car
     checkImage('exterior',id)
-    assert.equal(vehiclePreview(id,true).src,'./showroom/exterior/'+id+'.webp')
+    const folder=['chiron','gx550','brz','ls500h'].includes(id)?'corrections/exterior':'exterior'
+    checkImage(folder,id)
+    assert.equal(vehiclePreview(id,true).src,'./showroom/'+folder+'/'+id+'.webp')
     assert.match(summary(car),/^\d{4} · .+/)
     assert.doesNotMatch(summary(car),/undefined/)
     assert.ok(Number.isFinite(car.duration) && car.duration>0)
