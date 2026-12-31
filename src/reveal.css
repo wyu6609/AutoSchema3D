@@ -22,21 +22,21 @@
 .revealHero .heroActions .watchLink{border:0;background:#eff1f3;color:#14161a}
 .revealHero .watchLink svg{color:#e40920}
 .revealHero .heroFooter{display:contents}
-.revealHero .displayCar{--cut:50%;grid-area:car;align-self:stretch;justify-self:stretch;position:relative;width:100%;max-width:none;min-height:450px;margin:0 0 35px;border-radius:26px;background:linear-gradient(#232529,#414347,#202226);cursor:default;padding:0}
-.revealHero .displayCar::before{content:'';position:absolute;inset:0;background:linear-gradient(#f7f8fa,#e8eaee,#fafbfc);clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+.revealHero .displayCar{--cut:50%;--reveal-ratio:.5;grid-area:car;align-self:stretch;justify-self:stretch;position:relative;width:100%;max-width:none;min-height:450px;margin:0 0 35px;border-radius:26px;background:linear-gradient(#f7f8fa,#e8eaee,#fafbfc);cursor:default;padding:0}
+.revealHero .displayCar::before{display:none}
 .revealHero .carTrack{position:relative;pointer-events:none}
 .revealHero .displayArt{width:98%;max-width:none;min-width:0;margin:auto;aspect-ratio:2}
-.revealHero .revealExterior{position:absolute;inset:0;clip-path:inset(-100% calc(100% - var(--cut)) -100% 0);pointer-events:none;visibility:hidden}
+.revealHero .revealExterior{position:absolute;inset:0;clip-path:inset(-100% -100% -100% calc((var(--cut) - 1%) / .98));pointer-events:none;visibility:hidden}
 .revealHero .revealExterior img{position:absolute;max-width:none;object-fit:fill}
 .revealHero .displayArt[data-pair=ready] .revealExterior{visibility:visible}
 .revealHero .loadingCar{color:#fff;background:#25282bd9;border-radius:12px;inset:15% 10%;font-size:16px}
 .revealHero .loadingCar svg{display:none}
 .revealLabel{position:absolute;top:6%;width:50%;text-align:center;font-size:13px;font-weight:760;letter-spacing:.19em;text-transform:uppercase;pointer-events:none;z-index:1}
-.exteriorLabel{left:0;color:#3b414a}
-.cutawayLabel{right:0;color:white}
+.exteriorLabel{right:0;color:#3b414a}
+.cutawayLabel{left:0;color:#3b414a}
 .revealControl{position:absolute;inset:0;touch-action:pan-y pinch-zoom;cursor:ew-resize;z-index:2;outline:none}
-.revealLine{position:absolute;left:var(--cut);top:0;bottom:0;width:2px;transform:translateX(-50%);background:white;pointer-events:none}
-.revealHandle{position:absolute;left:clamp(28px,var(--cut),calc(100% - 28px));top:84%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:54px;height:54px;background:#e40920;color:white;border:3px solid white;border-radius:50%;box-shadow:0 4px 14px #14161a28;pointer-events:none}
+.revealLine{position:absolute;left:var(--cut);top:0;bottom:0;width:2px;transform:translateX(-50%);background:#c5cbd2;pointer-events:none}
+.revealHandle{position:absolute;left:calc(28px + (100% - 56px) * var(--reveal-ratio));top:84%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:54px;height:54px;background:#e40920;color:white;border:3px solid white;border-radius:50%;box-shadow:0 4px 14px #14161a28;pointer-events:none}
 .revealHandle svg{width:21px;height:21px}
 .revealControl:focus-visible .revealHandle{outline:3px solid #14161a;outline-offset:3px}
 .revealHint{grid-area:car;z-index:3;align-self:end;justify-self:center;margin-bottom:50px;background:white;border-radius:50px;padding:8px 18px;font-size:14px;color:#14161a;pointer-events:none;text-align:center}
@@ -63,9 +63,10 @@
   .revealHero .vehicleSpecs{font-size:14px;padding:0;line-height:1.4}
   .revealHero .displayCar{grid-area:car;border-radius:0;aspect-ratio:360/251;min-height:0;width:100%;max-width:none;margin:0;align-self:center}
   .revealHero .displayArt{width:100%}
+  .revealHero .revealExterior{clip-path:inset(-100% -100% -100% var(--cut))}
   .revealHero .carTrack{align-self:flex-start;margin-top:10.83%}
   .revealLabel{top:8%;font-size:10px;letter-spacing:.14em}
-  .revealHandle{width:40px;height:40px;border-width:2px;top:80%;left:clamp(21px,var(--cut),calc(100% - 21px))}
+  .revealHandle{width:40px;height:40px;border-width:2px;top:80%;left:calc(21px + (100% - 42px) * var(--reveal-ratio))}
   .revealHandle svg{width:16px;height:16px}
   .revealHint{grid-area:hint;position:static;margin:0;padding:17px 12px 25px;min-height:61px;font-size:13px;color:#535a64}
   .revealHero .heroActions{grid-area:actions;grid-template-columns:1.02fr 1fr;width:auto;gap:8px;margin:0 15px;padding:0;max-width:none}
@@ -101,3 +102,9 @@
   .revealHero .heroLayout{justify-items:stretch}
   .revealHero .heroActions .exploreLink{justify-content:center}
 }
+
+/* Swap decoded full-quality layers together, including while the track moves. */
+.revealHero .displayArt:not([data-pair]) .cutaway{opacity:0}
+.revealHero .pairPreview{position:absolute;inset:0;pointer-events:none}
+.revealHero .previewExterior{clip-path:inset(-100% -100% -100% calc((var(--cut) - 1%) / .98))}
+@media(max-width:830px){.revealHero .previewExterior{clip-path:inset(-100% -100% -100% var(--cut))}}

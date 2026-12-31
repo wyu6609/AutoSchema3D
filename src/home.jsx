@@ -239,7 +239,7 @@ function Hero({lang,lastIndex,navigate,sheet}){
         <div className="carTrack" ref={track}/>
         <RevealControl t={t}/>
       </div>
-      <p className="revealHint">{t('Drag the divider to see inside')}</p>
+      <p className="revealHint">{t('Drag to compare')}</p>
       <div className="heroFooter">
         <div className="featureName">
           <span className="vehicleMake"/>

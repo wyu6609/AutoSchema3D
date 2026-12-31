@@ -21,20 +21,25 @@ export async function decodePreview(event,ready,allowDetached=false){
   if((allowDetached||img.isConnected)&&img.src===url)ready(url)
 }
 
-// Keep decoded nodes for the selected car and its two neighbors, even if a
-// fast scrub carries them offscreen. Each node belongs to exactly one car.
+// Keep three visible slots and up to seven recently loaded pairs. Retaining
+// decoded offscreen pairs avoids rebuilding them on short direction reversals.
 export function artworkWindow(track,placeholder,t){
   const pages=new Map()
-  let sheet,active,settled,warm
+  let sheet,active,settled,warm,prewarmTimer
   function preview(item){
     const {art,id}=item
-    if(item.full?.dataset.ready||item.draft?.dataset.ready)return
+    if(item.art.dataset.pair&&!item.failed)return
     let el
-    if(sheet&&tiles.has(id)){
+    if(sheet&&tiles.has(id)&&!item.failed){
       el=document.createElement('div')
-      el.className='quickPreview'
+      el.className='pairPreview'
       el.setAttribute('aria-hidden','true')
-      Object.assign(el.style,tileStyle(id,false),{backgroundImage:'url("'+sheet.src+'")'})
+      for(const strip of [false,true]){
+        const tile=document.createElement('div')
+        tile.className='quickPreview'+(strip?' previewExterior':'')
+        Object.assign(tile.style,tileStyle(id,strip),{backgroundImage:'url("'+sheet.src+'")'})
+        el.append(tile)
+      }
     }else{
       el=placeholder.cloneNode(true)
       el.lastElementChild.textContent=t(item.failed?'Preview unavailable for {name}':'Loading {name}',{name:cars[id].name})
@@ -60,7 +65,10 @@ export function artworkWindow(track,placeholder,t){
     if(item.full?.dataset.ready==='hero'&&item.exterior?.dataset.ready){
       item.art.dataset.pair='ready'
       item.status?.remove()
-    }else if(item.exteriorFailed||item.full?.dataset.ready==='fallback'){
+      item.preview?.remove();item.preview=null
+      if(item.id===slides[active]?.id)scheduleNeighbors()
+    }else if((item.exteriorFailed&&item.full?.dataset.ready)||item.full?.dataset.ready==='fallback'||item.failed){
+      if(item.full?.dataset.ready){item.preview?.remove();item.preview=null}
       item.art.dataset.pair='unavailable'
       if(!item.status){
         item.status=document.createElement('p')
@@ -70,8 +78,21 @@ export function artworkWindow(track,placeholder,t){
       item.status.textContent=t(item.exteriorFailed?'Exterior preview unavailable':'Cutaway preview unavailable')
     }
   }
+  function scheduleNeighbors(){
+    clearTimeout(prewarmTimer)
+    if(navigator.connection?.saveData)return
+    const index=active
+    prewarmTimer=setTimeout(()=>{
+      if(active!==index)return
+      warm=index
+      load(index-1,true);load(index+1,true);prune()
+    },80)
+  }
   function exterior(item){
-    if(item.exterior)return
+    if(item.exterior){
+      if(item.id===slides[active]?.id)item.exterior.fetchPriority='high'
+      return
+    }
     const img=new Image(),layer=document.createElement('div')
     item.exterior=img
     layer.className='revealExterior'
@@ -107,8 +128,6 @@ export function artworkWindow(track,placeholder,t){
     img.fetchPriority=at===active?'high':'low'
     img.onload=e=>decodePreview(e,url=>{
       if(pages.get(at)!==item||item[key]!==img)return
-      item.preview?.remove()
-      item.preview=null
       if(full){
         item.draft?.remove()
         item.draft=null
@@ -123,7 +142,7 @@ export function artworkWindow(track,placeholder,t){
         img.src=vehiclePreview(id,true).src
       }else{
         img.remove()
-        if(full){item.failed=true;preview(item)}
+        if(full){item.failed=true;pair(item);preview(item)}
       }
     }
     art.prepend(img)
@@ -133,8 +152,13 @@ export function artworkWindow(track,placeholder,t){
     for(const [at,item] of pages){
       if(Math.abs(at-active)<=1)continue
       item.node.remove()
-      const keep=at===settled||Math.abs(at-warm)<=1
-      if(!keep||(!item.full&&!item.draft))pages.delete(at)
+      const keep=pages.size<=7
+      if(!keep||(!item.full&&!item.draft)){
+        pages.delete(at)
+        for(const img of [item.full,item.draft,item.exterior]){
+          if(img&&!img.dataset.ready){img.onload=null;img.onerror=null;img.removeAttribute('src')}
+        }
+      }
     }
   }
   return {
@@ -149,6 +173,12 @@ export function artworkWindow(track,placeholder,t){
         else art.removeAttribute('aria-hidden')
         if(!node.parentNode)track.append(node)
       }
+      // Start the visible pair and both reversal neighbors during movement.
+      // Existing sharp nodes are reused; requests remain confined to this window.
+      load(index,true)
+      clearTimeout(prewarmTimer)
+      if(pages.get(index)?.art.dataset.pair==='ready')scheduleNeighbors()
+      prune()
     },
     setSheet(image){
       if(!image)return
@@ -158,7 +188,7 @@ export function artworkWindow(track,placeholder,t){
     focus(index){
       settled=index
       load(index,true)
-      load(index,false)
+      // Both full-resolution layers share one readiness boundary; no single-side draft.
       prune()
     },
     neighbors(index){
@@ -168,6 +198,7 @@ export function artworkWindow(track,placeholder,t){
       prune()
     },
     destroy(){
+      clearTimeout(prewarmTimer)
       track.replaceChildren()
       pages.clear()
     }
