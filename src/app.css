@@ -488,3 +488,41 @@ dialog:has(.betaNotice){width:min(460px,92vw);max-height:94dvh;background:white;
 @media(max-height:740px){.welcomeCar{width:66%;margin:0 auto 6px}.betaNotice p{font-size:14px;margin:8px 0}}
 .about .showWelcome{display:flex;align-items:center;gap:12px;min-height:44px;text-align:start}
 .about .showWelcome:hover,.about .showWelcome:focus-visible{color:var(--red)}
+
+.player{position:relative;gap:12px;padding-top:clamp(11px,1.9vh,26px)}
+.chapterCollapse{position:absolute;right:var(--pad,12px);top:2px;width:32px;height:24px;display:grid;place-items:center;border:0;background:var(--fill);border-radius:8px;color:var(--ink);z-index:2}
+.player .chapterRail[hidden]{display:none}
+.player[data-collapsed=true]{gap:0;padding-block:4px max(4px,env(safe-area-inset-bottom))}
+.player[data-collapsed=true] .chapter{height:auto;min-height:28px;padding-right:40px}
+.player[data-collapsed=true] .chapter .arrows{display:none}
+.player .chapterRail button{padding-block:clamp(8px,1.3vh,18px);gap:5px}
+@media(max-width:830px){
+ .player{gap:6px;padding-top:9px}
+ .player .chapter{height:50px;padding-right:42px}
+ .player .chapterRail button{padding:5px 9px;gap:3px}
+ .player .chapterRail{grid-auto-columns:clamp(132px,37vw,158px)}
+ .player .chapterCollapse{right:8px}
+ .player[data-collapsed=true] .chapter{height:auto;min-height:28px}
+}
+.focus .chapterCollapse{display:none}
+/* Align chapter collapse with the heading instead of floating over navigation. */
+@media(min-width:831px){
+ .player .chapter{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;padding-right:0}
+ .player .chapter h2{display:flex;align-items:center;gap:8px;white-space:nowrap}
+ .player .chapterCollapse{position:static;flex:none;width:30px;height:30px;margin-left:5px;background:var(--fill);border-radius:50%}
+ .player[data-collapsed=true] .chapter{padding-right:0;min-height:34px}
+ .player .chapter .caption{min-width:0;text-align:center}
+}
+/* Animation focus is a canvas-only mode, not a floating chapter layout. */
+main.designEightViewer.film.focus>header,main.designEightViewer.film.focus>.tray,main.designEightViewer.film.focus .stage>:is(.identity,.orbit,.dock,.partInspector){display:none!important}
+main.designEightViewer.film.focus .stage{flex:1;min-height:0;height:100dvh;overflow:hidden}
+main.designEightViewer.film.focus .stage .viewport{position:absolute;inset:0!important;width:auto;height:auto;transition:none}
+.renderFocusExit{position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:30;width:44px;height:44px;border-radius:50%;background:var(--floating);box-shadow:var(--lift);display:grid;place-items:center;color:var(--ink)}
+@media(max-width:830px){.player .chapter h2{display:contents}.player .chapter h2>svg,.player .chapter h2>small{display:none}.player .chapter h2{font-size:0}.player .chapterCollapse{position:absolute;right:8px;top:2px;display:grid}.player .chapter{padding-right:42px}}
+/* Keep the nested chevron visible even when mobile chapter heading icons are hidden. */
+@media(max-width:830px){
+ .player .chapter .chapterCollapse{font-size:14px;color:var(--ink);width:32px;height:28px;top:4px;right:8px;align-items:center;justify-content:center}
+ .player .chapter .chapterCollapse svg{display:block!important;width:16px!important;height:16px!important;flex:none;stroke:currentColor;stroke-width:2;visibility:visible;opacity:1}
+ .player[data-collapsed=true] .chapter{min-height:32px;padding-right:44px}
+}
+@media(max-width:830px){.player .chapter .chapterCollapse{width:27px;height:24px}.player .chapter .chapterCollapse svg{width:14px!important;height:14px!important}}
