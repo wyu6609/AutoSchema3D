@@ -1,5 +1,5 @@
 import React,{useRef,useEffect} from 'react'
-import {ChevronUp,Play,Pause,Layers,ChevronRight,Combine,MoveHorizontal} from 'lucide-react'
+import {ChevronUp,Layers,ChevronRight,Combine,MoveHorizontal} from 'lucide-react'
 import {ComponentDaisy} from './ComponentDaisy.jsx'
 import {useText} from './uiText.js'
 import {viewerText} from './viewerText.js'
@@ -71,7 +71,7 @@ export function PartsDrawer({car,v,drawer,setDrawer,layout,setLayout,choosePart}
   </>
 }
 
-export function ShowroomDock({car,v,staged,percentage,transparent,focus}){
+export function ShowroomDock({car,v,staged,percentage,transparent,focus,tour}){
   const t=useText(viewerText)
   const [expanded,setExpanded]=React.useState(false)
   useEffect(()=>setExpanded(false),[car.id,focus])
@@ -83,13 +83,17 @@ export function ShowroomDock({car,v,staged,percentage,transparent,focus}){
       {v.mode!=='all'?<b>{t(active?.[1]??'Components')}</b>:<><MoveHorizontal size={18} strokeWidth={1.6}/>{t('Drag to rotate')}</>}
     </div>
     <div className="scDock">
+      {tour}
       <button type="button" className="scMore" aria-expanded={expanded}
         aria-label={t('Camera angles')+' / '+t('Part separation')+' / '+t('X-ray')}
         onClick={()=>setExpanded(!expanded)}><ChevronUp size={20}/></button>
       <div className="scCamera">
         <div className="scRotation">
           <button className="scSpin" disabled={disabled} aria-label={rotating} title={rotating} aria-pressed={v.spin} onClick={()=>v.rotate(!v.spin)}>
-            {v.spin?<Pause size={19} fill="currentColor"/>:<Play size={18} fill="currentColor"/>}
+            <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M20 7V3m0 4h-4M20 7a9 9 0 1 0 1 8"/>
+              {v.spin?<path d="M10 9v6m4-6v6"/>:<path d="m9 15 6-6"/>}
+            </svg>
           </button>
           <div className="scBearing">
             <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">

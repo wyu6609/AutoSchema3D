@@ -574,7 +574,7 @@ function App(){
         {phoneLayout&&film&&<button className="modeToggle" disabled={modeDisabled} onClick={switchMode}>
           <ArrowLeft size={17}/>{t('360° Showroom')}
         </button>}
-        {mobile&&<button className="phoneTour" aria-label={t('Guided Tour')} disabled={modeDisabled} onClick={switchMode}><Play size={13} fill="currentColor"/>{t('Guided Tour')}</button>}
+        {mobile&&inside&&<button className="phoneTour" aria-label={t('Guided Tour')} disabled={modeDisabled} onClick={switchMode}><Play size={13} fill="currentColor"/>{t('Guided Tour')}</button>}
         {mobile&&<Icon icon={Ellipsis} label={t('Viewer options')} aria-haspopup="dialog" onClick={()=>open('more')}/>}
       </div>
     </header>
@@ -649,7 +649,7 @@ function App(){
         <Icon icon={RotateCcw} label={t('Reset view')} onClick={v.reset}/>
       </div>}
       {v.inspecting&&!modeDisabled&&<PartInspector {...{v,car,lang,track,watchChapter,choosePart}}/>}
-      {!film&&!inside&&<ShowroomDock {...{car,v,choosePart,staged,focus,percentage}} transparent={<Transparency v={v} inspection/>}/>}
+      {!film&&!inside&&<ShowroomDock {...{car,v,choosePart,staged,focus,percentage}} transparent={<Transparency v={v} inspection/>} tour={mobile&&<button className="scTour" aria-label={t('Guided Tour')} title={t('Guided Tour')} disabled={modeDisabled} onClick={switchMode}><Play size={19}/><span>{t('Guided Tour')}</span></button>}/>}
       <div className="dock" hidden={!film}>
         <Transport {...{car,v,track,lang,index,film,cc,setCC}}/>
       </div>
