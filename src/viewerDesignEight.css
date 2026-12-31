@@ -260,3 +260,16 @@ main.designEightViewer.studio360 .scSpread input[type=range]::-webkit-slider-thu
 .scTour{display:flex;align-items:center;justify-content:center;gap:6px}
 .scSpin[aria-pressed=true]{outline:2px solid var(--red);outline-offset:2px}
 main.designEightViewer.studio360 .scSpin svg{width:25px;height:25px;margin:0}
+
+/* Door controls live inside the identity stacking context. Raise that context
+   and suppress competing floating controls while the mobile panel is open. */
+@media(max-width:830px), (max-width:960px) and (max-height:540px) and (pointer:coarse) {
+  main.designEightViewer.studio360 .stage:has(.doorPopover) .identity {z-index:9}
+  main.designEightViewer.studio360 .stage:has(.doorPopover) :is(.scParts,.operation,.scControls,.orbit) {
+    visibility:hidden;pointer-events:none
+  }
+  main.designEightViewer.studio360 .stage:has(.doorPopover) .doorPopover {
+    z-index:10;pointer-events:auto;visibility:visible;
+    max-height:calc(100dvh - 70px);overflow-y:auto;overscroll-behavior:contain
+  }
+}
