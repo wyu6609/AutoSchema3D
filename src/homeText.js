@@ -1,6 +1,13 @@
 // Each headline and description has a deliberate break for the car artwork.
 // Keep model, trim, engine designation and proprietary system names intact.
 export const homeText={
+  'Exterior':['外观','बाहरी हिस्सा','বাইরের অংশ'],
+  'Cutaway':['剖视图','आंतरिक बनावट','ভেতরের গঠন'],
+  'Reveal the vehicle interior':['显示车辆内部','गाड़ी का अंदरूनी हिस्सा दिखाएँ','গাড়ির ভেতর দেখুন'],
+  '{n}% exterior':['{n}% 外观','{n}% बाहरी हिस्सा','{n}% বাইরের অংশ'],
+  'Drag the divider to see inside':['拖动分隔线查看内部','अंदर देखने के लिए विभाजक खींचें','ভেতর দেখতে বিভাজক টানুন'],
+  'Exterior preview unavailable':['外观预览不可用','बाहरी दृश्य उपलब्ध नहीं है','বাইরের দৃশ্য উপলব্ধ নেই'],
+  'Cutaway preview unavailable':['剖视预览不可用','आंतरिक दृश्य उपलब्ध नहीं है','ভেতরের দৃশ্য উপলব্ধ নেই'],
   'Preview unavailable for {name}':['无法预览{name}','{name} का पूर्वावलोकन उपलब्ध नहीं है','{name}-এর প্রিভিউ পাওয়া যাচ্ছে না'],
   'Tap a car to explore in 3D.':['轻点车辆，探索 3D 模型。','3D में देखने के लिए कार पर टैप करें।','3D-তে দেখতে গাড়িতে ট্যাপ করুন।'],
   'All vehicles':['全部车型','सभी वाहन','সব গাড়ি'],

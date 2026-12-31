@@ -2,6 +2,7 @@ import atlas from './showroomAtlas.json'
 import {cars} from './catalog.js'
 import {slides} from './showroom.js'
 import {vehiclePreview} from './vehiclePreview.js'
+import alignment from './revealAlignment.json'
 
 const tiles=new Map(atlas.ids.map((id,i)=>[id,i*2]))
 export function tileStyle(id,strip){
@@ -55,9 +56,44 @@ export function artworkWindow(track,placeholder,t){
     preview(item)
     return item
   }
+  function pair(item){
+    if(item.full?.dataset.ready==='hero'&&item.exterior?.dataset.ready){
+      item.art.dataset.pair='ready'
+      item.status?.remove()
+    }else if(item.exteriorFailed||item.full?.dataset.ready==='fallback'){
+      item.art.dataset.pair='unavailable'
+      if(!item.status){
+        item.status=document.createElement('p')
+        item.status.className='revealUnavailable'
+        item.art.append(item.status)
+      }
+      item.status.textContent=t(item.exteriorFailed?'Exterior preview unavailable':'Cutaway preview unavailable')
+    }
+  }
+  function exterior(item){
+    if(item.exterior)return
+    const img=new Image(),layer=document.createElement('div')
+    item.exterior=img
+    layer.className='revealExterior'
+    img.alt=''
+    img.decoding='async'
+    img.fetchPriority=item.id===slides[active]?.id?'high':'low'
+    const [w,h,x,y]=alignment[item.id]||[100,112.5,0,-6.25]
+    Object.assign(img.style,{width:w+'%',height:h+'%',left:x+'%',top:y+'%'})
+    layer.append(img)
+    item.art.append(layer)
+    img.onload=e=>decodePreview(e,()=>{
+      if(![...pages.values()].includes(item))return
+      img.dataset.ready='true'
+      pair(item)
+    },true)
+    img.onerror=()=>{item.exteriorFailed=true;pair(item)}
+    img.src='./showroom/exterior/'+item.id+'.webp'
+  }
   function load(at,full){
     if(!slides[at])return
     const item=page(at),{id,art}=item,key=full?'full':'draft'
+    if(full)exterior(item)
     if(item.full?.dataset.ready)return
     if(item[key]){
       if(at===active)item[key].fetchPriority='high'
@@ -77,6 +113,7 @@ export function artworkWindow(track,placeholder,t){
         item.draft?.remove()
         item.draft=null
         img.dataset.ready=url.includes('/hero/')?'hero':'fallback'
+        pair(item)
       }else img.dataset.ready='ready'
     },true)
     img.onerror=()=>{
@@ -89,7 +126,7 @@ export function artworkWindow(track,placeholder,t){
         if(full){item.failed=true;preview(item)}
       }
     }
-    art.append(img)
+    art.prepend(img)
     img.src='./showroom/hero/'+id+(full?'':'-small')+'.webp'
   }
   function prune(){

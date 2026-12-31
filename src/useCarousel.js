@@ -189,11 +189,12 @@ function controller(rail,track,initial,setIndex,count){
   observer.observe(rail.children[0])
   observer.observe(track)
   window.addEventListener('keydown',key)
-  for(const el of [rail,viewport])el.addEventListener('wheel',scroll,{passive:false})
+  const wheelTargets=viewport.dataset.reveal?[rail]:[rail,viewport]
+  for(const el of wheelTargets)el.addEventListener('wheel',scroll,{passive:false})
   return {move,select:snap,down,drag,finish,leave,click,destroy(){
     observer.disconnect()
     window.removeEventListener('keydown',key)
-    for(const el of [rail,viewport])el.removeEventListener('wheel',scroll)
+    for(const el of wheelTargets)el.removeEventListener('wheel',scroll)
     halt()
   }}
 }

@@ -13,15 +13,15 @@ function checkImage(folder,id){
   assert.equal(readFileSync(file).toString('ascii',8,12),'WEBP',file.pathname)
 }
 
-test('first showroom visit features the Tesla Model S Plaid and returning visitors resume their last selection',()=>{
-  assert.equal(defaultFeaturedId,'models')
+test('first showroom visit features the red Toyota GR Supra and returning visitors resume their last selection',()=>{
+  assert.equal(defaultFeaturedId,'supra')
   const index=resolveFeaturedIndex()
-  assert.equal(slides[index].id,'models')
+  assert.equal(slides[index].id,'supra')
   assert.ok(index>=4&&index<slides.length-4,'Fill both sides of the nine-car strip')
   assert.equal(slides[resolveFeaturedIndex('juniper')].id,'juniper')
   assert.equal(slides[resolveFeaturedIndex('m3')].id,'m3')
   assert.equal(slides[resolveFeaturedIndex('cybertruck')].id,'cybertruck')
-  assert.equal(slides[resolveFeaturedIndex('missing-vehicle')].id,'models')
+  assert.equal(slides[resolveFeaturedIndex('missing-vehicle')].id,'supra')
 })
 
 test('the fast swipe sheet pairs a cutaway and exterior for every vehicle',()=>{

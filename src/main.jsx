@@ -34,6 +34,7 @@ import {viewerText} from './viewerText.js'
 import './app.css'
 import './mobileViewer.css'
 import './showroom360.css'
+import './viewerDesignEight.css'
 
 // Keep all relative assets (including audio) rooted at the app across pushState.
 const root=new URL('.',document.baseURI)
@@ -552,9 +553,11 @@ function App(){
     if(!v.error && film && entry?.film && entry.path===location.pathname && Date.now()-entry.when<60000
       && v.audioProps.ref.current?.paused)v.play()
   },[startup])
+  const displayModel=!film && car.make && car.name.toLowerCase().startsWith(car.make.toLowerCase()+' ')
+    ? car.name.slice(car.make.length).trim() : ''
   return <LanguageContext.Provider value={lang}>
     <TourDialogs.Provider value={dialogs}>
-  <main inert={startup} aria-busy={startup} className={[inside?'seated':'',closing?'savings':'',mobile?'mobileViewer':'',film?'film':'studio360',drawer?'partsOpen':'',focus?'focus':'',v.switching?'switching':'',v.error?'loadFailed':''].join(' ')}>
+  <main inert={startup} aria-busy={startup} className={['designEightViewer',inside?'seated':'',closing?'savings':'',mobile?'mobileViewer':'',film?'film':'studio360',drawer?'partsOpen':'',focus?'focus':'',v.switching?'switching':'',v.error?'loadFailed':''].join(' ')}>
     <header>
       <Brand/>
       {!phoneLayout&&<div className="viewerModes" role="group" aria-label={t('View mode')}>
@@ -581,7 +584,7 @@ function App(){
       <div className="row identity">
         <div className="vehicleName" data-long={car.name.length>=27||undefined}>
           {mobile&&<span className="mobile360"><Rotate3D size={14}/>{t('360° Showroom')}</span>}
-          <h1><button onClick={()=>open('cars')} aria-haspopup="dialog">{car.name}<ChevronDown/></button></h1>
+          <h1><button onClick={()=>open('cars')} aria-haspopup="dialog" data-as-model={displayModel || undefined} data-as-make={displayModel ? car.make : undefined} aria-label={displayModel ? car.name : undefined}>{car.name}<ChevronDown/></button></h1>
           <div className="byline">
             <span className="spec">{car.spec}</span>
             <button type="button" className="specButton" onClick={()=>open('specs')} aria-haspopup="dialog"

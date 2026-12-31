@@ -2,7 +2,7 @@ import {specs} from './specs/index.js'
 import {alphabeticalIds,modelName,models} from './cars/models.js'
 
 export const featured=alphabeticalIds.map(id=>({id}))
-export const defaultFeaturedId='models'
+export const defaultFeaturedId='supra'
 
 // Keep four real neighbors on each side of the first visit's nine-wide
 // strip. Rotate at a make boundary without changing the directory order.

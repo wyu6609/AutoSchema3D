@@ -20,6 +20,9 @@ import {Brand,Icon,Welcome,Settings,LanguageSheet} from './controls.jsx'
 import {MakeFilter,MakeLogo} from './MakeFilter.jsx'
 import './app.css'
 import './home.css'
+import './reveal.css'
+import {RevealControl} from './RevealControl.jsx'
+import {specs} from './specs/index.js'
 
 const tabs={showroom:'Showroom',vehicles:'Vehicles'}
 const tabUrl=key=>location.pathname+location.search+'#'+key
@@ -113,6 +116,7 @@ const StripButtons=React.memo(function StripButtons({setIndex}){
           }}/>
         <span className="quickPreview" aria-hidden="true" style={tileStyle(id,true)}/>
       </span>
+      <span className="stripName"><small>{cars[id].make}</small> {modelOf(cars[id])}</span>
     </button>
   })
 })
@@ -137,6 +141,7 @@ function VehicleStrip({lastIndex,setIndex,rail,handlers,sheet}){
   </div>
 }
 
+const modelOf=car=>car.name.startsWith(car.make+' ')?car.name.slice(car.make.length+1):car.name
 const nameOf=car=>car.id==='m3'?'BMW M3':car.id==='f90'?'BMW M5':car.name
 
 // The gesture controller changes the artwork, accessible name, destinations
@@ -147,8 +152,8 @@ function attachShowroom(track,rail,placeholder,lastIndex,lang,t){
   const art=artworkWindow(track,placeholder,t)
   const root=track.closest('.hero')
   const explore=root.querySelector('.exploreLink'),watch=root.querySelector('.watchLink')
-  const logo=root.querySelector('.makeLogo'),name=root.querySelector('.modelLabel strong')
-  const details=root.querySelector('.featureName > span')
+  const make=root.querySelector('.vehicleMake'),name=root.querySelector('.modelLabel strong')
+  const details=root.querySelector('.vehicleSpecs'),meter=root.querySelector('.revealMeter i')
   const [previous,next]=root.querySelectorAll('.heroControls button')
   const save=()=>saveCar(slides[lastIndex.current].id)
   let focusTimer,idleTimer
@@ -169,13 +174,14 @@ function attachShowroom(track,rail,placeholder,lastIndex,lang,t){
     lastIndex.current=index
     art.show(index)
     root.dataset.car=car.id
-    const src='./makes/'+car.make.toLowerCase()+'.svg'
-    if(logo.getAttribute('src')!==src)logo.src=src
-    name.textContent=nameOf(car)
-    details.textContent=summary(car)
-    explore.href=track.parentElement.href=destination(car,false,lang)
+    make.textContent=car.make
+    name.textContent=modelOf(car)
+    const spec=specs[car.id]
+    details.textContent=[car.spec.split('·')[0].trim(),spec?.engine,spec?.drive].filter(Boolean).join(' · ')
+    meter.style.marginLeft=(74*index/Math.max(1,slides.length-1))+'%'
+    explore.href=destination(car,false,lang)
     watch.href=destination(car,true,lang)
-    track.parentElement.setAttribute('aria-label',t('Explore in 3D')+', '+car.name)
+    track.parentElement.setAttribute('aria-label',car.name)
     previous.disabled=index===0
     next.disabled=index===slides.length-1
     function focus(){
@@ -217,15 +223,10 @@ function Hero({lang,lastIndex,navigate,sheet}){
     return ()=>stage.current.destroy()
   },[track,rail,lastIndex,lang,t])
   useLayoutEffect(()=>stage.current.setSheet(sheet),[sheet,t])
-  return <section className="hero" aria-label={t('Featured vehicles')} aria-roledescription={t('carousel')}>
+  return <section className="hero revealHero" aria-label={t('Featured vehicles')} aria-roledescription={t('carousel')}>
     <div hidden><span ref={placeholder} className="loadingCar"><Car aria-hidden="true" strokeWidth={1.15}/><span/></span></div>
     <div className="heroLayout">
-      <div className="heroCopy">
-        <div className="eyebrow">{t('Interactive engineering')}</div>
-        <h1>{t('Explore what')}{uiLocale(lang)==='zh-Hans'?'':' '}<br/>{t('moves you')}<span>{t('.')}</span></h1>
-        <p>{t('Tap the car to explore in 3D.')}</p>
-        <small>{t('Illustrative models. Use the manufacturer’s manual for repairs.')}</small>
-      </div>
+
       <div className="heroActions">
         <a className="exploreLink" onClick={e=>launch(e,selected(),false,t,true)}>
           {t('Enter Showroom')} <ArrowRight strokeWidth={2.6}/>
@@ -234,26 +235,29 @@ function Hero({lang,lastIndex,navigate,sheet}){
           <Play/> {t('Watch animation')}
         </a>
       </div>
-      <a className="displayCar" {...handlers} draggable="false"
-        onClick={e=>launch(e,selected(),false,t,true)}>
+      <div className="displayCar" data-reveal="true">
         <div className="carTrack" ref={track}/>
-      </a>
+        <RevealControl t={t}/>
+      </div>
+      <p className="revealHint">{t('Drag the divider to see inside')}</p>
       <div className="heroFooter">
         <div className="featureName">
-          <div className="modelLabel" aria-live="polite" aria-atomic="true">
-            <img alt="" className="makeLogo" width="24" height="24"/><strong/>
-          </div>
-          <span/>
+          <span className="vehicleMake"/>
+          <div className="modelLabel" aria-live="polite" aria-atomic="true"><h1><strong/></h1></div>
+          <span className="vehicleSpecs"/>
         </div>
+        <div className="revealCatalog">
         <a className="browseCars" href={tabUrl('vehicles')} onClick={e=>navigate(e,'vehicles')}>
-          <LayoutGrid size={17} strokeWidth={1.95}/>{t('All vehicles')}
+          <LayoutGrid size={20} strokeWidth={1.95}/>{t('All vehicles')} <small>{slides.length}</small>
         </a>
         <div className="heroControls">
           <Icon label={t('Previous featured vehicle')} icon={ChevronLeft} aria-keyshortcuts="ArrowLeft" onClick={()=>move(-1)}/>
           <Icon label={t('Next featured vehicle')} icon={ChevronRight} aria-keyshortcuts="ArrowRight" onClick={()=>move(1)}/>
         </div>
       </div>
+      </div>
       <VehicleStrip lastIndex={lastIndex} sheet={sheet} rail={rail} handlers={handlers} setIndex={select}/>
+      <div className="revealMeter" aria-hidden="true"><i/></div>
     </div>
   </section>
 }
