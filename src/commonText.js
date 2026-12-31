@@ -17,6 +17,10 @@ export const commonText={
     '维修时请遵循厂商的维修手册。',
     'मरम्मत के लिए निर्माता की सर्विस मैनुअल देखें।',
     'মেরামতের জন্য নির্মাতার সার্ভিস ম্যানুয়াল অনুসরণ করুন।'],
+  'Vehicle names, logos, trademarks and designs belong to their respective owners. AutoSchema3D is independent and is not affiliated with, sponsored by or endorsed by any vehicle manufacturer. Third-party assets remain subject to their respective licenses.':[
+    '车辆名称、标志、商标及设计归各自权利人所有。AutoSchema3D 是独立项目，与任何汽车制造商均无关联，也未获得其赞助或认可。第三方素材仍受各自许可协议约束。',
+    'वाहनों के नाम, लोगो, ट्रेडमार्क और डिज़ाइन उनके संबंधित स्वामियों के हैं। AutoSchema3D स्वतंत्र है और किसी वाहन निर्माता से संबद्ध, प्रायोजित या समर्थित नहीं है। तृतीय-पक्ष सामग्री अपने संबंधित लाइसेंस के अधीन है।',
+    'গাড়ির নাম, লোগো, ট্রেডমার্ক ও নকশা সংশ্লিষ্ট মালিকদের। AutoSchema3D স্বাধীন এবং কোনো গাড়ি নির্মাতার সঙ্গে যুক্ত নয় বা তাদের পৃষ্ঠপোষকতা বা অনুমোদনপ্রাপ্ত নয়। তৃতীয় পক্ষের উপকরণ নিজ নিজ লাইসেন্সের অধীন।'],
   'Explore showroom':['进入展厅','शोरूम में जाएँ','শোরুমে যান'],
   'Show welcome message':['显示欢迎信息','स्वागत संदेश दिखाएँ','স্বাগত বার্তা দেখান'],
   'Close':['关闭','बंद करें','বন্ধ করুন'],

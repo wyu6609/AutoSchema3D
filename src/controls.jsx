@@ -52,6 +52,7 @@ export function Welcome({close,startup=false}){
       <p>{t('AutoSchema3D is an experiment in agentic software development.')}</p>
       <p>{t('Vehicle models and animations are continuously being refined. Some details may differ from real-world specifications.')}</p>
       <small>{t('For repairs, follow the manufacturer’s service manual.')}</small>
+      <small>{t('Vehicle names, logos, trademarks and designs belong to their respective owners. AutoSchema3D is independent and is not affiliated with, sponsored by or endorsed by any vehicle manufacturer. Third-party assets remain subject to their respective licenses.')}</small>
       <button className="primary apply" onClick={close}>{startup?<>{t('Explore showroom')} <ArrowRight size={18} aria-hidden="true"/></>:t('Close')}</button>
     </div>
   </Sheet>
