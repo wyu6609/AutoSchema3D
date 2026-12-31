@@ -49,17 +49,15 @@ export async function loadM3({signal,profile}={}){
   const front=pivots.wheelFL,rear=pivots.wheelRL
   const fit={pattern:'mesh',count:5,finish:'silver',lugs:5,tread:'sport',
     front:{R:front[1],W:.2982,rim:22,rimWidth:10.5},rear:{R:rear[1],W:.3624,rim:23,rimWidth:12}}
-  return {includesCabin:true,dispose,runningConfig:{trackFront:front[2],trackRear:rear[2],tire:front[1],tireRear:rear[1],wheelFit:fit},install(part,parts){
+  return {includesCabin:true,dispose,runningConfig:{importedWheels:true,trackFront:front[2],trackRear:rear[2],tire:front[1],tireRear:rear[1],wheelFit:fit},install(part,parts){
     for(const group of [...scene.children]){
       const key=group.userData.part??group.name
       if(key.startsWith('wheel')){
         const front=key.includes('F'),left=key.endsWith('L')
         const existing=parts.find(p=>p.system==='wheels'&&p.name.startsWith((front?'Front ':'Rear ')+(left?'left ':'right ')))
         if(!existing)throw Error('Missing M3 wheel attachment '+key)
-        const hub=existing.group.children[0],old=new Set()
-        hub.traverse(m=>{if(m.isMesh)old.add(m.geometry)})
+        const hub=existing.group.children[0]
         // Keep the rotating hub captured by the chassis animation. Only replace its visible children.
-        hub.clear();for(const g of old)g.dispose()
         const sourcePosition=group.position.clone();group.position.set(0,0,0)
         group.quaternion.copy(hub.quaternion).invert()
         hub.add(group);hub.position.copy(sourcePosition)
@@ -77,7 +75,7 @@ export async function loadM3({signal,profile}={}){
           if(!paint.has(original)){const finish=original.clone();finish.name='Metallic pearl';finish.userData.bodyPaint=true;paint.set(original,finish)}
           m.material=paint.get(original)
         }
-        if(m.material.transparent)m.material.depthWrite=false
+        if(m.material.transparent){m.material.depthWrite=false;m.material.forceSinglePass=true}
         if(key==='hood'||key==='roof')m.material.userData.carbonFiber=true
       })
       owner.add(group)

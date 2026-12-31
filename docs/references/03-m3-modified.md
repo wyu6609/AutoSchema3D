@@ -13,11 +13,14 @@ artwork and other cars are unchanged.
   are retained. These are not represented as BMW factory dimensions.
 - Wheel centers: X ±1.4285 m; front Y 0.358046 / |Z| 0.894724 m;
   rear Y 0.371004 / |Z| 0.878046 m. The chassis hubs, brakes and suspension use
-  those same centers. Nominal rim dimensions used to construct the hidden fallback
-  wheel template are estimates; the displayed wheels are the supplied geometry.
-- All retained geometry has the original triangle detail and full-resolution
-  textures. Skin/bone transforms are baked once offline, then lossless meshopt
-  compression and image-byte deduplication reduce 46,763,620 bytes to 15,768,100.
+  those same centers. Empty rotating hubs accept the supplied wheels directly.
+- The delivery pass retains the original triangle detail and texture dimensions.
+  It removes unused maps and UV channels, repacks large opaque maps where effective,
+  and rounds position components to within 0.031 mm. The delivered GLB is
+  10,398,168 bytes, down from the first 15,768,100-byte rigid bake.
+  Four transparent trim meshes use alpha blending to avoid a scene refraction pass.
+  The three inner lamp primitives follow the trunk lid. The outer lamps stay fixed.
+  The insulated firewall and windshield cowl are illustrative fits to the cabin.
   The retained 605,330 triangles exclude the old sealed engine, static brake discs
   and superseded display. No per-frame skeleton or texture canvas work is added.
 - Body paint is selectable. Carbon hood and roof and the contrasting wheel finish
@@ -54,9 +57,11 @@ illustrative parked screens; no unrelated infotainment behavior is simulated.
 
 ## Reproduction and checks
 
-`node tools/import-m3.mjs SOURCE.glb public/m3/modified.glb PATH_TO_MESHOPT_ENCODER`
+`node tools/import-m3.mjs SOURCE.glb rigid-m3.glb PATH_TO_MESHOPT_ENCODER`
 uses the original GLB and meshoptimizer 1.0.1. Source textures are copied without
-resizing. Unit coverage checks source identity, retained triangle count, matching
+resizing. Then run `npm install --prefix DEPS meshoptimizer@0.25.0 sharp@0.34.5`
+and `node tools/pack-m3.mjs rigid-m3.glb public/m3/modified.glb DEPS`.
+Unit coverage checks source identity, retained triangle count, matching
 wheel/brake centers, body paint versus carbon, panel motion, animation and finite
 geometry. Route checks cover the dedicated preload and selected-car offline files.
 Desktop/mobile browser review covers the real viewer, operating views, controls,

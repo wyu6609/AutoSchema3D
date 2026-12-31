@@ -56,12 +56,12 @@ export function installM3Cockpit(part){
   for(let i=0;i<8;i++)electronics.box(0x929ba6,[-.64,.815,-.04+i*.025],[.118,.006,.005])
   for(const z of [-.03,.12,.41]){electronics.box(0x11151b,[-.56,.786,z],[.034,.026,.031],.003);electronics.path(0x313947,[[-.56,.786,z],[-.49,.81,z],[-.49,.9,z]],.006,12)}
   const column=item('Steering column universal joints and intermediate shaft','cab',[-.28,.33,.48])
-  const joints=[[-.245,.846,.405],[-.54,.676,.405],[-.72,.452,.271],[-.925,.424,.271]]
+  const joints=[[-.271,.831,.405],[-.54,.676,.405],[-.72,.452,.271],[-.925,.424,.271]]
   for(let i=1;i<joints.length;i++)column.rod(0x788692,joints[i-1],joints[i],i===1?.024:.013,.013,20)
   for(const p of joints.slice(1,-1)){column.disk(0xb2bdc4,p,Z,.017,.044,18);column.disk(0x505e6b,p,X,.017,.04,18)}
   b.begin('Steering wheel roundel',[-.19,.63,.53],'cab')
-  const badge=(r,a,d=0)=>[-.189+d,.846+r*Math.sin(a),.405+r*Math.cos(a)]
-  b.rod(black,badge(0,0),badge(0,0,.003),.023,40)
+  const badge=(r,a,d=0)=>[-.243+.94*d-.34*r*Math.sin(a),.849+.34*d+.94*r*Math.sin(a),.405+r*Math.cos(a)]
+  b.rod(black,badge(0,0,-.009),badge(0,0,.003),.023,40)
   const white=material('Roundel white',0xf4f6f8,.2,.2),blue=material('Roundel blue',0x1769b8,.25,.2)
   for(let q=0;q<4;q++)b.skin(q%2?white:blue,[0,.018].map(r=>seq(12,t=>badge(r,(q+t)*Math.PI/2,.004))))
   b.begin('M head-up display projection',[-.4,.9,.44],'cab')
@@ -70,5 +70,40 @@ export function installM3Cockpit(part){
   for(let i=0;i<20;i++){const a=i/20*Math.PI*2,b=(i+1)/20*Math.PI*2;bypass(glow,H(.009*Math.cos(a),.014*Math.sin(a)),H(.009*Math.cos(b),.014*Math.sin(b)),.0008)}
   for(let i=0;i<9;i++)bypass(i>6?red:glow,H(-.04+i*.01,.03),H(-.033+i*.01,.03),.001)
   function bypass(mat,a,c,r){b.rod(mat,a,c,r,6)}
+  installBulkhead(b)
   b.finish();kit.finish();return textures
+}
+
+// Approximate stamped bulkhead fitted between the imported dash and the S58.
+// The lower edge follows the gearbox tunnel and meets the two footwells.
+function installBulkhead(b){
+  b.begin('Firewall and windshield cowl',[-.14,.48,0],'body')
+  const liner=material('Firewall insulation',0x25282b,.03,.86)
+  const flange=material('Cowl crossmember',0x363a40,.32,.52)
+  const seal=material('Plenum seals',0x101216,.02,.78)
+  const rows=[[-.63,.259],[-.78,.392],[-.823,.59],[-.849,.768],[-.905,.874]]
+  const at=([x,y],z)=>{
+    const side=Math.abs(z)/.765
+    const tunnel=Math.max(0,1-Math.pow(Math.abs(z)/.225,4))
+    return [x+.12*side**3,y+Math.max(0,.47-y)*tunnel,z]
+  }
+  const span=row=>seq(48,t=>at(row,(t-.5)*1.53))
+  b.skin(liner,rows.map(span))
+  b.skin(flange,[rows[4],[-.947,.89],[-.937,.908],[-.772,.924],[-.738,.882]].map(span))
+  for(const edge of [[-.937,.908],[-.912,.878]]){
+    const points=span(edge)
+    for(let i=1;i<points.length;i++)b.rod(seal,points[i-1],points[i],.009,6)
+  }
+  for(const s of [-1,1]){
+    b.skin(liner,rows.map(row=>{
+      const [x,y,z]=at(row,s*.765)
+      return [[x,y,z],[x+.106,y,s*.791]]
+    }))
+    for(const offset of [.247,.407,.567]){
+      b.skin(flange,rows.slice(1,4).map(row=>[-.019,-.012,.012,.019].map(d=>{
+        const [x,y,z]=at(row,s*offset+d)
+        return [x-(Math.abs(d)<.015?.008:.001),y,z]
+      })))
+    }
+  }
 }

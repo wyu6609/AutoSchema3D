@@ -15,7 +15,11 @@ test('Modified M3 retains carbon, matched rotating wheels, selectable cabin and 
   assert.equal(header.asset.extras.sourceSha256,'3c5716bd8816d46960e03ab4f2e3cb39bd17b907498d39aa71aca9df89c4c5a4')
   assert.equal(header.skins,undefined);assert.equal(header.animations,undefined)
   assert.ok(header.asset.extras.registration.keptTriangles>600000)
-  assert.ok(bytes.length<17e6)
+  assert.ok(bytes.length<11e6)
+  assert.ok(!header.materials.some(m=>m.extensions?.KHR_materials_transmission))
+  const primitives=header.meshes.flatMap(m=>m.primitives)
+  assert.equal(primitives.reduce((sum,p)=>sum+header.accessors[p.indices].count/3,0),605330)
+  for(const p of primitives)assert.ok(header.accessors[p.attributes.POSITION].count<65535||header.accessors[p.indices].componentType===5125)
   globalThis.self=globalThis
   globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}})
   globalThis.ProgressEvent=class{constructor(type,values){Object.assign(this,{type},values)}}
@@ -44,6 +48,27 @@ test('Modified M3 retains carbon, matched rotating wheels, selectable cabin and 
   assert.deepEqual(carbon.map(m=>m.color.getHex()),before)
   const panel=createPanelMotion(parts,'m3',['all','engine'])
   assert.deepEqual(new Set(panel.keys),new Set(['front','rear','hatch','hood']))
+  const firewall=parts.find(p=>p.name==='Firewall and windshield cowl').group
+  const lid=parts.find(p=>p.name==='Trunk lid').group
+  const outer=parts.filter(p=>/^(Driver|Passenger) tail lamp$/.test(p.name))
+  assert.equal(outer.length,2)
+  const lenses=[]
+  lid.traverse(mesh=>{if(mesh.isMesh&&mesh.material.name==='Material.011')lenses.push(mesh)})
+  assert.equal(lenses.length,1)
+  for(const side of [-1,1]){
+    const ray=new T.Raycaster(new T.Vector3(-.48,.66,side*.42),new T.Vector3(-1,0,0))
+    assert.ok(ray.intersectObject(firewall).length)
+  }
+  const rest=lenses[0].matrixWorld.clone()
+  const fixed=outer.map(p=>p.group.matrixWorld.clone())
+  for(const hatch of [.5,1]){
+    panel.set({hatch});scene.updateMatrixWorld(true)
+    assert.ok(!rest.equals(lenses[0].matrixWorld))
+    outer.forEach((p,i)=>assert.ok(p.group.matrixWorld.equals(fixed[i])))
+    panel.restore()
+  }
+  scene.updateMatrixWorld(true)
+  assert.ok(rest.equals(lenses[0].matrixWorld))
   const hood=parts.find(p=>p.name==='Carbon-fiber bonnet').group
   panel.set({hood:1,front:1,rear:1,hatch:1});assert.ok(hood.quaternion.angleTo(new T.Quaternion())>.7);panel.restore()
   assert.ok(hood.quaternion.angleTo(new T.Quaternion())<1e-7)
