@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {artworkAlignment,artworkFamily,artworkPaths,desktopArtworkEligible,desktopArtworkFamily,observeArtworkFamily,originalArtworkFamily,requestArtworkPair} from '../src/artworkSources.js'
+import {revealPaths,revealAlignment,artworkAlignment,artworkFamily,artworkPaths,desktopArtworkEligible,desktopArtworkFamily,observeArtworkFamily,originalArtworkFamily,requestArtworkPair} from '../src/artworkSources.js'
 const manifest={enabled:true,ids:['supra',...Array.from({length:103},(_,i)=>'car'+i)]}
 const desktop={matches:true,userAgent:'Mozilla/5.0 Windows NT',platform:'Win32'}
 const tick=()=>new Promise(resolve=>setImmediate(resolve))
@@ -92,5 +92,23 @@ test('corrected desktop pairs bypass cached pre-registration artwork',()=>{
     const paths=artworkPaths(id,desktopArtworkFamily)
     for(const view of ['hero','exterior','strip'])assert.match(paths[view],/\?v=wheel-pair-1$/)
     assert.ok(!artworkPaths(id,originalArtworkFamily).exterior.includes('?'))
+  }
+})
+
+test('comparison overlays keep the original exterior on desktop and on fallback',async()=>{
+  for(const id of ['supra','4runner','chiron']){
+    const {created,createImage}=images()
+    const request=requestArtworkPair(id,{family:desktopArtworkFamily,resolvePaths:revealPaths,createImage})
+    assert.equal(created[0].src,'./showroom/details/desktop/hero/'+id+'.webp')
+    assert.equal(created[1].src,artworkPaths(id,desktopArtworkFamily).exterior)
+    created[0].onerror()
+    await tick()
+    assert.equal(created[2].src,'./showroom/details/mobile/hero/'+id+'.webp')
+    assert.equal(created[3].src,artworkPaths(id,originalArtworkFamily).exterior)
+    created[2].onload();created[3].onload()
+    await request.promise
+    for(const family of [desktopArtworkFamily,originalArtworkFamily]){
+      assert.deepEqual(revealAlignment(id,family,{}),id==='chiron'?[100,100,0,0]:[100,112.5,0,-6.25])
+    }
   }
 })

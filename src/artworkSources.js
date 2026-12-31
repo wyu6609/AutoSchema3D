@@ -4,8 +4,6 @@ export const originalArtworkFamily='mobile-original'
 export const desktopArtworkFamily='desktop-high-res'
 // These corrected exteriors share the cutaway's exact 2:1 coordinate system.
 // Phone derivatives stay small; immutable original files remain available.
-// Only mechanical details move across the original, stationary photo.
-export const hasDetailOverlay=id=>id==='supra'||id==='4runner'||id==='chiron'
 export const registeredArtworkIds=Object.freeze(['chiron','gx550','brz','ls500h'])
 export const hasRegisteredArtwork=id=>registeredArtworkIds.includes(id)
 export const desktopArtworkQuery='(min-width:831px) and (hover:hover) and (pointer:fine)'
@@ -23,10 +21,6 @@ export function artworkPaths(id,family=artworkFamily(),manifest=desktopArtworkMa
   const base='./showroom/'+(enhanced?'desktop-high-res/':'')
   const originals=enhanced?manifest.originalViews?.[id]||[]:[]
   const view=(folder,originalView=folder)=>{
-    if(folder==='hero'&&hasDetailOverlay(id)){
-      const size=enhanced?'desktop':'mobile'
-      return './showroom/details/'+size+'/hero/'+id+'.webp'
-    }
     const original=!enhanced||originals.includes(originalView)
     const corrected=original&&hasRegisteredArtwork(id)&&(['exterior','strip'].includes(folder)||(id==='ls500h'&&folder==='hero'))
     const revision=enhanced&&hasRegisteredArtwork(id)?'?v=wheel-pair-1':''
@@ -35,8 +29,19 @@ export function artworkPaths(id,family=artworkFamily(),manifest=desktopArtworkMa
   return {family:enhanced?desktopArtworkFamily:originalArtworkFamily,hero:view('hero'),exterior:view('exterior'),strip:view('strip','exterior')}
 }
 export function artworkAlignment(id,family,original,manifest=desktopArtworkManifest){
-  if(hasDetailOverlay(id)&&!hasRegisteredArtwork(id))return [100,112.5,0,-6.25]
   return hasRegisteredArtwork(id)?[100,100,0,0]:(family===desktopArtworkFamily&&manifest.desktopAlignment?.[id])||original[id]||[100,112.5,0,-6.25]
+}
+// A transparent detail layer only makes sense over its stationary exterior.
+export const hasDetailOverlay=id=>id==='supra'||id==='4runner'||id==='chiron'
+export function revealPaths(id,family,manifest=desktopArtworkManifest){
+  const paths=artworkPaths(id,family,manifest)
+  if(!hasDetailOverlay(id))return paths
+  const size=paths.family===desktopArtworkFamily?'desktop':'mobile'
+  return {...paths,hero:'./showroom/details/'+size+'/hero/'+id+'.webp'}
+}
+export function revealAlignment(id,family,original){
+  if(hasDetailOverlay(id)&&!hasRegisteredArtwork(id))return [100,112.5,0,-6.25]
+  return artworkAlignment(id,family,original)
 }
 export function observeArtworkFamily(change,scope=globalThis,manifest=desktopArtworkManifest){
   if(!manifest.enabled||!scope.matchMedia)return ()=>{}
@@ -49,7 +54,7 @@ export function observeArtworkFamily(change,scope=globalThis,manifest=desktopArt
 
 // Both decoded images cross the readiness boundary together. A failure in
 // either enhanced layer immediately cancels its partner and retries BOTH originals.
-export function requestArtworkPair(id,{family=artworkFamily(),priority='auto',createImage=()=>new Image(),manifest=desktopArtworkManifest}={}){
+export function requestArtworkPair(id,{family=artworkFamily(),priority='auto',resolvePaths=artworkPaths,createImage=()=>new Image(),manifest=desktopArtworkManifest}={}){
   let stopped=false,attempt=[],images=[]
   function stopAttempt(){for(const stop of attempt)stop();attempt=[]}
   function decode(src){
@@ -68,11 +73,11 @@ export function requestArtworkPair(id,{family=artworkFamily(),priority='auto',cr
     })
   }
   async function load(paths){const [hero,exterior]=await Promise.all([decode(paths.hero),decode(paths.exterior)]);if(stopped)throw new Error('Artwork cancelled');return {hero,exterior,family:paths.family}}
-  const paths=artworkPaths(id,family,manifest)
+  const paths=resolvePaths(id,family,manifest)
   const promise=load(paths).catch(error=>{
     stopAttempt()
     if(stopped||paths.family===originalArtworkFamily)throw error
-    return load(artworkPaths(id,originalArtworkFamily,manifest))
+    return load(resolvePaths(id,originalArtworkFamily,manifest))
   })
   return {promise,setPriority(value){priority=value;for(const image of images)if(!image.complete)image.fetchPriority=value},cancel(){stopped=true;stopAttempt()}}
 }

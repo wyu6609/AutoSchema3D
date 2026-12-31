@@ -3,7 +3,7 @@ import {cars} from './catalog.js'
 import {slides} from './showroom.js'
 import {vehiclePreview} from './vehiclePreview.js'
 import alignment from './revealAlignment.json'
-import {hasDetailOverlay,artworkAlignment,artworkFamily,artworkPaths,hasRegisteredArtwork,desktopArtworkFamily,observeArtworkFamily,originalArtworkFamily,requestArtworkPair} from './artworkSources.js'
+import {hasDetailOverlay,revealAlignment,artworkFamily,revealPaths,hasRegisteredArtwork,desktopArtworkFamily,observeArtworkFamily,originalArtworkFamily,requestArtworkPair} from './artworkSources.js'
 
 const tiles=new Map(atlas.ids.map((id,i)=>[id,i*2]))
 export function tileStyle(id,strip){
@@ -103,7 +103,7 @@ export function artworkWindow(track,placeholder,t){
     img.alt=''
     img.decoding='async'
     img.fetchPriority=item.id===slides[active]?.id?'high':'low'
-    const [w,h,x,y]=artworkAlignment(item.id,originalArtworkFamily,alignment)
+    const [w,h,x,y]=revealAlignment(item.id,originalArtworkFamily,alignment)
     Object.assign(img.style,{width:w+'%',height:h+'%',left:x+'%',top:y+'%'})
     layer.append(img)
     item.art.append(layer)
@@ -115,13 +115,13 @@ export function artworkWindow(track,placeholder,t){
     img.onerror=()=>{
       if(hasDetailOverlay(item.id)&&!item.triedStrip){
         item.triedStrip=true
-        img.src=artworkPaths(item.id,originalArtworkFamily).strip
+        img.src=revealPaths(item.id,originalArtworkFamily).strip
         return
       }
       item.exteriorFailed=true
       pair(item)
     }
-    img.src=artworkPaths(item.id,originalArtworkFamily).exterior
+    img.src=revealPaths(item.id,originalArtworkFamily).exterior
   }
   function load(at){
     if(!slides[at])return
@@ -129,7 +129,7 @@ export function artworkWindow(track,placeholder,t){
     if(family===desktopArtworkFamily&&!item.originalFallback){
       if(item.request&&at===active)item.request.setPriority('high')
       if(item.full||item.request)return
-      item.request=requestArtworkPair(id,{family,priority:at===active?'high':'low'})
+      item.request=requestArtworkPair(id,{family,resolvePaths:revealPaths,priority:at===active?'high':'low'})
       item.request.promise.then(result=>{
         if(pages.get(at)!==item)return
         const img=result.hero,outer=result.exterior,layer=document.createElement('div')
@@ -137,7 +137,7 @@ export function artworkWindow(track,placeholder,t){
         img.className='cutaway';img.alt=t('{name} engineering cutaway',{name:cars[id].name})
         img.width=1600;img.height=800;img.dataset.ready='hero'
         outer.alt='';outer.dataset.ready='true'
-        const [w,h,x,y]=artworkAlignment(id,result.family,alignment)
+        const [w,h,x,y]=revealAlignment(id,result.family,alignment)
         Object.assign(outer.style,{width:w+'%',height:h+'%',left:x+'%',top:y+'%'})
         layer.className='revealExterior';layer.append(outer)
         art.prepend(img);art.append(layer);pair(item)
@@ -174,7 +174,7 @@ export function artworkWindow(track,placeholder,t){
       }
     }
     art.prepend(img)
-    img.src=artworkPaths(id,originalArtworkFamily).hero
+    img.src=revealPaths(id,originalArtworkFamily).hero
   }
   function cancel(item){
     item.request?.cancel()
