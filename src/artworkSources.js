@@ -32,15 +32,15 @@ export function artworkAlignment(id,family,original,manifest=desktopArtworkManif
   return hasRegisteredArtwork(id)?[100,100,0,0]:(family===desktopArtworkFamily&&manifest.desktopAlignment?.[id])||original[id]||[100,112.5,0,-6.25]
 }
 // A transparent detail layer only makes sense over its stationary exterior.
-export const hasDetailOverlay=id=>id==='supra'||id==='4runner'||id==='chiron'
+export const hasDetailOverlay=(id,family=artworkFamily())=>id==='supra'||id==='4runner'||id==='chiron'||(id==='m2'&&family!==desktopArtworkFamily)
 export function revealPaths(id,family,manifest=desktopArtworkManifest){
   const paths=artworkPaths(id,family,manifest)
-  if(!hasDetailOverlay(id))return paths
+  if(!hasDetailOverlay(id,paths.family)||id==='m2')return paths
   const size=paths.family===desktopArtworkFamily?'desktop':'mobile'
   return {...paths,hero:'./showroom/details/'+size+'/hero/'+id+'.webp'}
 }
 export function revealAlignment(id,family,original){
-  if(hasDetailOverlay(id)&&!hasRegisteredArtwork(id))return [100,112.5,0,-6.25]
+  if(hasDetailOverlay(id,family)&&!hasRegisteredArtwork(id))return [100,112.5,0,-6.25]
   return artworkAlignment(id,family,original)
 }
 export function observeArtworkFamily(change,scope=globalThis,manifest=desktopArtworkManifest){

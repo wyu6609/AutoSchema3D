@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {revealPaths,revealAlignment,artworkAlignment,artworkFamily,artworkPaths,desktopArtworkEligible,desktopArtworkFamily,observeArtworkFamily,originalArtworkFamily,requestArtworkPair} from '../src/artworkSources.js'
+import {hasDetailOverlay,revealPaths,revealAlignment,artworkAlignment,artworkFamily,artworkPaths,desktopArtworkEligible,desktopArtworkFamily,observeArtworkFamily,originalArtworkFamily,requestArtworkPair} from '../src/artworkSources.js'
 const manifest={enabled:true,ids:['supra',...Array.from({length:103},(_,i)=>'car'+i)]}
 const desktop={matches:true,userAgent:'Mozilla/5.0 Windows NT',platform:'Win32'}
 const tick=()=>new Promise(resolve=>setImmediate(resolve))
@@ -111,4 +111,11 @@ test('comparison overlays keep the original exterior on desktop and on fallback'
       assert.deepEqual(revealAlignment(id,family,{}),id==='chiron'?[100,100,0,0]:[100,112.5,0,-6.25])
     }
   }
+})
+
+test('M2 mechanical overlay is mobile-only and retains original exterior bytes/URLs',()=>{
+  assert.equal(hasDetailOverlay('m2',originalArtworkFamily),true)
+  assert.equal(hasDetailOverlay('m2',desktopArtworkFamily),false)
+  for(const family of [originalArtworkFamily,desktopArtworkFamily])assert.deepEqual(revealPaths('m2',family),artworkPaths('m2',family))
+  assert.deepEqual(revealAlignment('m2',originalArtworkFamily,{m2:[100.572,112.902,-.325,-6.452]}),[100,112.5,0,-6.25])
 })

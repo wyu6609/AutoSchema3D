@@ -163,3 +163,10 @@
 .revealHero .displayArt[data-overlay=true] .revealExterior{clip-path:none}
 .revealHero .displayArt[data-overlay=true][data-pair=ready] > .cutaway{position:relative;z-index:1;transform:translateZ(0)}
 .revealHero .displayArt[data-overlay=true][data-pair=unavailable] > .cutaway[data-ready=hero]{visibility:hidden}
+
+/* Mobile M2: expose mechanical detail only, over the unchanged original exterior.
+   Wheel/tire pixels, glazing, body edges and shadow always come from the exterior. */
+.revealHero .displayArt[data-car=m2][data-overlay=true] > .cutaway{
+  mask-image:url('/showroom/details/mobile/m2-mask.svg');
+  mask-size:100% 100%;mask-repeat:no-repeat;
+}

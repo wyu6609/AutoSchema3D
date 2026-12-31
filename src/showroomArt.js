@@ -32,7 +32,7 @@ export function artworkWindow(track,placeholder,t){
     const {art,id}=item
     if(item.art.dataset.pair&&!item.failed)return
     let el
-    if(sheet&&tiles.has(id)&&!hasRegisteredArtwork(id)&&!hasDetailOverlay(id)&&!item.failed){
+    if(sheet&&tiles.has(id)&&!hasRegisteredArtwork(id)&&!hasDetailOverlay(id,family)&&!item.failed){
       el=document.createElement('div')
       el.className='pairPreview'
       el.setAttribute('aria-hidden','true')
@@ -58,8 +58,8 @@ export function artworkWindow(track,placeholder,t){
     art.className='displayArt'
     art.dataset.car=id
     art.dataset.artworkFamily=family
-    if(hasRegisteredArtwork(id)||hasDetailOverlay(id))art.dataset.registered='true'
-    if(hasDetailOverlay(id))art.dataset.overlay='true'
+    if(hasRegisteredArtwork(id)||hasDetailOverlay(id,family))art.dataset.registered='true'
+    if(hasDetailOverlay(id,family))art.dataset.overlay='true'
     node.append(art)
     const item={node,art,id,at}
     pages.set(at,item)
@@ -113,7 +113,7 @@ export function artworkWindow(track,placeholder,t){
       pair(item)
     },true)
     img.onerror=()=>{
-      if(hasDetailOverlay(item.id)&&!item.triedStrip){
+      if(hasDetailOverlay(item.id,originalArtworkFamily)&&!item.triedStrip){
         item.triedStrip=true
         img.src=revealPaths(item.id,originalArtworkFamily).strip
         return
@@ -134,6 +134,9 @@ export function artworkWindow(track,placeholder,t){
         if(pages.get(at)!==item)return
         const img=result.hero,outer=result.exterior,layer=document.createElement('div')
         item.full=img;item.exterior=outer
+        art.dataset.artworkFamily=result.family
+        if(hasDetailOverlay(id,result.family)){art.dataset.overlay='true';art.dataset.registered='true'}
+        else delete art.dataset.overlay
         img.className='cutaway';img.alt=t('{name} engineering cutaway',{name:cars[id].name})
         img.width=1600;img.height=800;img.dataset.ready='hero'
         outer.alt='';outer.dataset.ready='true'
