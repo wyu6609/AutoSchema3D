@@ -410,10 +410,6 @@ function ViewerMenu({car,v,open,close}){
       <Share car={car} showLabel directEngine={models[car.id]&&v.mode===(car.electric?'hybrid':'engine')}/>
       {v.inspecting&&<button aria-pressed={v.xray} onClick={()=>{v.toggleXray();close()}}><ScanLine size={19}/>{t('X-ray')}</button>}
       {v.inspecting&&<button onClick={()=>{v.setTransparency(undefined);close()}}><RotateCcw size={19}/>{t('Reset transparency')}</button>}
-      <div className="row">
-        <Icon icon={Minus} label={t('Zoom out')} onClick={()=>v.zoom(1/1.2)}/>
-        <Icon icon={Plus} label={t('Zoom in')} onClick={()=>v.zoom(1.2)}/>
-      </div>
       <button aria-haspopup="dialog" onClick={()=>open('welcome')}><MessageSquare size={19}/>{common('Show welcome message')}</button>
       <button aria-haspopup="dialog" onClick={()=>open('about')}><Info size={19}/>{common('About AutoSchema3D')}</button>
       <button onClick={()=>window.open('https://wyu6609.github.io/enhanced-update/','_blank','noopener,noreferrer')}><Layers size={19}/>{common('Alternative UI')}</button>
