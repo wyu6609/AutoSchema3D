@@ -1,6 +1,7 @@
 import atlas from './showroomAtlas.json'
 import {hasNativeArtworkPair} from './showroomArtworkFile.js'
 import {cars} from './catalog.js'
+import {wrap,near} from './carousel.js'
 import {slides} from './showroom.js'
 import {vehiclePreview} from './vehiclePreview.js'
 import alignment from './revealAlignment.json'
@@ -125,7 +126,7 @@ export function artworkWindow(track,placeholder,t){
     img.src=revealPaths(item.id,originalArtworkFamily).exterior
   }
   function load(at){
-    if(!slides[at])return
+    at=wrap(at,slides.length)
     const item=page(at),{id,art}=item
     if(family===desktopArtworkFamily&&!item.originalFallback){
       if(item.request&&at===active)item.request.setPriority('high')
@@ -190,7 +191,7 @@ export function artworkWindow(track,placeholder,t){
   }
   function prune(){
     for(const [at,item] of pages){
-      if(Math.abs(at-active)<=1)continue
+      if(Math.abs(near(at,active,slides.length)-active)<=1)continue
       item.node.remove()
       const keep=pages.size<=7
       if(!keep||!item.full){
@@ -210,8 +211,8 @@ export function artworkWindow(track,placeholder,t){
     show(index){
       active=index
       prune()
-      for(let at=Math.max(0,index-1);at<=Math.min(slides.length-1,index+1);at++){
-        const {node,art}=page(at),offset=at-index
+      for(let offset=-1;offset<=1;offset++){
+        const {node,art}=page(wrap(index+offset,slides.length))
         node.style.transform='translateX('+offset*100+'%)'
         node.dataset.offset=offset
         if(offset)art.setAttribute('aria-hidden','true')

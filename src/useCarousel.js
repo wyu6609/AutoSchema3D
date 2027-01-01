@@ -1,34 +1,42 @@
 import {useLayoutEffect,useRef,useMemo} from 'react'
-import {wheelPixels,wheelGoal} from './carousel.js'
-import {advance,bound,clamp,release,resist,sample,unresist,velocity} from './scrollPhysics.js'
+import {wheelPixels,wheelGoal,wrap,near} from './carousel.js'
+import {advance,clamp,release,sample,velocity} from './scrollPhysics.js'
 
 // The controller owns a continuous position, selection only changes at half
 // steps. Per-frame paint never renders the catalog or rebuilds the carousel.
 function controller(rail,track,initial,setIndex,count){
   const preference=matchMedia('(prefers-reduced-motion: reduce)')
   const reduced=()=>preference.matches
-  const viewport=track.parentElement,last=count-1
+  const viewport=track.parentElement
+  const split=Math.floor(count/2)
+  const select=index=>snap(near(index,p,count))
   const label=viewport.parentElement.querySelector('.modelLabel')
   let current=initial,p=initial,metrics,gesture,wheel,motion,raf=0,time=0
   let ignoreClick=false,command=null
   function measure(){
     const a=rail.children[0].getBoundingClientRect(),b=rail.children[1].getBoundingClientRect()
     const box=rail.getBoundingClientRect()
+    const first=rail.hasAttribute('data-loop')?rail.children[split].getBoundingClientRect():a
     metrics={pitch:b.left-a.left,width:track.getBoundingClientRect().width,
-      start:rail.scrollLeft+(a.left+a.right-box.left-box.right)/2}
+      start:rail.scrollLeft+(first.left+first.right-box.left-box.right)/2}
     render(p)
   }
   // Read the live destination when the image debounce expires. A finger can
   // catch a fling before the car at the center changes again.
-  const destination=()=>motion?.target??bound(Math.round(wheel?.goal??current),last)
+  const destination=()=>wrap(motion?.target??Math.round(wheel?.goal??current),count)
   function render(value){
     p=value
-    rail.scrollLeft=metrics.start+metrics.pitch*p
-    const nearest=bound(Math.round(p),last)
+    const nearest=Math.round(p),index=wrap(nearest,count)
+    // Rotate the flex order half a lap away from the visible cars. Keep
+    // one real button per vehicle, including during a continuous drag.
+    const rotated=index<count/4||index>=count*3/4
+    rail.toggleAttribute('data-loop',rotated)
+    const slot=rotated?wrap(index-split,count):index
+    rail.scrollLeft=metrics.start+metrics.pitch*(slot+p-nearest)
     if(nearest!==current){
       current=nearest
       // Commit the three adjacent artwork slots before changing origin.
-      setIndex(nearest,destination,!!gesture||!!wheel)
+      setIndex(index,destination,!!gesture||!!wheel)
     }
     const still=reduced(),offset=still?0:nearest-p
     track.style.setProperty('--slide-offset',String(offset))
@@ -68,16 +76,16 @@ function controller(rail,track,initial,setIndex,count){
     if(wheel){
       // A trackpad already sends a decaying stream. Follow that stream,
       // then spring the remaining fraction without applying inertia twice.
-      const goal=resist(wheel.goal,last)
+      const goal=wheel.goal
       const next=p+(goal-p)*(1-Math.exp(-dt*wheel.response))
       render(next)
       if(now-wheel.last>=78){
-        const target=bound(Math.round(wheel.goal),last)
+        const target=Math.round(wheel.goal)
         motion={p,v:clamp((goal-p)*wheel.response,-11,11),target,coast:false}
         wheel=null
       }
     }else if(motion){
-      motion=advance(motion,dt,last)
+      motion=advance(motion,dt)
       render(motion.p)
       if(motion.done){halt();return}
     }
@@ -85,11 +93,11 @@ function controller(rail,track,initial,setIndex,count){
   }
   function finishAt(dest){
     halt()
-    render(bound(dest,last))
+    render(dest)
   }
   function snap(dest){
     if(gesture?.active)return
-    const target=bound(dest,last)
+    const target=dest
     if(reduced()||Math.abs(target-p)>4.6||p===target){finishAt(target);return}
     const v=motion?.v||0
     halt()
@@ -114,14 +122,14 @@ function controller(rail,track,initial,setIndex,count){
     const amount=clamp(px/unit,-2.2,2.2)
     if(!wheel||(reduced()&&performance.now()-wheel.last>150)){
       halt()
-      wheel={goal:unresist(p,last),last:0,dir:0,response:0}
+      wheel={goal:p,last:0,dir:0,response:0}
     }
-    wheel.goal=wheelGoal(wheel,amount,p,last)
+    wheel.goal=wheelGoal(wheel,amount,p)
     wheel.dir=Math.sign(amount)
     wheel.last=performance.now()
     wheel.response=horizontal?32:14
     if(reduced()){
-      render(bound(Math.round(wheel.goal),last))
+      render(Math.round(wheel.goal))
       return
     }
     animate()
@@ -133,7 +141,7 @@ function controller(rail,track,initial,setIndex,count){
     ignoreClick=!!raf&&Math.abs((motion?.target??wheel?.goal??p)-p)>.075
     halt()
     gesture={id:e.pointerId,node:e.currentTarget,strip,tap,unit:strip?metrics.pitch:metrics.width,
-      base:unresist(p,last),x:e.clientX,y:e.clientY,last:e.clientX,lastMotion:e.timeStamp,
+      base:p,x:e.clientX,y:e.clientY,last:e.clientX,lastMotion:e.timeStamp,
       samples:[],active:false}
     sample(gesture,e.clientX,e.timeStamp)
   }
@@ -152,7 +160,7 @@ function controller(rail,track,initial,setIndex,count){
     if(e.clientX!==d.last){d.lastMotion=e.timeStamp;d.last=e.clientX}
     sample(d,e.clientX,e.timeStamp)
     const raw=d.base+dx/d.unit
-    render(reduced()?bound(raw,last):resist(raw,last))
+    render(raw)
   }
   function finish(e){
     if(e.type==='lostpointercapture'&&e.target!==e.currentTarget)return
@@ -166,7 +174,7 @@ function controller(rail,track,initial,setIndex,count){
     // actual link on a stationary touch and consume its duplicate click.
     if(up&&!d.active&&!ignoreClick&&e.pointerType==='touch'){
       if(!d.strip)d.node.click()
-      else if(d.tap>=0)snap(d.tap)
+      else if(d.tap>=0)select(d.tap)
       ignoreClick=true
       return
     }
@@ -174,8 +182,7 @@ function controller(rail,track,initial,setIndex,count){
     if(d.active&&up)sample(d,e.clientX,e.timeStamp)
     const v=d.active&&up?velocity(d):0
     if(reduced()){finishAt(current);return}
-    const edge=bound(p,last)
-    motion=p===edge?release(p,v,last):{p,v:clamp(v*.22,-2,2),target:edge,coast:false}
+    motion=release(p,v)
     animate()
   }
   function leave(e){if(gesture&&!gesture.active)finish(e)}
@@ -191,7 +198,7 @@ function controller(rail,track,initial,setIndex,count){
   window.addEventListener('keydown',key)
   const wheelTargets=viewport.dataset.reveal?[rail]:[rail,viewport]
   for(const el of wheelTargets)el.addEventListener('wheel',scroll,{passive:false})
-  return {move,select:snap,down,drag,finish,leave,click,destroy(){
+  return {move,select,down,drag,finish,leave,click,destroy(){
     observer.disconnect()
     window.removeEventListener('keydown',key)
     for(const el of wheelTargets)el.removeEventListener('wheel',scroll)

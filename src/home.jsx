@@ -8,6 +8,7 @@ import {createRoot} from 'react-dom/client'
 import {ArrowLeft,ArrowRight,Box,Car,ChevronDown,ChevronLeft,ChevronRight,Languages,LayoutGrid,Play,Search,Settings2,X} from 'lucide-react'
 import {cars,manufacturers} from './catalog.js'
 import {artworkWindow,decodePreview,tileStyle} from './showroomArt.js'
+import {wrap} from './carousel.js'
 import {useCarousel} from './useCarousel.js'
 import {slides,filterCars,summary,resolveFeaturedIndex} from './showroom.js'
 import {LanguageContext,useText,uiLocale} from './uiText.js'
@@ -107,7 +108,7 @@ const StripButtons=React.memo(function StripButtons({setIndex}){
   const t=useText(homeText)
   return slides.map(({id},i)=>{
     const preview=vehiclePreview(id)
-    return <button key={id} aria-label={t('Show {name}',{name:cars[id].name})} title={cars[id].name}
+    return <button key={id} data-first-half={i<Math.floor(slides.length/2)||undefined} aria-label={t('Show {name}',{name:cars[id].name})} title={cars[id].name}
       tabIndex={-1} onClick={()=>setIndex(i)}>
       <span className="stripPreview">
         <img alt="" width="240" height="120" draggable="false" decoding="async" data-src={preview.src}
@@ -129,7 +130,7 @@ function VehicleStrip({lastIndex,setIndex,rail,handlers,sheet}){
     const count=slides.length
     const focused=Array.prototype.indexOf.call(rail.current.children,e.target)
     const base=e.repeat&&focused>=0?focused:lastIndex.current
-    const next={ArrowLeft:Math.max(0,base-1),ArrowRight:Math.min(count-1,base+1),Home:0,End:count-1}[e.key]
+    const next={ArrowLeft:wrap(base-1,count),ArrowRight:wrap(base+1,count),Home:0,End:count-1}[e.key]
     if(typeof next!=='number'||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.nativeEvent.isComposing)return
     e.preventDefault()
     rail.current.children[next].focus({preventScroll:true})
@@ -155,13 +156,12 @@ function attachShowroom(track,rail,placeholder,lastIndex,lang,t){
   const explore=root.querySelector('.exploreLink'),watch=root.querySelector('.watchLink')
   const make=root.querySelector('.vehicleMake'),name=root.querySelector('.modelLabel strong')
   const details=root.querySelector('.vehicleSpecs'),meter=root.querySelector('.revealMeter i')
-  const [previous,next]=root.querySelectorAll('.heroControls button')
   const save=()=>saveCar(slides[lastIndex.current].id)
   let focusTimer,idleTimer
   function thumbnails(index){
     const count=mobile.matches?(limited?5:7):9
-    const start=Math.max(0,Math.min(slides.length-count,index-Math.floor(count/2)))
-    for(let i=start;i<start+count;i++)if(i!==index)loadThumbnail(rail.children[i],false)
+    const start=index-Math.floor(count/2)
+    for(let i=start;i<start+count;i++)if(i!==index)loadThumbnail(rail.children[wrap(i,slides.length)],false)
   }
   function clear(){
     clearTimeout(focusTimer)
@@ -183,8 +183,6 @@ function attachShowroom(track,rail,placeholder,lastIndex,lang,t){
     explore.href=destination(car,false,lang)
     watch.href=destination(car,true,lang)
     track.parentElement.setAttribute('aria-label',car.name)
-    previous.disabled=index===0
-    next.disabled=index===slides.length-1
     function focus(){
       // Skip cars crossed on the way to the destination. Catching the fling
       // on this same index still needs to bring in its full image.

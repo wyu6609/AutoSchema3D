@@ -12,7 +12,9 @@ export function unresist(p,last){
   return edge+extra/(stiffness*Math.max(.03,1-Math.abs(extra)/limit))
 }
 export function release(p,v,last){
-  const target=bound(Math.round(p+v/drag),last)
+  const projected=Math.round(p+v/drag)
+  if(last===undefined)return {p,v,target:projected,coast:Math.abs(v)>2.25}
+  const target=bound(projected,last)
   return {p,v,target,coast:Math.abs(v)>2.25&&p>=0&&p<=last}
 }
 // Exact exponential decay followed by a damped spring. Integrate in small
@@ -26,13 +28,13 @@ export function advance(state,elapsed,last){
       const decay=Math.exp(-drag*dt)
       p+=v*(1-decay)/drag
       v*=decay
-      if(p<=0||p>=last){
+      if(last!==undefined&&(p<=0||p>=last)){
         target=p<=0?0:last
         v=clamp(v*.48,-6,6)
         coast=false
       }else if(Math.abs(v)<2.25||v*(target-p)<=0)coast=false
     }else{
-      const edge=target===0||target===last
+      const edge=last!==undefined&&(target===0||target===last)
       const w=edge?20:18, damping=edge ? .98 : .89
       const a=damping*w,b=Math.sqrt(w*w-a*a)
       const x=p-target,y=(v+a*x)/b
