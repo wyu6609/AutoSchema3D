@@ -2,7 +2,7 @@
 
 **[AutoSchema3D V2 (enhanced-update)](https://github.com/wyu6609/enhanced-update)** - redesigned interface with adaptive mobile layouts and collapsible animation chapters. This repository remains the original V1.
 
-Explore how **103 vehicles from 19 manufacturers** work in an interactive 3D viewer. See through the bodywork, separate mechanical assemblies, and follow the flow of power from an engine or battery to the wheels. AutoSchema3D runs in a desktop or mobile browser.
+Explore how **104 vehicles from 19 manufacturers** work in an interactive 3D viewer. See through the bodywork, separate mechanical assemblies, and follow the flow of power from an engine or battery to the wheels. AutoSchema3D runs in a desktop or mobile browser.
 
 **[Open the showroom](https://wyu6609.github.io/AutoSchema3D/) · [Watch the Tesla Model S Plaid tour](https://wyu6609.github.io/AutoSchema3D/models/animation/en/)**
 
