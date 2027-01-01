@@ -1,4 +1,5 @@
 import {ids} from './cars/models.js'
+import {hasNativeArtworkPair,showroomArtworkFile} from './showroomArtworkFile.js'
 import {desktopArtworkManifest} from './desktopArtworkManifest.js'
 
 export const originalArtworkFamily='mobile-original'
@@ -6,7 +7,7 @@ export const desktopArtworkFamily='desktop-high-res'
 // These corrected exteriors share the cutaway's exact 2:1 coordinate system.
 // Phone derivatives stay small; immutable original files remain available.
 export const registeredArtworkIds=Object.freeze(['chiron','gx550','brz','ls500h'])
-export const hasRegisteredArtwork=id=>registeredArtworkIds.includes(id)
+export const hasRegisteredArtwork=id=>registeredArtworkIds.includes(id)||hasNativeArtworkPair(id)
 export const desktopArtworkQuery='(min-width:831px) and (hover:hover) and (pointer:fine)'
 
 export function desktopArtworkEligible({matches=false,userAgent='',mobile=false,maxTouchPoints=0,platform=''}={}){
@@ -23,9 +24,9 @@ export function artworkPaths(id,family=artworkFamily(),manifest=desktopArtworkMa
   const originals=enhanced?manifest.originalViews?.[id]||[]:[]
   const view=(folder,originalView=folder)=>{
     const original=!enhanced||originals.includes(originalView)
-    const corrected=original&&hasRegisteredArtwork(id)&&(['exterior','strip'].includes(folder)||(id==='ls500h'&&folder==='hero'))
-    const revision=enhanced&&hasRegisteredArtwork(id)?'?v=wheel-pair-1':''
-    return (corrected?'./showroom/corrections/':original?'./showroom/':base)+folder+'/'+id+'.webp'+revision
+    const corrected=original&&registeredArtworkIds.includes(id)&&(['exterior','strip'].includes(folder)||(id==='ls500h'&&folder==='hero'))
+    const revision=enhanced&&registeredArtworkIds.includes(id)?'?v=wheel-pair-1':''
+    return showroomArtworkFile((corrected?'./showroom/corrections/':original?'./showroom/':base)+folder+'/'+id+'.webp')+revision
   }
   return {family:enhanced?desktopArtworkFamily:originalArtworkFamily,hero:view('hero'),exterior:view('exterior'),strip:view('strip','exterior')}
 }

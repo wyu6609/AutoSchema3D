@@ -1,3 +1,4 @@
+import {showroomArtworkFile} from '../src/showroomArtworkFile.js'
 import {vehiclePreview} from '../src/vehiclePreview.js'
 import atlas from '../src/showroomAtlas.json' with {type:'json'}
 import test from 'node:test'
@@ -39,7 +40,7 @@ test('strip and vehicle picker use small exteriors with a full exterior fallback
     const preview=vehiclePreview(id)
     const folder=['chiron','gx550','brz','ls500h'].includes(id)?'corrections/strip':'strip'
     checkImage(folder,id)
-    assert.equal(preview.src,'./showroom/'+folder+'/'+id+'.webp')
+    assert.equal(preview.src,showroomArtworkFile('./showroom/'+folder+'/'+id+'.webp'))
     const img={src:preview.src,style:{}}
     preview.onError({currentTarget:img})
     assert.equal(img.src,vehiclePreview(id,true).src)
@@ -66,7 +67,7 @@ test('showroom covers each vehicle and keeps destinations relative to the deploy
     checkImage('exterior',id)
     const folder=['chiron','gx550','brz','ls500h'].includes(id)?'corrections/exterior':'exterior'
     checkImage(folder,id)
-    assert.equal(vehiclePreview(id,true).src,'./showroom/'+folder+'/'+id+'.webp')
+    assert.equal(vehiclePreview(id,true).src,showroomArtworkFile('./showroom/'+folder+'/'+id+'.webp'))
     assert.match(summary(car),/^\d{4} · .+/)
     assert.doesNotMatch(summary(car),/undefined/)
     assert.ok(Number.isFinite(car.duration) && car.duration>0)

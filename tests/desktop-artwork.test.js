@@ -1,7 +1,8 @@
+import {showroomArtworkFile} from '../src/showroomArtworkFile.js'
 import {ids} from '../src/cars/models.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {hasDetailOverlay,revealPaths,revealAlignment,artworkAlignment,artworkFamily,artworkPaths,desktopArtworkEligible,desktopArtworkFamily,observeArtworkFamily,originalArtworkFamily,requestArtworkPair} from '../src/artworkSources.js'
+import {hasRegisteredArtwork,hasDetailOverlay,revealPaths,revealAlignment,artworkAlignment,artworkFamily,artworkPaths,desktopArtworkEligible,desktopArtworkFamily,observeArtworkFamily,originalArtworkFamily,requestArtworkPair} from '../src/artworkSources.js'
 const manifest={enabled:true,ids}
 const desktop={matches:true,userAgent:'Mozilla/5.0 Windows NT',platform:'Win32'}
 const tick=()=>new Promise(resolve=>setImmediate(resolve))
@@ -119,4 +120,19 @@ test('M2 mechanical overlay is mobile-only and retains original exterior bytes/U
   assert.equal(hasDetailOverlay('m2',desktopArtworkFamily),false)
   for(const family of [originalArtworkFamily,desktopArtworkFamily])assert.deepEqual(revealPaths('m2',family),artworkPaths('m2',family))
   assert.deepEqual(revealAlignment('m2',originalArtworkFamily,{m2:[100.572,112.902,-.325,-6.452]}),[100,112.5,0,-6.25])
+})
+
+test('Taycan mobile and desktop use the matching native pair with a shared fresh cache identity',()=>{
+  for(const family of [originalArtworkFamily,desktopArtworkFamily]){
+    const paths=revealPaths('taycanct',family)
+    const base='./showroom/'+(family===desktopArtworkFamily?'desktop-high-res/':'')
+    for(const view of ['hero','exterior','strip']){
+      const expected=base+view+'/taycanct.webp?v=side-pair-2'
+      assert.equal(paths[view],expected)
+      assert.equal(showroomArtworkFile(expected.split('?')[0].slice(2)),expected.slice(2))
+    }
+    assert.deepEqual(revealAlignment('taycanct',family,{taycanct:[100,112.5,0,-6.25]}),[100,100,0,0])
+  }
+  assert.equal(hasRegisteredArtwork('taycanct'),true)
+  assert.equal(showroomArtworkFile('./showroom/strip/rav4.webp'),'./showroom/strip/rav4.webp')
 })
