@@ -1,7 +1,7 @@
 .partPin{
   position:absolute;pointer-events:none;width:13px;height:13px;border-radius:50%;
   transform:translate(-50%,-50%);border:2px solid white;background:var(--red);
-  box-shadow:0 0 0 4px #e4092030,0 1px 6px #1119
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--interface-accent) 19%,transparent),0 1px 6px #1119
 }
 .partPin[data-focus=true]{
   width:30px;height:30px;background:transparent;border:2px solid var(--red);box-shadow:0 0 0 1.5px #fffe

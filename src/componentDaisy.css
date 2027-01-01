@@ -13,7 +13,7 @@
 .daisyLayouts,.daisyClose,.daisyPages>button{border-radius:24px;background:var(--fill)}
 .daisyLayouts{padding:3px;gap:1px}
 .daisyLayouts button{height:33px;width:37px;color:var(--muted);border-radius:22px}
-.daisyLayouts button[aria-pressed=true]{background:var(--paper);color:var(--red);box-shadow:0 1px 4px #16243b19}
+.daisyLayouts button[aria-pressed=true]{background:var(--paper);color:var(--interface-text-accent,var(--red));box-shadow:0 1px 4px #16243b19}
 .daisyClose{height:38px;width:38px;flex:none}
 .daisyRing{position:relative;aspect-ratio:1;margin:0 9px}
 .daisyRing::before{
@@ -35,7 +35,7 @@
 }
 .daisyRing .daisyChoice[data-hub] img{width:93%;height:50%}
 .componentDaisy .daisyChoice[aria-pressed=true]{
-  background:var(--tint);color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red);
+  background:var(--tint);color:var(--interface-text-accent,var(--red));box-shadow:inset 0 0 0 1.5px var(--red);
 }
 .daisyPages{justify-content:center;gap:13px;padding:7px 0 14px}
 .daisyPages>button{width:38px;height:38px}
@@ -43,7 +43,7 @@
 .daisyDots button::before{content:"";width:7px;height:7px;background:#d5d7dd;border-radius:8px}
 .daisyDots button[aria-current]::before{background:var(--red);width:18px}
 .daisySearch{margin:2px 14px 9px;gap:8px;padding-left:12px;height:42px;color:var(--muted);border:1px solid var(--line);border-radius:13px}
-.daisySearch:focus-within{border-color:var(--red);box-shadow:0 0 0 2px #e4092017}
+.daisySearch:focus-within{border-color:var(--interface-text-accent,var(--red));box-shadow:0 0 0 2px color-mix(in srgb,var(--interface-accent) 9%,transparent)}
 .daisySearch input{background:none;padding:0;min-width:0;flex:1;height:100%;outline:none;border:0;color:var(--ink);font-size:16px}
 .daisySearch input::-webkit-search-cancel-button{display:none}
 .daisySearch button{width:40px;height:40px;border-radius:50%}
@@ -65,7 +65,7 @@
   .daisyRing{margin-inline:5px}
 }
 @media(hover:hover){
-  .componentDaisy button:hover:not(:disabled,[aria-pressed=true]){color:var(--red);background:var(--tint)}
+  .componentDaisy button:hover:not(:disabled,[aria-pressed=true]){color:var(--interface-text-accent,var(--red));background:var(--tint)}
   .daisyDots button:hover::before{background:var(--red)}
 }
 @media(prefers-reduced-motion:no-preference){

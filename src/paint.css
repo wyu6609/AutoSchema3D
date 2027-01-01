@@ -12,7 +12,7 @@
 .finishTools input{cursor:pointer;width:40px;height:37px;padding:0;border:none;background:none}
 .finishTools input::-webkit-color-swatch{border-radius:8px;border:1px solid #17192222}
 .finishTools output{font-size:14px;font-variant-numeric:tabular-nums}
-.finishTools .resetPaint{font-size:13px;color:var(--red);padding:0 6px}
+.finishTools .resetPaint{font-size:13px;color:var(--interface-text-accent,var(--red));padding:0 6px}
 .rgbChannel{grid-template-columns:14px 1fr 49px;min-height:39px}
 .rgbChannel>span{font-weight:700;font-size:13px;color:#545861}
 .finishPanel .rgbChannel input[type=range]{width:100%;height:31px;appearance:none;cursor:pointer;background:transparent;min-width:0;margin:0}

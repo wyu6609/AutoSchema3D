@@ -1,6 +1,7 @@
 import {useText} from './uiText.js'
 import {modelCredits} from './modelCredits.js'
 import {commonText} from './commonText.js'
+import {AccentSettings} from './accentSettings.jsx'
 import React,{useState,useEffect,useRef} from 'react'
 import {Play,MessageSquare,ArrowRight,X,Check,CarFront,Github,UserRound,ArrowUpRight,Box,ChevronDown} from 'lucide-react'
 import {presets,graphicsSettings,saveGraphics} from './renderQuality.js'
@@ -69,6 +70,7 @@ export function Settings({close,showAbout=true,showWelcome,children,beforeReload
     <div className="quality">{presets.map(q=><button key={q} aria-pressed={q===quality} onClick={()=>choose(q)}>{t(q)}</button>)}</div>
     <p>{t(({Auto:'Match resolution to this device.',Low:'Lower resolution in motion. A sharper view at rest on phones.',Medium:'Smooth edges with moderate GPU use.',High:'Maximum detail with adaptive resolution up to 3×.'})[quality])}</p>
     {current!==quality && <button className="primary apply" onClick={()=>{saveGraphics({preset:quality,adaptive:true}); beforeReload?.(); location.reload()}}>{t('Apply and reload')}</button>}
+    <AccentSettings/>
     {children}
     {showAbout&&<section className="about" aria-labelledby="about-title">
       <h3 id="about-title">{t('About AutoSchema3D')}</h3>

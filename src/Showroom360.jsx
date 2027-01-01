@@ -1,8 +1,9 @@
 import React,{useRef,useEffect} from 'react'
-import {ChevronUp,Layers,ChevronRight,Combine,MoveHorizontal} from 'lucide-react'
+import {ChevronUp,Layers,ChevronRight,Combine,MoveHorizontal,ScanLine} from 'lucide-react'
 import {ComponentDaisy} from './ComponentDaisy.jsx'
 import {useText} from './uiText.js'
 import {viewerText} from './viewerText.js'
+import {operationText} from './operationText.js'
 import front from './turntable/0.webp'
 import hero from './turntable/50.webp'
 import side from './turntable/90.webp'
@@ -72,7 +73,7 @@ export function PartsDrawer({car,v,drawer,setDrawer,layout,setLayout,choosePart}
 }
 
 export function ShowroomDock({car,v,staged,percentage,transparent,focus,tour}){
-  const t=useText(viewerText)
+  const t=useText(viewerText),opText=useText(operationText)
   const [expanded,setExpanded]=React.useState(false)
   useEffect(()=>setExpanded(false),[car.id,focus])
   const active=car.systems.find(([key])=>key===v.mode)
@@ -85,8 +86,11 @@ export function ShowroomDock({car,v,staged,percentage,transparent,focus,tour}){
     <div className="scDock">
       {tour}
       <button type="button" className="scMore" aria-expanded={expanded}
-        aria-label={t('Camera angles')+' / '+t('Part separation')+' / '+t('X-ray')}
+        aria-label={t('Camera angles')+' / '+t('Part separation')+' / '+opText('Operating modes')}
         onClick={()=>setExpanded(!expanded)}><ChevronUp size={20}/></button>
+      <button type="button" className="scDockXray" aria-label={t('X-ray')} title={t('X-ray')} aria-pressed={v.xray} disabled={disabled} onClick={v.toggleXray}>
+        <ScanLine size={20} aria-hidden="true"/>
+      </button>
       <div className="scCamera">
         <div className="scRotation">
           <button className="scSpin" disabled={disabled} aria-label={rotating} title={rotating} aria-pressed={v.spin} onClick={()=>v.rotate(!v.spin)}>
