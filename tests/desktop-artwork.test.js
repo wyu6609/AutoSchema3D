@@ -1,7 +1,8 @@
+import {ids} from '../src/cars/models.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {hasDetailOverlay,revealPaths,revealAlignment,artworkAlignment,artworkFamily,artworkPaths,desktopArtworkEligible,desktopArtworkFamily,observeArtworkFamily,originalArtworkFamily,requestArtworkPair} from '../src/artworkSources.js'
-const manifest={enabled:true,ids:['supra',...Array.from({length:103},(_,i)=>'car'+i)]}
+const manifest={enabled:true,ids}
 const desktop={matches:true,userAgent:'Mozilla/5.0 Windows NT',platform:'Win32'}
 const tick=()=>new Promise(resolve=>setImmediate(resolve))
 function images(){
