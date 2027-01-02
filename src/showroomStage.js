@@ -139,5 +139,13 @@ export function createShowroomStage({scene,world=scene,renderer,shadow,grid,came
     fill.removeFromParent()
     disposeTree(plinth)
   }
-  return {update,dispose}
+  // Share the actual turntable mesh and shader with the knolling sheet.
+  function plate(radius,weight){
+    plinth.visible=weight>0
+    plinth.position.set(0,0,0)
+    plinth.scale.set(radius,1,radius)
+    glass.material.uniforms.strength.value=platformFinish(90,false).strength
+    glass.material.uniforms.weight.value=weight
+  }
+  return {update,plate,dispose}
 }

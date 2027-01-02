@@ -1,19 +1,26 @@
 import {ids,models} from '../src/cars/models.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {engineLink, parseRoute, routeDirectories, routePath, vehicleDirectory} from '../src/routes.js'
+import {engineLink, knollPath, parseRoute, routeDirectories, routePath, vehicleDirectory} from '../src/routes.js'
 import config, {offlineChunks, routeDocument} from '../vite.config.js'
 
 const languages = ['en','cmn','zh','hi','bn-BD']
 const project = '/AutoSchema3D/'
 
 test('vehicle and narrated links round-trip at the domain root and inside Pages', () => {
-  assert.equal(routeDirectories.length, ids.length * 16)
-  assert.equal(new Set(routeDirectories).size, ids.length * 16)
+  assert.equal(routeDirectories.length, ids.length * 18)
+  assert.equal(new Set(routeDirectories).size, ids.length * 18)
   for (const id of ids) {
     assert.equal(routePath(id,false,'hi'),vehicleDirectory(id)+'/exploded/')
     assert.equal(routePath(id,true),vehicleDirectory(id)+'/animation/')
     for (const base of ['/',project]) {
+      const flat=knollPath(id)
+      assert.equal(flat,vehicleDirectory(id)+'/knolling/')
+      for(const suffix of [flat,flat.slice(0,-1),flat+'index.html',id+'/knolling/']){
+        assert.deepEqual(parseRoute(base+suffix,base),{id,film:false,knoll:true,lang:null})
+      }
+      assert.equal(parseRoute(base+flat+'en/',base),null)
+      assert.match(routeDocument('<head><title>AutoSchema3D</title></head>',flat,{}),/Knolling View/)
       const explorer = {id,film:false,lang:null}
       assert.deepEqual(parseRoute(base+id+'/exploded/',base),explorer)
       assert.deepEqual(parseRoute(base+vehicleDirectory(id)+'/',base),explorer)
