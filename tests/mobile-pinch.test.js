@@ -80,3 +80,68 @@ test('mobile pinch changes the model scale and keeps it while the turntable resu
   controls.reset()
   assert.equal(state.orbit.zoom,1)
 })
+
+test('pinch follows the fingers and stays in the renderer, including over the canvas edge',async t=>{
+  const vite=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},optimizeDeps:{noDiscovery:true}})
+  t.after(()=>vite.close())
+  const {createControls}=await vite.ssrLoadModule('/src/interaction.js')
+  const {markComponent}=await vite.ssrLoadModule('/src/componentFocus.js')
+  const {PerspectiveCamera,Vector3,Raycaster}=await import('three')
+  const listeners=new Map()
+  const stage={
+    addEventListener(name,fn){listeners.set(name,fn)},
+    removeEventListener(name,fn){if(listeners.get(name)===fn)listeners.delete(name)}
+  }
+  const canvas={dataset:{},closest:()=>stage,setPointerCapture(){},getBoundingClientRect:()=>({left:10,top:50,width:400,height:500})}
+  const state={ready:true,spin:true,orbit:{yaw:24,pitch:12,zoom:1},viewer:{pick(){assert.fail('pinch treated as tap')}}}
+  const controls=createControls(canvas,state,()=>{},()=>{})
+  let now=0
+  const event=(pointerId,clientX,clientY)=>({pointerType:'touch',pointerId,clientX,clientY,button:0,timeStamp:now+=12})
+  const move=(...args)=>canvas.onpointermove(event(...args))
+  let blocked=0
+  const preventDefault=()=>blocked++
+  listeners.get('touchmove')({touches:[1],cancelable:true,preventDefault})
+  assert.equal(blocked,0)
+  for(const type of ['touchstart','touchmove','gesturestart','gesturechange']){
+    listeners.get(type)({touches:[1,2],cancelable:true,preventDefault})
+  }
+  assert.equal(blocked,4)
+  canvas.onpointerdown(event(1,110,300))
+  listeners.get('pointerdown')({...event(2,210,300),target:stage})
+  move(1,60,300)
+  move(2,260,300)
+  const orbit=state.orbit
+  const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-6,x+' != '+y)
+  near(orbit.zoom,2)
+  near(orbit.panX,.125) // the off-centre point under the fingers stays put
+  move(1,100,275)
+  move(2,300,275)
+  near(orbit.panX,.225)
+  near(orbit.panY,-.05)
+  near(orbit.zoom,2)
+  near(orbit.yaw,24)
+  canvas.onpointerup(event(2,300,275))
+  canvas.onpointerup(event(1,100,275))
+  advanceOrbit(state,state.returning.start+1600,.1)
+  near(orbit.panX,.225)
+  near(orbit.panY,-.05)
+  const cam=new PerspectiveCamera(18,.8,.01,100)
+  cam.position.z=5
+  cam.updateMatrixWorld()
+  markComponent(cam,{},state,400,500)
+  const point=new Vector3().project(cam)
+  near(point.x,.45)
+  near(point.y,.1)
+  const picker=new Raycaster()
+  picker.setFromCamera(point,cam)
+  near(picker.ray.distanceToPoint(new Vector3()),0)
+  canvas.onpointerdown(event(1,100,275))
+  canvas.onpointerdown(event(2,300,275))
+  move(1,150,275)
+  move(2,250,275)
+  near(orbit.zoom,1)
+  assert.ok(!orbit.panX&&!orbit.panY)
+  controls.dispose()
+  assert.equal(state.handling,false)
+  assert.equal(listeners.size,0)
+})

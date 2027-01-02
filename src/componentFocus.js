@@ -24,13 +24,19 @@ export function frameComponent(camera,{target,span},focused,zoom) {
   return screen.copy(target).project(camera)
 }
 
-export function markComponent(camera,car,state){
+export function markComponent(camera,car,state,w,h){
   const pin=state.partPin
-  if(!pin)return
-  const shot=state.context&&!state.film&&car.inspectionTarget?.(state)
-  pin.hidden=!shot
+  const shot=pin&&state.context&&!state.film&&car.inspectionTarget?.(state)
+  if(pin)pin.hidden=!shot
+  const {zoom,panX=0,panY=0}=state.orbit
+  if(shot)frameComponent(camera,shot,!!state.partFocus,zoom)
+  // Offset the actual projection so the raycaster, marker and geometry
+  // stay together. Component framing must run before this adjustment.
+  if(zoom>1&&(panX||panY)&&!state.thumbnail){
+    camera.setViewOffset(w,h,-panX*w,-panY*h,w,h)
+  }
   if(!shot)return
-  const {x,y}=frameComponent(camera,shot,!!state.partFocus,state.orbit.zoom)
+  const {x,y}=screen.copy(shot.target).project(camera)
   pin.style.left=(50+x*50)+'%'
   pin.style.top=(50-y*50)+'%'
   pin.dataset.side=x>0?'left':'right'

@@ -223,6 +223,8 @@ export function createViewer(canvas,quality,invalidate) {
       const w=state.viewport?.width??canvas.clientWidth,h=state.viewport?.height??canvas.clientHeight
       if(!w||!h||!active)return
       if(flat&&!state.knoll&&!state.knollExit)endKnoll()
+      // No view offset may leak into a new frame, film or knoll camera.
+      if(camera.view?.enabled)camera.clearViewOffset()
       const next=handoff.begin(state)
       if(state.film&&!next.film&&state.markers) {
         for(const tag of state.markers.children)tag.hidden=true
@@ -329,7 +331,7 @@ export function createViewer(canvas,quality,invalidate) {
         }
         return progress!==1||!state.knoll
       }
-      if(!film)markComponent(camera,car,state)
+      if(!film)markComponent(camera,car,state,w,h)
       const still=profile.stillDpr&&!moving&&!film
       if(still){
         stillFilter??=createStillFilter(renderer)
