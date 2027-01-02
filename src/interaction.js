@@ -9,7 +9,35 @@ export function createControls(canvas, state, paint, select) {
   const touches=new Map()
   let orbitOnly=false
   let drag=false, lastVelocity=0, lastMove=0, pinched=false
-  let pinchSpan=0, pinchZoom=1
+  let pinchSpan=0, pinchZoom=1, anchor
+  // The second finger can land on the title or empty space just beyond
+  // the canvas. Reserve multi-touch for this stage, never the entire page.
+  const stage=canvas.closest?.('.stage')??canvas
+  const options={capture:true,passive:false}
+  const guards=['touchstart','touchmove','gesturestart','gesturechange']
+  function guard(e){
+    if(e.touches&&e.touches.length<2)return
+    if(e.cancelable)e.preventDefault()
+  }
+  function extendPinch(e){
+    if(e.pointerType==='touch'&&touches.size&&e.target!==canvas&&!state.knoll&&!state.knollExit){
+      canvas.onpointerdown(e)
+    }
+  }
+  for(const event of guards)stage.addEventListener?.(event,guard,options)
+  stage.addEventListener?.('pointerdown',extendPinch,true)
+  function dispose(){
+    for(const event of guards)stage.removeEventListener?.(event,guard,true)
+    stage.removeEventListener?.('pointerdown',extendPinch,true)
+    cancel()
+  }
+  function midpoint(rect){
+    const [a,b]=touches.values()
+    return {
+      x:((a.clientX+b.clientX)/2-rect.left)/rect.width-.5,
+      y:((a.clientY+b.clientY)/2-rect.top)/rect.height-.5
+    }
+  }
   const span=()=>{
     const [a,b]=touches.values()
     return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
@@ -19,12 +47,28 @@ export function createControls(canvas, state, paint, select) {
   function startPinch(){
     pinchSpan=span()
     pinchZoom=(state.look??state.orbit).zoom
+    anchor=null
+    if(!state.look&&!state.film){
+      const rect=canvas.getBoundingClientRect()
+      if(rect.width&&rect.height){
+        const {x,y}=midpoint(rect)
+        const {panX=0,panY=0}=state.orbit
+        anchor={rect,x:x-panX,y:y-panY}
+      }
+    }
     pinched=drag=true
     lastVelocity=0
   }
   function setZoom(value){
     if(state.look)state.look.zoom=clamp(value,.85,2.3)
-    else state.orbit.zoom=clamp(value,.45,5)
+    else{
+      const orbit=state.orbit
+      orbit.zoom=clamp(value,.45,5)
+      if(orbit.zoom<=1){
+        delete orbit.panX
+        delete orbit.panY
+      }
+    }
   }
   function zoom(factor) {
     if(state.knoll)return state.viewer.knollControls()?.zoom(factor)
@@ -81,6 +125,16 @@ export function createControls(canvas, state, paint, select) {
     if(touches.size===2){
       if(!pinchSpan)return startPinch()
       setZoom(pinchZoom*span()/pinchSpan)
+      if(anchor&&state.orbit.zoom>1){
+        // Preserve the model point below the pinch midpoint. Parallel motion
+        // pans even at the zoom limit. Normalized offsets survive resizes.
+        const {x,y}=midpoint(anchor.rect)
+        const ratio=state.orbit.zoom/pinchZoom
+        const limit=(state.orbit.zoom-1)/2
+        const vertical=limit*Math.min(1,anchor.rect.width/anchor.rect.height)
+        state.orbit.panX=clamp(x-anchor.x*ratio,-limit,limit)
+        state.orbit.panY=clamp(y-anchor.y*ratio,-vertical,vertical)
+      }
       paint()
     }else if(touches.size===1){
       lastVelocity=.55*lastVelocity-.45*x*.34/Math.max(8,e.timeStamp-lastMove)
@@ -141,5 +195,5 @@ export function createControls(canvas, state, paint, select) {
     returnToOrbit(state,performance.now(),turntable)
     paint()
   }
-  return {zoom,reset,cancel,disengage}
+  return {zoom,reset,cancel,disengage,dispose}
 }

@@ -262,7 +262,8 @@ input.timeline::-moz-range-progress{background:transparent}
 .focus .player{display:block;padding:0 12px}
 .focus .chapter{justify-content:center;width:auto;height:auto}
 .focus .caption:not(:empty){padding:4px 12px;border-radius:10px;background:var(--floating);box-shadow:var(--lift);pointer-events:auto}
-.viewport{position:absolute;inset:72px 0 82px}
+.stage{touch-action:pan-x pan-y}
+.viewport{position:absolute;inset:72px 0 82px;touch-action:none}
 [data-render-stats]{position:absolute;top:4px;left:6px;z-index:3;pointer-events:none;white-space:pre;font:11px/1.35 monospace;color:white;background:#101722cf;border-radius:6px;padding:6px}
 /* Leave the model and trim line above full-bleed driving footage. */
 @media(min-width:1021px) and (min-height:601px){

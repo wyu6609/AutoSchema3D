@@ -19,6 +19,10 @@ export function advanceOrbit(s, now, gap, home) {
     const {from, to, start, duration} = s.glide
     const p = s.reducedMotion.matches ? 1 : clamp((now - start) / duration)
     for (const k of ['yaw', 'pitch', 'zoom']) s.orbit[k] = from[k] + (to[k] - from[k]) * ease(p)
+    if (from.panX || from.panY) {
+      s.orbit.panX = (from.panX || 0) * (1 - ease(p))
+      s.orbit.panY = (from.panY || 0) * (1 - ease(p))
+    }
     if (p === 1) {
       s.glide = null
       returnToOrbit(s, now, home, 1400)
@@ -45,6 +49,12 @@ export function advanceOrbit(s, now, gap, home) {
     const p = ret.duration ? clamp(elapsed / ret.duration) : 1
     s.orbit.pitch = ret.pitch + (ret.home.pitch - ret.pitch) * ease(p)
     s.orbit.zoom = ret.zoom + (ret.home.zoom - ret.zoom) * ease(p)
+    if (ret.zoom > 1 && ret.home.zoom === 1 && (s.orbit.panX || s.orbit.panY)) {
+      ret.panX ??= s.orbit.panX || 0
+      ret.panY ??= s.orbit.panY || 0
+      s.orbit.panX = ret.panX * (1 - ease(p))
+      s.orbit.panY = ret.panY * (1 - ease(p))
+    }
     speed = ret.velocity * Math.exp(-elapsed / 135) + speed * ease(clamp(p * 1.8))
     if (p === 1) s.returning = null
   }

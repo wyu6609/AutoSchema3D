@@ -115,7 +115,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
       if(s.transparency===0)setTransparency(undefined)
       s.partFocus={orbit:{...s.orbit},spin:s.spin}
       s.spin=false
-      s.orbit.zoom=1
+      s.orbit={...s.orbit,zoom:1,panX:0,panY:0}
       setSpin(false)
       setPartFocused(true)
     }
@@ -556,6 +556,7 @@ export function useStudio(car, film, lang, track, labels, directEngine=false, mo
       for(const event of events)document.removeEventListener(event,activate,true)
       document.removeEventListener('visibilitychange',visibility)
       window.removeEventListener('blur',s.controls.disengage)
+      s.controls.dispose()
       window.removeEventListener('pagehide',sound.stop)
       window.removeEventListener('pageshow',paint)
       observer.disconnect()
