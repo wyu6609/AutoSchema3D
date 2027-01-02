@@ -1,5 +1,5 @@
 import React,{useRef,useEffect} from 'react'
-import {ChevronUp,Layers,ChevronRight,Combine,MoveHorizontal,ScanLine} from 'lucide-react'
+import {LayoutGrid,ChevronUp,Layers,ChevronRight,Combine,MoveHorizontal,ScanLine} from 'lucide-react'
 import {ComponentDaisy} from './ComponentDaisy.jsx'
 import {useText} from './uiText.js'
 import {viewerText} from './viewerText.js'
@@ -119,6 +119,10 @@ export function ShowroomDock({car,v,staged,percentage,transparent,focus,tour}){
         <div className="scSpread">
           <button className="primary" aria-label={t(percentage?'Assemble':'Explode')} disabled={disabled} onClick={v.toggle}>
             {percentage?<Combine size={18}/>:<Layers size={18}/>}{t(percentage?'Assemble':'Explode')}
+          </button>
+          <button type="button" className="knollButton" aria-label={t('Knolling View')} title={t('Knolling View')}
+            disabled={disabled} aria-pressed={v.knoll} onClick={v.toggleKnoll}>
+            <LayoutGrid size={19} aria-hidden="true"/>
           </button>
           <input type="range" list={staged?'rav4-steps':undefined} title={staged?t('50% groups assemblies. Drag farther for individual parts.'):undefined}
             aria-label={t('Part separation')} aria-valuetext={percentage+'%'} min="0" max="100" value={percentage}

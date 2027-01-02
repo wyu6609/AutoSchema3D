@@ -17,12 +17,17 @@ export function routePath(id, film, lang = null) {
   return directory + '/animation/' + lang + '/'
 }
 
+export function knollPath(id) {
+  if (!cars.includes(id)) throw new RangeError('Unknown vehicle')
+  return vehicleDirectory(id) + '/knolling/'
+}
+
 export function engineLink(id,film,params) {
   return !!models[id]?.part && !film && new URLSearchParams(params).get('part')===models[id].part
 }
 
 export const routeDirectories = cars.flatMap(id => [
-  ...['', 'exploded/', 'animation/', ...languages.map(lang=>'animation/'+lang+'/')].flatMap(suffix=>[id+'/'+suffix,vehicleDirectory(id)+'/'+suffix]),
+  ...['', 'exploded/', 'knolling/', 'animation/', ...languages.map(lang=>'animation/'+lang+'/')].flatMap(suffix=>[id+'/'+suffix,vehicleDirectory(id)+'/'+suffix]),
 ])
 
 export function parseRoute(pathname, basePath = '/') {
@@ -35,5 +40,6 @@ export function parseRoute(pathname, basePath = '/') {
   const parts = directory.split('/')
   if (!cars.includes(parts[0])) parts.shift()
   const [id, mode, lang] = parts
+  if (mode === 'knolling') return {id, film:false, knoll:true, lang:null}
   return {id, film:mode === 'animation', lang:lang || null}
 }

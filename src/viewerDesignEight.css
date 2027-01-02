@@ -151,7 +151,7 @@ main.designEightViewer.studio360 .scSpread input[type=range]::-webkit-slider-thu
   main.designEightViewer.studio360 {
     --dockWidth:min(360px,100vw - 24px);
     --base:max(8px,env(safe-area-inset-bottom));
-    --edgeButton:calc(50% - var(--dockWidth)*.4166667 - 22px);
+    --edgeButton:calc(50% - var(--dockWidth)*3/7 - 22px);
   }
   main.designEightViewer.studio360 .phoneTour {width:42px;height:36px;display:flex;background:var(--soft);border-radius:11px;padding:0;font-size:0;gap:0}
   main.designEightViewer.studio360 .phoneTour svg {width:17px;height:17px}
@@ -174,7 +174,7 @@ main.designEightViewer.studio360 .scSpread input[type=range]::-webkit-slider-thu
     & .stage .viewport {inset:var(--top) 0 var(--bottom)}
     & .scControls {width:var(--dockWidth);bottom:var(--base)}
     & .scDock {
-      display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:auto auto auto 44px;
+      display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto auto auto 44px;
       justify-items:center;padding:5px 0;gap:0;width:100%;border-radius:18px
     }
     & :is(.scCamera,.scRotation,.scSliders,.scSpread) {display:contents}
@@ -183,13 +183,18 @@ main.designEightViewer.studio360 .scSpread input[type=range]::-webkit-slider-thu
       width:44px;height:44px;min-width:0;padding:0;gap:0;font-size:0;border-radius:12px
     }
     & .scSpread .primary {grid-area:4/3}
-    & .scMore {display:flex;grid-area:4/5;background:var(--soft)}
-    & .scDockXray {display:flex;grid-area:4/6;width:44px;height:44px;min-width:0;padding:0;border-radius:12px;background:var(--soft);color:var(--interface-text-accent,var(--red));align-items:center;justify-content:center}
+    & .scSpread button.knollButton {grid-area:4/4;width:44px;height:44px}
+    @media(max-width:350px) {
+      & .stage {--dockWidth:calc(100vw - 12px);--edgeButton:calc(50% - var(--dockWidth)*3/7 - 20px)}
+      & .scSpin {width:36px;height:36px}
+    }
+    & .scMore {display:flex;grid-area:4/6;background:var(--soft)}
+    & .scDockXray {display:flex;grid-area:4/7;width:44px;height:44px;min-width:0;padding:0;border-radius:12px;background:var(--soft);color:var(--interface-text-accent,var(--red));align-items:center;justify-content:center}
     & .scDockXray[aria-pressed=true] {background:var(--red);color:var(--interface-on-accent)}
-    & .scTour {grid-area:4/4;width:44px;height:44px;min-width:0;padding:0;border-radius:12px;background:var(--soft);color:var(--interface-text-accent,var(--red))}
+    & .scTour {grid-area:4/5;width:44px;height:44px;min-width:0;padding:0;border-radius:12px;background:var(--soft);color:var(--interface-text-accent,var(--red))}
     & .scTour span {display:none}
     & .scMore[aria-expanded=true] svg {transform:rotate(180deg)}
-    & .stage[data-xray] .scSpin {grid-column:2/4}
+    & .stage[data-xray] .scSpin {grid-column:2/5}
     & .scParts, & .stage .operation {
       top:auto;bottom:calc(var(--base) + 6px);left:var(--edgeButton);right:auto
     }
@@ -204,13 +209,19 @@ main.designEightViewer.studio360 .scSpread input[type=range]::-webkit-slider-thu
     & .operation[data-kind] .opChoices {max-height:calc(100dvh - var(--bottom) - 122px)}
     & .operation[data-kind] .opStatus {max-height:72px;overflow:auto}
     & .operation[data-kind] .opIcon {width:44px;height:40px}
+    @media(max-width:350px) {
+      & .scParts, & .scSpread .primary, & .scSpread button.knollButton, & .scTour, & .scMore, & .scDockXray {
+        width:40px;min-width:0;height:40px
+      }
+      & .scParts {bottom:calc(var(--base) + 8px)}
+    }
     & .scPresets {grid-area:1/1/2/-1;width:95%;gap:5px;padding-bottom:4px}
     & .scPresets button {height:42px;flex:1;min-width:0;padding:0}
     & .scPresets button span {display:none}
     & .scPresets button svg {width:33px;margin:0}
     & .scSliders .transparency {grid-area:2/1/3/-1;width:94%;height:34px}
-    & .scSpread input[type=range] {grid-area:3/1/4/6;width:90%;height:44px}
-    & .scSpread output {grid-area:3/6;width:auto;font-size:13px}
+    & .scSpread input[type=range] {grid-area:3/1/4/7;width:90%;height:44px}
+    & .scSpread output {grid-area:3/7;width:auto;font-size:13px}
     & .stage .orbit, & .identity .viewTools {
       position:absolute;top:auto;bottom:calc(var(--bottom) - 48px);transform:none;display:flex;flex-direction:row;
       padding:1px;gap:0;background:var(--soft);border:0;border-radius:12px;box-shadow:none
@@ -227,7 +238,7 @@ main.designEightViewer.studio360 .scSpread input[type=range]::-webkit-slider-thu
     }
     & .stage .orbit .xray:not(.active) svg {color:var(--interface-text-accent,var(--red))}
     @media(orientation:landscape) {
-      & .stage {--dockWidth:min(440px,100vw - 120px);--edgeButton:calc(50% - var(--dockWidth)*.4166667 - 22px);--top:58px}
+      & .stage {--dockWidth:min(440px,100vw - 120px);--edgeButton:calc(50% - var(--dockWidth)*3/7 - 22px);--top:58px}
       & .identity .vehicleName h1 button[data-as-model] {--title08:18px;flex-direction:row;gap:6px}
       & .identity .vehicleName h1 button[data-as-model]::before {letter-spacing:.1em}
       & .identity .byline .spec {font-size:11px}
@@ -245,8 +256,8 @@ main.designEightViewer.studio360 .scSpread input[type=range]::-webkit-slider-thu
       & .stage .orbit .icon, & .identity .viewTools .icon {width:38px;height:38px}
       & .scPresets {grid-area:1/1/2/3;gap:2px}
       & .scPresets button svg {width:26px}
-      & .scSpread input[type=range] {grid-area:1/3/2/7;width:calc(100% - 60px);justify-self:start}
-      & .scSpread output {grid-area:1/6;justify-self:end;margin-right:10px}
+      & .scSpread input[type=range] {grid-area:1/3/2/8;width:calc(100% - 60px);justify-self:start}
+      & .scSpread output {grid-area:1/7;justify-self:end;margin-right:10px}
       & .stage[data-xray] .scPresets {grid-column:1/-1}
       & .operation .opChoices {width:300px;max-height:calc(100dvh - 118px)}
       & .stage .partInspector {left:56px;right:56px;width:auto;max-height:76px}
@@ -289,3 +300,14 @@ main.designEightViewer.studio360 .scSpin svg{width:25px;height:25px;margin:0}
 }
 main.designEightViewer.studio360.mobileViewer:has(.finishPanel) :is(.scParts,.operation,.specButton),
 main.designEightViewer.studio360.mobileViewer:has(.sheet) :is(.scParts,.operation){visibility:hidden;pointer-events:none}
+
+/* Knolling uses the same dock row as Explode on phones. */
+.studio360 .scSpread button.knollButton {
+  display:flex;align-items:center;justify-content:center;flex:none;
+  width:40px;min-width:0;height:40px;padding:0;border-radius:12px;
+  color:var(--interface-text-accent,var(--red));background:var(--soft)
+}
+.studio360 .scSpread button.knollButton:hover {box-shadow:inset 0 0 0 1px var(--red)}
+.studio360 .scSpread button.knollButton[aria-pressed=true] {color:var(--interface-on-accent,white);background:var(--red)}
+.knollTooltip {position:fixed;z-index:1000;pointer-events:none;background:#171921ed;color:white;
+  border-radius:8px;font:500 13px/1.4 system-ui;padding:7px 11px;max-width:min(300px,85vw)}
